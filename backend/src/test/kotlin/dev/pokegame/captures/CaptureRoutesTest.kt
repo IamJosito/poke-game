@@ -3,7 +3,7 @@ package dev.pokegame.captures
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.placements
@@ -24,7 +24,6 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,11 +35,9 @@ class CaptureRoutesTest {
         seed(ash, List(BOX_SIZE - 1) { 25 })
 
         val thirtieth = seed(ash, listOf(1))
-        assertEquals(0, thirtieth.int("notStored"))
         assertEquals("30:1:1:29", thirtieth.placements().last())
 
         val thirtyFirst = seed(ash, listOf(4))
-        assertEquals(0, thirtyFirst.int("notStored"))
         assertEquals(
             (1..BOX_SIZE - 1).map { "$it:25:1:${it - 1}" } + listOf("30:1:1:29", "31:4:2:0"),
             thirtyFirst.placements(),
@@ -84,7 +81,6 @@ class CaptureRoutesTest {
         assertEquals(listOf("1:25:1:0", "3:25:1:2"), copies(ash).placements())
 
         val imported = seed(ash, listOf(7))
-        assertEquals(0, imported.int("notStored"))
         assertEquals(listOf("1:25:1:0", "5:7:1:1", "3:25:1:2"), imported.placements())
         assertEquals(listOf("4:4:1:0"), copies(misty).placements())
     }
@@ -413,142 +409,8 @@ class CaptureRoutesTest {
         assertEquals(placements, copies(ash).placements())
     }
 
-    @Test
-    fun `importing needs a session and a seal of this server, and keeps the protection`() = withApi {
-        val ash = registerAndGetToken("ash")
-        val tooMany = (1..MAX_IMPORT + 1).joinToString(",", """{"copies":[""", "]}") { """{"seal":"x"}""" }
-        val exchanges = listOf(
-            "without a session" to postJson("/api/captures/import", importBody(listOf(25))),
-            "with an unknown session" to postJson("/api/captures/import", importBody(listOf(25)), "not-a-token"),
-            "a seal nobody signed" to postJson("/api/captures/import", """{"copies":[{"seal":"made-up"}]}""", ash),
-            "too many" to postJson("/api/captures/import", tooMany, ash),
-        )
-
-        assertEquals("""
-            without a session -> 401 {"error":"login required"}
-            with an unknown session -> 401 {"error":"login required"}
-            a seal nobody signed -> 400 {"error":"seal is not a Pokémon signed by this server"}
-            too many -> 400 {"error":"copies must be at most 3000"}
-        """.trimIndent(), describe(exchanges))
-        assertEquals(emptyList<String>(), copies(ash).placements())
-
-        val nothing = postJson("/api/captures/import", """{"copies":[]}""", ash)
-        assertEquals(200, nothing.status.value)
-        assertEquals(0, nothing.jsonObject().int("notStored"))
-
-        // The protection the visitor had on it comes with the copy
-        val protectedBody = importBody(listOf(25)).replace("}]}", ""","protected":true}]}""")
-        val imported = postJson("/api/captures/import", protectedBody, ash)
-        assertEquals(200, imported.status.value)
-        val copy = imported.jsonObject().copies().single()
-        assertEquals(25, copy.int("pokemonId"))
-        assertEquals(true, copy.bool("protected"))
-        assertEquals(5, copy.int("level"))
-
-        // A unique Pokémon comes in once, however many times it is sent
-        val uniques = seed(ash, listOf(150, 150, 151))
-        assertEquals(listOf("1:25:1:0", "2:150:1:1", "3:151:1:2"), uniques.placements())
-    }
-
-    @Test
-    fun `importing the same seals twice does not duplicate the copies, in any account`() = withApi {
-        val ash = registerAndGetToken("ash")
-        val misty = registerAndGetToken("misty")
-        val body = importBody(listOf(25, 1))
-
-        val first = import(ash, body)
-        assertEquals(0, first.int("notStored"))
-        assertEquals(emptyList<String>(), first.notStoredSeals())
-        assertEquals(listOf("1:25:1:0", "2:1:1:1"), first.placements())
-
-        // Already imported: skipped in silence, neither stored again nor told as not stored
-        val again = import(ash, body)
-        assertEquals(0, again.int("notStored"))
-        assertEquals(emptyList<String>(), again.notStoredSeals())
-        assertEquals(listOf("1:25:1:0", "2:1:1:1"), again.placements())
-
-        // Nor does another account get them: a seal is imported once, whoever sends it
-        val other = import(misty, body)
-        assertEquals(0, other.int("notStored"))
-        assertEquals(emptyList<String>(), other.notStoredSeals())
-        assertEquals(emptyList<String>(), other.placements())
-        assertEquals(listOf("1:25:1:0", "2:1:1:1"), copies(ash).placements())
-    }
-
-    @Test
-    fun `a repeated unique Pokémon is told as not stored and imports once there is room for it`() = withApi {
-        val ash = registerAndGetToken("ash")
-        val body = importBody(listOf(150, 150))
-        val seals = sealsOf(body)
-
-        val first = import(ash, body)
-        assertEquals(1, first.int("notStored"))
-        assertEquals(listOf(seals[1]), first.notStoredSeals())
-        assertEquals(listOf("1:150:1:0"), first.placements())
-
-        // The stored one is skipped in silence and the repeated one is told again
-        val again = import(ash, body)
-        assertEquals(1, again.int("notStored"))
-        assertEquals(listOf(seals[1]), again.notStoredSeals())
-        assertEquals(listOf("1:150:1:0"), again.placements())
-
-        // Releasing the stored one does not free its seal, but the one never stored now fits:
-        // its uid was not spent by being told as not stored
-        assertEquals(200, releaseCopy(ash, "1").status.value)
-        val freed = import(ash, body)
-        assertEquals(0, freed.int("notStored"))
-        assertEquals(emptyList<String>(), freed.notStoredSeals())
-        assertEquals(listOf("2:150:1:0"), freed.placements())
-    }
-
-    @Test
-    fun `with the Boxes full the seals not stored come back and import once there is room`() = withApi {
-        val ash = registerAndGetToken("ash")
-        val full = seed(ash, List(BOXES * BOX_SIZE) { 25 })
-        assertEquals(0, full.int("notStored"))
-        assertEquals(emptyList<String>(), full.notStoredSeals())
-        assertEquals(BOXES * BOX_SIZE, full.copies().size)
-
-        val body = importBody(listOf(1, 4))
-        val leftOut = import(ash, body)
-        assertEquals(2, leftOut.int("notStored"))
-        assertEquals(sealsOf(body), leftOut.notStoredSeals())
-        assertEquals(BOXES * BOX_SIZE, leftOut.copies().size)
-
-        // Their uids were not spent: making room and sending the same seals stores them
-        assertEquals(200, releaseCopy(ash, "1").status.value)
-        assertEquals(200, releaseCopy(ash, "2").status.value)
-        val stored = import(ash, body)
-        assertEquals(0, stored.int("notStored"))
-        assertEquals(emptyList<String>(), stored.notStoredSeals())
-        assertEquals(BOXES * BOX_SIZE, stored.copies().size)
-        assertEquals(
-            listOf("${BOXES * BOX_SIZE + 1}:1:1:0", "${BOXES * BOX_SIZE + 2}:4:1:1"),
-            stored.placements().take(2),
-        )
-    }
-
-    /** Imports that body of sealed copies and answers the import. */
-    private suspend fun ApplicationTestBuilder.import(token: String, body: String): JsonObject {
-        val response = postJson("/api/captures/import", body, token)
-        assertEquals(200, response.status.value)
-        return response.jsonObject()
-    }
-
-    /** The seals an import body sends, in order. */
-    private fun sealsOf(body: String): List<String> =
-        Regex(""""seal":"([^"]+)"""").findAll(body).map { it.groupValues[1] }.toList()
-
-    /** The seals an import answer says it could not store, in order. */
-    private fun JsonObject.notStoredSeals(): List<String> =
-        this["notStoredSeals"]!!.jsonArray.map { it.jsonPrimitive.content }
-
-    /** Imports sealed level 5 copies of those species, in order, and answers the import. */
-    private suspend fun ApplicationTestBuilder.seed(token: String, pokemonIds: List<Int>): JsonObject {
-        val response = postJson("/api/captures/import", importBody(pokemonIds), token)
-        assertEquals(200, response.status.value)
-        return response.jsonObject()
-    }
+    private suspend fun ApplicationTestBuilder.seed(token: String, pokemonIds: List<Int>): JsonObject =
+        giveCopies(token, pokemonIds)
 
     private suspend fun ApplicationTestBuilder.copies(token: String): JsonObject {
         val response = client.get("/api/captures/copies") { bearerAuth(token) }

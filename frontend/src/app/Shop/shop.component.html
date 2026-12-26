@@ -1,540 +1,549 @@
 <app-screen [heading]="'shop.heading' | translate" backLink="/">
-  <div class="flex h-full min-h-0 flex-col">
-    <div class="flex min-h-0 flex-1 flex-col gap-3 px-3 pt-3 md:px-6 md:pb-5">
-      <div class="flex shrink-0 items-center gap-2">
-        <div
-          class="pg-chips min-w-0 flex-1"
-          role="group"
-          [attr.aria-label]="'shop.sections' | translate"
-        >
-          @for (option of sections(); track option) {
+  @if (!auth.isLoggedIn()) {
+    <section
+      class="pg-panel m-3 flex min-h-[244px] flex-col items-center justify-center gap-3 text-center"
+      data-guest
+    >
+      <p class="m-0 font-bold">{{ 'shop.guest' | translate }}</p>
+      <button type="button" class="pg-btn" (click)="auth.openLogin()">
+        {{ 'common.logIn' | translate }}
+      </button>
+    </section>
+  } @else {
+    <div class="flex h-full min-h-0 flex-col">
+      <div class="flex min-h-0 flex-1 flex-col gap-3 px-3 pt-3 md:px-6 md:pb-5">
+        <div class="flex shrink-0 items-center gap-2">
+          <div
+            class="pg-chips min-w-0 flex-1"
+            role="group"
+            [attr.aria-label]="'shop.sections' | translate"
+          >
+            @for (option of sections(); track option) {
+              <button
+                type="button"
+                class="pg-chip"
+                [class.sticky]="section() === option"
+                [class.inset-x-0]="section() === option"
+                [class.z-10]="section() === option"
+                [attr.aria-pressed]="section() === option"
+                (click)="section.set(option)"
+                [attr.data-section]="option"
+              >
+                {{ sectionKey(option) | translate }}
+              </button>
+            }
+          </div>
+          @if (phone) {
             <button
               type="button"
-              class="pg-chip"
-              [class.sticky]="section() === option"
-              [class.inset-x-0]="section() === option"
-              [class.z-10]="section() === option"
-              [attr.aria-pressed]="section() === option"
-              (click)="section.set(option)"
-              [attr.data-section]="option"
+              class="pg-icb !h-11 !w-11"
+              [attr.aria-label]="
+                (lastPage() ? 'bag.firstSections' : 'bag.moreSections') | translate
+              "
+              (click)="turnSections()"
+              data-turn-sections
             >
-              {{ sectionKey(option) | translate }}
+              <app-pg-icon name="chevron" [size]="20" [class.rotate-180]="lastPage()" />
             </button>
           }
         </div>
-        @if (phone) {
-          <button
-            type="button"
-            class="pg-icb !h-11 !w-11"
-            [attr.aria-label]="(lastPage() ? 'bag.firstSections' : 'bag.moreSections') | translate"
-            (click)="turnSections()"
-            data-turn-sections
-          >
-            <app-pg-icon name="chevron" [size]="20" [class.rotate-180]="lastPage()" />
-          </button>
-        }
-      </div>
 
-      <div class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_310px]">
-        <section class="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-[3px]">
-          @if (!['objects', 'effects', 'pickaxes', 'music'].includes(section())) {
-            <!-- Every state of the section shares this strip, so nothing below it moves -->
-            <div class="pg-well flex h-14 shrink-0 items-center gap-2.5 !px-3 !py-0 leading-[1.2]">
-              <div class="min-w-0 flex-1">
-                @if (trainer.saveError(); as error) {
-                  <p class="m-0 line-clamp-2 text-sm font-bold" role="alert" data-wear-error>
-                    {{ error | translate }}
-                  </p>
-                } @else if (section() === 'themes' && trying()) {
-                  <p class="m-0 line-clamp-2 text-sm font-bold" role="status" data-trying>
-                    {{ 'shop.trying' | translate: { name: tryingName() ?? '' } }}
-                  </p>
-                } @else if (section() === 'pokeballs') {
-                  <p class="m-0 line-clamp-2 text-sm" data-gift-rule>
-                    {{ 'shop.giftRule' | translate }}
-                  </p>
-                } @else if (section() === 'berries') {
-                  <p class="m-0 line-clamp-2 text-sm" data-berry-rule>
-                    {{ 'berry.duration' | translate: { minutes: berryMinutes } }}
-                  </p>
-                } @else if (section() === 'themes') {
-                  <p class="m-0 line-clamp-2 text-sm" data-theme-rule>
-                    {{ 'shop.themeRule' | translate }}
-                  </p>
-                }
-              </div>
-              @if (section() === 'themes' && trying(); as tried) {
-                @let triedState = state('theme', tried);
-                @if (triedState !== 'inUse') {
-                  <button
-                    type="button"
-                    class="pg-btn pg-s pg-lt !px-3"
-                    [attr.aria-pressed]="triedState === 'inCart' ? true : null"
-                    (click)="press('theme', tried)"
-                    data-trying-action
-                  >
-                    {{ stateKey(triedState) | translate }}
-                  </button>
-                }
-                <button
-                  type="button"
-                  class="pg-btn pg-s pg-lt !px-3"
-                  (click)="stopTrying()"
-                  data-stop-trying
-                >
-                  {{ 'shop.stopTrying' | translate }}
-                </button>
-              } @else if (
-                section() === 'card' || section() === 'themes' || section() === 'characters'
-              ) {
-                <label class="flex min-h-11 shrink-0 items-center gap-2 text-sm font-bold">
-                  <input
-                    type="checkbox"
-                    class="h-[22px] w-[22px] accent-[#cf2a41]"
-                    [checked]="onlyNotOwned()"
-                    (change)="onlyNotOwned.set($any($event.target).checked)"
-                    data-only-not-owned
-                  />
-                  {{ 'shop.onlyNotOwned' | translate }}
-                </label>
-              }
-            </div>
-          }
-
-          @if (section() === 'objects') {
-            <app-item-shelf (pressed)="press('held-item', $event)" />
-          } @else if (section() === 'pickaxes') {
-            <app-pickaxe-shelf />
-          } @else if (section() === 'effects') {
-            <app-effect-shelf />
-          } @else if (section() === 'music') {
-            <app-music-shelf [packs]="soundPacks()" (pressed)="press('soundStyle', $event)" />
-          } @else if (!shelf().length) {
-            <div
-              class="flex min-h-[240px] flex-col items-center justify-center gap-2 text-center"
-              data-all-owned
-            >
-              <app-pg-icon name="check" [size]="40" />
-              <h2 class="m-0 text-[20px] font-bold leading-[1.15]">
-                {{ 'shop.allOwnedTitle' | translate }}
-              </h2>
-              <p class="pg-mut m-0">{{ 'shop.allOwned' | translate }}</p>
-              <button type="button" class="pg-btn pg-lt" (click)="onlyNotOwned.set(false)">
-                {{ 'shop.showAll' | translate }}
-              </button>
-            </div>
-          } @else if (section() === 'card' || section() === 'themes') {
-            <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
-              @for (item of shelf(); track item.kind + item.id) {
-                @let itemState = state(item.kind, item.id);
-                <li
-                  class="pg-card flex min-w-0 flex-col items-center justify-between gap-1 !p-2.5 text-center"
-                  [class.h-[226px]]="item.layout"
-                  [class.h-[184px]]="!item.layout"
-                  [class.pg-sel]="itemState === 'inCart'"
-                  [attr.data-item]="item.id"
-                >
-                  @if (item.layout) {
-                    <app-design-swatch
-                      class="h-[104px] w-full shrink-0 text-left"
-                      [layout]="item.layout"
-                      [sprite]="cardData().sprite.url"
-                      [name]="cardData().name"
-                    />
-                    <div class="flex w-full items-center justify-between gap-2">
-                      <h3 class="m-0 min-w-0 truncate text-[15px] font-bold">{{ item.name }}</h3>
-                      <b class="whitespace-nowrap text-sm tabular-nums" data-price>
-                        @if (isOwned(item)) {
-                          {{ 'shop.owned' | translate }}
-                        } @else {
-                          ₽{{ item.price | amount }}
-                        }
-                      </b>
-                    </div>
-                  } @else {
-                    <!-- The colours of the theme, drawn with its own tokens -->
-                    <span class="flex h-14 items-center">
-                      <span
-                        class="flex h-[54px] w-28 overflow-hidden rounded-xl border-2 border-[var(--cline)]"
-                        [attr.data-theme]="item.id"
-                        aria-hidden="true"
-                        data-theme-swatch
-                      >
-                        <i class="flex-1 bg-pg-side"></i>
-                        <i class="flex-1 bg-pg-bg"></i>
-                        <i class="flex-1 bg-pg-line"></i>
-                        <i class="flex-1 bg-pg-card"></i>
-                      </span>
-                    </span>
-                    <h3 class="m-0 w-full truncate text-base font-bold">{{ item.name }}</h3>
-                    <b class="tabular-nums" data-price>
-                      @if (itemState === 'inUse') {
-                        {{ 'shop.inUse' | translate }}
-                      } @else if (isOwned(item)) {
-                        {{ 'shop.owned' | translate }}
-                      } @else {
-                        ₽{{ item.price | amount }}
-                      }
-                    </b>
-                  }
-                  <div
-                    class="grid w-full gap-1.5"
-                    [class.grid-cols-2]="item.layout || itemState !== 'inUse'"
-                  >
-                    @if (item.layout || itemState !== 'inUse') {
-                      <button
-                        type="button"
-                        class="pg-btn pg-s pg-lt !min-h-[40px] !px-0"
-                        [attr.aria-label]="'shop.tryNamed' | translate: { name: item.name }"
-                        (click)="item.layout ? tryDesign(item.id) : tryTheme($any(item.id))"
-                        data-try
-                      >
-                        {{ 'shop.try' | translate }}
-                      </button>
-                    }
-                    <button
-                      type="button"
-                      class="pg-btn pg-s !min-h-[40px] !px-0"
-                      [class.pg-lt]="itemState !== 'inUse'"
-                      [attr.aria-pressed]="
-                        itemState === 'inCart' || itemState === 'inUse' ? true : null
-                      "
-                      [attr.aria-label]="stateAriaKey(itemState) | translate: { name: item.name }"
-                      [disabled]="itemState === 'inUse'"
-                      (click)="press(item.kind, item.id)"
-                      [attr.data-state]="itemState"
-                    >
-                      {{ stateKey(itemState) | translate }}
-                    </button>
-                  </div>
-                </li>
-              }
-            </ul>
-          } @else {
-            @for (group of groups(); track group.heading) {
-              @if (group.heading; as heading) {
-                <div class="shrink-0" [attr.data-group]="heading">
-                  <h2 class="pg-over m-0">{{ heading | translate }}</h2>
-                  @if (heading === 'shop.battleBerries') {
-                    <p class="pg-mut m-0 text-sm" data-battle-berry-rule>
-                      {{
-                        (auth.isLoggedIn() ? 'shop.battleBerryRule' : 'shop.accountRule')
-                          | translate
-                      }}
+        <div class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_310px]">
+          <section class="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-[3px]">
+            @if (!['objects', 'effects', 'pickaxes', 'music'].includes(section())) {
+              <!-- Every state of the section shares this strip, so nothing below it moves -->
+              <div
+                class="pg-well flex h-14 shrink-0 items-center gap-2.5 !px-3 !py-0 leading-[1.2]"
+              >
+                <div class="min-w-0 flex-1">
+                  @if (trainer.saveError(); as error) {
+                    <p class="m-0 line-clamp-2 text-sm font-bold" role="alert" data-wear-error>
+                      {{ error | translate }}
+                    </p>
+                  } @else if (section() === 'themes' && trying()) {
+                    <p class="m-0 line-clamp-2 text-sm font-bold" role="status" data-trying>
+                      {{ 'shop.trying' | translate: { name: tryingName() ?? '' } }}
+                    </p>
+                  } @else if (section() === 'pokeballs') {
+                    <p class="m-0 line-clamp-2 text-sm" data-gift-rule>
+                      {{ 'shop.giftRule' | translate }}
+                    </p>
+                  } @else if (section() === 'berries') {
+                    <p class="m-0 line-clamp-2 text-sm" data-berry-rule>
+                      {{ 'berry.duration' | translate: { minutes: berryMinutes } }}
+                    </p>
+                  } @else if (section() === 'themes') {
+                    <p class="m-0 line-clamp-2 text-sm" data-theme-rule>
+                      {{ 'shop.themeRule' | translate }}
                     </p>
                   }
                 </div>
-              }
-              <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4">
-                @for (item of group.entries; track item.kind + item.id) {
-                  @let owned = isOwned(item);
-                  @let inCart = cart.quantity(item.kind, item.id);
-                  @let fits = room(item.kind, item.id);
+                @if (section() === 'themes' && trying(); as tried) {
+                  @let triedState = state('theme', tried);
+                  @if (triedState !== 'inUse') {
+                    <button
+                      type="button"
+                      class="pg-btn pg-s pg-lt !px-3"
+                      [attr.aria-pressed]="triedState === 'inCart' ? true : null"
+                      (click)="press('theme', tried)"
+                      data-trying-action
+                    >
+                      {{ stateKey(triedState) | translate }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="pg-btn pg-s pg-lt !px-3"
+                    (click)="stopTrying()"
+                    data-stop-trying
+                  >
+                    {{ 'shop.stopTrying' | translate }}
+                  </button>
+                } @else if (
+                  section() === 'card' || section() === 'themes' || section() === 'characters'
+                ) {
+                  <label class="flex min-h-11 shrink-0 items-center gap-2 text-sm font-bold">
+                    <input
+                      type="checkbox"
+                      class="h-[22px] w-[22px] accent-[#cf2a41]"
+                      [checked]="onlyNotOwned()"
+                      (change)="onlyNotOwned.set($any($event.target).checked)"
+                      data-only-not-owned
+                    />
+                    {{ 'shop.onlyNotOwned' | translate }}
+                  </label>
+                }
+              </div>
+            }
+
+            @if (section() === 'objects') {
+              <app-item-shelf (pressed)="press('held-item', $event)" />
+            } @else if (section() === 'pickaxes') {
+              <app-pickaxe-shelf />
+            } @else if (section() === 'effects') {
+              <app-effect-shelf />
+            } @else if (section() === 'music') {
+              <app-music-shelf [packs]="soundPacks()" (pressed)="press('soundStyle', $event)" />
+            } @else if (!shelf().length) {
+              <div
+                class="flex min-h-[240px] flex-col items-center justify-center gap-2 text-center"
+                data-all-owned
+              >
+                <app-pg-icon name="check" [size]="40" />
+                <h2 class="m-0 text-[20px] font-bold leading-[1.15]">
+                  {{ 'shop.allOwnedTitle' | translate }}
+                </h2>
+                <p class="pg-mut m-0">{{ 'shop.allOwned' | translate }}</p>
+                <button type="button" class="pg-btn pg-lt" (click)="onlyNotOwned.set(false)">
+                  {{ 'shop.showAll' | translate }}
+                </button>
+              </div>
+            } @else if (section() === 'card' || section() === 'themes') {
+              <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
+                @for (item of shelf(); track item.kind + item.id) {
+                  @let itemState = state(item.kind, item.id);
                   <li
-                    class="pg-card flex min-w-0 flex-col items-center justify-between gap-1 !px-2 !py-2.5 text-center"
-                    [class.h-[240px]]="item.kind === 'berry'"
-                    [class.h-[184px]]="item.kind !== 'berry'"
-                    [class.pg-sel]="inCart > 0"
+                    class="pg-card flex min-w-0 flex-col items-center justify-between gap-1 !p-2.5 text-center"
+                    [class.h-[226px]]="item.layout"
+                    [class.h-[184px]]="!item.layout"
+                    [class.pg-sel]="itemState === 'inCart'"
                     [attr.data-item]="item.id"
                   >
-                    <span class="flex h-14 items-center">
-                      @if (item.image) {
-                        <img
-                          [ngSrc]="item.image"
-                          alt=""
-                          [width]="stacks(item.kind) ? 52 : 56"
-                          [height]="stacks(item.kind) ? 52 : 56"
-                          class="pg-pixel object-contain"
-                          [class]="stacks(item.kind) ? 'h-[52px] w-[52px]' : 'h-14 w-14'"
-                        />
-                      }
-                    </span>
-                    <h3 class="m-0 w-full truncate text-base font-bold">{{ item.name }}</h3>
-                    @if (item.detail) {
-                      <p
-                        class="pg-mut m-0 h-[52px] overflow-y-auto text-[13px] leading-[1.3]"
-                        data-berry-effect
-                      >
-                        {{ item.detail }}
-                      </p>
-                    }
-                    <span class="flex max-w-full items-center gap-1.5 whitespace-nowrap">
+                    @if (item.layout) {
+                      <app-design-swatch
+                        class="h-[104px] w-full shrink-0 text-left"
+                        [layout]="item.layout"
+                        [sprite]="cardData().sprite.url"
+                        [name]="cardData().name"
+                      />
+                      <div class="flex w-full items-center justify-between gap-2">
+                        <h3 class="m-0 min-w-0 truncate text-[15px] font-bold">{{ item.name }}</h3>
+                        <b class="whitespace-nowrap text-sm tabular-nums" data-price>
+                          @if (isOwned(item)) {
+                            {{ 'shop.owned' | translate }}
+                          } @else {
+                            ₽{{ item.price | amount }}
+                          }
+                        </b>
+                      </div>
+                    } @else {
+                      <!-- The colours of the theme, drawn with its own tokens -->
+                      <span class="flex h-14 items-center">
+                        <span
+                          class="flex h-[54px] w-28 overflow-hidden rounded-xl border-2 border-[var(--cline)]"
+                          [attr.data-theme]="item.id"
+                          aria-hidden="true"
+                          data-theme-swatch
+                        >
+                          <i class="flex-1 bg-pg-side"></i>
+                          <i class="flex-1 bg-pg-bg"></i>
+                          <i class="flex-1 bg-pg-line"></i>
+                          <i class="flex-1 bg-pg-card"></i>
+                        </span>
+                      </span>
+                      <h3 class="m-0 w-full truncate text-base font-bold">{{ item.name }}</h3>
                       <b class="tabular-nums" data-price>
-                        @if (owned) {
+                        @if (itemState === 'inUse') {
+                          {{ 'shop.inUse' | translate }}
+                        } @else if (isOwned(item)) {
                           {{ 'shop.owned' | translate }}
                         } @else {
                           ₽{{ item.price | amount }}
                         }
                       </b>
-                      @if (!owned && stacks(item.kind) && fits === 0) {
-                        <small class="truncate font-bold" data-have-max>{{
-                          'shop.haveMax' | translate
-                        }}</small>
-                      } @else if (!owned && showsRoom(item.kind, item.id)) {
-                        <small class="truncate font-bold" data-fits>{{
-                          'shop.fits' | translate: { room: fits }
-                        }}</small>
-                      }
-                    </span>
-                    @if (isLocked(item)) {
-                      <button
-                        type="button"
-                        class="pg-btn pg-s pg-full pg-lt !min-h-[40px] !px-1"
-                        disabled
-                        data-needs-account
-                      >
-                        <app-pg-icon name="lock" [size]="16" />
-                        {{ 'shop.needsAccount' | translate }}
-                      </button>
-                    } @else if (owned) {
-                      <button
-                        type="button"
-                        class="pg-btn pg-s pg-full !min-h-[40px]"
-                        disabled
-                        data-owned
-                      >
-                        {{ 'shop.owned' | translate }}
-                      </button>
-                    } @else if (stacks(item.kind) && fits === 0) {
-                      <button
-                        type="button"
-                        class="pg-btn pg-s pg-full !min-h-[40px]"
-                        disabled
-                        data-at-max
-                      >
-                        {{ 'shop.atMax' | translate }}
-                      </button>
-                    } @else if (inCart === 0) {
-                      <button
-                        type="button"
-                        class="pg-btn pg-s pg-full pg-lt !min-h-[40px]"
-                        [attr.aria-label]="'shop.addNamed' | translate: { name: item.name }"
-                        (click)="add(item.kind, item.id)"
-                        data-add
-                      >
-                        <app-pg-icon name="plus" [size]="18" />
-                        {{ 'shop.add' | translate }}
-                      </button>
-                    } @else if (stacks(item.kind)) {
-                      <app-quantity-stepper
-                        class="h-10"
-                        [value]="inCart"
-                        [max]="cap(item.kind, item.id)"
-                        [name]="item.name"
-                        (changed)="setQuantity(item.kind, item.id, $event)"
-                      />
-                    } @else {
-                      <button
-                        type="button"
-                        class="pg-btn pg-s pg-full pg-lt !min-h-[40px]"
-                        [attr.aria-pressed]="true"
-                        [attr.aria-label]="'shop.remove' | translate: { name: item.name }"
-                        (click)="setQuantity(item.kind, item.id, 0)"
-                        data-remove
-                      >
-                        {{ 'shop.inCart' | translate }}
-                      </button>
                     }
+                    <div
+                      class="grid w-full gap-1.5"
+                      [class.grid-cols-2]="item.layout || itemState !== 'inUse'"
+                    >
+                      @if (item.layout || itemState !== 'inUse') {
+                        <button
+                          type="button"
+                          class="pg-btn pg-s pg-lt !min-h-[40px] !px-0"
+                          [attr.aria-label]="'shop.tryNamed' | translate: { name: item.name }"
+                          (click)="item.layout ? tryDesign(item.id) : tryTheme($any(item.id))"
+                          data-try
+                        >
+                          {{ 'shop.try' | translate }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="pg-btn pg-s !min-h-[40px] !px-0"
+                        [class.pg-lt]="itemState !== 'inUse'"
+                        [attr.aria-pressed]="
+                          itemState === 'inCart' || itemState === 'inUse' ? true : null
+                        "
+                        [attr.aria-label]="stateAriaKey(itemState) | translate: { name: item.name }"
+                        [disabled]="itemState === 'inUse'"
+                        (click)="press(item.kind, item.id)"
+                        [attr.data-state]="itemState"
+                      >
+                        {{ stateKey(itemState) | translate }}
+                      </button>
+                    </div>
                   </li>
                 }
               </ul>
-            }
-          }
-        </section>
-
-        <!-- Below lg the cart is in the dialog the bar at the bottom opens -->
-        <aside class="hidden min-h-0 overflow-y-auto p-[3px] lg:block" data-side>
-          <ng-container [ngTemplateOutlet]="panels" />
-        </aside>
-      </div>
-    </div>
-
-    <div class="pg-panel flex h-[72px] shrink-0 items-center gap-3 !rounded-b-none !py-0 lg:hidden">
-      <div class="min-w-0 flex-1">
-        <span class="pg-mut block truncate text-sm">{{
-          'shop.cartItems' | translate: { count: cart.count() }
-        }}</span>
-        <b class="text-[20px] tabular-nums">₽{{ cart.total() | amount }}</b>
-      </div>
-      <button
-        type="button"
-        class="pg-btn !min-h-[44px]"
-        [attr.aria-expanded]="cartOpen()"
-        (click)="openCart()"
-        data-open-cart
-      >
-        <app-pg-icon name="shop" [size]="18" />
-        {{ 'shop.seeCart' | translate }}
-      </button>
-    </div>
-  </div>
-
-  <!-- The cart, beside the shelves from lg and in the dialog below -->
-  <ng-template #panels>
-    <section
-      class="pg-panel flex h-full flex-col gap-2.5"
-      appPurchaseEffect
-      #effect="purchaseEffect"
-      data-cart
-    >
-      <h2 class="m-0 flex items-center gap-2 text-[20px] font-bold leading-[1.15] max-lg:hidden">
-        <app-pg-icon name="shop" [size]="22" />
-        {{ 'shop.cart' | translate }}
-      </h2>
-      <div class="flex min-h-[110px] flex-1 flex-col gap-2 overflow-y-auto">
-        @if (!lines().length && !paid().length) {
-          <p class="pg-mut m-0 py-3.5" data-empty-cart>{{ 'shop.emptyCart' | translate }}</p>
-        }
-        <!-- What was just bought leaves one by one while the coins arrive -->
-        @for (line of paid(); track line.kind + line.id) {
-          <div
-            class="shop-paid pg-li !min-h-0 h-[52px] shrink-0"
-            [style.animation-delay.ms]="$index * paidStep"
-            aria-hidden="true"
-            data-paid
-          >
-            @if (line.kind === 'held-item') {
-              <app-held-item-icon [id]="line.id" [size]="30" />
-            } @else if (line.image) {
-              <img
-                [ngSrc]="line.image"
-                alt=""
-                width="30"
-                height="30"
-                class="pg-pixel object-contain"
-              />
-            }
-            <span class="min-w-0 flex-1 truncate">{{ line.name }}</span>
-            <app-pg-icon name="check" [size]="20" />
-          </div>
-        }
-        @for (line of lines(); track line.kind + line.id) {
-          <div class="pg-li !min-h-0 h-[52px] shrink-0" [attr.data-line]="line.id">
-            @if (line.kind === 'held-item') {
-              <app-held-item-icon [id]="line.id" [size]="30" />
-            } @else if (line.image) {
-              <img
-                [ngSrc]="line.image"
-                alt=""
-                width="30"
-                height="30"
-                class="pg-pixel object-contain"
-              />
-            }
-            <span class="min-w-0 flex-1 truncate" data-line-name [title]="line.name">
-              {{ line.name }}
-              @if (stacks(line.kind)) {
-                <span class="pg-mut tabular-nums">×{{ line.quantity }}</span>
+            } @else {
+              @for (group of groups(); track group.heading) {
+                @if (group.heading; as heading) {
+                  <div class="shrink-0" [attr.data-group]="heading">
+                    <h2 class="pg-over m-0">{{ heading | translate }}</h2>
+                    @if (heading === 'shop.battleBerries') {
+                      <p class="pg-mut m-0 text-sm" data-battle-berry-rule>
+                        {{ 'shop.battleBerryRule' | translate }}
+                      </p>
+                    }
+                  </div>
+                }
+                <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4">
+                  @for (item of group.entries; track item.kind + item.id) {
+                    @let owned = isOwned(item);
+                    @let inCart = cart.quantity(item.kind, item.id);
+                    @let fits = room(item.kind, item.id);
+                    <li
+                      class="pg-card flex min-w-0 flex-col items-center justify-between gap-1 !px-2 !py-2.5 text-center"
+                      [class.h-[240px]]="item.kind === 'berry'"
+                      [class.h-[184px]]="item.kind !== 'berry'"
+                      [class.pg-sel]="inCart > 0"
+                      [attr.data-item]="item.id"
+                    >
+                      <span class="flex h-14 items-center">
+                        @if (item.image) {
+                          <img
+                            [ngSrc]="item.image"
+                            alt=""
+                            [width]="stacks(item.kind) ? 52 : 56"
+                            [height]="stacks(item.kind) ? 52 : 56"
+                            class="pg-pixel object-contain"
+                            [class]="stacks(item.kind) ? 'h-[52px] w-[52px]' : 'h-14 w-14'"
+                          />
+                        }
+                      </span>
+                      <h3 class="m-0 w-full truncate text-base font-bold">{{ item.name }}</h3>
+                      @if (item.detail) {
+                        <p
+                          class="pg-mut m-0 h-[52px] overflow-y-auto text-[13px] leading-[1.3]"
+                          data-berry-effect
+                        >
+                          {{ item.detail }}
+                        </p>
+                      }
+                      <span class="flex max-w-full items-center gap-1.5 whitespace-nowrap">
+                        <b class="tabular-nums" data-price>
+                          @if (owned) {
+                            {{ 'shop.owned' | translate }}
+                          } @else {
+                            ₽{{ item.price | amount }}
+                          }
+                        </b>
+                        @if (!owned && stacks(item.kind) && fits === 0) {
+                          <small class="truncate font-bold" data-have-max>{{
+                            'shop.haveMax' | translate
+                          }}</small>
+                        } @else if (!owned && showsRoom(item.kind, item.id)) {
+                          <small class="truncate font-bold" data-fits>{{
+                            'shop.fits' | translate: { room: fits }
+                          }}</small>
+                        }
+                      </span>
+                      @if (owned) {
+                        <button
+                          type="button"
+                          class="pg-btn pg-s pg-full !min-h-[40px]"
+                          disabled
+                          data-owned
+                        >
+                          {{ 'shop.owned' | translate }}
+                        </button>
+                      } @else if (stacks(item.kind) && fits === 0) {
+                        <button
+                          type="button"
+                          class="pg-btn pg-s pg-full !min-h-[40px]"
+                          disabled
+                          data-at-max
+                        >
+                          {{ 'shop.atMax' | translate }}
+                        </button>
+                      } @else if (inCart === 0) {
+                        <button
+                          type="button"
+                          class="pg-btn pg-s pg-full pg-lt !min-h-[40px]"
+                          [attr.aria-label]="'shop.addNamed' | translate: { name: item.name }"
+                          (click)="add(item.kind, item.id)"
+                          data-add
+                        >
+                          <app-pg-icon name="plus" [size]="18" />
+                          {{ 'shop.add' | translate }}
+                        </button>
+                      } @else if (stacks(item.kind)) {
+                        <app-quantity-stepper
+                          class="h-10"
+                          [value]="inCart"
+                          [max]="cap(item.kind, item.id)"
+                          [name]="item.name"
+                          (changed)="setQuantity(item.kind, item.id, $event)"
+                        />
+                      } @else {
+                        <button
+                          type="button"
+                          class="pg-btn pg-s pg-full pg-lt !min-h-[40px]"
+                          [attr.aria-pressed]="true"
+                          [attr.aria-label]="'shop.remove' | translate: { name: item.name }"
+                          (click)="setQuantity(item.kind, item.id, 0)"
+                          data-remove
+                        >
+                          {{ 'shop.inCart' | translate }}
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
               }
-            </span>
-            <b class="whitespace-nowrap tabular-nums">₽{{ line.price * line.quantity | amount }}</b>
-            <button
-              type="button"
-              class="pg-stp"
-              [attr.aria-label]="'shop.remove' | translate: { name: line.name }"
-              (click)="setQuantity(line.kind, line.id, 0)"
-              data-remove-line
-            >
-              <app-pg-icon name="close" [size]="15" />
-            </button>
-          </div>
-        }
-        @if (cart.gifts(); as gifts) {
-          <div class="pg-li !min-h-0 h-[52px] shrink-0" data-gifts>
-            <app-pg-icon name="gift" [size]="22" />
-            <span class="min-w-0 flex-1 truncate">{{
-              'shop.gifts' | translate: { count: gifts }
-            }}</span>
-          </div>
-        }
-      </div>
-      <div class="flex flex-col gap-2 border-t-2 border-[var(--line)] pt-2.5">
-        <div class="flex justify-between gap-2" data-after>
-          <span class="pg-mut">{{ 'shop.willHaveLeft' | translate }}</span>
-          <b class="tabular-nums">{{ left() >= 0 ? '₽' + (left() | amount) : '—' }}</b>
-        </div>
-        <div class="flex justify-between gap-2 text-[20px]" data-total>
-          <b>{{ 'shop.total' | translate }}</b>
-          <b class="tabular-nums">₽{{ cart.total() | amount }}</b>
+            }
+          </section>
+
+          <!-- Below lg the cart is in the dialog the bar at the bottom opens -->
+          <aside class="hidden min-h-0 overflow-y-auto p-[3px] lg:block" data-side>
+            <ng-container [ngTemplateOutlet]="panels" />
+          </aside>
         </div>
       </div>
-      <button
-        type="button"
-        class="pg-btn pg-lg pg-full"
-        [disabled]="!lines().length || buying() || left() < 0"
-        (click)="buy(effect)"
-        data-buy
-      >
-        {{ (buying() ? 'shop.buying' : 'shop.buy') | translate }}
-      </button>
-      <!-- The place of whatever the purchase has to say -->
+
       <div
-        class="-mx-1 h-[80px] shrink-0 overflow-y-auto p-1 text-sm font-bold"
-        role="status"
-        data-status
+        class="pg-panel flex h-[72px] shrink-0 items-center gap-3 !rounded-b-none !py-0 lg:hidden"
       >
-        @if (status(); as done) {
-          <p
-            class="pg-toast m-0 min-h-full"
-            [class.pg-gr]="done.kind === 'bought'"
-            [class.pg-rd]="done.kind !== 'bought'"
-          >
-            <span>
-              @if (done.kind === 'bought') {
-                {{ 'shop.bought' | translate: { amount: (done.charged | amount) } }}
-                @if (done.gifts) {
-                  {{ 'shop.gifts' | translate: { count: done.gifts } }}
-                }
-                @if (done.cosmetics) {
-                  {{ 'shop.boughtUse' | translate }}
-                }
-              } @else {
-                {{ statusKey(done.kind) | translate }}
-              }
-            </span>
-          </p>
-        } @else if (left() < 0) {
-          <p class="m-0" data-short>
-            {{ 'shop.shortBy' | translate: { amount: (-left() | amount) } }}
-          </p>
-        } @else if (giftNoRoom(); as noRoom) {
-          <p class="m-0" data-gift-no-room>{{ 'shop.giftNoRoom' | translate: { name: noRoom } }}</p>
-        }
-      </div>
-    </section>
-  </ng-template>
-
-  @if (card(); as design) {
-    <app-trainer-card [design]="design" (closed)="card.set(null)" />
-  }
-
-  <!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
-       Escape already closes it from the keyboard, so the click needs no key handler -->
-  @if (cartOpen()) {
-    <dialog
-      #cartDialog
-      [attr.aria-label]="'shop.cart' | translate"
-      class="pg-dlg fixed inset-0 z-50 h-[560px] max-h-[calc(var(--svh)-1rem)] !w-[420px] max-md:!w-full max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
-      (click)="onCartClick($event)"
-      (cancel)="onCartCancel($event)"
-      data-cart-drawer
-    >
-      <header>
-        <h2 class="m-0 min-w-0 flex-1 text-[20px] font-bold">{{ 'shop.cart' | translate }}</h2>
+        <div class="min-w-0 flex-1">
+          <span class="pg-mut block truncate text-sm">{{
+            'shop.cartItems' | translate: { count: cart.count() }
+          }}</span>
+          <b class="text-[20px] tabular-nums">₽{{ cart.total() | amount }}</b>
+        </div>
         <button
           type="button"
-          class="pg-icb"
-          [attr.aria-label]="'common.close' | translate"
-          (click)="closeCart()"
-          data-close-cart
-          data-silent
+          class="pg-btn !min-h-[44px]"
+          [attr.aria-expanded]="cartOpen()"
+          (click)="openCart()"
+          data-open-cart
         >
-          <app-pg-icon name="close" [size]="20" />
+          <app-pg-icon name="shop" [size]="18" />
+          {{ 'shop.seeCart' | translate }}
         </button>
-      </header>
-      <div class="min-h-0 flex-1">
-        <ng-container [ngTemplateOutlet]="panels" />
       </div>
-    </dialog>
+    </div>
+
+    <!-- The cart, beside the shelves from lg and in the dialog below -->
+    <ng-template #panels>
+      <section
+        class="pg-panel flex h-full flex-col gap-2.5"
+        appPurchaseEffect
+        #effect="purchaseEffect"
+        data-cart
+      >
+        <h2 class="m-0 flex items-center gap-2 text-[20px] font-bold leading-[1.15] max-lg:hidden">
+          <app-pg-icon name="shop" [size]="22" />
+          {{ 'shop.cart' | translate }}
+        </h2>
+        <div class="flex min-h-[110px] flex-1 flex-col gap-2 overflow-y-auto">
+          @if (!lines().length && !paid().length) {
+            <p class="pg-mut m-0 py-3.5" data-empty-cart>{{ 'shop.emptyCart' | translate }}</p>
+          }
+          <!-- What was just bought leaves one by one while the coins arrive -->
+          @for (line of paid(); track line.kind + line.id) {
+            <div
+              class="shop-paid pg-li !min-h-0 h-[52px] shrink-0"
+              [style.animation-delay.ms]="$index * paidStep"
+              aria-hidden="true"
+              data-paid
+            >
+              @if (line.kind === 'held-item') {
+                <app-held-item-icon [id]="line.id" [size]="30" />
+              } @else if (line.image) {
+                <img
+                  [ngSrc]="line.image"
+                  alt=""
+                  width="30"
+                  height="30"
+                  class="pg-pixel object-contain"
+                />
+              }
+              <span class="min-w-0 flex-1 truncate">{{ line.name }}</span>
+              <app-pg-icon name="check" [size]="20" />
+            </div>
+          }
+          @for (line of lines(); track line.kind + line.id) {
+            <div class="pg-li !min-h-0 h-[52px] shrink-0" [attr.data-line]="line.id">
+              @if (line.kind === 'held-item') {
+                <app-held-item-icon [id]="line.id" [size]="30" />
+              } @else if (line.image) {
+                <img
+                  [ngSrc]="line.image"
+                  alt=""
+                  width="30"
+                  height="30"
+                  class="pg-pixel object-contain"
+                />
+              }
+              <span class="min-w-0 flex-1 truncate" data-line-name [title]="line.name">
+                {{ line.name }}
+                @if (stacks(line.kind)) {
+                  <span class="pg-mut tabular-nums">×{{ line.quantity }}</span>
+                }
+              </span>
+              <b class="whitespace-nowrap tabular-nums"
+                >₽{{ line.price * line.quantity | amount }}</b
+              >
+              <button
+                type="button"
+                class="pg-stp"
+                [attr.aria-label]="'shop.remove' | translate: { name: line.name }"
+                (click)="setQuantity(line.kind, line.id, 0)"
+                data-remove-line
+              >
+                <app-pg-icon name="close" [size]="15" />
+              </button>
+            </div>
+          }
+          @if (cart.gifts(); as gifts) {
+            <div class="pg-li !min-h-0 h-[52px] shrink-0" data-gifts>
+              <app-pg-icon name="gift" [size]="22" />
+              <span class="min-w-0 flex-1 truncate">{{
+                'shop.gifts' | translate: { count: gifts }
+              }}</span>
+            </div>
+          }
+        </div>
+        <div class="flex flex-col gap-2 border-t-2 border-[var(--line)] pt-2.5">
+          <div class="flex justify-between gap-2" data-after>
+            <span class="pg-mut">{{ 'shop.willHaveLeft' | translate }}</span>
+            <b class="tabular-nums">{{ left() >= 0 ? '₽' + (left() | amount) : '—' }}</b>
+          </div>
+          <div class="flex justify-between gap-2 text-[20px]" data-total>
+            <b>{{ 'shop.total' | translate }}</b>
+            <b class="tabular-nums">₽{{ cart.total() | amount }}</b>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="pg-btn pg-lg pg-full"
+          [disabled]="!lines().length || buying() || left() < 0"
+          (click)="buy(effect)"
+          data-buy
+        >
+          {{ (buying() ? 'shop.buying' : 'shop.buy') | translate }}
+        </button>
+        <!-- The place of whatever the purchase has to say -->
+        <div
+          class="-mx-1 h-[80px] shrink-0 overflow-y-auto p-1 text-sm font-bold"
+          role="status"
+          data-status
+        >
+          @if (status(); as done) {
+            <p
+              class="pg-toast m-0 min-h-full"
+              [class.pg-gr]="done.kind === 'bought'"
+              [class.pg-rd]="done.kind !== 'bought'"
+            >
+              <span>
+                @if (done.kind === 'bought') {
+                  {{ 'shop.bought' | translate: { amount: (done.charged | amount) } }}
+                  @if (done.gifts) {
+                    {{ 'shop.gifts' | translate: { count: done.gifts } }}
+                  }
+                  @if (done.cosmetics) {
+                    {{ 'shop.boughtUse' | translate }}
+                  }
+                } @else {
+                  {{ statusKey(done.kind) | translate }}
+                }
+              </span>
+            </p>
+          } @else if (left() < 0) {
+            <p class="m-0" data-short>
+              {{ 'shop.shortBy' | translate: { amount: (-left() | amount) } }}
+            </p>
+          } @else if (giftNoRoom(); as noRoom) {
+            <p class="m-0" data-gift-no-room>
+              {{ 'shop.giftNoRoom' | translate: { name: noRoom } }}
+            </p>
+          }
+        </div>
+      </section>
+    </ng-template>
+
+    @if (card(); as design) {
+      <app-trainer-card [design]="design" (closed)="card.set(null)" />
+    }
+
+    <!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+       Escape already closes it from the keyboard, so the click needs no key handler -->
+    @if (cartOpen()) {
+      <dialog
+        #cartDialog
+        [attr.aria-label]="'shop.cart' | translate"
+        class="pg-dlg fixed inset-0 z-50 h-[560px] max-h-[calc(var(--svh)-1rem)] !w-[420px] max-md:!w-full max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+        (click)="onCartClick($event)"
+        (cancel)="onCartCancel($event)"
+        data-cart-drawer
+      >
+        <header>
+          <h2 class="m-0 min-w-0 flex-1 text-[20px] font-bold">{{ 'shop.cart' | translate }}</h2>
+          <button
+            type="button"
+            class="pg-icb"
+            [attr.aria-label]="'common.close' | translate"
+            (click)="closeCart()"
+            data-close-cart
+            data-silent
+          >
+            <app-pg-icon name="close" [size]="20" />
+          </button>
+        </header>
+        <div class="min-h-0 flex-1">
+          <ng-container [ngTemplateOutlet]="panels" />
+        </div>
+      </dialog>
+    }
   }
 </app-screen>

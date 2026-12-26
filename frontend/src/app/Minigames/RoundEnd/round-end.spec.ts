@@ -5,6 +5,7 @@ import { FeedbackService } from '../../shared/Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { SoundService } from '../../sound/sound.service';
 import { ArcadeStore } from '../../store/arcade.store';
+import { AuthStore } from '../../store/auth.store';
 import { CaptureStore } from '../../store/capture.store';
 import { loadHeldItems } from '../../catalog/held-items';
 import { snapshotHtml } from '../../testing/html';
@@ -21,6 +22,7 @@ describe('RoundEndComponent', () => {
     closing = 'won' as 'won' | 'fled',
     mode = 'story' as EncounterMode,
     result = { earned: EARNED, record: false, copy: 1 } as RoundResult | null,
+    loggedIn = true,
   } = {}) {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const outcome = signal(result);
@@ -53,6 +55,7 @@ describe('RoundEndComponent', () => {
         { provide: SoundService, useValue: sound },
         { provide: FeedbackService, useValue: feedback },
         { provide: ArcadeStore, useValue: { gameCaptures: () => 4, nextReward: () => 50 } },
+        { provide: AuthStore, useValue: { isLoggedIn: () => loggedIn } },
         { provide: CaptureStore, useValue: { fullBoxes } },
         { provide: CALM_MOTION, useValue: () => false },
         { provide: NO_MOTION, useValue: () => false },
@@ -97,6 +100,23 @@ describe('RoundEndComponent', () => {
     TestBed.resetTestingModule();
     const none = await setup();
     expect(none.find('[data-line="effect"]')).toBeNull();
+  });
+
+  it('tells a visitor which copy it is, and nothing about money', async () => {
+    const story = await setup({ loggedIn: false, result: { record: false, copy: 1 } });
+    expect(story.find('[data-line="copy"]')).not.toBeNull();
+    expect(story.find('[data-total]')).toBeNull();
+    expect(story.element.textContent).not.toContain('₽');
+
+    TestBed.resetTestingModule();
+    const arcade = await setup({
+      loggedIn: false,
+      mode: 'arcade',
+      result: { record: false, copy: null },
+    });
+    expect(arcade.find('[data-streak]')).not.toBeNull();
+    expect(arcade.find('[data-next-reward]')).toBeNull();
+    expect(arcade.element.textContent).not.toContain('₽');
   });
 
   it('celebrates, tells what the catch earned and brings the next Pokémon by itself', async () => {

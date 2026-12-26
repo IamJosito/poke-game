@@ -7,7 +7,7 @@ import dev.pokegame.support.TestClock
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
@@ -73,7 +73,6 @@ class EncounterRoutesTest {
         assertTrue(copy.string("ability").isNotEmpty())
         assertTrue(copy["stats"]!!.jsonObject.int("total") > 0)
         assertTrue(copy["moves"]!!.jsonArray.isNotEmpty())
-        assertTrue("seal" !in copy.keys, "an account copy has no seal: $copy")
 
         val earned = assertEarned(answer, met, firstOfSpecies = true)
         assertEquals(earned, answer["wallet"]!!.jsonObject.long("pokedollars"))
@@ -189,100 +188,77 @@ class EncounterRoutesTest {
     }
 
     @Test
-    fun `a visitor meets and catches without an account, and imports the sealed copy later`() = withApi {
+    fun `a visitor meets and catches without an account, for nothing but the Pokémon`() = withApi { dataSource ->
         val metResponse = postJson("/api/encounters", "{}")
         assertEquals(201, metResponse.status.value)
         val met = metResponse.jsonObject()
         assertEncounter(met, maxLevel = 10)
-        val walletToken = met.string("token")
-        assertTrue(walletToken.isNotEmpty())
+        val guestId = met.string("guestId")
 
-        val caught = catchGuest(walletToken, met.string("encounterId"))
+        val caught = catchGuest(guestId, met.string("encounterId"))
         assertEquals(201, caught.status.value)
         val answer = caught.jsonObject()
+        assertEquals(setOf("saved", "copy", "quantity", "heldItem"), answer.keys)
         assertEquals(true, answer.bool("saved"))
         assertEquals(JsonNull, answer["quantity"]!!)
+        assertEquals(JsonNull, answer["heldItem"]!!)
         val copy = answer["copy"]!!.jsonObject
         assertEquals(met.int("pokemonId"), copy.int("pokemonId"))
         assertEquals(met.int("level"), copy.int("level"))
         assertEquals(met.bool("shiny"), copy.bool("shiny"))
-        assertTrue(copy.string("seal").isNotEmpty())
         assertTrue(copy["stats"]!!.jsonObject.int("total") > 0)
         assertTrue(copy["moves"]!!.jsonArray.isNotEmpty())
-        val earned = assertEarned(answer, met, firstOfSpecies = true)
-        assertEquals(earned, answer["wallet"]!!.jsonObject.long("pokedollars"))
-        val nextToken = answer.string("token")
-        assertTrue(nextToken.isNotEmpty())
-        assertNotEquals(walletToken, nextToken)
 
         // The same encounter cannot be caught twice, also as a visitor
         assertEquals(
             """409 {"error":"That Pokémon was already caught"}""",
-            catchGuest(nextToken, met.string("encounterId")).describe(),
+            catchGuest(guestId, met.string("encounterId")).describe(),
         )
-
-        // Importing the seal into an account keeps the very same Pokémon, with its stats
-        val ash = registerAndGetToken("ash")
-        val imported = postJson(
-            "/api/captures/import",
-            """{"copies":[{"seal":"${copy.string("seal")}","protected":true}]}""",
-            ash,
-        )
-        assertEquals(200, imported.status.value)
-        val answer2 = imported.jsonObject()
-        assertEquals(0, answer2.int("notStored"))
-        assertEquals(40, answer2.int("boxes"))
-        val stored = answer2.copies().single()
-        assertEquals(copy.int("pokemonId"), stored.int("pokemonId"))
-        assertEquals(copy.int("level"), stored.int("level"))
-        assertEquals(copy.bool("shiny"), stored.bool("shiny"))
-        assertEquals(copy.string("nature"), stored.string("nature"))
-        assertEquals(copy.string("ability"), stored.string("ability"))
-        assertEquals(copy["gender"]!!, stored["gender"]!!)
-        assertEquals(copy["moves"]!!, stored["moves"]!!)
-        assertEquals(copy["stats"]!!, stored["stats"]!!)
-        assertEquals(copy.string("capturedAt"), stored.string("capturedAt"))
-        assertEquals(true, stored.bool("protected"))
-        assertEquals(false, stored.bool("fromAdmin"))
-        assertEquals("ash", stored.string("originalTrainer"))
-        assertEquals(listOf("1:${copy.int("pokemonId")}:1:0"), answer2.placements())
+        // They go on as the same visitor, and nothing of it is kept on the server
+        val next = postJson("/api/encounters", """{"guestId":"$guestId"}""").jsonObject()
+        assertEquals(guestId, next.string("guestId"))
+        assertEquals(201, catchGuest(guestId, next.string("encounterId")).status.value)
+        assertEquals("0 0 0", query(
+            dataSource,
+            "SELECT (SELECT count(*) FROM pokemon_copies) || ' ' || (SELECT count(*) FROM wallets) || ' ' || " +
+                "(SELECT count(*) FROM inventory_items)",
+        ))
     }
 
     @Test
-    fun `a visitor needs the wallet the encounter belongs to`() = withApi {
-        assertEquals(
-            """400 {"error":"token is not a wallet signed by this server"}""",
-            postJson("/api/encounters", """{"token":"made-up"}""").describe(),
-        )
+    fun `an account cannot catch the encounter of a visitor, nor a visitor the one of an account`() = withApi {
+        val notFound = """404 {"error":"That encounter does not exist"}"""
+        val ash = registerAndGetToken("ash")
+        val visitors = postJson("/api/encounters", "{}").jsonObject()
+        val accounts = meet(ash)
+
+        assertEquals(notFound, catch(ash, visitors.string("encounterId")).describe())
+        assertEquals(notFound, catchGuest(visitors.string("guestId"), accounts.string("encounterId")).describe())
+    }
+
+    @Test
+    fun `a visitor needs the id the encounter belongs to`() = withApi {
+        val notValid = """400 {"error":"guestId is not valid"}"""
+        assertEquals(notValid, postJson("/api/encounters", """{"guestId":"made-up"}""").describe())
 
         val met = postJson("/api/encounters", "{}").jsonObject()
         val encounterId = met.string("encounterId")
-        // No wallet at all, and a wallet that is not this server's
-        assertEquals(
-            """400 {"error":"token is not a wallet signed by this server"}""",
-            catchGuest(null, encounterId).describe(),
-        )
-        assertEquals(
-            """400 {"error":"token is not a wallet signed by this server"}""",
-            catchGuest("made-up", encounterId).describe(),
-        )
-        // Another visitor's wallet does not own the encounter
+        assertEquals(notValid, catchGuest(null, encounterId).describe())
+        assertEquals(notValid, catchGuest("made-up", encounterId).describe())
+        // Another visitor's encounter
         val other = postJson("/api/encounters", "{}").jsonObject()
         assertEquals(
             """404 {"error":"That encounter does not exist"}""",
-            catchGuest(other.string("token"), encounterId).describe(),
+            catchGuest(other.string("guestId"), encounterId).describe(),
         )
         // The owner's still works after those tries
-        assertEquals(201, catchGuest(met.string("token"), encounterId).status.value)
+        assertEquals(201, catchGuest(met.string("guestId"), encounterId).status.value)
     }
 
     @Test
-    fun `with the Boxes full a catch is paid but not kept, and an import says what did not fit`() = withApi {
+    fun `with the Boxes full a catch is paid but not kept`() = withApi {
         val ash = registerAndGetToken("ash")
-        val full = postJson("/api/captures/import", importBody(List(BOXES * BOX_SIZE) { 25 }), ash)
-        assertEquals(200, full.status.value)
-        val seeded = full.jsonObject()
-        assertEquals(0, seeded.int("notStored"))
+        val seeded = giveCopies(ash, List(BOXES * BOX_SIZE) { 25 })
         assertEquals(BOXES * BOX_SIZE, seeded.copies().size)
         assertEquals("1200:25:40:29", seeded.placements().last())
 
@@ -293,22 +269,14 @@ class EncounterRoutesTest {
         assertEquals(false, answer.bool("saved"))
         assertEquals(JsonNull, answer["copy"]!!)
         assertEquals(if (met.int("pokemonId") == 25) BOXES * BOX_SIZE else 0, answer.int("quantity"))
-        // Imported copies record no bonus, so it is paid even when the wild one is another Pikachu
+        // Copies that were given record no bonus, so it is paid even when the wild one is another Pikachu
         val earned = assertEarned(answer, met, firstOfSpecies = true)
         assertEquals(earned, answer["wallet"]!!.jsonObject.long("pokedollars"))
-
-        val imported = postJson("/api/captures/import", importBody(listOf(1, 4)), ash)
-        assertEquals(200, imported.status.value)
-        val answer2 = imported.jsonObject()
-        assertEquals(2, answer2.int("notStored"))
-        assertEquals(BOXES * BOX_SIZE, answer2.copies().size)
 
         // Releasing one makes room again
         val released = client.delete("/api/captures/copies/1") { bearerAuth(ash) }
         assertEquals(200, released.status.value)
-        val room = postJson("/api/captures/import", importBody(listOf(1)), ash).jsonObject()
-        assertEquals(0, room.int("notStored"))
-        assertEquals("1201:1:1:0", room.placements().first())
+        assertEquals(201, catch(ash, meet(ash).string("encounterId")).status.value)
     }
 
     @Test
@@ -382,7 +350,7 @@ class EncounterRoutesTest {
     fun `the item is given with the Boxes full, but not with a legendary the user already has`() =
         withApi { dataSource ->
             val ash = registerAndGetToken("ash")
-            postJson("/api/captures/import", importBody(listOf(150) + List(BOXES * BOX_SIZE - 1) { 25 }), ash)
+            giveCopies(ash, listOf(150) + List(BOXES * BOX_SIZE - 1) { 25 })
 
             val full = catchHolding(dataSource, ash, "leftovers", status = 200)
             assertEquals(false, full.bool("saved"))
@@ -404,7 +372,7 @@ class EncounterRoutesTest {
         assertEquals("60", query(dataSource, "SELECT count(*) FROM encounters WHERE held_item IS NULL"))
 
         val met = postJson("/api/encounters", "{}").jsonObject()
-        val caught = catchGuest(met.string("token"), met.string("encounterId")).jsonObject()
+        val caught = catchGuest(met.string("guestId"), met.string("encounterId")).jsonObject()
         assertEquals(JsonNull, caught["heldItem"])
     }
 
@@ -454,10 +422,10 @@ class EncounterRoutesTest {
     private suspend fun ApplicationTestBuilder.catch(token: String, encounterId: String): HttpResponse =
         client.put("/api/captures/encounter/$encounterId") { bearerAuth(token) }
 
-    private suspend fun ApplicationTestBuilder.catchGuest(token: String?, encounterId: String): HttpResponse =
+    private suspend fun ApplicationTestBuilder.catchGuest(guestId: String?, encounterId: String): HttpResponse =
         client.put("/api/captures/encounter/$encounterId") {
             contentType(ContentType.Application.Json)
-            setBody(if (token == null) "{}" else """{"token":"$token"}""")
+            setBody(if (guestId == null) "{}" else """{"guestId":"$guestId"}""")
         }
 
     private fun query(dataSource: DataSource, sql: String): String = dataSource.connection.use { connection ->

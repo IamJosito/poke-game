@@ -14,7 +14,6 @@ import {
   heldItemIconUrl,
   isHeldBerry,
   loadHeldItems,
-  raresFirst,
 } from '../catalog/held-items';
 import { PokemonCopy } from '../models/capture.model';
 import { TranslationKey } from '../i18n/translations';
@@ -96,8 +95,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
  * The bag: everything the trainer owns, by sections. The chosen item is described beside the
  * list, in a card from the bottom on phones, and from there berries are used, card designs and themes worn, and
  * balls, berries, materials and recipes thrown away. Recipes are used here or in the Workshop.
- * Items and berries are given from here to the Pokémon that hold them, only with an account:
- * visitors see every item there is.
+ * Items and berries are given from here to the Pokémon that hold them. It needs an account.
  */
 @Component({
   selector: 'app-bag',
@@ -143,7 +141,6 @@ export class BagComponent {
     this.phone ? SECTION_PAGES[this.sectionPage()] : SECTION_PAGES.flat(),
   );
   protected readonly filter = signal<HeldItemFilter>('all');
-  /** Every item to hold there is, for visitors */
   protected readonly catalog = signal<readonly HeldItem[]>([]);
   /** The item or the berry whose new holder is being chosen */
   protected readonly equipping = signal<string | null>(null);
@@ -172,10 +169,10 @@ export class BagComponent {
     }
   });
 
-  /** Balls, berries and materials are only known once the server answers; visitors have none */
+  /** Balls, berries and materials are only known once the server answers */
   protected readonly loading = computed(() => {
     if (this.section() === 'materials') {
-      return this.authStore.isLoggedIn() && !this.workshop.loaded() && !this.workshop.failed();
+      return !this.workshop.loaded() && !this.workshop.failed();
     }
     if (this.section() === 'objects') {
       return this.waitsForHeldItems();
@@ -183,20 +180,11 @@ export class BagComponent {
     return !this.inventory.loaded() && ['balls', 'berries'].includes(this.section());
   });
   private readonly waitsForHeldItems = computed(
-    () =>
-      this.authStore.isLoggedIn() &&
-      !this.heldItems.failed() &&
-      (!this.heldItems.loaded() || !this.catalog().length),
+    () => !this.heldItems.failed() && (!this.heldItems.loaded() || !this.catalog().length),
   );
   /** The items could not be asked for, and there are none from before */
   protected readonly objectsFailed = computed(
     () => this.section() === 'objects' && this.heldItems.failed() && !this.heldItems.loaded(),
-  );
-  /** Visitors have no items to hold, but they see them all */
-  protected readonly showcase = computed(() =>
-    this.section() === 'objects' && !this.authStore.isLoggedIn()
-      ? raresFirst(this.catalog()).filter((item) => !isHeldBerry(item.id) && this.fits(item))
-      : null,
   );
   /** There is something to filter */
   protected readonly objectsShown = computed(
@@ -207,9 +195,7 @@ export class BagComponent {
     () => this.section() === 'objects' && !this.groups().length && this.objectsShown(),
   );
   /** The team goes beside what its Pokémon can hold */
-  protected readonly showsTeam = computed(
-    () => this.authStore.isLoggedIn() && ['berries', 'objects'].includes(this.section()),
-  );
+  protected readonly showsTeam = computed(() => ['berries', 'objects'].includes(this.section()));
 
   protected readonly emptyKey = computed(() => EMPTY_KEYS[this.section()]);
 

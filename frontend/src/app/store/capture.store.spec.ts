@@ -13,6 +13,14 @@ import { ASH_SESSION, storeSession } from '../testing/session';
 import { CaptureStore } from './capture.store';
 import { ReputationStore } from './reputation.store';
 
+/** What the server answers to the catch of a visitor, who is paid nothing */
+const GUEST_CATCH = (copy: PokemonCopy) => ({
+  saved: true,
+  copy,
+  quantity: null,
+  heldItem: null,
+});
+
 describe('CaptureStore', () => {
   afterEach(() => localStorage.clear());
 
@@ -598,7 +606,7 @@ describe('CaptureStore', () => {
       expect(store.saveError()).toBe('errors.encounterGone');
     });
 
-    it('gives a visitor a signed wallet with their first encounter and keeps their catch sealed', async () => {
+    it('gives a visitor an id with their first encounter and keeps their catch here, unpaid', async () => {
       const { store, http, settle } = setup('browser', false);
       const guest = TestBed.inject(GuestProgressService);
 
@@ -606,37 +614,53 @@ describe('CaptureStore', () => {
       await settle();
       const encounter = http.expectOne(ENCOUNTERS_URL);
       expect(encounter.request.body).toEqual({});
-      encounter.flush(encounterOf({ token: 'first-wallet' }));
+      encounter.flush(encounterOf({ guestId: 'guest-1' }));
       await asked;
-      expect(guest.wallet()?.token).toBe('first-wallet');
+      expect(guest.guestId()).toBe('guest-1');
 
       const catching = store.capture('encounter-1', 1);
-      await settle();
       const request = http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`);
-      expect(request.request.body).toEqual({ token: 'first-wallet' });
-      request.flush(
-        captureResultOf({
-          copy: copyOf({ pokemonId: 1, seal: 'seal-1' }),
-          quantity: null,
-          token: 'next-wallet',
-        }),
-      );
+      expect(request.request.body).toEqual({ guestId: 'guest-1' });
+      request.flush(GUEST_CATCH(copyOf({ pokemonId: 1 })));
 
       expect(await catching).toBe('kept');
-      expect(
-        guest.copies().map(({ pokemonId, box, slot, seal }) => [pokemonId, box, slot, seal]),
-      ).toEqual([[1, 1, 0, 'seal-1']]);
-      expect(guest.wallet()?.token).toBe('next-wallet');
+      expect(guest.copies().map(({ pokemonId, box, slot }) => [pokemonId, box, slot])).toEqual([
+        [1, 1, 0],
+      ]);
+      expect(store.lastEarned()).toBeNull();
+
+      const next = store.encounter();
+      await settle();
+      const again = http.expectOne(ENCOUNTERS_URL);
+      expect(again.request.body).toEqual({ guestId: 'guest-1' });
+      again.flush(encounterOf({ guestId: 'guest-1' }));
+      await next;
     });
 
-    /** A visitor who already keeps one copy in this browser, with a signed wallet */
+    it('keeps nothing of a visitor who logged in while they were catching', async () => {
+      const { store, http, session } = setup('browser', false);
+      const guest = TestBed.inject(GuestProgressService);
+      guest.setGuestId('guest-1');
+
+      const catching = store.capture('encounter-1', 1);
+      session.save(ASH_SESSION);
+      guest.clearCaught();
+      http
+        .expectOne(`${CAPTURES_URL}/encounter/encounter-1`)
+        .flush(GUEST_CATCH(copyOf({ pokemonId: 1 })));
+
+      expect(await catching).toBe('gone');
+      expect(guest.copies()).toEqual([]);
+    });
+
+    /** A visitor who already keeps one copy in this browser */
     function setupGuestWith(pokemonId: number) {
       localStorage.setItem(
         GUEST_PROGRESS_KEY,
         JSON.stringify({
-          copies: [copyOf({ id: 1, pokemonId, slot: 0, seal: 'seal-kept' })],
+          copies: [copyOf({ id: 1, pokemonId, slot: 0 })],
           trainer: {},
-          wallet: { pokedollars: 100, shinyTokens: 0, token: 'guest-wallet' },
+          guestId: 'guest-1',
         }),
       );
       return setup('browser', false);
@@ -649,19 +673,11 @@ describe('CaptureStore', () => {
       const catching = store.capture('encounter-1', 150);
       await settle();
       const request = http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`);
-      expect(request.request.body).toEqual({ token: 'guest-wallet' });
-      request.flush(
-        captureResultOf({
-          copy: copyOf({ id: 2, pokemonId: 150, seal: 'seal-new' }),
-          quantity: null,
-          token: 'next-wallet',
-        }),
-      );
+      expect(request.request.body).toEqual({ guestId: 'guest-1' });
+      request.flush(GUEST_CATCH(copyOf({ id: 2, pokemonId: 150 })));
 
       expect(await catching).toBe('notKept');
-      expect(guest.copies().map(({ pokemonId, seal }) => [pokemonId, seal])).toEqual([
-        [150, 'seal-kept'],
-      ]);
+      expect(guest.copies().map(({ id, pokemonId }) => [id, pokemonId])).toEqual([[1, 150]]);
       expect(
         TestBed.inject(ToastService)
           .toasts()
@@ -676,22 +692,30 @@ describe('CaptureStore', () => {
 
       const catching = store.capture('encounter-1', 25);
       await settle();
-      http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(
-        captureResultOf({
-          copy: copyOf({ id: 2, pokemonId: 25, seal: 'seal-new' }),
-          quantity: null,
-          token: 'next-wallet',
-        }),
-      );
+      http
+        .expectOne(`${CAPTURES_URL}/encounter/encounter-1`)
+        .flush(GUEST_CATCH(copyOf({ id: 2, pokemonId: 25 })));
 
       expect(await catching).toBe('kept');
-      expect(guest.copies().map(({ seal }) => seal)).toEqual(['seal-kept', 'seal-new']);
+      expect(guest.copies().map(({ id }) => id)).toEqual([1, 2]);
       expect(TestBed.inject(ToastService).toasts()).toEqual([]);
       http.verify();
     });
   });
 
   describe('without an account', () => {
+    it('leaves the team and the nicknames to the accounts', async () => {
+      const { store, http } = setup('browser', false);
+      TestBed.inject(GuestProgressService).setCopies([copyOf({ id: 1 })]);
+      const send = vi.fn();
+
+      expect(await store.changeCopies([], send, 'errors.team')).toBe(false);
+
+      expect(send).not.toHaveBeenCalled();
+      expect(store.copies()).toHaveLength(1);
+      http.verify();
+    });
+
     const places = (store: {
       copies(): { id: number; pokemonId: number; box: number; slot: number }[];
     }) => store.copies().map(({ id, pokemonId, box, slot }) => ({ id, pokemonId, box, slot }));

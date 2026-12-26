@@ -18,18 +18,18 @@ export type Encounter = {
   shiny: boolean;
   rarity: Rarity;
   types: PokemonType[];
-  /** The signed wallet of a visitor */
-  token?: string;
+  /** What tells the encounters of a visitor from those of others */
+  guestId?: string;
 };
 
 /** The item a wild Pokémon held; `money` is what it paid when the trainer already had it */
 export type CaughtItem = { id: string; money: number | null };
 
 /**
- * What catching an encounter did; the answer of `PUT /api/captures/encounter/:id`. It is paid even
- * when it is not saved, because the Boxes are full.
+ * What catching an encounter did; the answer of `PUT /api/captures/encounter/:id`. An account is
+ * paid even when it is not saved, because the Boxes are full; a visitor is not paid.
  */
-export type CaptureResult = Reward &
+export type CaptureResult = Partial<Reward> &
   ReputationReward & {
     saved: boolean;
     copy: PokemonCopy | null;
@@ -37,8 +37,6 @@ export type CaptureResult = Reward &
     quantity: number | null;
     /** Already in the Bag, or paid; `null` when it held none, as those of a visitor */
     heldItem?: CaughtItem | null;
-    /** The new signed wallet of a visitor */
-    token?: string;
   };
 
 /** Response of `GET /api/captures` */
@@ -92,8 +90,6 @@ export type PokemonCopy = {
   originalTrainer: string | null;
   fromAdmin: boolean;
   currentTrainer: string | null;
-  /** Signature of the server, only in the copies of a visitor, which is what they import */
-  seal?: string;
 };
 
 /** Protected, or reserved for a friend: it shows the lock and cannot be released */
@@ -112,12 +108,4 @@ export type CopyList = {
   boxSize: number;
   /** How many boxes there are */
   boxes: number;
-};
-
-/** Response of `POST /api/captures/import` */
-export type ImportResult = CopyList & {
-  /** Copies left out because the Boxes are full */
-  notStored: number;
-  /** Seals of the ones not stored, which stay in the browser */
-  notStoredSeals: string[];
 };

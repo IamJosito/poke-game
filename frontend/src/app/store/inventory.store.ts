@@ -13,15 +13,9 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { AdminResource } from '../models/admin.model';
 import { CartLine, CosmeticKind, cosmeticKey, Inventory, Item } from '../models/inventory.model';
-import { PokemonCopy } from '../models/capture.model';
-import { Wallet } from '../models/wallet.model';
-import { addCopy } from '../services/guest-box';
-import { GuestProgressService } from '../services/guest-progress.service';
 import { InventoryService } from '../services/inventory.service';
-import { LanguageService } from '../services/language.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
-import { ToastService } from '../shared/Toast/toast.service';
 import { Berry, berryOf } from '../shared/Wallet/berries';
 import { WalletStore } from './wallet.store';
 
@@ -86,14 +80,8 @@ function starterOf({ starterBatch, starterPack }: Inventory): AdminResource[] {
 }
 
 /**
- * Without a session a visitor's answer carries their new signed wallet, and the Pokémon the
- * starting batch has just given them
- */
-type Guest = { wallet: Wallet; token: string; copies?: PokemonCopy[] };
-
-/**
- * The Poké Balls and items of the trainer, of the account or of the visitor's signed wallet. The
- * server decides what is spent, given and bought; this keeps what it answered.
+ * The Poké Balls and items of the account; a visitor has none, so theirs is never loaded. The server
+ * decides what is spent, given and bought; this keeps what it answered.
  */
 export const InventoryStore = signalStore(
   { providedIn: 'root' },
@@ -101,11 +89,8 @@ export const InventoryStore = signalStore(
   withProps(() => ({
     _service: inject(InventoryService),
     _session: inject(SessionStorageService),
-    _guest: inject(GuestProgressService),
     _wallet: inject(WalletStore),
     _queue: inject(RequestQueue),
-    _toasts: inject(ToastService),
-    _language: inject(LanguageService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ inventory, berryEndsAt, now }) => ({
@@ -138,18 +123,12 @@ export const InventoryStore = signalStore(
     workingBerry: computed(() => activeBerry()?.berry ?? null),
   })),
   withMethods((store) => {
-    const guestToken = () => store._guest.wallet()?.token ?? null;
-
     /** Keeps an answer, unless the session changed while it was on its way */
-    function keep(inventory: Inventory, session: string | null, guest?: Guest): boolean {
+    function keep(inventory: Inventory, session: string): boolean {
       if (store._session.token() !== session) {
         return false;
       }
       const given = starterOf(inventory);
-      if (guest && !session) {
-        store._guest.setWallet({ ...guest.wallet, token: guest.token });
-        keepGuestPokemon(guest.copies ?? []);
-      }
       const berry = inventory.activeBerry;
       const now = Date.now();
       patchState(store, ({ starterBatch }) => ({
@@ -161,37 +140,14 @@ export const InventoryStore = signalStore(
       return true;
     }
 
-    /** The Pokémon a visitor is given stay in the Box of their browser */
-    function keepGuestPokemon(given: readonly PokemonCopy[]): void {
-      if (!given.length) {
-        return;
-      }
-      let copies = store._guest.copies();
-      let full = false;
-      for (const copy of given) {
-        const more = addCopy(copies, copy);
-        full ||= !more;
-        copies = more ?? copies;
-      }
-      store._guest.setCopies(copies);
-      if (full) {
-        store._toasts.error(store._language.translate('capture.boxesFull'));
-      }
-    }
-
     async function load(): Promise<void> {
-      if (!store._browser || !store.requested()) {
+      const session = store._session.token();
+      if (!store._browser || !session || !store.requested()) {
         return;
       }
-      const session = store._session.token();
       try {
         await store._queue.run(async () => {
-          if (session) {
-            keep(await firstValueFrom(store._service.inventory()), session);
-          } else {
-            const guest = await firstValueFrom(store._service.guestInventory(guestToken()));
-            keep(guest.inventory, session, guest);
-          }
+          keep(await firstValueFrom(store._service.inventory()), session);
         });
       } catch {
         // Kept as it was: the next request tries again
@@ -218,7 +174,8 @@ export const InventoryStore = signalStore(
       async throwBall(ball: string): Promise<boolean> {
         const inventory = store.inventory();
         const left = store.balls().get(ball) ?? 0;
-        if (!store._browser || !inventory || left <= 0) {
+        const session = store._session.token();
+        if (!store._browser || !session || !inventory || left <= 0) {
           return false;
         }
         patchState(store, {
@@ -229,15 +186,9 @@ export const InventoryStore = signalStore(
               .filter(({ quantity }) => quantity > 0),
           },
         });
-        const session = store._session.token();
         try {
           await store._queue.run(async () => {
-            if (session) {
-              keep(await firstValueFrom(store._service.throwBall(ball)), session);
-            } else {
-              const guest = await firstValueFrom(store._service.guestThrow(ball, guestToken()));
-              keep(guest.inventory, session, guest);
-            }
+            keep(await firstValueFrom(store._service.throwBall(ball)), session);
           });
         } catch {
           // The server knows best: its count comes back
@@ -250,18 +201,13 @@ export const InventoryStore = signalStore(
        * checks there is one and says until when it works
        */
       async useBerry(berry: string): Promise<UseBerryOutcome> {
-        if (!store._browser || (store.berries().get(berry) ?? 0) <= 0) {
+        const session = store._session.token();
+        if (!store._browser || !session || (store.berries().get(berry) ?? 0) <= 0) {
           return 'none';
         }
-        const session = store._session.token();
         try {
           await store._queue.run(async () => {
-            if (session) {
-              keep(await firstValueFrom(store._service.useBerry(berry)), session);
-            } else {
-              const guest = await firstValueFrom(store._service.guestUseBerry(berry, guestToken()));
-              keep(guest.inventory, session, guest);
-            }
+            keep(await firstValueFrom(store._service.useBerry(berry)), session);
           });
           return 'used';
         } catch (error) {
@@ -272,20 +218,13 @@ export const InventoryStore = signalStore(
       },
       /** Throws away [quantity] units of a ball or an item; the server checks there are enough */
       async discard(itemId: string, quantity: number): Promise<DiscardOutcome> {
-        if (!store._browser) {
+        const session = store._session.token();
+        if (!store._browser || !session) {
           return 'failed';
         }
-        const session = store._session.token();
         try {
           await store._queue.run(async () => {
-            if (session) {
-              keep(await firstValueFrom(store._service.discard(itemId, quantity)), session);
-            } else {
-              const guest = await firstValueFrom(
-                store._service.guestDiscard(itemId, quantity, guestToken()),
-              );
-              keep(guest.inventory, session, guest);
-            }
+            keep(await firstValueFrom(store._service.discard(itemId, quantity)), session);
           });
           return 'discarded';
         } catch (error) {
@@ -299,19 +238,14 @@ export const InventoryStore = signalStore(
       /** Asks for a basic ball when none is left */
       async rescue(): Promise<RescueOutcome> {
         const failed: RescueOutcome = { status: 'failed', rescuesLeft: 0 };
-        if (!store._browser) {
+        const session = store._session.token();
+        if (!store._browser || !session) {
           return failed;
         }
-        const session = store._session.token();
         try {
           const rescue = await store._queue.run(async () => {
-            if (session) {
-              const answer = await firstValueFrom(store._service.rescue());
-              keep(answer.inventory, session);
-              return answer;
-            }
-            const answer = await firstValueFrom(store._service.guestRescue(guestToken()));
-            keep(answer.inventory, session, answer);
+            const answer = await firstValueFrom(store._service.rescue());
+            keep(answer.inventory, session);
             return answer;
           });
           return {
@@ -326,23 +260,16 @@ export const InventoryStore = signalStore(
       },
       /** Buys the whole cart at once, or nothing */
       async checkout(items: CartLine[], total: number): Promise<CheckoutOutcome> {
-        if (!store._browser || !items.length) {
+        const session = store._session.token();
+        if (!store._browser || !session || !items.length) {
           return { status: 'invalid' };
         }
-        const session = store._session.token();
         try {
           return await store._queue.run(async () => {
-            if (session) {
-              const bought = await firstValueFrom(store._service.checkout(items, total));
-              if (keep(bought.inventory, session)) {
-                store._wallet.receive({ wallet: bought.wallet });
-              }
-              return { status: 'bought', charged: bought.charged, gifts: bought.gifts };
+            const bought = await firstValueFrom(store._service.checkout(items, total));
+            if (keep(bought.inventory, session)) {
+              store._wallet.receive({ wallet: bought.wallet });
             }
-            const bought = await firstValueFrom(
-              store._service.guestCheckout(items, total, guestToken()),
-            );
-            keep(bought.inventory, session, bought);
             return { status: 'bought', charged: bought.charged, gifts: bought.gifts };
           });
         } catch (error) {

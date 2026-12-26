@@ -14,7 +14,7 @@ import { REPUTATION_URL, REWARDS_URL } from '../services/reputation.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf, copyOf } from '../testing/captures';
 import { flushEffects } from '../testing/effects';
-import { flushGuestInventory, flushInventory } from '../testing/inventory';
+import { flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { rewardList } from '../testing/reputation';
@@ -289,7 +289,6 @@ describe('ArcadeComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
-    await flushGuestInventory(http);
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('[data-ranking-table]')).toBeNull();
@@ -299,6 +298,8 @@ describe('ArcadeComponent', () => {
     const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('[data-ranking-login] button')!.click();
     expect(navigate).toHaveBeenLastCalledWith('/login');
+    // Nothing pays without an account
+    expect(element.querySelector('[data-practice]')!.textContent).toContain('there are no rewards');
     http.verify();
   });
 

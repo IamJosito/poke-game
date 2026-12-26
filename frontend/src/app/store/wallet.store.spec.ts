@@ -76,30 +76,4 @@ describe('WalletStore', () => {
     expect(store.wallet()).toEqual({ pokedollars: 0, shinyTokens: 0 });
     expect(earned).toEqual([]);
   });
-
-  it.each([
-    { status: 409, kept: false },
-    { status: 400, kept: false },
-    { status: 500, kept: true },
-  ])(
-    'keeps the guest wallet after an import that fails with $status: $kept',
-    async ({ status, kept }) => {
-      const { store, http, guest } = setup({ session: false });
-      guest.setWallet({ pokedollars: 300, shinyTokens: 0, token: 'signed' });
-
-      const importing = store.importGuest('ash-token');
-      http.expectOne(`${WALLET_URL}/import`).flush('no', { status, statusText: 'Error' });
-      await importing;
-
-      expect(guest.wallet() !== null).toBe(kept);
-    },
-  );
-
-  it('imports nothing without a guest wallet', async () => {
-    const { store, http } = setup({ session: false });
-
-    await store.importGuest('ash-token');
-
-    http.verify();
-  });
 });

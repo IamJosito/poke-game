@@ -184,17 +184,6 @@ class PriceRoutesTest {
     }
 
     @Test
-    fun `a visitor pays the new price too`() = withApi(clock) { dataSource ->
-        change(adminToken(dataSource), "berry/cheri-berry", "buy", 1)
-        val cart = """{"items":[{"kind":"berry","id":"cheri-berry","quantity":1}],"total":800}"""
-
-        val refused = postJson("/api/guest-wallet/checkout", cart).describe()
-
-        assertContains(refused, "409 ")
-        assertContains(refused, CHANGED)
-    }
-
-    @Test
     fun `a pickaxe shows and charges its new price`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         change(ash, "pickaxe/copper", "buy", 100)

@@ -1,6 +1,5 @@
 package dev.pokegame.shop
 
-import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
@@ -11,9 +10,7 @@ import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.WalletRepository
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
-import io.ktor.client.request.put
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.ApplicationTestBuilder
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.time.Duration
@@ -109,64 +106,6 @@ class BerryRoutesTest {
     }
 
     @Test
-    fun `a visitor keeps berries in the signed wallet and takes the working one to the account`() {
-        val clock = TestClock()
-        withApi(clock) {
-            var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
-            val none = postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"$token"}""")
-            // What catching Mewtwo would pay
-            token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
-            val bought = postJson(
-                "/api/guest-wallet/checkout",
-                """{"items":[{"kind":"berry","id":"pecha-berry","quantity":2}],"token":"$token"}""",
-            )
-            token = tokenOf(bought)
-            val used = postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"$token"}""")
-            token = tokenOf(used)
-            clock.advance(Duration.ofMinutes(1))
-            val ash = registerAndGetToken("ash")
-            val exchanges = listOf(
-                "use a berry not owned" to none,
-                "buy two meloc" to bought,
-                "use one" to used,
-                "a minute later, import into ash" to postJson("/api/wallet/import", """{"token":"$token"}""", ash),
-                "inventory of ash, with the berry still working" to inventory(ash),
-            )
-
-            assertEquals("""
-                use a berry not owned -> 409 {"error":"There is none of that berry left"}
-                buy two meloc -> 200 {"charged":2000,"gifts":[],"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":2}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-                use one -> 200 {"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}},"token":"<wallet>"}
-                a minute later, import into ash -> 200 {"earned":{"pokedollars":1500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":1500,"shinyTokens":0}}
-                inventory of ash, with the berry still working -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":120}}
-            """.trimIndent(), describe(exchanges))
-        }
-    }
-
-    @Test
-    fun `a visitor's berry stops working after three minutes too`() {
-        val clock = TestClock()
-        withApi(clock) {
-            var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
-            token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
-            token = tokenOf(
-                postJson("/api/guest-wallet/checkout", """{"items":[{"kind":"berry","id":"pecha-berry","quantity":1}],"token":"$token"}"""),
-            )
-            token = tokenOf(postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"$token"}"""))
-            clock.advance(Duration.ofMinutes(3))
-            val exchanges = listOf(
-                "inventory at three minutes" to postJson("/api/guest-wallet/inventory", """{"token":"$token"}"""),
-                "a berry with a made up token" to postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"x.y"}"""),
-            )
-
-            assertEquals("""
-                inventory at three minutes -> 200 {"wallet":{"pokedollars":2500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-                a berry with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
-            """.trimIndent(), describe(exchanges))
-        }
-    }
-
-    @Test
     fun `using a berry needs a valid session`() = withApi {
         assertEquals(
             """
@@ -190,13 +129,6 @@ class BerryRoutesTest {
     private suspend fun ApplicationTestBuilder.useBerry(token: String, berry: String) =
         postJson("/api/inventory/berries", """{"berry":"$berry"}""", token)
 
-    private suspend fun tokenOf(response: HttpResponse) =
-        checkNotNull(guestTokenPattern.find(response.bodyAsText())).groupValues[1]
-
     private suspend fun describe(exchanges: List<Pair<String, HttpResponse>>) =
-        exchanges.map { (name, response) ->
-            "$name -> ${response.describe().replace(guestTokenPattern, "\"token\":\"<wallet>\"")}"
-        }.joinToString("\n")
+        exchanges.map { (name, response) -> "$name -> ${response.describe()}" }.joinToString("\n")
 }
-
-private val guestTokenPattern = Regex(""""token":"([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)"""")

@@ -6,7 +6,7 @@ import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { CaptureStore } from '../../store/capture.store';
 import { WalletStore } from '../../store/wallet.store';
 import { snapshotHtml } from '../../testing/html';
-import { flushGuestInventory, flushInventory } from '../../testing/inventory';
+import { flushInventory } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
 import { StarterPackComponent } from './starter-pack';
@@ -15,13 +15,13 @@ describe('StarterPackComponent', () => {
   afterEach(() => localStorage.clear());
 
   async function setup(starterPack: number) {
-    storeSession(null);
+    storeSession();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(StarterPackComponent);
     TestBed.tick();
-    await flushGuestInventory(TestBed.inject(HttpTestingController), { starterPack });
+    await flushInventory(TestBed.inject(HttpTestingController), { starterPack });
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }

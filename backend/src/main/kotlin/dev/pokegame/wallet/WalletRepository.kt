@@ -1,28 +1,17 @@
 package dev.pokegame.wallet
 
 import dev.pokegame.workshop.effectBonusOf
-import dev.pokegame.admin.BatchResource
-import dev.pokegame.admin.startingBatch
-import dev.pokegame.items.HeldItemCatalog
-import dev.pokegame.items.giveObject
 import dev.pokegame.shop.activeBerryOf
-import dev.pokegame.shop.addHoldings
-import dev.pokegame.users.Users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
-import java.util.UUID
-import java.time.Clock
 import java.time.Instant
 
 private object Wallets : Table("wallets") {
@@ -34,18 +23,6 @@ private object Wallets : Table("wallets") {
 private object FirstCaptureBonuses : Table("first_capture_bonuses") {
     val userId = long("user_id")
     val pokemonId = integer("pokemon_id")
-}
-
-private object GuestWalletClaims : Table("guest_wallet_claims") {
-    val walletId = javaUUID("wallet_id")
-    val userId = long("user_id")
-    val starterCopies = bool("starter_copies")
-}
-
-/** What happened when a visitor's wallet was added to an account. */
-sealed interface ClaimResult {
-    data class Claimed(val earned: Earnings, val balance: Money) : ClaimResult
-    data object AlreadyClaimed : ClaimResult
 }
 
 /**
@@ -149,89 +126,16 @@ fun payStoryCapture(
     return earnings to addToWallet(userId, earnings.total)
 }
 
-/**
- * Whether the user gets the Pokémon of the starting batch of that wallet, which follow its items and
- * money: null while the wallet is not claimed. Inside a transaction only.
- */
-fun starterCopiesOwed(userId: Long, walletId: UUID): Boolean? = GuestWalletClaims
-    .select(GuestWalletClaims.userId, GuestWalletClaims.starterCopies)
-    .where { GuestWalletClaims.walletId eq walletId }
-    .singleOrNull()
-    ?.let { it[GuestWalletClaims.userId] == userId && it[GuestWalletClaims.starterCopies] }
-
 /** The balance of the user, 0 of each when they never earned anything. Inside a transaction only. */
 fun walletOf(userId: Long): Money = balanceOf(userId)
 
-/**
- * Every balance change happens here, on the server, from what happened in the game. [clock] says
- * whether a berry still works.
- */
-class WalletRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+/** Every balance change happens here, on the server, from what happened in the game. */
+class WalletRepository(private val database: Database) {
     /** 0 of each for a user who never earned anything. */
     suspend fun balance(userId: Long): Money = query { balanceOf(userId) }
 
     /** Pays [earnings] and returns the new balance. */
     suspend fun credit(userId: Long, earnings: Earnings): Money = query { addToWallet(userId, earnings.total) }
-
-    /**
-     * Adds what a visitor earned before having an account, once per guest wallet. The first capture
-     * bonuses of species the user had already been paid for are taken off, so the bonus is still
-     * paid once per species and user. For a user who already got the starting batch, the one the
-     * wallet got is taken off too, so logging out and importing does not give it again.
-     */
-    suspend fun claimGuestWallet(userId: Long, wallet: GuestWallet): ClaimResult = query {
-        // Locked before anything else, so the starting batch is not being given meanwhile
-        val given = Users.select(Users.starterPackGiven).where { Users.id eq userId }.forUpdate()
-            .single()[Users.starterPackGiven]
-        val claimed = GuestWalletClaims.insertIgnore {
-            it[walletId] = wallet.id
-            it[GuestWalletClaims.userId] = userId
-            it[starterCopies] = wallet.starterGiven && !given
-        }.insertedCount > 0
-        if (!claimed) {
-            return@query ClaimResult.AlreadyClaimed
-        }
-
-        val repeated = if (wallet.bonusSpecies.isEmpty()) {
-            0
-        } else {
-            FirstCaptureBonuses
-                .select(FirstCaptureBonuses.pokemonId)
-                .where {
-                    (FirstCaptureBonuses.userId eq userId) and
-                        (FirstCaptureBonuses.pokemonId inList wallet.bonusSpecies)
-                }
-                .count()
-                .toInt()
-        }
-        FirstCaptureBonuses.batchInsert(wallet.bonusSpecies, ignore = true, shouldReturnGeneratedValues = false) {
-            this[FirstCaptureBonuses.userId] = userId
-            this[FirstCaptureBonuses.pokemonId] = it
-        }
-
-        val twice = if (given && wallet.starterGiven) startingBatch() else emptyList()
-        val twiceItems = twice.filterIsInstance<BatchResource.Item>().associate { it.itemId to it.quantity.toInt() }
-        val twiceMoney = twice.filterIsInstance<BatchResource.Money>().associate { it.currency to it.quantity }
-        val items = wallet.items.mapValues { (id, quantity) -> (quantity - (twiceItems[id] ?: 0)).coerceAtLeast(0) }
-        addHoldings(userId, items, wallet.cosmetics, wallet.starterGiven, wallet.activeBerry, clock.instant())
-        if (wallet.starterGiven && !given) {
-            // What the wallet could not keep of the starting batch
-            startingBatch().filterIsInstance<BatchResource.Item>()
-                .filter { HeldItemCatalog.isObject(it.itemId) }
-                .forEach { giveObject(userId, it.itemId) }
-        }
-        val pokedollars = (
-            wallet.money.pokedollars - (twiceMoney[Currency.POKEDOLLARS] ?: 0) -
-                repeated * RewardConfig.FIRST_CAPTURE_BONUS
-            ).coerceAtLeast(0)
-        val shinyTokens = (wallet.money.shinyTokens - (twiceMoney[Currency.SHINY_TOKENS] ?: 0).toInt())
-            .coerceAtLeast(0)
-        val before = lockWallet(userId)
-        val after = addToWallet(userId, Money(pokedollars, shinyTokens))
-        // Only what fit below the limits was added
-        val earned = Money(after.pokedollars - before.pokedollars, after.shinyTokens - before.shinyTokens)
-        ClaimResult.Claimed(Earnings(earned), after)
-    }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {
         transaction(database) { block() }

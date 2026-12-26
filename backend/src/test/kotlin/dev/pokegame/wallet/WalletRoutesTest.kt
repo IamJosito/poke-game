@@ -3,19 +3,13 @@ package dev.pokegame.wallet
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
-import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
-import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
-import io.ktor.client.request.put
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.ApplicationTestBuilder
-import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.test.Test
 
 class WalletRoutesTest {
@@ -49,48 +43,41 @@ class WalletRoutesTest {
     }
 
     @Test
-    fun `a visitor is told what the next capture of their game pays`() = withApi {
-        val first = postJson("/api/guest-wallet/arcade", """{"captures":1}""").bodyAsText()
-        val ninth = postJson("/api/guest-wallet/arcade", """{"captures":9}""").bodyAsText()
-        val tenth = postJson("/api/guest-wallet/arcade", """{"captures":10}""").bodyAsText()
-
-        assertTrue(first.endsWith(""","nextReward":50}"""), first)
-        assertTrue(ninth.endsWith(""","nextReward":50}"""), ninth)
-        assertTrue(tenth.endsWith(""","nextReward":0}"""), tenth)
-    }
-
-    @Test
-    fun `visitors cannot make up a wallet or send nonsense`() = withApi {
-        val forged = testGuestWallets.sign(GuestWallet(UUID.randomUUID(), Money(1_000_000), emptySet()))
-            .substringBefore('.') + ".c2lnbmF0dXJl"
-        val exchanges = listOf(
-            "arcade with a made up token" to postJson("/api/guest-wallet/arcade", """{"captures":1,"token":"not-a-token"}"""),
-            "arcade with too many captures" to postJson("/api/guest-wallet/arcade", """{"captures":1001}"""),
-            "arcade with no captures" to postJson("/api/guest-wallet/arcade", """{"captures":0}"""),
-        )
-
-        assertEquals("""
-            arcade with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
-            arcade with too many captures -> 400 {"error":"captures must be between 1 and 1000"}
-            arcade with no captures -> 400 {"error":"captures must be between 1 and 1000"}
-        """.trimIndent(), describe(exchanges))
-    }
-
-    @Test
     fun `the wallet needs a valid session`() = withApi {
         val exchanges = listOf(
             "wallet without token" to client.get("/api/wallet"),
-            "import without token" to postJson("/api/wallet/import", """{"token":"x"}"""),
             "finish an arcade game without token" to client.post("/api/arcade/finish"),
             "wallet with unknown token" to wallet("not-a-token"),
         )
 
         assertEquals("""
             wallet without token -> 401 {"error":"login required"}
-            import without token -> 401 {"error":"login required"}
             finish an arcade game without token -> 401 {"error":"login required"}
             wallet with unknown token -> 401 {"error":"login required"}
         """.trimIndent(), describe(exchanges))
+    }
+
+    @Test
+    fun `nothing gives a visitor money or items, nor takes theirs to an account`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val removed = listOf(
+            "/api/guest-wallet/arcade" to """{"captures":1}""",
+            "/api/guest-wallet/inventory" to "{}",
+            "/api/guest-wallet/berries" to """{"berry":"cheri-berry"}""",
+            "/api/guest-wallet/throws" to """{"ball":"poke-ball"}""",
+            "/api/guest-wallet/discard" to """{"itemId":"poke-ball","quantity":1}""",
+            "/api/guest-wallet/rescue" to "{}",
+            "/api/guest-wallet/checkout" to """{"items":[{"kind":"ball","id":"poke-ball","quantity":1}]}""",
+            "/api/wallet/import" to """{"token":"x"}""",
+            "/api/captures/import" to """{"copies":[{"seal":"x"}]}""",
+        )
+
+        for ((path, body) in removed) {
+            for (token in listOf(null, ash)) {
+                assertEquals(404, postJson(path, body, token).status.value, "$path as ${token?.let { "ash" }}")
+            }
+        }
+        assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", wallet(ash).describe())
     }
 
     private suspend fun ApplicationTestBuilder.wallet(token: String) =
@@ -105,20 +92,6 @@ class WalletRoutesTest {
     private suspend fun ApplicationTestBuilder.finish(token: String) =
         client.post("/api/arcade/finish") { bearerAuth(token) }
 
-    private suspend fun ApplicationTestBuilder.import(token: String, wallet: String) =
-        postJson("/api/wallet/import", """{"token":"$wallet"}""", token)
-
-    private suspend fun ApplicationTestBuilder.guestArcade(captures: Int, token: String) =
-        postJson("/api/guest-wallet/arcade", """{"captures":$captures,"token":"$token"}""")
-
-    private suspend fun tokenOf(response: HttpResponse) =
-        checkNotNull(guestTokenPattern.find(response.bodyAsText())).groupValues[1]
-
     private suspend fun describe(exchanges: List<Pair<String, HttpResponse>>) =
-        exchanges.map { (name, response) -> "$name -> ${response.describe().maskGuestToken()}" }.joinToString("\n")
+        exchanges.map { (name, response) -> "$name -> ${response.describe()}" }.joinToString("\n")
 }
-
-private val guestTokenPattern = Regex(""""token":"([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)"""")
-
-/** Guest wallets carry a random id, so tests compare a placeholder instead. */
-private fun String.maskGuestToken() = replace(guestTokenPattern, "\"token\":\"<wallet>\"")

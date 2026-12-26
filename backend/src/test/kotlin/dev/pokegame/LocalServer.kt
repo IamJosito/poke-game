@@ -8,7 +8,6 @@ import dev.pokegame.database.migrate
 import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.support.jdbcUrl
-import dev.pokegame.wallet.GuestWalletSigner
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
@@ -45,7 +44,7 @@ fun main() {
 
     println("PostgreSQL: ${postgres.jdbcUrl()}")
     embeddedServer(Netty, port = 8080, host = "127.0.0.1") {
-        configureApi(dataSource, emails, GuestWalletSigner(key), emailSenderFor(emailConfig), VerificationCodes(key))
+        configureApi(dataSource, emails, emailSenderFor(emailConfig), VerificationCodes(key))
     }.start(wait = true)
 }
 

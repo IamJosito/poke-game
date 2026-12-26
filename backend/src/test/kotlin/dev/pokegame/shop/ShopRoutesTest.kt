@@ -1,6 +1,5 @@
 package dev.pokegame.shop
 
-import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -14,7 +13,6 @@ import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
@@ -74,13 +72,20 @@ class ShopRoutesTest {
     fun `the daily rescue balls are counted on the server and start again the next day`() = withApi { dataSource ->
         val inventories = InventoryRepository(Database.connect(dataSource))
         val today = LocalDate.of(2026, 12, 7)
-        val guest = java.util.UUID.randomUUID()
+        val ash = registerAndGetToken("ash")
+        inventory(ash)
+        dataSource.connection.use { connection ->
+            connection.createStatement().use { it.executeUpdate("DELETE FROM inventory_items") }
+        }
+        suspend fun rescue(day: LocalDate) =
+            checkNotNull(inventories.rescue(1, day)).also { if (it.granted) inventories.throwBall(1, "poke-ball") }
 
-        val given = (1..6).map { inventories.takeGuestRescue(guest, today) }
-        val tomorrow = inventories.takeGuestRescue(guest, today.plusDays(1))
+        val given = (1..6).map { rescue(today) }
+        val tomorrow = rescue(today.plusDays(1))
 
-        assertEquals(listOf(4, 3, 2, 1, 0, null), given)
-        assertEquals(4, tomorrow)
+        assertEquals(listOf(4, 3, 2, 1, 0, 0), given.map { it.left })
+        assertEquals(listOf(true, true, true, true, true, false), given.map { it.granted })
+        assertEquals(4, tomorrow.left)
     }
 
     @Test
@@ -227,38 +232,6 @@ class ShopRoutesTest {
     }
 
     @Test
-    fun `a theme a visitor bought goes to the account and can be worn there`() = withApi {
-        var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
-        // What catching Mewtwo would pay
-        token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
-        val bought = postJson(
-            "/api/guest-wallet/checkout",
-            """{"items":[{"kind":"theme","id":"forest","quantity":1}],"token":"$token"}""",
-        )
-        token = tokenOf(bought)
-        val again = postJson(
-            "/api/guest-wallet/checkout",
-            """{"items":[{"kind":"theme","id":"forest","quantity":1}],"token":"$token"}""",
-        )
-        val ash = registerAndGetToken("ash")
-        val exchanges = listOf(
-            "buy forest" to bought,
-            "buy forest again" to again,
-            "ash wears forest before the import" to wear(ash, """{"theme":"forest"}"""),
-            "import into ash" to postJson("/api/wallet/import", """{"token":"$token"}""", ash),
-            "ash wears forest" to wear(ash, """{"theme":"forest"}"""),
-        )
-
-        assertEquals("""
-            buy forest -> 200 {"charged":3000,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":["theme:forest"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-            buy forest again -> 409 {"error":"Something in the cart is already yours"}
-            ash wears forest before the import -> 403 {"error":"Buy it in the shop first"}
-            import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
-            ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest","soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
-        """.trimIndent(), describe(exchanges))
-    }
-
-    @Test
     fun `a sound style is bought once and only then can be worn`() = withApi { dataSource ->
         val ash = registerAndGetToken("ash")
         pay(dataSource, 5_000)
@@ -278,81 +251,6 @@ class ShopRoutesTest {
             buy calma again -> 409 {"error":"Something in the cart is already yours"}
             wear calma -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":"calma","role":"USER","alwaysShiny":false,"showLastSeen":true}
         """.trimIndent(), describe(exchanges))
-    }
-
-    @Test
-    fun `a sound style a visitor bought goes to the account and can be worn there`() = withApi {
-        var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
-        token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(5_000)))
-        val bought = postJson(
-            "/api/guest-wallet/checkout",
-            """{"items":[{"kind":"soundStyle","id":"neon","quantity":1}],"token":"$token"}""",
-        )
-        val ash = registerAndGetToken("ash")
-        postJson("/api/wallet/import", """{"token":"${tokenOf(bought)}"}""", ash)
-
-        assertEquals(
-            """wear neon -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":"neon","role":"USER","alwaysShiny":false,"showLastSeen":true}""",
-            describe(listOf("wear neon" to wear(ash, """{"soundStyle":"neon"}"""))),
-        )
-    }
-
-    @Test
-    fun `a visitor plays and shops with a signed wallet, which goes to the account once`() = withApi {
-        val start = postJson("/api/guest-wallet/inventory", "{}")
-        var token = tokenOf(start)
-        val again = postJson("/api/guest-wallet/inventory", """{"token":"$token"}""")
-        token = tokenOf(again)
-        val thrown = postJson("/api/guest-wallet/throws", """{"ball":"poke-ball","token":"$token"}""")
-        token = tokenOf(thrown)
-        val poor = postJson("/api/guest-wallet/checkout", """{"items":[{"kind":"ball","id":"poke-ball","quantity":1}],"token":"$token"}""")
-        // What catching Mewtwo would pay
-        token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
-        val bought = postJson(
-            "/api/guest-wallet/checkout",
-            """{"items":[{"kind":"ball","id":"poke-ball","quantity":10},{"kind":"trainer-sprite","id":"brock","quantity":1}],"token":"$token"}""",
-        )
-        token = tokenOf(bought)
-        val rescueWithBalls = postJson("/api/guest-wallet/rescue", """{"token":"$token"}""")
-        val ash = registerAndGetToken("ash")
-        val exchanges = listOf(
-            "start" to start,
-            "start again, without a second pack" to again,
-            "throw" to thrown,
-            "buy without money" to poor,
-            "buy ten balls and a sprite" to bought,
-            "rescue while there are balls" to rescueWithBalls,
-            "import into ash" to postJson("/api/wallet/import", """{"token":"$token"}""", ash),
-            "inventory of ash, with the starter pack already given" to inventory(ash),
-            "ash wears the sprite" to wear(ash, """{"trainerSprite":"brock"}"""),
-            "throw with a made up token" to postJson("/api/guest-wallet/throws", """{"ball":"poke-ball","token":"x.y"}"""),
-        )
-
-        assertEquals("""
-            start -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"starterBatch":[{"itemId":"poke-ball","quantity":10}],"activeBerry":null},"token":"<wallet>"}
-            start again, without a second pack -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-            throw -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-            buy without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
-            buy ten balls and a sprite -> 200 {"charged":2500,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":1000,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-            rescue while there are balls -> 409 {"error":"There are balls left"}
-            import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
-            inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null}
-            ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
-            throw with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
-        """.trimIndent(), describe(exchanges))
-    }
-
-    @Test
-    fun `a visitor without balls gets a rescue ball`() = withApi {
-        var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
-        repeat(10) { token = tokenOf(postJson("/api/guest-wallet/throws", """{"ball":"poke-ball","token":"$token"}""")) }
-        val none = postJson("/api/guest-wallet/throws", """{"ball":"poke-ball","token":"$token"}""")
-        val rescued = postJson("/api/guest-wallet/rescue", """{"token":"$token"}""")
-
-        assertEquals("""
-            throw without balls -> 409 {"error":"There is none of that ball left"}
-            rescue -> 200 {"granted":true,"rescuesLeft":4,"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-        """.trimIndent(), describe(listOf("throw without balls" to none, "rescue" to rescued)))
     }
 
     @Test
@@ -396,13 +294,6 @@ class ShopRoutesTest {
             setBody(body)
         }
 
-    private suspend fun tokenOf(response: HttpResponse) =
-        checkNotNull(guestTokenPattern.find(response.bodyAsText())).groupValues[1]
-
     private suspend fun describe(exchanges: List<Pair<String, HttpResponse>>) =
-        exchanges.map { (name, response) ->
-            "$name -> ${response.describe().replace(guestTokenPattern, "\"token\":\"<wallet>\"")}"
-        }.joinToString("\n")
+        exchanges.map { (name, response) -> "$name -> ${response.describe()}" }.joinToString("\n")
 }
-
-private val guestTokenPattern = Regex(""""token":"([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)"""")

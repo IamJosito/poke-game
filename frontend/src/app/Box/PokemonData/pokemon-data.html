@@ -21,7 +21,9 @@
             <ng-container *ngTemplateOutlet="experienceBar" />
           </div>
         </div>
-        <ng-container *ngTemplateOutlet="nickname" />
+        @if (isLoggedIn()) {
+          <ng-container *ngTemplateOutlet="nickname" />
+        }
       </div>
     } @else {
       <div class="pg-card pg-ghost flex flex-1 flex-col items-center gap-2.5">
@@ -36,7 +38,13 @@
           />
         </span>
         <ng-container *ngTemplateOutlet="typeTags" />
-        <ng-container *ngTemplateOutlet="nickname" />
+        @if (isLoggedIn()) {
+          <ng-container *ngTemplateOutlet="nickname" />
+        } @else {
+          <h2 class="m-0 text-[20px] font-bold leading-[1.15]" data-testid="data-name">
+            {{ copy().nickname ?? pokemon().displayName }}
+          </h2>
+        }
         <ng-container *ngTemplateOutlet="experienceBar" />
       </div>
     }

@@ -12,7 +12,6 @@ import dev.pokegame.reputation.raiseStoryStreak
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.users.catchesAlwaysShiny
-import dev.pokegame.wallet.Berry
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.payStoryCapture
@@ -105,9 +104,9 @@ class EncounterRepository(
         add(userId, null, wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random))
     }
 
-    /** A new wild Pokémon for a visitor, whose [berry] and [excluded] species their wallet says. */
-    suspend fun meetGuest(walletId: UUID, berry: Berry?, excluded: Set<Int>): Encounter = query {
-        add(null, walletId, generateWild(GUEST_WILD_LIMITS, berry, excluded, random = random), ranked = true)
+    /** A new wild Pokémon for a visitor, whose browser goes by [guestId]. They have no berries. */
+    suspend fun meetGuest(guestId: UUID): Encounter = query {
+        add(null, guestId, generateWild(GUEST_WILD_LIMITS, null, random = random), ranked = true)
     }
 
     /**
@@ -139,8 +138,8 @@ class EncounterRepository(
     }
 
     /** Uses up a visitor's encounter, whose Pokémon their browser keeps. */
-    suspend fun catchGuest(walletId: UUID, encounterId: UUID): CatchResult<NewPokemon> = query {
-        use(encounterId, { it[Encounters.guestId] == walletId }) { pokemon, _ -> pokemon }
+    suspend fun catchGuest(guestId: UUID, encounterId: UUID): CatchResult<NewPokemon> = query {
+        use(encounterId, { it[Encounters.guestId] == guestId }) { pokemon, _ -> pokemon }
     }
 
     private fun add(

@@ -26,6 +26,7 @@ import { BoxPosition } from './box-position';
 import { TranslationKey } from '../i18n/translations';
 import { setTeam, TeamDrop } from '../services/guest-team';
 import { TeamService } from '../services/team.service';
+import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { menuPlace } from './menu-place';
@@ -97,6 +98,7 @@ export class BoxComponent {
   protected readonly isLocked = isLocked;
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
+  protected readonly authStore = inject(AuthStore);
   private readonly sound = inject(SoundService);
   private readonly teamService = inject(TeamService);
   private readonly router = inject(Router);

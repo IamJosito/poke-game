@@ -17,7 +17,7 @@ import { WALLET_URL } from '../services/wallet.service';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
 import { flushEffects } from '../testing/effects';
 import { snapshotHtml } from '../testing/html';
-import { flushGuestInventory, flushInventory, inventoryOf, settle } from '../testing/inventory';
+import { flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { User } from '../models/auth.model';
 import { SoundService } from '../sound/sound.service';
@@ -377,27 +377,27 @@ describe('ShopComponent', () => {
       expect(text('[data-status]')).toBe('Something in the cart is already yours.');
     });
 
-    it('leaves the cart with the session', async () => {
-      const { click, fixture, http } = await objects();
+    it('loses the cart with the session, and asks to log in', async () => {
+      const { click, fixture } = await objects();
       await click('[data-item="charcoal"] [data-state="add"]');
       await click('[data-section="pokeballs"]');
       await click('[data-item="poke-ball"] [data-add]');
 
       TestBed.inject(SessionStorageService).clear();
       TestBed.tick();
-      await flushGuestInventory(http);
       await fixture.whenStable();
 
-      expect(TestBed.inject(AuthStore).isLoggedIn()).toBe(false);
-      expect(TestBed.inject(CartStore).lines()).toEqual([
-        { kind: 'ball', id: 'poke-ball', quantity: 1 },
-      ]);
-      await click('[data-section="berries"]');
-      const locked = '[data-item="sitrus-berry"] [data-needs-account]';
-      expect(fixture.nativeElement.querySelector(locked).disabled).toBe(true);
-      expect(
-        fixture.nativeElement.querySelector('[data-item="cheri-berry"] [data-add]'),
-      ).not.toBeNull();
+      expect(TestBed.inject(CartStore).lines()).toEqual([]);
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('[data-section]')).toBeNull();
+      expect(element.querySelector('[data-guest]')!.textContent).toContain(
+        'Log in to buy in the Shop.',
+      );
+      const logIn = vi
+        .spyOn(TestBed.inject(AuthStore), 'openLogin')
+        .mockImplementation(() => undefined);
+      element.querySelector<HTMLButtonElement>('[data-guest] button')!.click();
+      expect(logIn).toHaveBeenCalled();
     });
 
     it('has the sections in pages on phones', async () => {

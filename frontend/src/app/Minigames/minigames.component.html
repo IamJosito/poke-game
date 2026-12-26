@@ -121,10 +121,12 @@
               </li>
             }
           </ul>
-          <app-active-berry />
-          <a routerLink="/bag" class="pg-btn pg-sec pg-s pg-full" data-open-bag>{{
-            'minigames.openBag' | translate
-          }}</a>
+          @if (authStore.isLoggedIn()) {
+            <app-active-berry />
+            <a routerLink="/bag" class="pg-btn pg-sec pg-s pg-full" data-open-bag>{{
+              'minigames.openBag' | translate
+            }}</a>
+          }
         </section>
       </div>
     }

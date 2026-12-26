@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../../services/language.service';
 import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
+import { ballCount } from '../ball-inventory.service';
 import { ballSpriteUrl, DEFAULT_BALL, throwAnimation } from '../balls/ball-catalog';
 import { BallDefinition } from '../balls/ball.model';
 import { BallEffect, ballEffects, EffectExample } from './ball-effects';
@@ -49,6 +50,7 @@ export class BallDialogComponent {
   protected readonly language = inject(LanguageService).language;
   protected readonly spriteUrl = ballSpriteUrl;
   protected readonly basicBall = DEFAULT_BALL;
+  protected readonly ballCount = ballCount;
 
   readonly balls = input.required<readonly BallDefinition[]>();
   readonly selected = input.required<BallDefinition>();

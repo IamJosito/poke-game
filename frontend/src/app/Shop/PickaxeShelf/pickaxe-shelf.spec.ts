@@ -59,12 +59,6 @@ describe('PickaxeShelfComponent', () => {
     return { element, find, click, answer, toasts };
   }
 
-  it('asks visitors to log in', async () => {
-    const { element } = await setup({ loggedIn: false });
-
-    expect(snapshotHtml(element)).toMatchSnapshot();
-  });
-
   it('only sells the next pickaxe, after confirming', async () => {
     const { element, find, click, answer, toasts } = await setup();
 

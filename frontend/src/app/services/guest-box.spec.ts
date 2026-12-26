@@ -4,12 +4,14 @@ import {
   addCopy,
   BOX_COUNT,
   BOX_SIZE,
+  boxesOf,
   moveCopies,
   moveCopy,
   protectCopy,
   removeCopies,
   removeCopy,
   sortCopies,
+  teamToBoxes,
 } from './guest-box';
 
 const copy = (id: number, pokemonId: number, box: number, slot: number): PokemonCopy =>
@@ -22,14 +24,14 @@ describe('guest Box', () => {
   it('keeps a new copy in the first free slot of the forty Boxes, and none when they are full', () => {
     const copies = [copy(1, 25, 1, 0), copy(2, 4, 1, 2)];
 
-    expect(places(addCopy(copies, copyOf({ id: 3, pokemonId: 7, seal: 'seal-3' }))!)).toEqual([
+    expect(places(addCopy(copies, copyOf({ id: 3, pokemonId: 7 }))!)).toEqual([
       { id: 1, pokemonId: 25, box: 1, slot: 0 },
       { id: 3, pokemonId: 7, box: 1, slot: 1 },
       { id: 2, pokemonId: 4, box: 1, slot: 2 },
     ]);
     // A legendary Pokémon is kept once
     const legendary = [copy(1, 150, 1, 0)];
-    expect(addCopy(legendary, copyOf({ id: 2, pokemonId: 150, seal: 'seal-2' }))).toBe(legendary);
+    expect(addCopy(legendary, copyOf({ id: 2, pokemonId: 150 }))).toBe(legendary);
 
     const full = Array.from({ length: BOX_COUNT * BOX_SIZE }, (_, index) =>
       copyOf({
@@ -37,10 +39,9 @@ describe('guest Box', () => {
         pokemonId: 25,
         box: Math.floor(index / BOX_SIZE) + 1,
         slot: index % BOX_SIZE,
-        seal: `seal-${index + 1}`,
       }),
     );
-    expect(addCopy(full, copyOf({ id: 9999, pokemonId: 7, seal: 'seal-9999' }))).toBeNull();
+    expect(addCopy(full, copyOf({ id: 9999, pokemonId: 7 }))).toBeNull();
   });
 
   it('moves a copy to a free slot, swaps it with the one in its place or goes to another Box', () => {
@@ -101,5 +102,40 @@ describe('guest Box', () => {
 
     expect(places(sortCopies(copies, 1))).toMatchSnapshot('one Box');
     expect(places(sortCopies(copies, null))).toMatchSnapshot('every Box');
+  });
+
+  it('moves the old team to the free slots, in its order', () => {
+    const member = (id: number, teamSlot: number) =>
+      copyOf({ id, pokemonId: 4, box: null, slot: null, teamSlot });
+    const copies = teamToBoxes([member(8, 1), member(9, 0), copy(1, 25, 1, 0), copy(2, 7, 1, 2)]);
+
+    expect(places(copies)).toEqual([
+      { id: 1, pokemonId: 25, box: 1, slot: 0 },
+      { id: 9, pokemonId: 4, box: 1, slot: 1 },
+      { id: 2, pokemonId: 7, box: 1, slot: 2 },
+      { id: 8, pokemonId: 4, box: 1, slot: 3 },
+    ]);
+    expect(copies.every(({ teamSlot }) => teamSlot === null)).toBe(true);
+    expect(boxesOf(copies)).toBe(BOX_COUNT);
+  });
+
+  it('loses no Pokémon of the old team with every Box full: they go to one more', () => {
+    const full = Array.from({ length: BOX_SIZE * BOX_COUNT }, (_, index) =>
+      copy(index + 1, 25, Math.floor(index / BOX_SIZE) + 1, index % BOX_SIZE),
+    );
+    const team = Array.from({ length: 6 }, (_, teamSlot) =>
+      copyOf({ id: 5000 + teamSlot, box: null, slot: null, teamSlot }),
+    );
+    const copies = teamToBoxes([...team, ...full]);
+
+    expect(copies).toHaveLength(full.length + 6);
+    expect(copies.slice(-6).map(({ id, box, slot }) => [id, box, slot])).toEqual(
+      team.map(({ id }, index) => [id, BOX_COUNT + 1, index]),
+    );
+    expect(boxesOf(copies)).toBe(BOX_COUNT + 1);
+    // Nothing new fits, but they can go to a slot that gets free
+    expect(addCopy(copies, copyOf({ pokemonId: 7 }))).toBeNull();
+    const room = removeCopy(copies, 1);
+    expect(moveCopy(room, 5000, 1, 0)[0].id).toBe(5000);
   });
 });

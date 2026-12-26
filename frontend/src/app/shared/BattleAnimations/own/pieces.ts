@@ -1015,8 +1015,8 @@ const PIECES = {
   },
   /**
    * A weather or a terrain that comes with the animation, `e` of its strength: on the same place as
-   * `OwnField` draws it, which takes over once the animation is over. Only what the sun and the
-   * misty and psychic terrains are made of
+   * `OwnField` draws it, which takes over once the animation is over. Only what the sun, the
+   * rain, the sandstorm, the snow and the misty and psychic terrains are made of
    */
   sky(weather: Scenery, e: number): void {
     const [frame, now] = [S, t];
@@ -1027,10 +1027,10 @@ const PIECES = {
       [x, y] = [(S.w - sky.w * k) / 2, (S.h - sky.h * k) / 2];
     for (const [X, Y, r, a, q] of sky.front.sun)
       push('sun', 0, [x + X * k, y + Y * k, r * k, a, q]);
-    for (const [P, w, p, a] of sky.back.ln)
-      push('ln', 1, [P.map(([X, Y]): Point => [x + X * k, y + Y * k]), w * k, p, a]);
     for (const b of [0, 1]) {
       const marks = b ? sky.back : sky.front;
+      for (const [P, w, p, a] of marks.ln)
+        push('ln', b, [P.map(([X, Y]): Point => [x + X * k, y + Y * k]), w * k, p, a]);
       for (const [f, X, Y, r, ...rest] of marks.gl)
         push('gl', b, [f, x + X * k, y + Y * k, r * k, ...rest]);
       for (const [X, Y, r, ...rest] of marks.puff)
@@ -1038,6 +1038,7 @@ const PIECES = {
     }
     for (const [X, Y, r, c, a] of sky.light) light(S, x + X * k, y + Y * k, r * k, c, a);
     S.wash = sky.wash;
+    S.dim = Math.max(S.dim, sky.dim);
     S.wobble = Math.max(S.wobble, sky.wobble);
   },
   fade: (w: Target, a: number, t0: number, t1: number): void => {

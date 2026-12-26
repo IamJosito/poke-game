@@ -60,6 +60,7 @@ class CopyMovesTest : DuelTest() {
             "thousand-waves",
             "baneful-bunker", "chilly-reception", "crafty-shield", "freeze-shock", "ice-burn", "kings-shield", "mat-block",
             "obstruct", "revival-blessing", "shed-tail", "silk-trap", "snatch", "spiky-shield",
+            "clangorous-soul", "doodle", "fillet-away", "jungle-healing", "power-shift", "tidy-up",
         )
         assertTrue(METRONOME_MOVES.none { it in exceptions })
         assertEquals((Pokedex.moveIds - Pokedex.disabledMoves - exceptions.toSet()).size, METRONOME_MOVES.size)

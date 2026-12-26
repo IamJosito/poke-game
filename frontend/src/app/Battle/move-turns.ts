@@ -108,6 +108,7 @@ const STOPS: MessageKey[] = [
   'GIVEN_BACK',
   'SNATCHED',
   'TOO_HEAVY',
+  'POWDER_EXPLODED',
 ];
 
 /** What is told of a Pokémon that has its turn and does not use a move */

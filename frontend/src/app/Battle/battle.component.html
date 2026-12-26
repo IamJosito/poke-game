@@ -149,6 +149,7 @@
           [playerName]="director.name(view.player)"
           [rivalName]="director.name(view.rival)"
           [side]="side"
+          [catalog]="director.catalog()"
           [phone]="phone"
           (sideChange)="director.panel.set($event)"
           (closed)="director.panel.set(null)"

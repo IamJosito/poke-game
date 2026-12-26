@@ -43,7 +43,7 @@
   "kowtow-cleave": {"category":"damage"},
   "last-respects": {"category":"damage"},
   "lumina-crash": {"category":"damage-lower","statChance":100,"statChanges":[{"stat":"specialDefense","change":-2}]},
-  "lunar-blessing": {"category":"unique"},
+  "lunar-blessing": {"category":"unique","healing":25},
   "magical-torque": {"category":"damage-ailment","ailment":"confusion","ailmentChance":30},
   "make-it-rain": {"category":"damage-raise","statChance":100,"statChanges":[{"stat":"specialAttack","change":-1}]},
   "malignant-chain": {"category":"damage-ailment","ailment":"poison","ailmentChance":50},

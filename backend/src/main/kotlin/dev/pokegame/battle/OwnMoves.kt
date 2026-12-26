@@ -278,7 +278,7 @@ internal fun pointlessForItself(state: BattleState, move: Move): Boolean {
             it.damageClass == if (move.id == COUNTER) "physical" else "special"
         }
         else -> unaffected(move, self, foe) || (move.knocksOut && foe.abilityAgainst(self) == "sturdy") ||
-            (move.damageClass == "status" && move.effect.healing > 0 && full)
+            (move.damageClass == "status" && move.effect.healing > 0 && full && move.id !in CURING_MOVES)
     }
 }
 

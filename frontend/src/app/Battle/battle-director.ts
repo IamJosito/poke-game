@@ -15,6 +15,7 @@ import {
   FieldState,
   Hazards,
   Lasting,
+  LastingId,
   MessageKey,
   SideId,
   StatusId,
@@ -89,6 +90,7 @@ const UNCATALOGED = [
   'grassy-surge',
   'misty-surge',
   'psychic-surge',
+  'simple',
 ];
 
 /** A weather or terrain on screen: `starting` when it is seen coming, and `ending` as it goes away */
@@ -120,6 +122,7 @@ const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
   SILENCE_STOPS: 'lasting:blocked',
   HEAL_BLOCK_STOPS: 'lasting:blocked',
   MAGNET_RISE_ENDED: 'lasting:grounded',
+  LIFT_ENDED: 'lasting:grounded',
 };
 
 /** What a move leaves on its target as it is told, with the turns it lasts if they are counted */
@@ -128,7 +131,32 @@ const LEAVES: Partial<Record<MessageKey, Lasting>> = {
   SYRUPED: { id: 'SYRUP_BOMB', turns: 3 },
   SILENCED: { id: 'THROAT_CHOP', turns: 2 },
   HEAL_BLOCKED: { id: 'HEAL_BLOCK', turns: 2 },
+  INFATUATED: { id: 'ATTRACT' },
+  TORMENTED: { id: 'TORMENT' },
+  NIGHTMARE_STARTED: { id: 'NIGHTMARE' },
+  OCTOLOCKED: { id: 'OCTOLOCK' },
+  CANNOT_LEAVE: { id: 'HELD' },
+  NO_RETREAT: { id: 'NO_RETREAT' },
+  IDENTIFIED: { id: 'FORESIGHT' },
+  EYED: { id: 'MIRACLE_EYE' },
+  TARRED: { id: 'TAR_SHOT' },
+  LIFTED: { id: 'TELEKINESIS', turns: 3 },
+  LOCKED_ON: { id: 'LOCK_ON' },
+  GRUDGE_READY: { id: 'GRUDGE' },
+  ELECTRIFIED: { id: 'ELECTRIFY' },
+  POWDERED: { id: 'POWDER' },
+  WEIGHT_LOST: { id: 'AUTOTOMIZE' },
 };
+
+/** What goes away as it is told */
+const ENDS: Partial<Record<MessageKey, LastingId>> = {
+  HEAL_BLOCK_ENDED: 'HEAL_BLOCK',
+  LIFT_ENDED: 'TELEKINESIS',
+  POWDER_EXPLODED: 'POWDER',
+};
+
+/** What only lasts while the one in front is there */
+const TIED: LastingId[] = ['ATTRACT', 'HELD', 'OCTOLOCK', 'LOCK_ON', 'SYRUP_BOMB'];
 
 /** How a barrier stops something; Tailwind stops nothing */
 const HOLDS: Partial<Record<BarrierId, EffectId>> = {
@@ -160,7 +188,13 @@ const RECOVERIES = {
 } as const satisfies Record<string, { effect: EffectId; said: TranslationKey }>;
 
 /** Already seen with what causes it, so only the HP goes */
-const SHOWN_BEFORE: DamageSource[] = ['SELF_DESTRUCT', 'SACRIFICE', 'DESTINY_BOND', 'PERISH_SONG'];
+const SHOWN_BEFORE: DamageSource[] = [
+  'SELF_DESTRUCT',
+  'SACRIFICE',
+  'DESTINY_BOND',
+  'PERISH_SONG',
+  'PAIN_SPLIT',
+];
 
 /** What is said of the HP lost to each thing; the rest is told by other events */
 const HURT_TEXTS = {
@@ -176,6 +210,7 @@ const HURT_TEXTS = {
   SALT_CURE: 'battle.saltHurts',
   ITEM: 'battle.itemHurts',
   SPIKY_SHIELD: 'battle.thornsHurt',
+  NIGHTMARE: 'battle.nightmareHurts',
 } as const satisfies Partial<Record<DamageSource, TranslationKey>>;
 
 /** What is said of an item along with the stat it raises */
@@ -610,6 +645,7 @@ export class BattleDirector {
           event.side,
           event.status === 'CONFUSION' ? { confused: false } : { status: null },
         );
+        this.drop(event.side, ['NIGHTMARE']);
         if (
           !this.seen.has(event) &&
           !(await this.playEffect(CURES[event.status] ?? 'cure:status', event.side))
@@ -675,6 +711,10 @@ export class BattleDirector {
       }
     }
     const rest = after.slice(told);
+    if (rest[0]?.type === 'message' && rest[0].key === 'POWDER_EXPLODED') {
+      // It blows up before it gets to use it
+      return told;
+    }
     if (rest[0]?.type !== 'miss') {
       const sunny = ['sun', 'extremeSun'].includes(this.weather()?.id ?? '');
       const blow = this.blowOn(this.other(side), rest);
@@ -1131,10 +1171,11 @@ export class BattleDirector {
     if (source === 'TRAP') {
       await this.playTrap(side, 'n');
     }
-    const salted = source === 'SALT_CURE' && (await this.playLeft('salt-cure:n', side));
+    const part = source === 'SALT_CURE' ? 'salt-cure:n' : 'nightmare:n';
+    const left = ['SALT_CURE', 'NIGHTMARE'].includes(source) && (await this.playLeft(part, side));
     const blow = source === 'MOVE' ? this.blowOf(rest) : null;
     const { critical, effective } = blow ?? { critical: false, effective: false };
-    let own = seen || salted || this.seen.has(event);
+    let own = seen || left || this.seen.has(event);
     if (blow) {
       own = this.struck || (await this.playEffect(blow.id, this.other(side)));
       this.struck = false;
@@ -1272,11 +1313,25 @@ export class BattleDirector {
     }
     const left = LEAVES[key];
     if (left) {
-      this.patch(side, { lasting: [...(this.active(side).lasting ?? []), left] });
+      this.leaves(side, amount ? { ...left, turns: amount } : left);
     }
-    if (key === 'HEAL_BLOCK_ENDED') {
-      const { lasting = [] } = this.active(side);
-      this.patch(side, { lasting: lasting.filter(({ id }) => id !== 'HEAL_BLOCK') });
+    if (key === 'ATTACK_AND_DEFENSE_SWAPPED') {
+      // Used again, they are back in their place
+      if (this.active(side).lasting?.some(({ id }) => id === 'POWER_TRICK')) {
+        this.drop(side, ['POWER_TRICK']);
+      } else {
+        this.leaves(side, { id: 'POWER_TRICK' });
+      }
+    }
+    if (ENDS[key]) {
+      this.drop(side, [ENDS[key]]);
+    }
+    if (key === 'GRUDGED') {
+      this.patch(side, {
+        moves: this.active(side).moves.map((slot) =>
+          slot.id === move ? { ...slot, pp: 0 } : slot,
+        ),
+      });
     }
     if (key === 'WISH_FULFILLED' && (await this.playLeft('wish:hit', this.other(side)))) {
       if (next?.type === 'heal') {
@@ -1310,6 +1365,21 @@ export class BattleDirector {
     return told;
   }
 
+  /** The chip of what a move has just left on someone */
+  private leaves(side: SideId, left: Lasting): void {
+    const { lasting = [] } = this.active(side);
+    if (!lasting.some(({ id }) => id === left.id)) {
+      this.patch(side, { lasting: [...lasting, left] });
+    }
+  }
+
+  private drop(side: SideId, gone: LastingId[]): void {
+    const { lasting } = this.active(side);
+    if (lasting?.some(({ id }) => gone.includes(id))) {
+      this.patch(side, { lasting: lasting.filter(({ id }) => !gone.includes(id)) });
+    }
+  }
+
   /** The types a move has just given to someone, if it has */
   private typesAfter({ side, key, pokemonType }: EventOf<'message'>): PokemonType[] | null {
     switch (key) {
@@ -1317,6 +1387,8 @@ export class BattleDirector {
         return ['water'];
       case 'TYPE_CHANGED':
         return pokemonType ? [pokemonType] : null;
+      case 'TYPE_ADDED':
+        return pokemonType ? [...this.active(side).types, pokemonType] : null;
       case 'BURNT_OUT':
         return this.active(side).types.filter((type) => type !== 'fire');
       case 'ELECTRICITY_SPENT':
@@ -1480,6 +1552,7 @@ export class BattleDirector {
     const name = this.sideName(side);
     this.takeDoll(side);
     this.patch(side, { hp: 0, stages: {}, lasting: [], substitute: false });
+    this.drop(this.other(side), TIED);
     gsap.set(this.wrap(side), { overflow: 'hidden' });
     this.play('faint');
     await this.go(
@@ -1525,6 +1598,7 @@ export class BattleDirector {
     }
     // Whoever leaves the battle is itself again
     this.patch(side, { transformedInto: undefined, stages: {}, lasting: [], substitute: false });
+    this.drop(this.other(side), TIED);
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
@@ -2398,6 +2472,7 @@ function beforeEntry(battle: Battle): Battle {
       // That of the rival is not known until it is told, as Frisk does
       ...(hidden && { heldItem: undefined }),
       stages: {},
+      lasting: [],
       transformedInto: undefined,
       // What has been spent on the way in is still held until it is told
       ...(battle.events?.length && member.spentItem

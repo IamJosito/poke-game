@@ -1906,7 +1906,10 @@
     "FREEZE": "Congelado",
     "CONFUSION": "Confuso",
     "turns": "{count} turnos",
-    "lastTurn": "1 turno"
+    "lastTurn": "1 turno",
+    "ability": "Habilidad ahora:",
+    "altered": "cambiado",
+    "unchanged": "Con su habilidad y sus stats de siempre."
   },
   "battle": {
     "itemOf": "Objeto de {name}",
@@ -2037,7 +2040,8 @@
     "stats": "Stats",
     "statsOf": "Ver los cambios de stats de {name}",
     "itemHurts": "¡El objeto de {rival} ha hecho daño a {name}!",
-    "saltHurts": "¡Salazón hace daño a {name}!"
+    "saltHurts": "¡Salazón hace daño a {name}!",
+    "nightmareHurts": "¡{name} es presa de una pesadilla!"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -2049,7 +2053,8 @@
     "BERRY": "{move} necesita una baya.",
     "RECENT": "{move} no puede usarse dos veces seguidas.",
     "SILENCED": "{name} no puede usar ataques de sonido durante {count} turnos.",
-    "HEALING": "{name} no puede usar ataques que recuperan PS durante {count} turnos."
+    "HEALING": "{name} no puede usar ataques que recuperan PS durante {count} turnos.",
+    "TORMENTED": "{name} no puede usar {move} dos veces seguidas por Tormento."
   },
   "battleBlockLast": {
     "DISABLED": "{move} está anulado durante 1 turno.",
@@ -2061,7 +2066,8 @@
     "BERRY": "{move} necesita una baya.",
     "RECENT": "{move} no puede usarse dos veces seguidas.",
     "SILENCED": "{name} no puede usar ataques de sonido durante 1 turno.",
-    "HEALING": "{name} no puede usar ataques que recuperan PS durante 1 turno."
+    "HEALING": "{name} no puede usar ataques que recuperan PS durante 1 turno.",
+    "TORMENTED": "{name} no puede usar {move} dos veces seguidas por Tormento."
   },
   "battleErrors": {
     "gone": "Este combate ya ha terminado.",
@@ -2244,7 +2250,34 @@
     "SNATCHED": "¡{name} ha robado {move} a {rival}!",
     "JOKE": "¡{name} se dispone a contar un chiste malísimo!",
     "WISH_FULFILLED": "¡El Deseo se ha hecho realidad para {name}!",
-    "MOON_GRANTED": "¡{name} se ha envuelto en una misteriosa luz de luna!"
+    "MOON_GRANTED": "¡{name} se ha envuelto en una misteriosa luz de luna!",
+    "WEIGHT_LOST": "¡{name} se ha vuelto más ligero!",
+    "STATS_SWAPPED": "¡{name} ha intercambiado con {rival} los cambios en las características!",
+    "GUARD_SPLIT": "¡{name} ha compartido sus defensas con {rival}!",
+    "POWER_SPLIT": "¡{name} ha compartido su fuerza con {rival}!",
+    "SPEED_SWAPPED": "¡{name} ha intercambiado su Velocidad con {rival}!",
+    "PAIN_SPLIT": "¡{name} y {rival} han sumado y repartido sus PS!",
+    "ATTACK_AND_DEFENSE_SWAPPED": "¡{name} ha intercambiado su Ataque y su Defensa!",
+    "NO_RETREAT": "¡{name} ya no puede huir por usar Bastión Final!",
+    "TIDIED_UP": "¡{name} ha terminado la limpieza!",
+    "STATS_INVERTED": "¡Se han invertido los cambios en las características de {name}!",
+    "HEAL_BELL": "¡Ha sonado un cascabel que cura al equipo de {name}!",
+    "TYPE_ADDED": "¡{name} ahora también es de tipo {type}!",
+    "ABILITY_CHANGED": "¡La habilidad de {name} ahora es {ability}!",
+    "ABILITIES_SWAPPED": "¡{name} ha intercambiado su habilidad con {rival}!",
+    "ELECTRIFIED": "¡Los ataques de {name} se han electrificado!",
+    "IDENTIFIED": "¡{name} ha sido identificado!",
+    "EYED": "¡{name} ha sido identificado con Gran Ojo!",
+    "GRUDGE_READY": "¡{name} quiere que {rival} sufra su rabia!",
+    "GRUDGED": "¡{move} de {name} ha perdido todos los PP por la rabia!",
+    "NIGHTMARE_STARTED": "¡{name} ha empezado a tener una pesadilla!",
+    "OCTOLOCKED": "¡{name} ya no puede huir de la Octopresa de {rival}!",
+    "POWDERED": "¡{name} está cubierto de polvo explosivo!",
+    "POWDER_EXPLODED": "¡El polvo que cubría a {name} ha explotado al usar fuego!",
+    "TARRED": "¡{name} se ha vuelto débil contra el fuego!",
+    "LIFTED": "¡{name} ha empezado a flotar!",
+    "LIFT_ENDED": "¡{name} ha dejado de flotar!",
+    "TORMENTED": "¡{name} es víctima de Tormento!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",
@@ -2278,14 +2311,46 @@
     "SYRUP_BOMB": "CAR",
     "THROAT_CHOP": "MOR",
     "HEAL_BLOCK": "ANT",
-    "GLAIVE_RUSH": "VUL"
+    "GLAIVE_RUSH": "VUL",
+    "ATTRACT": "ENA",
+    "TORMENT": "TOR",
+    "NIGHTMARE": "PES",
+    "OCTOLOCK": "OCT",
+    "HELD": "ATR",
+    "NO_RETREAT": "BAS",
+    "FORESIGHT": "IDE",
+    "MIRACLE_EYE": "OJO",
+    "TAR_SHOT": "ALQ",
+    "TELEKINESIS": "FLO",
+    "LOCK_ON": "FIJ",
+    "GRUDGE": "RAB",
+    "ELECTRIFY": "ELE",
+    "POWDER": "POL",
+    "POWER_TRICK": "A⇄D",
+    "AUTOTOMIZE": "LIG"
   },
   "battleLasting": {
     "SALT_CURE": "Salazón: pierde PS cada turno",
     "SYRUP_BOMB": "Caramelizado: pierde Velocidad cada turno",
     "THROAT_CHOP": "Mordaza: sin ataques de sonido",
     "HEAL_BLOCK": "Anticura: no puede recuperar PS",
-    "GLAIVE_RUSH": "Expuesto: recibe el doble de daño"
+    "GLAIVE_RUSH": "Expuesto: recibe el doble de daño",
+    "ATTRACT": "Enamorado: a veces no ataca",
+    "TORMENT": "Tormento: no repite ataque",
+    "NIGHTMARE": "Pesadilla: pierde PS mientras duerme",
+    "OCTOLOCK": "Octopresa: no puede irse y pierde defensas",
+    "HELD": "Atrapado: no puede irse",
+    "NO_RETREAT": "Bastión Final: no puede irse",
+    "FORESIGHT": "Identificado: Normal y Lucha le afectan",
+    "MIRACLE_EYE": "Gran Ojo: Psíquico le afecta",
+    "TAR_SHOT": "Alquitranado: débil contra el fuego",
+    "TELEKINESIS": "Telequinesis: flota y es fácil acertarle",
+    "LOCK_ON": "Fijado: su próximo ataque no falla",
+    "GRUDGE": "Rabia: quien lo debilite pierde los PP",
+    "ELECTRIFY": "Electrificado: su ataque será Eléctrico",
+    "POWDER": "Polvo Explosivo: el fuego le explota",
+    "POWER_TRICK": "Ataque y Defensa intercambiados",
+    "AUTOTOMIZE": "Aligerado: pesa menos"
   },
   "battleStatusLabel": {
     "BURN": "Estado: Quemado",
@@ -2427,7 +2492,8 @@
     "electric-surge": "Electrogénesis",
     "grassy-surge": "Herbogénesis",
     "misty-surge": "Nebulogénesis",
-    "psychic-surge": "Psicogénesis"
+    "psychic-surge": "Psicogénesis",
+    "simple": "Simple"
   },
   "battleStatThe": {
     "attack": "el Ataque",

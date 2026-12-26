@@ -88,15 +88,36 @@ const isOn = ([id]: [string, OwnMove]) => !NOT_ON_YET.includes(id);
 
 /** Where the Pokémon of a battle are at 1024 × 476: the rival, by the measures of `.foe` */
 const YOU: Fighter = { x: 128, y: 172, h: 124, foot: 234, mx: 166, my: 136, k: 1.24 };
-const RIVAL: Fighter = { x: 379, y: 86, h: 92, foot: 132, mx: 348, my: 80, k: 0.92 };
+const RIVAL: Fighter = { x: 379, y: 85.7, h: 91.5, foot: 131.5, mx: 348, my: 80, k: 0.92 };
 
-/** What falls from above the scene or rises from the feet until it is lost: they are not icons */
-const drifts = (id: string, figure: Figure, r: number): boolean =>
-  ['drizzle', 'sand-stream', 'snow-warning'].includes(id) ||
-  (id === 'light-metal' && figure === 'pluma') ||
-  (id === 'super-luck' && figure === 'brillo') ||
-  id === 'poison-heal' ||
-  (id === 'flower-gift' && figure === 'petalo' && r === 7);
+/**
+ * What some draw over the scene that is not an icon, by its figure or as lines (`ln`): what falls
+ * from the sky, what flies up until it is lost, rays, and a sight that closes in
+ */
+const NOT_ICONS: Record<string, (Figure | 'ln' | 'sun')[]> = {
+  drought: ['sun'],
+  'dry-skin': ['gota'],
+  damp: ['gota'],
+  moxie: ['estrella'],
+  'sheer-force': ['piedra'],
+  sniper: ['ln'],
+  'snow-cloak': ['copo'],
+  illuminate: ['ln'],
+  regenerator: ['ln'],
+  hydration: ['gota'],
+  'rain-dish': ['ln'],
+  pressure: ['ln'],
+  drizzle: ['ln'],
+  'sand-stream': ['bola'],
+  'flower-gift': ['petalo'],
+  'snow-warning': ['bola', 'copo'],
+};
+/**
+ * In `flower-gift` and `moxie` the icon has the figure of what flies, but bigger. What is almost gone
+ * does not count
+ */
+const isIcon = (id: string, figure: Figure, r: number): boolean =>
+  r > 2 && (!NOT_ICONS[id]?.includes(figure) || (['flower-gift', 'moxie'].includes(id) && r > 7));
 
 const asDesigned = (abilities: [string, OwnMove][]) =>
   abilities.map(
@@ -161,31 +182,33 @@ describe('the own animations of the abilities', () => {
     expect([left.wash, left.dim]).toEqual([stays.wash, stays.dim]);
   });
 
-  it.each(NOT_ON_YET)('keeps the icons of %s inside the scene, whoever has it', (id) => {
-    const cut: string[] = [];
-    const { draw, duration } = (ABILITIES as Record<string, OwnMove>)[id];
-    // In these ones a part of the icon is made of lines or of flames
-    const lines = ['contrary', 'honey-gather', 'minus', 'magma-armor', 'white-smoke'].includes(id);
-    const flames = id === 'victory-star';
-
-    for (const places of [
-      { attacker: RIVAL, defender: YOU, dir: -1 },
-      { attacker: YOU, defender: RIVAL, dir: 1 },
-    ] as const) {
-      for (let t = 0; t <= duration; t += 1 / 60) {
-        const { gl, sun, ln, fire } = frameAt(draw, t, { w: 512, h: 238, ...places }).front;
-        const tops = [
-          ...gl.filter(([k, , , r]) => !drifts(id, k, r)).map(([, , y, r]) => y - r),
-          ...sun.map(([, y, r]) => y - r * 1.95),
-          ...(lines ? ln.flatMap(([points, w]) => points.map(([, y]) => y - w / 2)) : []),
-          ...(flames ? fire.map(([, y, r]) => y - r) : []),
-        ];
-        if (tops.some((top) => top < 0)) cut.push(`${places.dir} ${t.toFixed(2)}`);
+  it.each(Object.keys(ABILITIES))(
+    'keeps the icons of %s inside the scene, whoever has it',
+    (id) => {
+      const cut: string[] = [];
+      const { draw, duration } = (ABILITIES as Record<string, OwnMove>)[id];
+      for (const places of [
+        { attacker: RIVAL, defender: YOU, dir: -1 },
+        { attacker: YOU, defender: RIVAL, dir: 1 },
+      ] as const) {
+        for (let t = 0; t <= duration; t += 1 / 60) {
+          const { gl, sun, ln, fire } = frameAt(draw, t, { w: 512, h: 238, ...places }).front;
+          const tops = [
+            ...gl.filter(([k, , , r]) => isIcon(id, k, r)).map(([, , y, r]) => y - r),
+            ...(NOT_ICONS[id]?.includes('sun') ? [] : sun.map(([, y, r]) => y - r * 1.95)),
+            ...(NOT_ICONS[id]?.includes('ln')
+              ? []
+              : ln.flatMap(([points, w]) => points.map(([, y]) => y - w / 2))),
+            // The V of Victory Star is made of flames
+            ...(id === 'victory-star' ? fire.map(([, y, r]) => y - r) : []),
+          ];
+          if (tops.some((top) => top < 0)) cut.push(`${places.dir} ${t.toFixed(2)}`);
+        }
       }
-    }
 
-    expect(cut).toEqual([]);
-  });
+      expect(cut).toEqual([]);
+    },
+  );
 
   it('leave the icons of your Pokémon, and those that fit, where the design has them', () => {
     const icon = (attacker: Fighter) => {

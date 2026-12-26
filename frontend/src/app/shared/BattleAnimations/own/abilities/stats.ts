@@ -1,11 +1,11 @@
 import type { OwnMove } from '../frame';
 import { TAU, mix, soft, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 import { rises } from './signs';
 
 /** Those that change a stat: with its arrows, which take the place of the effect of the stat */
 export default {
-  intimidate: ofPieces(
+  intimidate: ofAbility(
     1.6,
     3324,
     [
@@ -14,9 +14,10 @@ export default {
     ],
     (_t, _s, A) => {
       K.dk(0.65);
+      const top = A.y + K.lower(A.y, 84 + 16);
       K.size('A', 1.12, 0.05, 0.9);
-      K.gl('ojo', A.x - 20, A.y - 84, 16 * K.env(0.08, 1), 0.3, 'rojo');
-      K.gl('ojo', A.x + 20, A.y - 84, 16 * K.env(0.08, 1), -0.3, 'rojo');
+      K.gl('ojo', A.x - 20, top - 84, 16 * K.env(0.08, 1), 0.3, 'rojo');
+      K.gl('ojo', A.x + 20, top - 84, 16 * K.env(0.08, 1), -0.3, 'rojo');
       K.waves('rojo', { t0: 0.25, n: 3, gap: 0.1, r1: 60 });
       K.sway(0.55, 1.1, 3, 60, 'D');
       K.size('D', 0.92, 0.55, 1.3);
@@ -29,7 +30,7 @@ export default {
         });
     },
   ),
-  download: ofPieces(
+  download: ofAbility(
     1.5,
     3399,
     [
@@ -63,7 +64,7 @@ export default {
       rises(1, 'cura', 0.8, 1.42);
     },
   ),
-  justified: ofPieces(
+  justified: ofAbility(
     1.4,
     3567,
     [
@@ -78,7 +79,7 @@ export default {
       K.aura('oro', { t0: 0.35, t1: 1.3, n: 22 });
     },
   ),
-  rattled: ofPieces(
+  rattled: ofAbility(
     1.3,
     3642,
     [
@@ -102,7 +103,7 @@ export default {
       rises(1, 'aural', 0.7, 1.25);
     },
   ),
-  'anger-point': ofPieces(
+  'anger-point': ofAbility(
     1.6,
     3903,
     [
@@ -127,7 +128,7 @@ export default {
       rises(3, 'rojo', 0.7, 1.52);
     },
   ),
-  'weak-armor': ofPieces(
+  'weak-armor': ofAbility(
     1.4,
     4009,
     [
@@ -154,7 +155,7 @@ export default {
       K.icon('flecha', 'cura', 0.66, 1.34, { w: 'A', dx: 36, dy: -86, r: 12 });
     },
   ),
-  steadfast: ofPieces(
+  steadfast: ofAbility(
     1.3,
     4115,
     [
@@ -176,7 +177,7 @@ export default {
       rises(1, 'aural', 0.6, 1.25);
     },
   ),
-  moxie: ofPieces(
+  moxie: ofAbility(
     1.4,
     4128,
     [
@@ -202,7 +203,7 @@ export default {
       rises(1, 'rojo', 0.7, 1.32);
     },
   ),
-  competitive: ofPieces(
+  competitive: ofAbility(
     1.4,
     4451,
     [
@@ -211,9 +212,10 @@ export default {
     ],
     () => {
       K.dk(0.35);
+      const [x, y] = K.pos('A');
       K.icon('flecha', 'aural', 0.02, 0.32, { w: 'A', q: Math.PI, r: 13, dy: -80 });
       K.hit(0.32, 'rosa', {
-        w: [K.pos('A')[0], K.pos('A')[1] - 80],
+        w: [x, y + K.lower(y, 80 + 13 * 1.35) - 80],
         n: 0,
         star: 30,
         ring: 50,
@@ -224,7 +226,7 @@ export default {
       rises(2, 'rosa', 0.45, 1.32);
     },
   ),
-  defiant: ofPieces(
+  defiant: ofAbility(
     1.4,
     4464,
     [
@@ -233,10 +235,11 @@ export default {
     ],
     () => {
       K.dk(0.35);
+      const [x, y] = K.pos('A');
       K.icon('flecha', 'aural', 0.02, 0.32, { w: 'A', q: Math.PI, r: 13, dy: -80 });
       K.icon('puno', 'rojo', 0.16, 0.5, { w: 'A', r: 17, dy: -50, q: -1.57 });
       K.hit(0.32, 'rojo', {
-        w: [K.pos('A')[0], K.pos('A')[1] - 80],
+        w: [x, y + K.lower(y, 80 + 13 * 1.35) - 80],
         n: 0,
         star: 34,
         ring: 50,

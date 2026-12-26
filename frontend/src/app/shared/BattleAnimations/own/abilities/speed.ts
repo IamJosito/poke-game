@@ -1,10 +1,10 @@
 import type { OwnMove } from '../frame';
 import { TAU, inn, mix, out, rnd, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 
 /** Speed, accuracy and evasion */
 export default {
-  chlorophyll: ofPieces(
+  chlorophyll: ofAbility(
     1.3,
     7191,
     [
@@ -12,8 +12,9 @@ export default {
       [0.2, 'statRise'],
     ],
     (_t, _s, A) => {
+      const top = A.y + K.lower(A.y, 78 + 16);
       for (const k of [-1, 1])
-        K.gl('hoja', A.x + k * 20, A.y - 78, 16 * K.env(0.03, 1.2), k * 0.6, 'planta');
+        K.gl('hoja', A.x + k * 20, top - 78, 16 * K.env(0.03, 1.2), k * 0.6, 'planta');
       K.lz('A', 'oro', 110, K.env(0.03, 1.2));
       K.winds('planta', {
         n: 5,
@@ -28,7 +29,7 @@ export default {
       K.ghosts(0.3, 1, 3, 15, 'planta');
     },
   ),
-  'swift-swim': ofPieces(
+  'swift-swim': ofAbility(
     1.3,
     7297,
     [
@@ -52,7 +53,7 @@ export default {
       K.rise('burbuja', 'agua', { n: 7, t0: 0, t1: 1.2, r: 6, life: 0.5 });
     },
   ),
-  'sand-rush': ofPieces(
+  'sand-rush': ofAbility(
     1.3,
     7403,
     [
@@ -74,7 +75,7 @@ export default {
       K.ghosts(0.15, 1.1, 4, 17, 'arena');
     },
   ),
-  'quick-feet': ofPieces(
+  'quick-feet': ofAbility(
     1.2,
     7571,
     [
@@ -98,15 +99,16 @@ export default {
       K.ghosts(0.1, 1, 3, 14, 'oro');
     },
   ),
-  'compound-eyes': ofPieces(1.3, 7801, [[0.02, 'typeBug']], (t, _s, A, D) => {
+  'compound-eyes': ofAbility(1.3, 7801, [[0.02, 'typeBug']], (t, _s, A, D) => {
     K.dk(0.35);
+    const top = A.y + K.lower(A.y, 84 + 19 + 13);
     for (let i = 0; i < 7; i++) {
       const q = i ? (i / 6) * TAU : 0,
         R = i ? 24 : 0;
       K.gl(
         'hexa',
         A.x + Math.cos(q) * R,
-        A.y - 84 + Math.sin(q) * R * 0.9,
+        top - 84 + Math.sin(q) * R * 0.9,
         13 * out(span(t, 0.03 + i * 0.04, 0.2 + i * 0.04)) * (1 - span(t, 1.05, 1.2)),
         0,
         i % 2 ? 'bicho' : 'cura',
@@ -114,7 +116,7 @@ export default {
     }
     K.ln(
       [
-        [A.x, A.y - 84],
+        [A.x, top - 84],
         [D.x, D.y],
       ],
       2,
@@ -123,13 +125,14 @@ export default {
     );
     K.icon('diana', 'cura', 0.55, 1.2, { r: 18 });
   }),
-  'no-guard': ofPieces(1.4, 7783, [[0.02, 'shatter']], () => {
+  'no-guard': ofAbility(1.4, 7783, [[0.02, 'shatter']], () => {
     K.dk(0.5);
     for (const w of ['A', 'D'] as const) {
       K.icon('diana', 'rojo', 0.05, 1.3, { w, r: 24, spin: 1.5 });
       K.icon('escudo', 'metal', 0.02, 0.4, { w, r: 15, dy: -76 });
+      const [x, y] = K.pos(w);
       K.hit(0.4, 'metal', {
-        w: [K.pos(w)[0], K.pos(w)[1] - 76],
+        w: [x, y + K.lower(y, 76 + 15 * 1.35) - 76],
         n: 0,
         star: 22,
         ring: 40,
@@ -138,11 +141,11 @@ export default {
       });
     }
   }),
-  'sand-veil': ofPieces(1.4, 7951, [[0.02, 'typeGround']], () => {
+  'sand-veil': ofAbility(1.4, 7951, [[0.02, 'typeGround']], () => {
     K.fade('A', 0.25, 0.3, 1.1);
     K.clouds('arena', { w: 'A', t0: 0.02, t1: 1.35, n: 14, W: 140, H: 90, r: 15 });
   }),
-  'snow-cloak': ofPieces(1.4, 8119, [[0.02, 'typeIce']], () => {
+  'snow-cloak': ofAbility(1.4, 8119, [[0.02, 'typeIce']], () => {
     K.fade('A', 0.25, 0.3, 1.1);
     K.clouds('viento', { w: 'A', t0: 0.02, t1: 1.35, n: 10, W: 130, H: 80, r: 14 });
     K.rain('copo', 'hielo', {
@@ -158,13 +161,13 @@ export default {
       pop: 0,
     });
   }),
-  'tangled-feet': ofPieces(1.4, 8318, [[0.02, 'daze']], (t, s) => {
+  'tangled-feet': ofAbility(1.4, 8318, [[0.02, 'daze']], (t, s) => {
     s.a.x += Math.sin(t * 7) * 30 * K.env(0.03, 1.3);
     s.a.rot = Math.sin(t * 7 + 1) * 0.3 * K.env(0.03, 1.3);
     K.ghosts(0.1, 1.2, 2, 20, 'oro');
     K.orbit('espiral', 'oro', { n: 2, R: 36, r: 9, dy: -64, sq: 0.28, t0: 0.03, t1: 1.35 });
   }),
-  'wonder-skin': ofPieces(1.3, 8424, [[0.02, 'typeFairy']], (_t, _s, A) => {
+  'wonder-skin': ofAbility(1.3, 8424, [[0.02, 'typeFairy']], (_t, _s, A) => {
     for (let i = 0; i < 12; i++)
       K.gl(
         'brillo',
@@ -176,7 +179,7 @@ export default {
       );
     K.tint('A', 'rosa', 0.4, 0.05, 1.2, 3);
   }),
-  'early-bird': ofPieces(
+  'early-bird': ofAbility(
     1.4,
     8530,
     [
@@ -192,7 +195,7 @@ export default {
       K.sparks(0.5, A.x, A.y - 40, { n: 12, R: 70, c: 'oro' });
     },
   ),
-  'run-away': ofPieces(1.2, 8605, [[0.02, 'moveFailed']], (t, s, A, _D, z) => {
+  'run-away': ofAbility(1.2, 8605, [[0.02, 'moveFailed']], (t, s, A, _D, z) => {
     s.a.x -= z * 130 * inn(span(t, 0.25, 0.6)) * (1 - span(t, 0.9, 1.15));
     s.a.op = 1 - K.env(0.5, 1.12, 0.1, 0.2);
     K.clouds('arena', { w: [A.x, A.foot - 6], t0: 0.2, t1: 1.1, n: 7, W: 90, H: 10, r: 12 });

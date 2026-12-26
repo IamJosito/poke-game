@@ -31,7 +31,7 @@ import { EffectStore } from '../../store/effect.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { QuickShopComponent } from './QuickShop/quick-shop';
 import { BallInventoryService } from './ball-inventory.service';
-import { ballSpriteUrl, throwAnimation } from './balls/ball-catalog';
+import { ballSpriteUrl, SURE_BALL, throwAnimation } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
 import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS } from './capture-animator';
 import { VIBRATE } from '../../shared/Feedback/effects-tokens';
@@ -544,7 +544,8 @@ export class CircleCatchComponent {
 
   /**
    * The flight is aimed on release, but it is on arrival that the Pokémon has to be there
-   * and the size of the ring counts. Then the outcome is rolled and acted out.
+   * and the size of the ring counts. Then the outcome is rolled and acted out. A Master Ball goes
+   * straight to the Pokémon, which waits for it, and always catches it.
    */
   private async throwBall(from: Point, velocity: Point): Promise<void> {
     const pokemon = this.wild();
@@ -558,8 +559,14 @@ export class CircleCatchComponent {
     const ball = this.ball();
     const animation = throwAnimation(ball, this.effects.effectFor(ball.name));
     this.thrown.set(ball);
-    const toAnchor = this.animator.offset(stage.ball, anchor);
-    const landing = landingPoint(from, velocity, -(toAnchor.y + from.y));
+    const sure = ball === SURE_BALL;
+    if (sure) {
+      this.motion?.pause();
+    }
+    const aim = this.animator.offset(stage.ball, sure ? stage.mover : anchor);
+    const landing = sure
+      ? { x: aim.x + from.x, y: aim.y + from.y }
+      : landingPoint(from, velocity, -(aim.y + from.y));
     this.inventory.remember(ball);
     if (!this.free) {
       void this.inventoryStore.throwBall(ball.name);
@@ -582,7 +589,7 @@ export class CircleCatchComponent {
     const gap = this.animator.offset(stage.ball, stage.mover);
     const distance = Math.hypot(gap.x, gap.y);
     const ringRadius = this.layouts.wild.box / 2;
-    if (distance > ringRadius + RING_MARGIN) {
+    if (!sure && distance > ringRadius + RING_MARGIN) {
       this.streak.set(0);
       this.sound.play('miss');
       this.vibrate(MISS_VIBRATION);
@@ -599,7 +606,7 @@ export class CircleCatchComponent {
     const streak = streakAfter(this.streak(), quality.name);
     this.streak.set(streak);
     const bonus = quality.bonus * streakBonus(streak);
-    const outcome = rollThrow(catchChance(detail.captureRate, bonus));
+    const outcome = rollThrow(sure ? 1 : catchChance(detail.captureRate, bonus));
     const fled =
       !outcome.caught &&
       Math.random() < fleeChanceWith(fleeChance(detail.captureRate), this.encounter.berry());

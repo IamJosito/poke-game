@@ -52,6 +52,15 @@ describe('BallInventoryService', () => {
     expect(inventory.free().map(({ name }) => name)).toEqual(['poke-ball', 'luxury-ball']);
   });
 
+  it('leaves the Master Ball out of the arcade, where it would never run out', async () => {
+    const inventory = setup();
+
+    await load([{ id: 'master-ball', quantity: 1 }]);
+
+    expect(inventory.owned().map(({ name }) => name)).toEqual(['master-ball']);
+    expect(inventory.free().map(({ name }) => name)).toEqual(['poke-ball']);
+  });
+
   it('remembers the last ball thrown', () => {
     const inventory = setup();
 

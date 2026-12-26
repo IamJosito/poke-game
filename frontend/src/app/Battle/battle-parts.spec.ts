@@ -49,6 +49,30 @@ describe('parts of the battle screen', () => {
     expect(rival.element.querySelector('.pg-chp')).not.toBeNull();
   });
 
+  it('shows a ball for each Pokémon of a trainer, in grey the fainted ones', async () => {
+    const member = memberOf({ status: 'BURN', stages: { ATTACK: 1, DEFENSE: 1, SPEED: 1 } });
+    const { fixture, element } = await render(HpBoxComponent, {
+      member,
+      name: 'MACHOKE',
+      team: [memberOf({ hp: 0 }), member, memberOf(), memberOf()],
+    });
+    const balls = () => element.querySelector('[data-rival-balls]');
+    expect(balls()!.getAttribute('aria-label')).toBe('3 of 4 Pokémon left');
+    expect([...balls()!.children].map((ball) => ball.classList.contains('pg-ko'))).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+    // They take the place of some of the states, which are still told in the last one
+    expect(element.querySelectorAll('.pg-stg')).toHaveLength(4);
+    expect(snapshotHtml(element.querySelector('.pg-chp')!)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('team', null);
+    await fixture.whenStable();
+    expect(balls()).toBeNull();
+  });
+
   it('hangs what the Pokémon holds from its HP box, and tells when it goes off', async () => {
     await loadHeldItems();
     const { fixture, element } = await render(HpBoxComponent, {

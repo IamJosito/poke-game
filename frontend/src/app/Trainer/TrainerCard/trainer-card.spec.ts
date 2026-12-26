@@ -62,7 +62,7 @@ describe('TrainerCardComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'minigames', children: [] },
+          { path: 'battles', children: [] },
           { path: 'shop', children: [] },
         ]),
         provideHttpClient(),

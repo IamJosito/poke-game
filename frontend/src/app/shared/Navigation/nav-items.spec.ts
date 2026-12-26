@@ -1,4 +1,4 @@
-import { isInside, tabOf } from './nav-items';
+import { ADVENTURE_ITEMS, isCurrent, isInside, tabOf } from './nav-items';
 
 describe('navigation', () => {
   it('knows when an address is a page or inside it, ignoring the query', () => {
@@ -7,6 +7,21 @@ describe('navigation', () => {
     expect(isInside('/idle/farm', '/idle')).toBe(true);
     expect(isInside('/idler', '/idle')).toBe(false);
     expect(isInside('/shop?section=card#top', '/shop')).toBe(true);
+  });
+
+  it.each([
+    ['/battles', 'nav.battles'],
+    ['/battles/trainers', 'nav.battles'],
+    ['/battle', 'nav.battles'],
+    ['/battle?mode=story&zone=costa', 'nav.battles'],
+    ['/battle?zone=costa&mode=arcade', 'nav.arcade'],
+    ['/battle?mode=arcade#top', 'nav.arcade'],
+    ['/minigames', 'nav.battles'],
+    ['/idle/farm', 'nav.gathering'],
+  ])('marks at %s the item %s, and only that', (url, label) => {
+    expect(
+      ADVENTURE_ITEMS.filter((item) => isCurrent(url, item)).map((item) => item.label),
+    ).toEqual([label]);
   });
 
   it('gives each address its tab of the bar of a phone', () => {

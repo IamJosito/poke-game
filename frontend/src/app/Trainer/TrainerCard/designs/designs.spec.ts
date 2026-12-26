@@ -54,7 +54,7 @@ const DESIGNS: [string, Type<CardDesign>][] = [
 
 function render(design: Type<CardDesign>, data: TrainerCardData) {
   TestBed.configureTestingModule({
-    providers: [provideRouter([{ path: 'minigames', children: [] }])],
+    providers: [provideRouter([{ path: 'battles', children: [] }])],
   });
   const fixture = TestBed.createComponent(design);
   fixture.componentRef.setInput('data', data);

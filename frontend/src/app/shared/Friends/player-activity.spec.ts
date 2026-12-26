@@ -35,6 +35,8 @@ describe('PlayerActivity', () => {
     };
     expect(activity.current()).toBeNull();
     expect(await at('/battle?mode=arcade')).toBe('battle');
+    expect(await at('/battles/wild')).toBe('story');
+    // Catching the first Pokémon of an account
     expect(await at('/minigames')).toBe('story');
     expect(await at('/arcade')).toBeNull();
     arcade.set('circle');
@@ -51,7 +53,7 @@ describe('PlayerActivity', () => {
 
   it('tells one at a time, and then only what it is by then', async () => {
     const { router, http, activity } = setup();
-    await router.navigateByUrl('/minigames');
+    await router.navigateByUrl('/battles');
     void activity.tell();
     const first = http.expectOne(FRIEND_ACTIVITY_URL);
     expect(first.request.body).toEqual({ activity: 'story' });

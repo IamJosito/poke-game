@@ -1,6 +1,13 @@
-import { DestroyRef, inject } from '@angular/core';
+import { computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { patchState, signalStore, withMethods, withProps, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withProps,
+  withState,
+} from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { BattleZones } from '../models/battle-zone.model';
 import { BattleZoneService } from '../services/battle-zone.service';
@@ -20,9 +27,16 @@ export const BattleZoneStore = signalStore(
     _service: inject(BattleZoneService),
     _destroyRef: inject(DestroyRef),
   })),
+  withComputed(({ list }) => ({
+    /** How many zones there are and how many are open, or null until they are told */
+    count: computed(() => {
+      const zones = list()?.zones;
+      return zones ? { open: zones.filter(({ open }) => open).length, all: zones.length } : null;
+    }),
+  })),
   withMethods((store) => ({
-    /** The new zones are told as seen once they are here, so they are not new in the next visit */
-    async load(): Promise<void> {
+    /** Asks for the zones without showing them, so the new ones stay new; whether they came */
+    async read(): Promise<boolean> {
       patchState(store, initialState);
       try {
         // A page left before the answer has shown nothing, so nothing has been seen
@@ -30,12 +44,18 @@ export const BattleZoneStore = signalStore(
           store._service.zones().pipe(takeUntilDestroyed(store._destroyRef)),
           { defaultValue: null },
         );
-        if (!list) {
-          return;
-        }
         patchState(store, { list });
+        return list !== null;
       } catch {
         patchState(store, { failed: true });
+        return false;
+      }
+    },
+  })),
+  withMethods((store) => ({
+    /** The new zones are told as seen once they are here, so they are not new in the next visit */
+    async load(): Promise<void> {
+      if (!(await store.read())) {
         return;
       }
       try {

@@ -10,12 +10,9 @@ import {
 import { RouterLink } from '@angular/router';
 import { WalletStore } from '../../../store/wallet.store';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
-import { Rarity, RARITY_COLORS, rarityKey } from '../../../Minigames/rarity';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { REWARDS } from '../rewards';
 import { AmountPipe } from '../../AmountPipe/amount.pipe';
-
-const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
 
 /**
  * Modal opened from the wallet that tells how money is earned and how much each thing pays. The
@@ -35,12 +32,6 @@ export class EarningsDialogComponent {
   protected readonly shinyTokens = () => this.wallet().shinyTokens;
 
   protected readonly rewards = REWARDS;
-  protected readonly captures = RARITIES.map((rarity) => ({
-    rarity,
-    key: rarityKey(rarity),
-    color: RARITY_COLORS[rarity],
-    amount: REWARDS.storyCapture[rarity],
-  }));
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

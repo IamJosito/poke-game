@@ -1,6 +1,7 @@
 import { Route, Routes } from '@angular/router';
 import { guestOnlyGuard } from './Auth/guest-only.guard';
 import { adminGuard } from './Admin/admin.guard';
+import { visitorCaptureGuard } from './Minigames/visitor-capture.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
 import { reputationGuard } from './shared/Reputation/reputation.guard';
 
@@ -89,8 +90,10 @@ export const routes: Routes = [
       ),
   },
   {
+    // Only without an account: with one, Pokémon are caught in the battles
     path: 'minigames',
-    title: 'titles.minigames',
+    title: 'titles.tallGrass',
+    canActivate: [visitorCaptureGuard],
     loadComponent: () =>
       import('./Minigames/minigames.component').then((m) => m.MinigamesComponent),
   },
@@ -126,7 +129,11 @@ export const routes: Routes = [
     canDeactivate: [canLeaveGuard],
     loadComponent: () => import('./Battle/battle.component').then((m) => m.BattleComponent),
   },
-  // Not linked from anywhere yet: the battles by zones come next
+  {
+    path: 'battles',
+    title: 'titles.battles',
+    loadComponent: () => import('./Battles/battles.component').then((m) => m.BattlesComponent),
+  },
   {
     path: 'battles/wild',
     title: 'titles.tallGrass',

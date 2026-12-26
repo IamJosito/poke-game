@@ -13,17 +13,12 @@
   "home": {
     "version": "Versión {version}",
     "heading": "Menú principal",
-    "storyTitle": "Modo historia",
     "arcadeTitle": "Modo arcade",
     "trainingTitle": "Entrenamiento",
     "hello": "¡Hola, {name}!",
     "helloTrainer": "¡Hola, entrenador!",
     "whatToday": "¿Qué aventura toca hoy, entrenador?",
     "whatTodayGuest": "¿Qué aventura toca hoy?",
-    "continueAdventure": "Continuar aventura",
-    "continue": "Continuar",
-    "storyText": "Captura Pokémon, descubre el mundo y supera los desafíos de la aventura.",
-    "storyTextShort": "Captura Pokémon y supera los desafíos.",
     "arcadeText": "Minijuegos y desafíos.",
     "idleText": "Consigue materiales.",
     "trainingText": "Mejora tus Pokémon.",
@@ -39,7 +34,14 @@
     "seeAll": "Ver todas",
     "yourPartner": "Tu compañero",
     "rep": "REP",
-    "pokedexProgress": "{caught} de {total}"
+    "pokedexProgress": "{caught} de {total}",
+    "leadersText": "Vence a los líderes y consigue las 8 medallas.",
+    "seeLeaders": "Ver líderes",
+    "medals": "{count} de {all} medallas",
+    "battlesText": "Captura salvajes y combate contra entrenadores.",
+    "fight": "Combatir",
+    "openZones": "{open} de {all} zonas abiertas",
+    "onlyCatch": "Sin cuenta, solo capturar"
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -143,7 +145,7 @@
     "number": "N.º",
     "caught": "Capturado",
     "notCaught": "Sin capturar",
-    "catchIt": "Captúralo en el modo historia",
+    "catchIt": "Captúralo en Batallas Pokémon",
     "copies": "×{count}",
     "unknownPokemon": "Pokémon desconocido",
     "viewDetails": "Ver detalles"
@@ -263,8 +265,6 @@
     "confirm": "Liberar a {name}"
   },
   "minigames": {
-    "heading": "Modo historia",
-    "wildTitle": "Hierba alta",
     "carry": "Lo que llevas",
     "openBag": "Abrir mochila"
   },
@@ -574,10 +574,13 @@
     "earnedPokedollars": "+{amount} pokédólares",
     "earnedShinyTokens": "+{amount} tokens shiny",
     "howToEarn": "Pulsa para ver cómo se gana dinero",
-    "storyCapture": "Captura en Historia: {rarity}",
     "arcadeCapture": "Cada captura en el Arcade",
     "arcadeAmount": "₽{perCapture}, hasta ₽{max}",
-    "toShop": "Ir a la tienda"
+    "toShop": "Ir a la tienda",
+    "trainers": "Combates contra entrenadores",
+    "trainersAmount": "Según la zona y la racha",
+    "reputation": "Subir de reputación",
+    "reputationAmount": "₽ y tokens shiny"
   },
   "menu": {
     "trainerCard": "Tarjeta de entrenador",
@@ -960,8 +963,6 @@
     "bag": "Mochila",
     "workshop": "Taller",
     "training": "Entrenamiento",
-    "story": "Modo historia",
-    "storyShort": "Historia",
     "arcade": "Modo arcade",
     "arcadeShort": "Arcade",
     "gathering": "Recolección",
@@ -977,7 +978,12 @@
     "sections": "Secciones",
     "trainer": "Entrenador",
     "trainerLevel": "Entrenador · Nv. {level}",
-    "noAccount": "Sin cuenta"
+    "noAccount": "Sin cuenta",
+    "leaders": "Líderes de Gimnasio",
+    "leadersShort": "Líderes",
+    "battles": "Batallas Pokémon",
+    "battlesShort": "Batallas",
+    "soon": "Próximamente"
   },
   "footer": {
     "version": "v{version}"
@@ -1065,10 +1071,10 @@
   "berry": {
     "fewer-escapes": "Los Pokémon salvajes huyen menos.",
     "higher-rarity": "Aparecen más Pokémon de rareza alta.",
-    "more-money": "Cada captura en Historia da un +{percent} % de dinero.",
+    "more-money": "Un +{percent} % de dinero en las capturas con minijuegos.",
     "more-shinies": "Pokémon shiny: 1 de cada {odds} en vez de 1 de cada {usual}.",
     "more-of-a-type": "Aparecen más Pokémon de tipo {type}.",
-    "duration": "Dura {minutes} min en el modo Historia. Solo funciona una baya a la vez.",
+    "duration": "Dura {minutes} min en la hierba alta. Solo funciona una baya a la vez.",
     "active": "{name} activa",
     "chip": "{name} activa: quedan {time}",
     "replaces": "Usar otra baya sustituye a la activa.",
@@ -1098,11 +1104,6 @@
     "colbur-berry": "Baya Dillo",
     "babiri-berry": "Baya Baribá",
     "roseli-berry": "Baya Hibis"
-  },
-  "earnings": {
-    "firstTitle": "Primera captura",
-    "shinyTitle": "Pokémon shiny",
-    "shinyAmount": "+{count} token shiny"
   },
   "receipt": {
     "title": "Lo que has ganado",
@@ -1370,7 +1371,7 @@
     "moreSections": "Más pestañas",
     "firstSections": "Primeras pestañas",
     "capture": "En la captura",
-    "captureTime": "Dura {minutes} min en el modo Historia.",
+    "captureTime": "Dura {minutes} min en la hierba alta.",
     "equipped": "Equipada en combate",
     "equippedShort": "Equipada",
     "objectsFailed": "No se han podido cargar tus objetos.",
@@ -1968,7 +1969,7 @@
     "ingrainHealed": "¡{name} absorbe nutrientes por sus raíces!",
     "speed": "Velocidad del combate",
     "leaveHeading": "¿Abandonar el combate?",
-    "leaveText": "Si sales ahora, no conseguirás recompensas. En Historia, abandonar cuenta como una derrota.",
+    "leaveText": "Si sales ahora, no conseguirás recompensas. Contra un entrenador, abandonar cuenta como una derrota.",
     "leave": "Abandonar",
     "keepBattling": "Seguir combatiendo",
     "heading": "Combate Pokémon",
@@ -1989,11 +1990,8 @@
     "streakExtra": "+{bonus} % ₽",
     "backToArcade": "Volver al Arcade",
     "run": "Serie de victorias",
-    "entryTitle": "Combate",
     "entryNeedsLogin": "Inicia sesión para combatir.",
     "entryNeedsTeam": "Pon un Pokémon en el equipo para combatir.",
-    "entryStory": "Gana experiencia, reputación y dinero con tu equipo.",
-    "entryStreak": "Combate contra entrenadores. Tu racha: ×{count}.",
     "team": "Tu equipo",
     "choose": "Elige un Pokémon.",
     "switchNote": "Cambiar de Pokémon gasta el turno y va antes que los ataques.",
@@ -2074,7 +2072,6 @@
     "chooseHeading": "Elige un Pokémon",
     "forcedNote": "{name} se ha debilitado. Elige quién sale ahora.",
     "nowIs": "{name} es ahora {evolution}",
-    "entryFight": "Combatir",
     "passing": "{name} usó RELEVO. Elige un Pokémon.",
     "spikesHurt": "¡{name} se ha herido con las púas!",
     "stealthRockHurts": "¡Unas piedras puntiagudas han dañado a {name}!",
@@ -2114,7 +2111,8 @@
     "boxesFull": "Cajas llenas",
     "leaveWild": "Si sales ahora, el Pokémon salvaje se escapará.",
     "ballLabel": "{name}, quedan {count}",
-    "notKept": "No se guarda"
+    "notKept": "No se guarda",
+    "rivalLeft": "Le quedan {count} de {all} Pokémon"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -2772,7 +2770,7 @@
     "offline": "Desconectado",
     "inBattle": "En combate",
     "playing": "Jugando a {game}",
-    "inStory": "En el Modo historia",
+    "inStory": "En Batallas Pokémon",
     "lastSeenMinutes": "Última conexión hace {count} min",
     "lastSeenHours": "Última conexión hace {count} h",
     "lastSeenYesterday": "Última conexión ayer",
@@ -2978,7 +2976,7 @@
     "title": "Objeto",
     "none": "Sin objeto",
     "rare": "Raro",
-    "note": "Un objeto equipado actúa solo en los combates de Historia, de Arcade y contra amigos.",
+    "note": "Un objeto equipado actúa solo en los combates: contra salvajes, entrenadores y amigos, y en el Arcade.",
     "choose": "Elegir objeto",
     "change": "Cambiar",
     "changeHolder": "Cambiar de Pokémon",
@@ -3096,5 +3094,26 @@
     "NORMAL": "Normal",
     "HARD": "Difícil",
     "VERY_HARD": "Muy difícil"
+  },
+  "battles": {
+    "intro": "Elige cómo quieres combatir.",
+    "zones": "{open} de {all} zonas",
+    "streak": "Racha ×{count}",
+    "wildText": "Debilita a los Pokémon salvajes y captúralos.",
+    "wildGuest": "Sin cuenta se captura con los minijuegos. Lo que captures no pasará a tu cuenta.",
+    "chooseZone": "Elegir zona",
+    "catch": "Capturar",
+    "trainersText": "Gana experiencia, reputación y dinero con tu equipo.",
+    "needsLogin": "Inicia sesión",
+    "tournament": "Torneo Random",
+    "tournamentText": "16 participantes, equipos al azar y todos a nivel 50.",
+    "tournamentLocked": "Consigue las 8 medallas en normal para abrirlo.",
+    "medals": "{count} / {all} medallas",
+    "locked": "Bloqueado",
+    "open": "¡Abierto!",
+    "seeTournament": "Ver el torneo",
+    "guestTitle": "Combatir necesita una cuenta",
+    "guestText": "La experiencia, las medallas y las recompensas se guardan en ella.",
+    "wildFirst": "Captura aquí tu primer Pokémon con los minijuegos. Con él ya podrás combatir."
   }
 }

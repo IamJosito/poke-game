@@ -1,16 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { FirstPokemonService } from '../services/first-pokemon.service';
 import { LanguageService } from '../services/language.service';
+import { SessionStorageService } from '../services/session-storage.service';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
-import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
-import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
-import { BattleEntryComponent } from '../Battle/battle-entry';
 import { ballCount, BallInventoryService } from './CircleCatch/ball-inventory.service';
 import { ballSpriteUrl } from './CircleCatch/balls/ball-catalog';
 import { CircleCatchComponent } from './CircleCatch/circle-catch';
@@ -19,7 +18,7 @@ import { MemoryLightsComponent } from './MemoryLights/memory-lights';
 import { ReflexCatchComponent } from './ReflexCatch/reflex-catch';
 import { WildEncounter } from './wild-encounter';
 
-/** The story mode: the tall grass, where the Pokémon of the Pokédex are caught */
+/** The tall grass where Pokémon are caught with the minigames: without an account, or the first one */
 @Component({
   selector: 'app-minigames',
   templateUrl: './minigames.component.html',
@@ -27,15 +26,12 @@ import { WildEncounter } from './wild-encounter';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
-    RouterLink,
     TranslatePipe,
     ScreenComponent,
     CircleCatchComponent,
     MemoryLightsComponent,
     ReflexCatchComponent,
-    ActiveBerryComponent,
     FullBoxesComponent,
-    BattleEntryComponent,
     PgIconComponent,
   ],
   providers: [WildEncounter],
@@ -46,9 +42,10 @@ export class MinigamesComponent {
   protected readonly encounter = inject(WildEncounter);
   protected readonly phone = inject(PHONE_SCREEN)();
   private readonly inventory = inject(BallInventoryService);
-  protected readonly authStore = inject(AuthStore);
   private readonly language = inject(LanguageService).language;
   private readonly router = inject(Router);
+  private readonly firstPokemon = inject(FirstPokemonService);
+  private readonly session = inject(SessionStorageService);
 
   /** The balls in the bag, with how many of each */
   protected readonly carried = computed(() => {
@@ -75,6 +72,21 @@ export class MinigamesComponent {
     }
     return this.encounter.searchFailed() ? () => this.encounter.search() : null;
   });
+
+  constructor() {
+    // An account that has just caught its first Pokémon goes on in the battles, but only once it is
+    // back from the minigame: the round is never cut short
+    effect(() => {
+      if (
+        this.session.token() &&
+        this.firstPokemon.missing() === false &&
+        !this.encounter.game() &&
+        !this.encounter.searching()
+      ) {
+        void this.router.navigateByUrl('/battles', { replaceUrl: true });
+      }
+    });
+  }
 
   /** Leaves the warning of the full Boxes for the Box, where Pokémon can be released */
   protected openBox(): void {

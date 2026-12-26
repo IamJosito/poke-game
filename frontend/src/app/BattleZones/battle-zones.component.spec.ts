@@ -65,6 +65,7 @@ describe('BattleZonesComponent', () => {
     expect(text('[data-legendaries]')).toBe('LegendariesFrom zone 5');
     expect(find('[data-go]')!.getAttribute('href')).toBe('/battle?mode=wild&zone=costa');
     http.expectOne({ url: SEEN_URL, method: 'POST' });
+    expect(find('[data-testid="back"]')!.getAttribute('href')).toBe('/battles');
     expect(snapshotHtml(find('[data-zone-card]')!.parentElement!)).toMatchSnapshot();
   });
 

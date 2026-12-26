@@ -1,11 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { REPUTATION_URL, REWARDS_URL } from '../services/reputation.service';
+import { ZONES_URL } from '../services/battle-zone.service';
+import { MEDALS_WON } from '../services/medals';
+import { battleZones } from '../testing/battle-zones';
 import { capturesOf, copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -69,6 +73,7 @@ describe('HomeComponent', () => {
       expect(rewards).toHaveLength(1);
     });
     rewards[0].flush({ pending: 2, rewards: [] });
+    http.expectOne(ZONES_URL).flush(battleZones(22, ['costa']));
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -76,7 +81,7 @@ describe('HomeComponent', () => {
   it('invites a visitor to log in or sign up and keeps the cards of the sections', async () => {
     const { element, links, router } = await setup();
 
-    expect(links()).toEqual(['/minigames', '/arcade', '/idle', '/training']);
+    expect(links()).toEqual(['/battles', '/arcade', '/idle', '/training']);
     expect(element.querySelector('[data-testid="progress"]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
 
@@ -105,7 +110,32 @@ describe('HomeComponent', () => {
     // And the partner is the first of the team
     expect(element.querySelector('img[alt="Bulbasaur"]')).not.toBeNull();
     expect(links()).toContain('/reputation');
+    // It only tells how many zones there are: seeing them is for their own screen
+    expect(element.querySelector('[data-testid="open-zones"]')?.textContent).toBe(
+      '3 of 8 zones open',
+    );
+    setupResult.http.expectNone(`${ZONES_URL}/seen`);
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('shows the gym leaders off, with no way in and no medals', async () => {
+    const { element } = await setup();
+    const card = element.querySelector('[data-mode="leaders"]')!;
+
+    expect(card.querySelector('a')).toBeNull();
+    const button = card.querySelector<HTMLButtonElement>('[data-testid="play-leaders"]')!;
+    expect(button.disabled).toBe(true);
+    expect(button.textContent?.trim()).toBe('Coming soon');
+    expect(card.querySelector('[data-testid="medals"]')!.getAttribute('aria-label')).toBe(
+      '0 of 8 badges',
+    );
+    expect(card.querySelectorAll('.medal-missing')).toHaveLength(8);
+  });
+
+  it('colours the medals won', async () => {
+    TestBed.overrideProvider(MEDALS_WON, { useValue: signal(3) });
+    const { element } = await setup();
+    expect(element.querySelectorAll('.medal-missing')).toHaveLength(5);
   });
 
   it.each([
@@ -133,7 +163,7 @@ describe('HomeComponent', () => {
       TestBed.inject(LanguageService).translate('cardCollector.empty'),
     );
     expect(element.querySelector('.pg-flota')).toBeNull();
-    expect(element.querySelector('.md\\:flex.h-\\[134px\\]')).not.toBeNull();
+    expect(element.querySelector('.md\\:flex.h-\\[122px\\]')).not.toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 });

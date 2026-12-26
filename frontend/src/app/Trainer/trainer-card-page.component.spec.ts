@@ -133,7 +133,7 @@ describe('TrainerCardPageComponent', () => {
     const { find, team } = await setup({ captured: [], copies: [] });
 
     expect(team()).toEqual([]);
-    expect(find('[data-testid="team-empty"] a')!.getAttribute('href')).toBe('/minigames');
+    expect(find('[data-testid="team-empty"] a')!.getAttribute('href')).toBe('/battles');
   });
 
   it('opens the characters and shows the one chosen, then takes the focus back', async () => {

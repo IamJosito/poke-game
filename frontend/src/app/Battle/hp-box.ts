@@ -19,6 +19,8 @@ import { genderSign, hpClass, STAT_NAMES, STATUS_STYLES } from './battle-view';
 
 /** The most chips the row of states of the box has room for: with the status among them */
 export const CHIPS = { desktop: 5, phone: 3 };
+/** The same next to the balls of a trainer, which take part of the row */
+export const CHIPS_WITH_BALLS = { desktop: 3, phone: 1 };
 
 /** An item going off, and one that is being lost */
 export type ItemState = 'on' | 'gone';
@@ -48,6 +50,19 @@ export class HpBoxComponent {
   readonly pressed = output<void>();
   /** What its item is doing, if anything */
   readonly itemState = input<ItemState | null>(null);
+
+  /** The Pokémon of the trainer who has it, to show how many are left; none for a wild one */
+  readonly team = input<readonly BattleMember[] | null>(null);
+
+  /** A ball for each one, with those that have fainted at the end */
+  protected readonly pips = computed(() => {
+    const team = this.team();
+    if (!team) {
+      return null;
+    }
+    const left = team.filter(({ hp }) => hp > 0).length;
+    return { left, balls: team.map((_, index) => index < left) };
+  });
 
   protected readonly itemName = computed(() => {
     const item = this.member().heldItem;
@@ -122,7 +137,9 @@ export class HpBoxComponent {
     return chips;
   });
 
-  private readonly max = computed(() => (this.phone() ? CHIPS.phone : CHIPS.desktop));
+  private readonly max = computed(
+    () => (this.team() ? CHIPS_WITH_BALLS : CHIPS)[this.phone() ? 'phone' : 'desktop'],
+  );
   protected readonly shown = computed(() => this.chips().slice(0, this.max()));
   /** What does not fit is told as «+2» */
   protected readonly more = computed(() => {

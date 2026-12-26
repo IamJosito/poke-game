@@ -76,17 +76,24 @@
   <main class="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
     @if (navigation() && !immersive() && !backAction() && shortcuts().length > 1) {
       <nav class="pg-sub md:hidden" [attr.aria-label]="'nav.sections' | translate">
-        @for (item of shortcuts(); track item.path) {
-          <a
-            [routerLink]="item.path"
-            [attr.aria-current]="isCurrent(item.path) ? 'page' : null"
-            [style]="
-              isCurrent(item.path) ? 'position: sticky; left: 0; right: 0; z-index: 1' : null
-            "
-          >
-            <app-pg-icon [name]="item.icon" [size]="19" />
-            {{ item.short | translate }}
-          </a>
+        @for (item of shortcuts(); track item.label) {
+          @if (item.path) {
+            <a
+              [routerLink]="item.path"
+              [attr.aria-current]="isCurrent(item) ? 'page' : null"
+              [style]="isCurrent(item) ? 'position: sticky; left: 0; right: 0; z-index: 1' : null"
+            >
+              <app-pg-icon [name]="item.icon" [size]="18" />
+              {{ item.short | translate }}
+            </a>
+          } @else {
+            <a role="link" aria-disabled="true" class="pg-soon">
+              <app-pg-icon [name]="item.icon" [size]="18" />
+              <span
+                >{{ item.short | translate }} <small>{{ 'nav.soon' | translate }}</small></span
+              >
+            </a>
+          }
         }
       </nav>
     }

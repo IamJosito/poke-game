@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { PRICES_URL } from '../services/price.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -51,7 +51,7 @@ describe('TrainingComponent', () => {
       http.expectOne(COPIES_URL).flush({ copies: [BULBASAUR, IVYSAUR], boxSize: 30, boxes: 3 });
       http.expectOne(PRICES_URL).flush({ prices: [{ kind: 'training', id: 'point', price: 10 }] });
     }
-    http.match(FIRST_GENERATION_URL).forEach((request) => {
+    http.match(POKEMON_LIST_URL).forEach((request) => {
       request.flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     });
     await fixture.whenStable();

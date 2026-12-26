@@ -7,7 +7,7 @@ import { Farm } from '../../models/farm.model';
 import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
 import { FARM_URL } from '../../services/farm.service';
 import { INVENTORY_URL } from '../../services/inventory.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { WALLET_URL } from '../../services/wallet.service';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { ToastService } from '../../shared/Toast/toast.service';
@@ -56,7 +56,7 @@ describe('FarmComponent', () => {
     }
     await settle();
     http.match(INVENTORY_URL).forEach((r) => r.flush(inventoryOf()));
-    http.match(FIRST_GENERATION_URL).forEach((r) => r.flush(pokemonListResponse('bulbasaur')));
+    http.match(POKEMON_LIST_URL).forEach((r) => r.flush(pokemonListResponse('bulbasaur')));
     http.match(WALLET_URL).forEach((r) => r.flush({ pokedollars: 0, shinyTokens: 0 }));
     http.match(CAPTURES_URL).forEach((r) => r.flush({ captures: [] }));
     TestBed.tick();

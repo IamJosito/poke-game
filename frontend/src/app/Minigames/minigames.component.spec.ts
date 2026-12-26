@@ -7,7 +7,7 @@ import { BATTLES_URL } from '../services/battle.service';
 import { BattleRare } from '../models/battle.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -49,7 +49,7 @@ describe('MinigamesComponent', () => {
 
   it('leads to the story battle, which needs a team', async () => {
     const { fixture, element, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     element.querySelector<HTMLButtonElement>('[data-battle-story]')!.click();
@@ -60,7 +60,7 @@ describe('MinigamesComponent', () => {
   it('offers the rare item pending to choose, until it is', async () => {
     const choice = { options: [], money: 10000 };
     const { element, fixture, http } = setup([], true, choice);
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
     element.querySelector<HTMLButtonElement>('[data-rare-pending]')!.click();
     await fixture.whenStable();
@@ -81,7 +81,7 @@ describe('MinigamesComponent', () => {
 
   it('disables the story battle without a team', async () => {
     const { fixture, element, http } = setup([], false);
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
     expect(element.querySelector<HTMLButtonElement>('[data-battle-story]')!.disabled).toBe(true);
     expect(element.querySelector('[data-battle-hint]')).not.toBeNull();
@@ -89,7 +89,7 @@ describe('MinigamesComponent', () => {
 
   it('opens in the tall grass', async () => {
     const { fixture, element, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelector('[data-tall-grass]')).not.toBeNull();
@@ -100,7 +100,7 @@ describe('MinigamesComponent', () => {
 
   it('warns that the Boxes are full with what the capture paid, and leads to the Box', async () => {
     const { fixture, element, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
     const catchOne = async () => {
       const catching = TestBed.inject(CaptureStore).capture('encounter-1', 1);
@@ -133,7 +133,7 @@ describe('MinigamesComponent', () => {
 
   it('always brings the capture minigame, whatever the draw says', async () => {
     const { fixture, element, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     const meet = async (selector: string, id: number) => {
@@ -156,7 +156,7 @@ describe('MinigamesComponent', () => {
   it('brings more Pokémon of the type of the berry working, and shows its countdown', async () => {
     const { fixture, element, http } = setup();
     http
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur', 'charmander'));
     await flushInventory(http, {
       activeBerry: { id: 'occa-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 95 },
@@ -176,7 +176,7 @@ describe('MinigamesComponent', () => {
 
   it('retries a wild pokemon that could not be loaded', async () => {
     const { fixture, element, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const search = () => element.querySelector<HTMLButtonElement>('[data-search]')!;
@@ -201,7 +201,7 @@ describe('MinigamesComponent', () => {
   it('does not bring a legendary Pokémon the trainer already has', async () => {
     const { fixture, element, http } = setup([144, 145, 146, 150]);
     const names = Array.from({ length: 150 }, (_, index) => `pokemon-${index + 1}`);
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse(...names));
     await fixture.whenStable();
     vi.spyOn(Math, 'random').mockReturnValue(0.9999);
 
@@ -216,7 +216,7 @@ describe('MinigamesComponent', () => {
 
   it('still looks for Pokémon the trainer already has, as copies can pile up', async () => {
     const { fixture, element, http } = setup([1]);
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.textContent).not.toContain('caught them all');
@@ -235,10 +235,10 @@ describe('MinigamesComponent', () => {
       TestBed.tick();
     };
 
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     retry();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
 
     TestBed.inject(CaptureStore).reload();
     TestBed.tick();

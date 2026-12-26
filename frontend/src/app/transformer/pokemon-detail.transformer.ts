@@ -1,3 +1,4 @@
+import { SPECIES_COUNT } from '../catalog/species';
 import { TranslationKey } from '../i18n/translations';
 import {
   ApiAbility,
@@ -17,8 +18,6 @@ import {
   StatName,
 } from '../models/pokemon-detail.model';
 import { toId } from './pokemon.transformer';
-
-const FIRST_GENERATION_SIZE = 151;
 
 type SpriteSource = {
   game: TranslationKey;
@@ -123,9 +122,7 @@ export function toEvolutionStages({ chain }: ApiEvolutionChain): number[][] {
   const stages: number[][] = [];
   let links: ApiChainLink[] = [chain];
   while (links.length) {
-    const ids = links
-      .map((link) => toId(link.species.url))
-      .filter((id) => id <= FIRST_GENERATION_SIZE);
+    const ids = links.map((link) => toId(link.species.url)).filter((id) => id <= SPECIES_COUNT);
     if (ids.length) {
       stages.push(ids);
     }

@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { SPECIES_COUNT } from '../catalog/species';
 import { FRIEND_TEAM_SIZE } from '../models/friend-team.model';
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
@@ -39,6 +40,7 @@ import { teamNames } from './team-draft';
 export class FriendTeamsPageComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly store = inject(FriendTeamStore);
+  protected readonly speciesCount = SPECIES_COUNT;
   private readonly battles = inject(FriendBattleStore);
   private readonly router = inject(Router);
   private readonly pokemonStore = inject(PokemonStore);

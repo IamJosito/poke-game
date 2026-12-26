@@ -3,7 +3,7 @@ import { Pokemon } from '../models/pokemon.model';
 
 const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
 
-// First generation names that capitalizing the API identifier gets wrong
+// Names that capitalizing the API identifier gets wrong
 const SPECIAL_NAMES: Record<string, string> = {
   'nidoran-f': 'Nidoran♀',
   'nidoran-m': 'Nidoran♂',

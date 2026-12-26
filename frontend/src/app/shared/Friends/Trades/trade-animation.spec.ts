@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { FIRST_GENERATION_URL } from '../../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../../services/pokemon.service';
 import { SoundService } from '../../../sound/sound.service';
 import { snapshotHtml } from '../../../testing/html';
 import { fakeImages } from '../../../testing/image';
@@ -50,7 +50,7 @@ describe('TradeAnimationComponent', () => {
     fixture.componentInstance.closed.subscribe(closed);
     TestBed.tick();
     TestBed.inject(HttpTestingController)
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('kadabra', 'machoke', 'machamp'));
     const wait = async (time: number) => {
       await vi.advanceTimersByTimeAsync(time);

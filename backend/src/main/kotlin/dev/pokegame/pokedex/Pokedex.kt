@@ -45,7 +45,7 @@ private data class LearnableMoves(
     val egg: List<String>,
 )
 
-/** A first generation species. [genderRate] is the eighths that are female, -1 without gender. */
+/** A species of the game. [genderRate] is the eighths that are female, -1 without gender. */
 @Serializable
 data class Species(
     val id: Int,
@@ -53,12 +53,16 @@ data class Species(
     val types: List<String>,
     val baseStats: StatBlock,
     val captureRate: Int,
+    /** Legendary or mythical */
+    val legendary: Boolean = false,
     val baseExperience: Int,
     /** In hectograms */
     val weight: Int,
     val genderRate: Int,
     val growthRate: String,
     val evolution: Evolution? = null,
+    /** In some official game, also into a species that is not in this one */
+    val evolves: Boolean = false,
     val abilities: List<SpeciesAbility>,
     val learnsetGame: String,
     /** By level in that game, in the order they are learnt: those of a Pokémon just generated */
@@ -139,8 +143,8 @@ private const val OTHER_EVOLUTION_MIN_LEVEL = 30
 private const val IVS = 31
 
 /**
- * What the game knows about the first generation, taken from PokeAPI by `scripts/pokedex-data.mjs`
- * and kept in memory.
+ * What the game knows about its species, taken from PokeAPI by `scripts/pokedex-data.mjs` and kept in
+ * memory. How many there are is only written in `scripts/species-limit.json`.
  */
 object Pokedex {
     private val data: PokedexData = checkNotNull(Pokedex::class.java.getResourceAsStream("/pokedex/pokedex.json")) {
@@ -164,6 +168,9 @@ object Pokedex {
     val moveIds: Set<String> = moves.keys
     private val abilities = data.abilities.associateBy { it.id }
     private val naturesById = data.natures.associateBy { it.id }
+
+    /** Whether the game has that species: from the first one of the National Pokédex to the last one turned on */
+    fun has(id: Int): Boolean = id in speciesById
 
     fun species(id: Int): Species = speciesById.getValue(id)
 

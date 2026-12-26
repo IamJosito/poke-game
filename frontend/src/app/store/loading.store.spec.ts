@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PLATFORM_ID, Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CAPTURES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { typeIconUrl } from '../shared/TypeLabel/type-style';
 import { fakeImages } from '../testing/image';
@@ -33,7 +33,7 @@ describe('LoadingStore', () => {
     const http = TestBed.inject(HttpTestingController);
     TestBed.tick();
     const flushList = () =>
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+      http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     const flushCaptures = (...pokemonIds: number[]) =>
       http.expectOne(CAPTURES_URL).flush(capturesOf(pokemonIds));
     const ready = () =>
@@ -111,7 +111,7 @@ describe('LoadingStore', () => {
 
   it('asks for the list again after a failure', async () => {
     const { flushList, flushCaptures, ready, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await ready();
 
     TestBed.inject(SessionStorageService).save(ASH_SESSION);

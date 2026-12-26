@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SPECIES_COUNT } from '../catalog/species';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -18,9 +19,6 @@ import { TrainerStore } from '../store/trainer.store';
 import { spriteUrl } from '../transformer/pokemon.transformer';
 import { trainerSpriteUrl } from '../transformer/trainer.transformer';
 import type { TranslationKey } from '../i18n/translations';
-
-/** The Pokémon of the first generation, which the Pokédex counts */
-const POKEDEX_SIZE = 151;
 
 type Section = {
   link: string;
@@ -67,7 +65,7 @@ const CLOSE_PERCENT = 75;
 export class HomeComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly sections = SECTIONS;
-  protected readonly pokedexSize = POKEDEX_SIZE;
+  protected readonly pokedexSize = SPECIES_COUNT;
 
   private readonly captures = inject(CaptureStore);
   private readonly pokemonStore = inject(PokemonStore);
@@ -84,7 +82,7 @@ export class HomeComponent {
 
   protected readonly caught = computed(() => this.captures.capturedCounts().size);
   protected readonly caughtPercent = computed(() =>
-    Math.round((this.caught() / POKEDEX_SIZE) * 100),
+    Math.round((this.caught() / SPECIES_COUNT) * 100),
   );
 
   /** Without the answer of the server yet, the first level with nothing in it */

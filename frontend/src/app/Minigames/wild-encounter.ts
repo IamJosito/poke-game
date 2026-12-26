@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { from, Subject, Subscription } from 'rxjs';
+import { LEGENDARIES } from '../catalog/species';
 import { TranslationKey } from '../i18n/translations';
 import { CaughtItem, Encounter } from '../models/capture.model';
 import { PokemonDetail } from '../models/pokemon-detail.model';
@@ -23,7 +24,6 @@ import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { ReputationStore } from '../store/reputation.store';
-import { LEGENDARIES } from './CircleCatch/temper';
 import { GameActivity } from './game-activity';
 
 /** The minigames that can be played so far */

@@ -1,5 +1,6 @@
 package dev.pokegame.wallet
 
+import dev.pokegame.pokedex.Pokedex
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -42,10 +43,12 @@ class BerryConfigTest {
     }
 
     @Test
-    fun `the wild weighs rarities with the capture rates the server pays by`() {
-        val species = Json.parseToJsonElement(File("../frontend/src/app/Minigames/species.json").readText()).jsonObject
-        val rates = species.getValue("captureRates").jsonArray.map { it.jsonPrimitive.int }
+    fun `the app knows the same species, legendary ones and capture rates as the server`() {
+        val species = Json.parseToJsonElement(File("../frontend/src/app/catalog/species.json").readText()).jsonObject
+        fun numbers(field: String) = species.getValue(field).jsonArray.map { it.jsonPrimitive.int }
 
-        assertEquals(CAPTURE_RATES.toList(), rates)
+        assertEquals(Pokedex.species.size, species.getValue("count").jsonPrimitive.int)
+        assertEquals(Pokedex.species.filter { it.legendary }.map { it.id }, numbers("legendaries"))
+        assertEquals(Pokedex.species.map { it.captureRate }, numbers("captureRates"))
     }
 }

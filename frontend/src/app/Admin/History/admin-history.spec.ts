@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { AdminHistoryEntry } from '../../models/admin.model';
 import { ADMIN_URL } from '../../services/admin.service';
 import { AUTH_URL } from '../../services/auth.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
@@ -82,7 +82,7 @@ describe('AdminHistoryComponent', () => {
     const fixture = TestBed.createComponent(AdminHistoryComponent);
     TestBed.tick();
     http.match(`${AUTH_URL}/me`);
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     const element = fixture.nativeElement as HTMLElement;
     const settle = async () => {
       await fixture.whenStable();

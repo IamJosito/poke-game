@@ -6,7 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { App, musicFor } from './app';
 import { PATCH_NOTES_SEEN_KEY, PatchNotesService } from './PatchNotes/patch-notes.service';
 import { SoundService } from './sound/sound.service';
-import { FIRST_GENERATION_URL } from './services/pokemon.service';
+import { POKEMON_LIST_URL } from './services/pokemon.service';
 import { NOTICE_FETCH, NOTICES_READ_URL, NOTICES_URL } from './services/notice.service';
 import { LOADING_TIMINGS, LoadingStore } from './store/loading.store';
 import { fakeImages } from './testing/image';
@@ -34,7 +34,7 @@ describe('App', () => {
     expect(element.querySelector('app-loading-screen')).not.toBeNull();
 
     TestBed.inject(HttpTestingController)
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('bulbasaur'));
 
     await vi.waitFor(() => expect(element.querySelector('router-outlet')).not.toBeNull());

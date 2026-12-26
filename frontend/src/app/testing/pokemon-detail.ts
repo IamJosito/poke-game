@@ -80,7 +80,7 @@ export function apiSpecies(genderRate = 4): ApiPokemonSpecies {
   };
 }
 
-/** The first stage (172, like Pichu) is not of the first generation; 1 evolves into 2 or 3 */
+/** The first stage (172, like Pichu) is not in the game; 1 evolves into 2 or 3 */
 export function apiEvolutionChain(): ApiEvolutionChain {
   const link = (
     id: number,

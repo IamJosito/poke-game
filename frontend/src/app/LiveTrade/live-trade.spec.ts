@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { LIVE_TRADES_URL } from '../services/friend.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { PageClock } from '../shared/Standby/page-clock';
 import { LiveTradeStore } from '../store/live-trade.store';
@@ -68,7 +68,7 @@ describe('LiveTradeComponent', () => {
     const settle = async () => {
       for (let turn = 0; turn < 3; turn++) {
         TestBed.tick();
-        http.match(FIRST_GENERATION_URL).forEach((request) =>
+        http.match(POKEMON_LIST_URL).forEach((request) =>
           request.flush({
             count: 151,
             next: null,

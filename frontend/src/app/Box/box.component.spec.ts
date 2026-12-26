@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
 import { SoundService } from '../sound/sound.service';
 import { loadHeldItems } from '../catalog/held-items';
@@ -43,7 +43,7 @@ describe('BoxComponent', () => {
     const load = async (copies: PokemonCopy[] = COPIES) => {
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
       http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+      http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
       await fixture.whenStable();
     };
     const button = (label: string) =>
@@ -479,7 +479,7 @@ describe('BoxComponent', () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
     http.expectOne(COPIES_URL).flush('boom', { status: 500, statusText: 'Error' });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
@@ -498,13 +498,13 @@ describe('BoxComponent', () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
     http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
     button('Retry')!.click();
     TestBed.tick();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
     expect(element.querySelectorAll('[data-testid="slots"] button')).toHaveLength(3);

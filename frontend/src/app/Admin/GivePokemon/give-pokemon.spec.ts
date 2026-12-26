@@ -11,7 +11,7 @@ import { ADMIN_URL } from '../../services/admin.service';
 import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL } from '../../services/capture.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
@@ -68,9 +68,7 @@ describe('GivePokemonComponent', () => {
       await fixture.whenStable();
     };
     TestBed.tick();
-    http
-      .expectOne(FIRST_GENERATION_URL)
-      .flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur'));
     http.expectOne((request) => request.url === USERS_URL).flush({ users: [OAK, BROCK], total: 2 });
     TestBed.tick();
     http.match(`${AUTH_URL}/me`).forEach((request) => request.flush(OAK_ADMIN_SESSION.user));

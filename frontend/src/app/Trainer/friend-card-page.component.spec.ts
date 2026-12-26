@@ -5,7 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject } from 'rxjs';
 import { FriendCard } from '../models/friend.model';
 import { FRIENDS_URL } from '../services/friend.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { BROCK_CARD, settleFriends } from '../testing/friends';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -40,7 +40,7 @@ describe('FriendCardPageComponent', () => {
       http.expectOne(`${FRIENDS_URL}/${card.id}/card`).flush(card);
       await settle();
       http
-        .match(FIRST_GENERATION_URL)
+        .match(POKEMON_LIST_URL)
         .forEach((request) =>
           request.flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur')),
         );

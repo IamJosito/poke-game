@@ -100,4 +100,11 @@ class MovesTest {
             }
         }
     }
+
+    @Test
+    fun `no legendary evolves nor comes from evolving, as its copies are marked when they are made`() {
+        val legendaries = Pokedex.species.filter { it.legendary }
+        assertTrue(legendaries.map { it.id }.containsAll(listOf(144, 145, 146, 150, 151)))
+        assertEquals(emptyList(), legendaries.filter { it.evolves || it.evolution != null }.map { it.name })
+    }
 }

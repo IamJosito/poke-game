@@ -1,6 +1,7 @@
 import catalog from '../../../../catalog/pokedex-catalog.json';
 import { MOVE_SOUNDS } from '../../../../sound/move-sounds';
-import { frameAt, OwnMove, SCENERY } from '../frame';
+import { Fighter, frameAt, OwnMove, SCENERY } from '../frame';
+import type { Figure } from '../figures';
 import { SCENERIES } from '../scenery';
 import { ABILITIES } from './index';
 
@@ -17,11 +18,97 @@ const WAITING = [
   'unnerve',
 ];
 
+/**
+ * Those of the Pokémon of the next generations, drawn but not switched on: nobody has them yet. Each
+ * one leaves this list when its rules and its data come to the game
+ */
+const NOT_ON_YET = [
+  // Generation 2
+  'contrary',
+  'drizzle',
+  'honey-gather',
+  'huge-power',
+  'light-metal',
+  'magic-bounce',
+  'magma-armor',
+  'moody',
+  'pickpocket',
+  'plus',
+  'prankster',
+  'sand-stream',
+  'sap-sipper',
+  'shadow-tag',
+  'speed-boost',
+  'suction-cups',
+  'super-luck',
+  'telepathy',
+  // Generation 3
+  'air-lock',
+  'color-change',
+  'forecast',
+  'heavy-metal',
+  'minus',
+  'normalize',
+  'poison-heal',
+  'protean',
+  'pure-power',
+  'rough-skin',
+  'simple',
+  'solid-rock',
+  'stall',
+  'storm-drain',
+  'toxic-boost',
+  'truant',
+  'white-smoke',
+  'wind-rider',
+  'wonder-guard',
+  // Generation 4
+  'bad-dreams',
+  'flare-boost',
+  'flower-gift',
+  'heatproof',
+  'klutz',
+  'motor-drive',
+  'multitype',
+  'sharpness',
+  'slow-start',
+  'snow-warning',
+  // Generation 5
+  'defeatist',
+  'illusion',
+  'iron-barbs',
+  'mummy',
+  'slush-rush',
+  'teravolt',
+  'turboblaze',
+  'victory-star',
+  'zen-mode',
+];
+const isOn = ([id]: [string, OwnMove]) => !NOT_ON_YET.includes(id);
+
+/** Where the Pokémon of a battle are at 1024 × 476: the rival, by the measures of `.foe` */
+const YOU: Fighter = { x: 128, y: 172, h: 124, foot: 234, mx: 166, my: 136, k: 1.24 };
+const RIVAL: Fighter = { x: 379, y: 86, h: 92, foot: 132, mx: 348, my: 80, k: 0.92 };
+
+/** What falls from above the scene or rises from the feet until it is lost: they are not icons */
+const drifts = (id: string, figure: Figure, r: number): boolean =>
+  ['drizzle', 'sand-stream', 'snow-warning'].includes(id) ||
+  (id === 'light-metal' && figure === 'pluma') ||
+  (id === 'super-luck' && figure === 'brillo') ||
+  id === 'poison-heal' ||
+  (id === 'flower-gift' && figure === 'petalo' && r === 7);
+
+const asDesigned = (abilities: [string, OwnMove][]) =>
+  abilities.map(
+    ([id, { duration, sounds }]) =>
+      `${id} ${duration}: ${sounds.map(([at, sound]) => `${sound} ${at}`).join(', ')}`,
+  );
+
 describe('the own animations of the abilities', () => {
   it('are those of every ability of the game that does something, and each one sounds', () => {
     const known = Object.keys(catalog.abilities).filter((id) => !WAITING.includes(id));
     expect(known).toHaveLength(105);
-    expect(Object.keys(ABILITIES).sort()).toEqual(known.sort());
+    expect(Object.keys(ABILITIES).sort()).toEqual([...known, ...NOT_ON_YET].sort());
 
     for (const { duration, sounds } of Object.values<OwnMove>(ABILITIES)) {
       expect(sounds.length).toBeGreaterThan(0);
@@ -33,12 +120,13 @@ describe('the own animations of the abilities', () => {
   });
 
   it('last and sound as designed', () => {
-    expect(
-      Object.entries<OwnMove>(ABILITIES).map(
-        ([id, { duration, sounds }]) =>
-          `${id} ${duration}: ${sounds.map(([at, sound]) => `${sound} ${at}`).join(', ')}`,
-      ),
-    ).toMatchSnapshot();
+    expect(asDesigned(Object.entries<OwnMove>(ABILITIES).filter(isOn))).toMatchSnapshot();
+  });
+
+  it('last and sound as designed those that are not on yet', () => {
+    const waiting = Object.entries<OwnMove>(ABILITIES).filter((ability) => !isOn(ability));
+    expect(waiting).toHaveLength(56);
+    expect(asDesigned(waiting)).toMatchSnapshot();
   });
 
   it('leave the sun of Drought as it stays on the scene, whatever its size', () => {
@@ -56,5 +144,56 @@ describe('the own animations of the abilities', () => {
     const phone = frameAt(draw, duration, { ...SCENERY, w: 280, h: 476 });
     const [px, py, pr] = phone.front.sun[0];
     expect([px, py, pr]).toEqual([(280 - 1024) / 2 + x * 2, y * 2, r * 2]);
+  });
+
+  it.each([
+    ['drizzle', 'rain'],
+    ['sand-stream', 'sandstorm'],
+    ['snow-warning', 'snow'],
+  ] as const)('leave the weather of %s as it stays on the scene', (ability, weather) => {
+    const { draw, duration } = ABILITIES[ability];
+    const stays = frameAt(() => undefined, duration, SCENERY);
+    SCENERIES[weather].draw(duration, 1, stays);
+
+    const left = frameAt(draw, duration, SCENERY);
+
+    expect([left.front, left.back]).toEqual([stays.front, stays.back]);
+    expect([left.wash, left.dim]).toEqual([stays.wash, stays.dim]);
+  });
+
+  it.each(NOT_ON_YET)('keeps the icons of %s inside the scene, whoever has it', (id) => {
+    const cut: string[] = [];
+    const { draw, duration } = (ABILITIES as Record<string, OwnMove>)[id];
+    // In these ones a part of the icon is made of lines or of flames
+    const lines = ['contrary', 'honey-gather', 'minus', 'magma-armor', 'white-smoke'].includes(id);
+    const flames = id === 'victory-star';
+
+    for (const places of [
+      { attacker: RIVAL, defender: YOU, dir: -1 },
+      { attacker: YOU, defender: RIVAL, dir: 1 },
+    ] as const) {
+      for (let t = 0; t <= duration; t += 1 / 60) {
+        const { gl, sun, ln, fire } = frameAt(draw, t, { w: 512, h: 238, ...places }).front;
+        const tops = [
+          ...gl.filter(([k, , , r]) => !drifts(id, k, r)).map(([, , y, r]) => y - r),
+          ...sun.map(([, y, r]) => y - r * 1.95),
+          ...(lines ? ln.flatMap(([points, w]) => points.map(([, y]) => y - w / 2)) : []),
+          ...(flames ? fire.map(([, y, r]) => y - r) : []),
+        ];
+        if (tops.some((top) => top < 0)) cut.push(`${places.dir} ${t.toFixed(2)}`);
+      }
+    }
+
+    expect(cut).toEqual([]);
+  });
+
+  it('leave the icons of your Pokémon, and those that fit, where the design has them', () => {
+    const icon = (attacker: Fighter) => {
+      const place = { w: 512, h: 238, attacker, defender: YOU, dir: 1 } as const;
+      return frameAt(ABILITIES['victory-star'].draw, 0.7, place).front.gl[0][2] - attacker.y;
+    };
+
+    expect(icon(YOU)).toBeCloseTo(-124 + Math.sin(0.7 * 7) * 2);
+    expect(icon(RIVAL)).toBeGreaterThan(icon(YOU));
   });
 });

@@ -22,8 +22,16 @@ import {
   BattleMember,
   BattleMode,
   EatenBerry,
+  ThrowName,
+  TurnResponse,
   WonRare,
 } from '../models/battle.model';
+import { TRAINING_STATS } from '../models/training.model';
+import { BATTLE_THROW } from '../Minigames/CircleCatch/battle-target';
+import { BallDefinition } from '../Minigames/CircleCatch/balls/ball.model';
+import { CircleCatchComponent } from '../Minigames/CircleCatch/circle-catch';
+import { rarityKey } from '../Minigames/rarity';
+import { WildEncounter } from '../Minigames/wild-encounter';
 import { BattleService } from '../services/battle.service';
 import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -38,18 +46,23 @@ import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
+import { InventoryStore } from '../store/inventory.store';
+import { BallPickerComponent } from './ball-picker';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleMenuComponent } from './battle-menu';
 import { BattlePanelComponent } from './battle-panel';
 import { BattleRaresComponent } from './battle-rares';
 import { BattleSayComponent } from './battle-say';
 import { BattleSceneComponent } from './battle-scene';
+import { BattleThrow } from './battle-throw';
 import { likelyAbilities, likelyMoves } from './battle-view';
+import { HpBoxComponent } from './hp-box';
 import { LeaveDialogComponent } from './leave-dialog';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
+import { WildResultComponent } from './wild-result';
 
 /**
  * Kept while a battle is being played. Leaving the screen removes it, so finding it means the page
@@ -59,7 +72,14 @@ export const ONGOING_KEY = 'pokegame.battle';
 
 type Ongoing = { mode: BattleMode; gained: number };
 
-/** The battle screen, reached by URL: `/battle?mode=story|arcade` */
+/** Where the speed is among the base stats of the catalog */
+const SPEED = TRAINING_STATS.indexOf('speed');
+
+function modeOf(asked: string | null): BattleMode {
+  return asked === 'arcade' || asked === 'wild' ? asked : 'story';
+}
+
+/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild` */
 @Component({
   selector: 'app-battle',
   templateUrl: './battle.component.html',
@@ -71,7 +91,13 @@ type Ongoing = { mode: BattleMode; gained: number };
   ],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [BattleDirector],
+  providers: [
+    BattleDirector,
+    BattleThrow,
+    // The throwing minigame plays with the wild one of the battle
+    { provide: WildEncounter, useExisting: BattleThrow },
+    { provide: BATTLE_THROW, useExisting: BattleThrow },
+  ],
   imports: [
     ScreenComponent,
     GameFrameComponent,
@@ -89,6 +115,10 @@ type Ongoing = { mode: BattleMode; gained: number };
     ResultCardComponent,
     LeaveDialogComponent,
     SpeedSelectorComponent,
+    BallPickerComponent,
+    CircleCatchComponent,
+    HpBoxComponent,
+    WildResultComponent,
   ],
 })
 export class BattleComponent implements CanLeave {
@@ -104,8 +134,15 @@ export class BattleComponent implements CanLeave {
   private readonly document = inject(DOCUMENT);
   private readonly clock = inject(PageClock);
 
-  private readonly mode: BattleMode =
-    inject(ActivatedRoute).snapshot.queryParamMap.get('mode') === 'arcade' ? 'arcade' : 'story';
+  protected readonly throws = inject(BattleThrow);
+  private readonly inventory = inject(InventoryStore);
+
+  private readonly mode: BattleMode = modeOf(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('mode'),
+  );
+  /** Against a wild Pokémon that can be caught */
+  protected readonly wild = this.mode === 'wild';
+  protected readonly rarityKey = rarityKey;
   protected readonly phone = inject(PHONE_SCREEN)();
   /** Where the way out goes: the minigames of the mode it was played from */
   protected readonly exitLink = this.mode === 'arcade' ? '/arcade' : '/minigames';
@@ -119,6 +156,8 @@ export class BattleComponent implements CanLeave {
   private leaveAnswer: { promise: Promise<boolean>; resolve: (left: boolean) => void } | null =
     null;
   private abandoned = false;
+  /** The screen is gone */
+  private left = false;
   /** The experience won so far, which a reload must not lose */
   private gained = 0;
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
@@ -140,10 +179,40 @@ export class BattleComponent implements CanLeave {
     };
   });
 
+  /** The balls there are to throw; null where none can be */
+  protected readonly balls = computed(() => {
+    const rival = this.view()?.rival;
+    return this.wild && rival
+      ? {
+          count: this.inventory.loaded() ? this.inventory.ballCount() : null,
+          hidden: !!rival.hiding || !!this.view()?.player.aloft,
+        }
+      : null;
+  });
+  /** The way out of a wild battle, until it is over: whether it is `open` at all, and `ready` now */
+  protected readonly fleeing = computed(() => {
+    const battle = this.view()?.battle;
+    if (!battle || battle.phase === 'ENDED') {
+      return null;
+    }
+    const open = battle.canFlee;
+    return { open, ready: open && battle.phase === 'CHOOSING' && !this.director.busy() };
+  });
+  /** The wild one just caught, which takes the whole scene */
+  protected readonly caught = computed(() => {
+    const wild = this.director.result()?.wild;
+    return wild?.caught ? wild : null;
+  });
+  /** What the throw on screen did, told once it has been seen */
+  private answer: { turn: TurnResponse; missed: boolean } | null = null;
+
   /** Under the title of a wide screen: who is fought and how long the series is */
   protected readonly subtitle = computed(() => {
     const battle = this.director.shown();
     if (!battle) {
+      return null;
+    }
+    if (this.wild) {
       return null;
     }
     if (battle.mode === 'arcade') {
@@ -168,15 +237,30 @@ export class BattleComponent implements CanLeave {
       }
     });
 
-    // While the page waits, the speed is that of what is over it
+    if (this.wild) {
+      this.inventory.show();
+      this.throws.attach({
+        name: (member) => this.director.name(member),
+        speed: ({ pokemonId }) => this.director.catalog()?.baseStats[pokemonId]?.[SPEED] ?? 0,
+        throwAt: (ball, quality) => this.throwAt(ball, quality),
+        done: () => void this.afterThrow(),
+      });
+    }
+
+    // While the page waits, the speed is that of what is over it. A ball is always thrown at the same one
     effect(() => {
       if (!this.clock.paused()) {
-        playAt(this.store.speed());
+        playAt(this.throws.ball() ? 1 : this.store.speed());
       }
     });
     const unregister = inject(PageLeaveService).register(this);
 
     inject(DestroyRef).onDestroy(() => {
+      this.left = true;
+      // Left before a throw was seen to its end, what it gave is there all the same
+      if (this.answer?.turn.battle.phase === 'ENDED') {
+        this.store.settle(this.answer.turn);
+      }
       this.director.destroy();
       unregister();
       playAt(1);
@@ -314,6 +398,12 @@ export class BattleComponent implements CanLeave {
     void this.router.navigateByUrl('/arcade');
   }
 
+  protected flee(): void {
+    if (this.fleeing()?.ready) {
+      void this.act({ type: 'flee' });
+    }
+  }
+
   protected async act(action: BattleAction): Promise<void> {
     if (this.director.busy()) {
       return;
@@ -322,37 +412,97 @@ export class BattleComponent implements CanLeave {
     this.director.busy.set(true);
     this.director.party.set(false);
     this.director.menu.set('none');
-    const answer = await this.store.turn(action);
+    await this.goOn(await this.store.turn(action));
+  }
+
+  /**
+   * Tells the server how a ball was thrown. Nothing of it is on the battlefield until the throw has
+   * been seen, and `null` when it could not be thrown, so nothing was spent
+   */
+  private async throwAt(
+    ball: BallDefinition,
+    quality: ThrowName,
+  ): Promise<{ caught: boolean; shakes: number } | null> {
+    this.director.busy.set(true);
+    const turn = await this.store.turn({ type: 'ball', ball: ball.name, throw: quality });
+    const thrown = turn?.events.find((event) => event.type === 'ball');
+    if (this.abandoned) {
+      return null;
+    }
+    if (!turn || !thrown) {
+      const failed = this.store.error() === 'failed';
+      if (!failed) {
+        this.throws.stop();
+      }
+      await this.goOn(null, failed);
+      return null;
+    }
+    // From here on a reload finds the battle after the throw
+    this.keep(turn);
+    this.answer = { turn, missed: quality === 'missed' };
+    return thrown;
+  }
+
+  private async afterThrow(): Promise<void> {
+    const answer = this.answer;
+    this.answer = null;
+    this.throws.stop();
+    if (answer && !this.abandoned) {
+      this.changes.detectChanges();
+      await this.tell(answer.turn, answer.missed);
+    }
+  }
+
+  /** What the experience won so far is, and whether there is still a battle to come back to */
+  private keep(answer: TurnResponse): void {
+    this.gained += answer.events.reduce(
+      (total, event) => total + (event.type === 'experience' ? event.amount : 0),
+      0,
+    );
+    if (answer.battle.phase === 'ENDED') {
+      this.forget();
+    } else {
+      this.remember();
+    }
+  }
+
+  /** Plays what a turn did, whose experience is already kept */
+  private async tell(answer: TurnResponse, missed = false): Promise<void> {
+    await this.director.playTurn(answer, missed);
+    if (answer.rare && (answer.rare.won || answer.rare.choice)) {
+      this.wonRare.set(answer.rare.won);
+      this.raresShown.set(true);
+    }
+    if (answer.battle.outcome === 'FLED') {
+      void this.tellBerries(answer.berries ?? [], answer.battle.player.members);
+      if (this.wild && !this.left) {
+        this.exit();
+      }
+    }
+  }
+
+  /** The battle after what the server answered; [throwing] when it goes on with the ball in the hand */
+  private async goOn(answer: TurnResponse | null, throwing = false): Promise<void> {
     // Given up while the answer was on its way
     if (this.abandoned) {
       return;
     }
     if (answer) {
-      this.gained += answer.events.reduce(
-        (total, event) => total + (event.type === 'experience' ? event.amount : 0),
-        0,
-      );
-      if (answer.battle.phase === 'ENDED') {
-        this.forget();
-      } else {
-        this.remember();
-      }
-      await this.director.playTurn(answer);
-      if (answer.rare && (answer.rare.won || answer.rare.choice)) {
-        this.wonRare.set(answer.rare.won);
-        this.raresShown.set(true);
-      }
-      if (answer.battle.outcome === 'FLED') {
-        void this.tellBerries(answer.berries ?? [], answer.battle.player.members);
-      }
+      this.keep(answer);
+      await this.tell(answer);
     } else if (this.store.error() === 'gone') {
       // Nothing to come back to: what is asked next is a new battle
       this.forget();
-    } else if (this.store.error() === 'failed') {
+    } else if (this.store.error()) {
       // The same battle stays, to try again: starting another one would lose the streak
+      const noBall = this.store.error() === 'noBall';
       this.store.clearError();
-      this.toasts.error(this.language.translate('battleErrors.failed'));
-      await this.director.ready();
+      this.toasts.error(this.language.translate(noBall ? 'battle.noBalls' : 'battleErrors.failed'));
+      if (throwing) {
+        this.director.busy.set(false);
+      } else {
+        await this.director.ready();
+      }
     }
   }
 }

@@ -38,6 +38,8 @@ export class ResultCardComponent {
   readonly phone = input(false);
   /** In the story mode there is a way back to it */
   readonly story = input(true);
+  /** Against a wild Pokémon that could be caught */
+  readonly wild = input(false);
   readonly again = output<void>();
   readonly leave = output<void>();
 

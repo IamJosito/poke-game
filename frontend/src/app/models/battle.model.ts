@@ -1,4 +1,5 @@
-import { StatValues } from './capture.model';
+import type { ThrowQuality } from '../Minigames/CircleCatch/capture-rules';
+import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
 import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
 import { Wallet } from './wallet.model';
@@ -32,12 +33,12 @@ export type RoomId =
   | 'water-sport'
   | 'fairy-lock';
 
-export type BattleMode = 'story' | 'arcade';
+export type BattleMode = 'story' | 'arcade' | 'wild';
 /** The one against a friend is played apart, over the live connection */
 export type PlayedMode = BattleMode | 'friend';
 export type SideId = 'PLAYER' | 'RIVAL';
 export type BattlePhase = 'CHOOSING' | 'REPLACING' | 'ENDED';
-export type BattleOutcome = 'WON' | 'LOST' | 'FLED';
+export type BattleOutcome = 'WON' | 'LOST' | 'FLED' | 'CAUGHT';
 export type StatusId =
   'BURN' | 'PARALYSIS' | 'SLEEP' | 'POISON' | 'BAD_POISON' | 'FREEZE' | 'CONFUSION';
 export type BattleStat =
@@ -206,7 +207,13 @@ export type Battle = {
 };
 
 export type BattleAction =
-  { type: 'move'; move: string } | { type: 'switch'; index: number } | { type: 'flee' };
+  | { type: 'move'; move: string }
+  | { type: 'switch'; index: number }
+  | { type: 'flee' }
+  | { type: 'ball'; ball: string; throw: ThrowName };
+
+/** How a ball was thrown at a wild Pokémon */
+export type ThrowName = 'missed' | ThrowQuality['name'];
 
 export type MessageKey =
   | 'ASLEEP'
@@ -500,6 +507,8 @@ export type BattleEvent =
       before: StatValues;
       after: StatValues;
     }
+  /** The ball thrown at the wild one shook that many times, and may have caught it */
+  | { type: 'ball'; ball: string; shakes: number; caught: boolean }
   | { type: 'rewards'; reputation: number; money: number }
   | { type: 'end'; outcome: BattleOutcome };
 
@@ -546,4 +555,16 @@ export type TurnResponse = {
   items?: WonItem[];
   /** Only when a story one is won at very hard */
   rare?: BattleRare;
+  /** Only when the wild one is caught */
+  caught?: BattleCatch;
+};
+
+/** The wild Pokémon caught; without `copy` it was not kept, as the Boxes were full */
+export type BattleCatch = {
+  copy: PokemonCopy | null;
+  /** How many of its species there are now */
+  quantity: number;
+  reputationGained: number;
+  /** What it held, which is in the Bag or paid */
+  heldItem: CaughtItem | null;
 };

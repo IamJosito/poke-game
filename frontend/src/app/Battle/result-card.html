@@ -114,12 +114,15 @@
       (click)="again.emit()"
     >
       <app-pg-icon name="fight" [size]="24" />
-      {{ (ending() === 'next' ? 'battle.next' : 'battle.again') | translate }}
+      {{
+        (wild() ? 'capture.another' : ending() === 'next' ? 'battle.next' : 'battle.again')
+          | translate
+      }}
     </button>
   }
   @if (!phone() && ending() !== 'arcade' && story()) {
     <a class="pg-btn pg-lt" routerLink="/minigames" [class.pg-zz]="!ready()" data-story>{{
-      'battle.backToStory' | translate
+      (wild() ? 'common.back' : 'battle.backToStory') | translate
     }}</a>
   }
 </div>

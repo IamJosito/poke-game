@@ -1,11 +1,11 @@
 <app-game-frame
-  [heading]="'capture.title' | translate"
+  [heading]="(battle && phone ? 'battle.throwShort' : 'capture.title') | translate"
   [phone]="phone"
-  [backButton]="true"
+  [backButton]="!battle"
   [backAction]="true"
   [scene]="won() ? 'pg-noc' : 'pg-com'"
   [label]="'capture.title' | translate"
-  (back)="encounter.stop()"
+  (back)="leave()"
 >
   @let pokemon = wild();
   @let saving = pokemon ? captureStore.savingIds().includes(pokemon.id) : false;
@@ -18,7 +18,7 @@
     @if (pokemon) {
       <div class="pointer-events-none absolute inset-x-0 top-2.5 z-[6] flex justify-center">
         <app-arcade-pills>
-          @if (streak(); as count) {
+          @if (!battle && streak(); as count) {
             <span class="pg-tag pg-dk" data-streak>{{
               'capture.streak' | translate: { count, bonus: streakPercent() }
             }}</span>
@@ -49,12 +49,21 @@
         <div #mover class="relative flex h-full w-full items-center justify-center">
           <div class="dp-rays" #rays></div>
           <div #target class="flex items-center justify-center" [style.height.px]="layout.art">
-            <app-pokemon-artwork
-              class="h-full"
-              [class.pg-flota]="won()"
-              [pokemon]="drawn() ?? pokemon"
-              [discovered]="encounter.shown()"
-            />
+            @if (battle) {
+              <img
+                class="pg-pixel h-full max-w-none object-contain"
+                [style.width.px]="phone ? 112 : 190"
+                [src]="battle.image()"
+                [alt]="'battle.rivalImage' | translate: { name: battle.name() }"
+              />
+            } @else {
+              <app-pokemon-artwork
+                class="h-full"
+                [class.pg-flota]="won()"
+                [pokemon]="drawn() ?? pokemon"
+                [discovered]="encounter.shown()"
+              />
+            }
           </div>
           <!-- In front of the Pokémon. The coloured ring closes from the white one, and landing
                anywhere inside it is a try -->
@@ -89,7 +98,8 @@
       <div class="pointer-events-none absolute inset-x-0 bottom-3.5 flex justify-center">
         <div
           #ballElement
-          class="relative h-[84px] w-[84px]"
+          class="relative"
+          [class]="battle && phone ? 'h-[70px] w-[70px]' : 'h-[84px] w-[84px]'"
           [class.invisible]="caught() || phase() === 'fled' || !!encounter.closing()"
         >
           <button
@@ -118,6 +128,8 @@
         </div>
       </div>
     }
+    <!-- What a battle has over the scene: the HP of the wild one -->
+    <ng-content select="[throwScene]" />
   </div>
 
   <!-- The message and, under it, the tags of the Pokémon: they change, the box does not -->
@@ -156,6 +168,8 @@
         {{ (saving ? 'capture.saving' : 'capture.notSaved') | translate }}
       } @else if (feedback(); as result) {
         {{ feedbackKey(result) | translate }}
+      } @else if (battle) {
+        {{ 'battle.throwAt' | translate: { name: battle.name() } }}
       } @else if (owned()) {
         {{ 'capture.appearedNamed' | translate: { name: pokemon.displayName } }}
       } @else {
@@ -170,11 +184,20 @@
         @for (type of detail.types; track type) {
           <app-type-label [type]="type" />
         }
-        @if (!caught() && wildNow && temper(); as mood) {
+        @if (battle) {
+          <span class="pg-tag pg-gold" data-hp>{{
+            'battle.hpTag' | translate: { percent: hpPercent()! }
+          }}</span>
+        } @else if (!caught() && wildNow && temper(); as mood) {
           <span class="pg-tag pg-dk" data-temper>{{ temperKey(mood) | translate }}</span>
         }
-        @if (!caught() && wildNow && difficulty(); as level) {
-          <span class="pg-tag pg-rd" data-difficulty>{{ difficultyKey(level) | translate }}</span>
+        @if (!caught() && (battle || wildNow) && difficulty(); as level) {
+          <span
+            class="pg-tag"
+            [class]="battle && level === 'easy' ? 'pg-gr' : 'pg-rd'"
+            data-difficulty
+            >{{ difficultyKey(level) | translate }}</span
+          >
         }
       }
     </span>
@@ -232,7 +255,18 @@
         </span>
       </button>
     }
-    @if (!free) {
+    @if (battle) {
+      <button
+        type="button"
+        class="pg-btn pg-sec pg-tall"
+        [class.pg-zz]="!canChange()"
+        [disabled]="!canChange()"
+        (click)="leave()"
+        data-to-battle
+      >
+        <app-pg-icon name="back" [size]="22" />{{ 'battle.toBattle' | translate }}
+      </button>
+    } @else if (!free) {
       @if (retryable()) {
         <button
           type="button"

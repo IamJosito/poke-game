@@ -50,6 +50,14 @@
 }
 <span class="cb-fx cb-beam" data-bt="beam" aria-hidden="true"></span>
 <img class="cb-fx cb-ball" data-bt="ball" [src]="ball" alt="" />
+@if (director.brokeOut(); as spent) {
+  @if (!spent.missed) {
+    <span class="bt-glow" aria-hidden="true"></span>
+  }
+  <span class="pg-tag pg-rd bt-spent" data-ball-spent>{{
+    'battle.ballSpent' | translate: { ball: spent.ball }
+  }}</span>
+}
 @if (director.evolution(); as evolution) {
   <app-evolution-layer [evolution]="evolution" />
 }

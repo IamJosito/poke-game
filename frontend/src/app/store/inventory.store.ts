@@ -140,6 +140,23 @@ export const InventoryStore = signalStore(
       return true;
     }
 
+    /** Takes a unit of a ball off at once, before the server answers; false when there was none */
+    function takeOff(ball: string): boolean {
+      const inventory = store.inventory();
+      if (!store._browser || !inventory || (store.balls().get(ball) ?? 0) <= 0) {
+        return false;
+      }
+      patchState(store, {
+        inventory: {
+          ...inventory,
+          pokeballs: inventory.pokeballs
+            .map((item) => (item.id === ball ? { ...item, quantity: item.quantity - 1 } : item))
+            .filter(({ quantity }) => quantity > 0),
+        },
+      });
+      return true;
+    }
+
     async function load(): Promise<void> {
       const session = store._session.token();
       if (!store._browser || !session || !store.requested()) {
@@ -156,6 +173,8 @@ export const InventoryStore = signalStore(
 
     return {
       load,
+      /** A ball the server has already spent, as in a battle: only its count is left to follow */
+      ballSpent: (ball: string): void => void takeOff(ball),
       /** Something needs the inventory: it is asked for now and with each new session */
       show(): void {
         patchState(store, { requested: true });
@@ -172,20 +191,10 @@ export const InventoryStore = signalStore(
        * answer of the server replaces it. Returns false when there was none.
        */
       async throwBall(ball: string): Promise<boolean> {
-        const inventory = store.inventory();
-        const left = store.balls().get(ball) ?? 0;
         const session = store._session.token();
-        if (!store._browser || !session || !inventory || left <= 0) {
+        if (!session || !takeOff(ball)) {
           return false;
         }
-        patchState(store, {
-          inventory: {
-            ...inventory,
-            pokeballs: inventory.pokeballs
-              .map((item) => (item.id === ball ? { ...item, quantity: item.quantity - 1 } : item))
-              .filter(({ quantity }) => quantity > 0),
-          },
-        });
         try {
           await store._queue.run(async () => {
             keep(await firstValueFrom(store._service.throwBall(ball)), session);

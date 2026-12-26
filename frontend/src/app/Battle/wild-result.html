@@ -1,0 +1,102 @@
+@let caught = wild().caught;
+@let lines = result().berries;
+<div
+  class="flex min-w-0 items-center gap-2.5"
+  [class.shrink-0]="!phone()"
+  [class.min-h-[48px]]="phone() && !tight()"
+  [style.width.px]="phone() ? null : caught ? 200 : 270"
+>
+  @if (!caught) {
+    <img
+      [src]="wild().image"
+      alt=""
+      width="36"
+      height="44"
+      class="pg-pixel h-[44px] w-[36px] shrink-0 object-contain opacity-50 grayscale"
+    />
+  }
+  <div class="min-w-0 flex-1">
+    <h2
+      class="m-0 truncate font-extrabold leading-tight"
+      [class]="phone() ? 'text-[20px]' : 'text-[22px]'"
+      data-result-name
+    >
+      {{ caught ? wild().name : ('battle.wildFainted' | translate: { name: wild().name }) }}
+    </h2>
+    @if (caught) {
+      <p class="pg-mut m-0 flex flex-wrap items-center gap-[5px] text-[13px]">
+        @for (type of wild().types; track type) {
+          <app-type-label [type]="type" />
+        }
+        <span class="tabular-nums">{{ 'battle.level' | translate: { level: wild().level } }}</span>
+        @if (wild().shiny) {
+          <span class="pg-tag pg-dk" data-shiny>✨ {{ 'capture.shiny' | translate }}</span>
+        }
+      </p>
+    } @else {
+      <p class="pg-mut m-0 text-[13px] leading-tight">{{ 'battle.cannotCatch' | translate }}</p>
+    }
+  </div>
+</div>
+<div
+  class="grid min-h-0"
+  [class]="phone() ? 'gap-1.5' : 'flex-1 gap-2'"
+  [style.grid-template-columns]="
+    'repeat(' +
+    (phone() ? (caught || lines ? 2 : 1) : lines ? (caught ? 2 : 1) : cells().length) +
+    ', minmax(0, 1fr))'
+  "
+>
+  @for (cell of cells(); track cell.key) {
+    <div
+      class="pg-well"
+      [class]="phone() ? 'flex items-center justify-between gap-1.5' : 'text-center'"
+      [style.padding]="phone() ? (lines ? '2px 9px' : '4px 9px') : lines ? '3px 6px' : '10px 6px'"
+      [attr.data-cell]="cell.key"
+    >
+      <span class="pg-mut whitespace-nowrap text-[13px]">{{ cell.label | translate }}</span>
+      <b
+        class="whitespace-nowrap tabular-nums"
+        [class]="phone() ? 'text-[15px]' : lines ? 'block text-[17px]' : 'block text-[19px]'"
+        >{{ cell.value }}</b
+      >
+    </div>
+  }
+</div>
+@if (lines) {
+  <ul class="pg-well pg-eaten" data-berries>
+    @for (line of lines; track $index) {
+      <li>
+        <app-held-item-icon [id]="line.item" [size]="phone() ? 24 : 30" />
+        <app-bold-text [key]="line.key" [params]="line.params" [plain]="['name', 'count']" />
+      </li>
+    }
+  </ul>
+}
+<div class="grid" [class]="phone() ? 'grid-cols-2 gap-2' : 'w-[216px] shrink-0 gap-2.5'">
+  <button
+    type="button"
+    class="pg-btn"
+    [class.order-2]="phone()"
+    [class.text-[15px]]="phone()"
+    [class.pg-zz]="!ready()"
+    [disabled]="!ready()"
+    [style.min-height.px]="tight() ? 44 : 48"
+    style="padding: 0 8px"
+    (click)="again.emit()"
+    data-again
+  >
+    <app-pg-icon name="search" [size]="18" />{{ 'capture.another' | translate }}
+  </button>
+  <a
+    class="pg-btn pg-lt"
+    [class.text-[15px]]="phone()"
+    [class.pg-zz]="!ready()"
+    [style.min-height.px]="tight() ? 44 : 48"
+    style="padding: 0 8px"
+    [routerLink]="caught ? ['/pokedex', wild().pokemonId] : exitLink()"
+    [attr.data-pokedex]="caught ? '' : null"
+    [attr.data-exit]="caught ? null : ''"
+    >{{ (caught ? 'capture.seeInPokedex' : 'common.back') | translate }}</a
+  >
+</div>

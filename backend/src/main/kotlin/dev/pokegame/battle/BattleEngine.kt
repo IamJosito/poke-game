@@ -166,6 +166,11 @@ object BattleEngine {
 
     private fun check(state: BattleState, side: SideId, action: Action) {
         val team = state.team(side)
+        // Before the lock, as one that changes nothing must not cost a ball
+        if (action is Action.ThrowBall) {
+            require(side == SideId.PLAYER && !state.rules.versus && state.allows(action)) { "No ball can be thrown" }
+            return
+        }
         if (team.current.lock != null) return
         when (action) {
             is Action.Switch -> require(action.index in team.bench && !state.trapped(side)) {
@@ -176,6 +181,7 @@ object BattleEngine {
             ) {
                 "Nobody can flee"
             }
+            is Action.ThrowBall -> error("Already checked")
             is Action.UseMove -> {
                 val moves = state.usableMoves(side)
                 require(moves.isEmpty() || moves.any { it.id == action.move }) { "That move cannot be used" }
@@ -222,6 +228,8 @@ object BattleEngine {
                     settleFaints(side)
                     settleItems()
                 }
+            } else if (action is Action.ThrowBall) {
+                throwBall(action)
             } else if (action is Action.UseMove && !active(side).fainted) {
                 useMove(side, action.move)
                 standDown(side)
@@ -377,7 +385,7 @@ object BattleEngine {
     }
 
     /**
-     * Switching goes before any move; moves go by their priority, by what the items held do, which
+     * Switching and throwing a ball go before any move; moves go by their priority, by what the items held do, which
      * may be eaten for it, and then by speed. The Teleport of a person goes last, as the turn then
      * waits for them to choose who comes out.
      */

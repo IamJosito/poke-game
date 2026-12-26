@@ -114,6 +114,67 @@
     left: 260px;
     top: 6px;
   }
+  // The ball opens and lets the wild one out, and the ball that has been spent
+  .bt-glow {
+    position: absolute;
+    right: 219px;
+    top: calc(17% + 86px);
+    z-index: 4;
+    width: 92px;
+    height: 92px;
+    margin-top: -46px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 68%);
+    pointer-events: none;
+  }
+  .bt-spent {
+    position: absolute;
+    right: 190px;
+    top: 88px;
+    z-index: 5;
+    font-size: 15px;
+  }
+  // The wild one caught, over the whole scene
+  .bt-caught {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background-size: cover;
+    background-position: center;
+  }
+  .bt-caught::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgb(60 90 200 / 0.25), rgb(8 12 34 / 0.78) 72%);
+  }
+  .bt-caught-mon {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 380px;
+    height: 380px;
+    transform: translate(-50%, -50%);
+  }
+  .bt-caught-mon .pg-rays {
+    inset: -60px;
+  }
+  .bt-caught-mon img {
+    position: relative;
+    width: 160px;
+    height: 196px;
+    object-fit: contain;
+  }
+  .bt-balls {
+    gap: 8px;
+    padding: 0 8px;
+  }
+  .bt-wild > .bt-balls {
+    font-size: 19px;
+  }
   .bt-anchor {
     position: absolute;
     z-index: 40;
@@ -192,5 +253,31 @@
     bottom: auto;
     left: 180px;
     top: 0;
+  }
+  .bt-glow {
+    right: 40px;
+    top: calc(22% + 54px);
+  }
+  .bt-spent {
+    right: 12px;
+    top: 66px;
+  }
+  .bt-caught-mon {
+    width: 300px;
+    height: 300px;
+  }
+  .bt-caught-mon img {
+    width: 120px;
+    height: 147px;
+  }
+  .bt-wild > .pg-btn {
+    font-size: 18px;
+  }
+  .bt-wild > .bt-balls {
+    font-size: 16px;
+  }
+  .bt-balls img {
+    width: 27px;
+    height: 27px;
   }
 }

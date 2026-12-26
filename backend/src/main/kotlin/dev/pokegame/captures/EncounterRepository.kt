@@ -36,6 +36,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import kotlin.random.Random
 
@@ -88,6 +89,48 @@ data class AccountCatch(
     val heldItem: ItemGain?,
 )
 
+/** A wild Pokémon a user has just met: whether its copy is [ranked], and the item it holds, if any */
+data class WildMeeting(val pokemon: NewPokemon, val ranked: Boolean, val heldItem: String?)
+
+/**
+ * A new wild Pokémon for that user, by their reputation and with the berry they have working at [now],
+ * of that [level] or of any they can meet. Inside a transaction only.
+ */
+fun meetWild(userId: Long, now: Instant, random: Random, level: Int? = null): WildMeeting {
+    // An admin with "always shiny" on gets a shiny copy that counts for no ranking
+    val forced = catchesAlwaysShiny(userId)
+    val berry = activeBerryOf(userId, now)?.berry
+    val wild = generateWild(wildLimits(reputationOf(userId).level), berry, uniqueOwnedBy(userId), forced, random, level)
+    return WildMeeting(wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random))
+}
+
+/** What keeping a Pokémon just caught did: [reputationGained] is 0 when it was a unique one already owned */
+data class KeptCatch(
+    val copy: PokemonCopy?,
+    val quantity: Int,
+    val reputationGained: Int,
+    val reputation: ReputationState,
+    val heldItem: ItemGain?,
+) {
+    /** Kept, or not only for lack of room: a unique one the user already has gives nothing */
+    val counts: Boolean get() = reputationGained > 0
+}
+
+/**
+ * Keeps [pokemon], if there is room, and gives its item and its reputation either way, but no money
+ * for the capture itself. A capture raises the story streak, and its points count with the streak
+ * after it. Inside a transaction only.
+ */
+fun keepCatch(userId: Long, pokemon: NewPokemon, ranked: Boolean, heldItem: String?, prices: PriceList): KeptCatch {
+    val saved = addCopy(userId, pokemon, countsForRanking = ranked)
+    val counts = saved.added || saved.full
+    val item = heldItem?.takeIf { counts }?.let { gainItem(userId, it, prices) }
+    val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
+    val gained = if (counts) capturePoints(rarityOf(pokemon.pokemonId), raiseStoryStreak(userId)) else 0
+    val reputation = if (counts) awardReputation(userId, gained) else reputationOf(userId)
+    return KeptCatch(copy, saved.quantity, gained, reputation, item)
+}
+
 /** The wild Pokémon the server generated, each caught at most once. */
 class EncounterRepository(
     private val database: Database,
@@ -96,12 +139,9 @@ class EncounterRepository(
 ) {
     /** A new wild Pokémon for that user, with the berry they have working. */
     suspend fun meet(userId: Long): Encounter = query {
-        // An admin with "always shiny" on gets a shiny copy that counts for no ranking
-        val forced = catchesAlwaysShiny(userId)
-        val berry = activeBerryOf(userId, clock.instant())?.berry
-        val wild = generateWild(wildLimits(reputationOf(userId).level), berry, uniqueOwnedBy(userId), forced, random)
-        // It is not told until the Pokémon is caught
-        add(userId, null, wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random))
+        val met = meetWild(userId, clock.instant(), random)
+        // What it holds is not told until it is caught
+        add(userId, null, met.pokemon, met.ranked, met.heldItem)
     }
 
     /** A new wild Pokémon for a visitor, whose browser goes by [guestId]. They have no berries. */
@@ -121,19 +161,21 @@ class EncounterRepository(
         ball: String? = null,
     ): CatchResult<AccountCatch> = query {
         use(encounterId, { it[Encounters.userId] == userId }) { pokemon, row ->
-            val saved = addCopy(userId, pokemon, countsForRanking = row[Encounters.ranked])
-            val paid = saved.added || saved.full
-            val earned = if (paid) {
+            val kept = keepCatch(userId, pokemon, row[Encounters.ranked], row[Encounters.heldItem], prices)
+            val earned = if (kept.counts) {
                 payStoryCapture(userId, pokemon.pokemonId, pokemon.shiny, clock.instant(), ball).first
             } else {
                 Earnings.NONE
             }
-            val heldItem = row[Encounters.heldItem]?.takeIf { paid }?.let { gainItem(userId, it, prices) }
-            val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
-            // A capture that paid raises the story streak, and its points count with the streak after it
-            val gained = if (paid) capturePoints(rarityOf(pokemon.pokemonId), raiseStoryStreak(userId)) else 0
-            val reputation = if (paid) awardReputation(userId, gained) else reputationOf(userId)
-            AccountCatch(copy, saved.quantity, earned, walletOf(userId), gained, reputation, heldItem)
+            AccountCatch(
+                kept.copy,
+                kept.quantity,
+                earned,
+                walletOf(userId),
+                kept.reputationGained,
+                kept.reputation,
+                kept.heldItem,
+            )
         }
     }
 

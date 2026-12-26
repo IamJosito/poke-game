@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.captures.WildMeeting
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.MIN_WILD_LEVEL
@@ -59,7 +60,8 @@ fun arcadeDifficulty(average: Int): Difficulty = STORY_TIERS[ARCADE_STEPS.count 
 /**
  * The rival of a battle: a trainer in the story, whose number of Pokémon, level, category and
  * money depend on the team, the reputation and the streak; one wild Pokémon in the arcade, which
- * only depends on the team. What they hold depends on the difficulty.
+ * only depends on the team. What they hold depends on the difficulty. A wild Pokémon to catch is met,
+ * so it is [wildRival] that makes it.
  */
 fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, streak: Int, random: Random): Rival {
     val average = averageLevel(team)
@@ -76,13 +78,31 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
 
         BattleMode.ARCADE -> {
             val difficulty = arcadeDifficulty(average)
-            val wild = listOf(randomRival(average + random.nextInt(-WILD_SPREAD, WILD_SPREAD + 1), random))
+            val wild = listOf(randomRival(wildLevel(average, random), random))
             Rival(
                 equipped(wild, difficulty, wild = true, random),
                 BattleRules(OpponentKind.WILD, difficulty, canFlee = true),
             )
         }
+
+        BattleMode.WILD -> error("It is met, not made up")
     }
+}
+
+private fun wildLevel(average: Int, random: Random) =
+    (average + random.nextInt(-WILD_SPREAD, WILD_SPREAD + 1)).coerceIn(MIN_WILD_LEVEL, MAX_LEVEL)
+
+/**
+ * A wild Pokémon that can be caught, as the captures [meet] one of a level: around that of the team
+ * and as hard as in the arcade, with what it holds.
+ */
+fun wildRival(team: List<NewPokemon>, random: Random, meet: (level: Int) -> WildMeeting): Rival {
+    val average = averageLevel(team)
+    val met = meet(wildLevel(average, random))
+    return Rival(
+        listOf(met.pokemon.copy(heldItem = met.heldItem)),
+        BattleRules(OpponentKind.WILD, arcadeDifficulty(average), canFlee = true, catching = CatchRules(met.ranked)),
+    )
 }
 
 /** Any species that can be that level and has something to attack with, legendary ones apart */

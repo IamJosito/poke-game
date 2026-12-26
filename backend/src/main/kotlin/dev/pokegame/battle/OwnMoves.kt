@@ -31,8 +31,8 @@ internal val PARTING_MOVES = setOf(FINAL_GAMBIT, "memento", "healing-wish", LUNA
 
 /** Moves that heal or improve their own user, and Memento, which nothing else in the rules covers */
 internal val SELF_MOVES = setOf(
-    "acupressure", "aqua-ring", "aromatherapy", "belly-drum", "focus-energy", "healing-wish", "ingrain",
-    "laser-focus", "lock-on", "magnet-rise", "memento", "rest", "swallow",
+    "acupressure", "aqua-ring", "aromatherapy", HEAL_BELL, "belly-drum", "focus-energy", "healing-wish", "ingrain",
+    "laser-focus", "lock-on", MIND_READER, "magnet-rise", "memento", "rest", "swallow",
     LUNAR_DANCE, MAGIC_COAT, REVIVAL_BLESSING, SHED_TAIL, SNATCH, SUBSTITUTE, WISH,
 )
 
@@ -42,12 +42,13 @@ internal fun BattleTurn.useOnItself(side: SideId, move: Move): Boolean {
         "acupressure" -> pressPoint(side)
         "aqua-ring" -> !active(side).aquaRing && mark(side, MessageKey.AQUA_RING) { it.copy(aquaRing = true) }
         "aromatherapy" -> cureTeam(side)
+        HEAL_BELL -> cureTeam(side, MessageKey.HEAL_BELL)
         "belly-drum" -> drum(side)
         "focus-energy" -> !active(side).focused && mark(side, MessageKey.PUMPED) { it.copy(focused = true) }
         "healing-wish" -> wish(side, move)
         "ingrain" -> !active(side).rooted && root(side)
         "laser-focus" -> mark(side, MessageKey.CONCENTRATING) { it.copy(laserTurns = AIM_TURNS) }
-        "lock-on" -> active(side).lockTurns == 0 &&
+        "lock-on", MIND_READER -> active(side).lockTurns == 0 &&
             mark(side, MessageKey.LOCKED_ON) { it.copy(lockTurns = AIM_TURNS) }
         "magnet-rise" -> rise(side)
         "memento" -> leaveMemento(side, move)
@@ -79,18 +80,33 @@ private fun BattleTurn.pressPoint(side: SideId): Boolean {
     return true
 }
 
-/** The whole team is cured, also those that are not out; only the one that is out is told */
-internal fun BattleTurn.cureTeam(side: SideId): Boolean {
-    val team = state.team(side)
-    if (team.members.none { it.ailing }) return false
-    message(MessageKey.AROMATHERAPY, side)
+/**
+ * The whole team is cured, also those that are not out; only the one that is out is told. Those that are
+ * Soundproof do not hear a Heal Bell, unless they are who rings it
+ */
+internal fun BattleTurn.cureTeam(side: SideId, told: MessageKey = MessageKey.AROMATHERAPY): Boolean {
+    val cured = state.team(side).curable(told == MessageKey.HEAL_BELL)
+    if (cured.isEmpty()) return false
+    message(told, side)
     cure(side)
-    val members = state.team(side).members
-    setTeam(side, team.copy(members = members.map { if (it.ailing) it.copy(status = null, statusTurns = 0) else it }))
+    val team = state.team(side)
+    setTeam(
+        side,
+        team.copy(
+            members = team.members.mapIndexed { index, it ->
+                if (index in cured) it.copy(status = null, statusTurns = 0) else it
+            },
+        ),
+    )
     return true
 }
 
-private val Combatant.ailing: Boolean get() = status != null && !fainted
+/** Those a move that cures the whole team would do something for, which some do not hear if it is a [bell] */
+private fun Team.curable(bell: Boolean): List<Int> = members.indices.filter {
+    members[it].ailing && (!bell || it == active || members[it].ability != "soundproof")
+}
+
+internal val Combatant.ailing: Boolean get() = status != null && !fainted
 
 private fun BattleTurn.drum(side: SideId): Boolean {
     val user = active(side)
@@ -204,8 +220,10 @@ internal fun BattleTurn.wearOffOwnMoves(side: SideId) {
             levitating = maxOf(it.levitating - 1, 0),
             laserTurns = maxOf(it.laserTurns - 1, 0),
             lockTurns = maxOf(it.lockTurns - 1, 0),
+            lifted = maxOf(it.lifted - 1, 0),
         )
     }
+    if (user.lifted == 1) message(MessageKey.LIFT_ENDED, side)
     if (user.levitating == 1) message(MessageKey.MAGNET_RISE_ENDED, side)
 }
 
@@ -214,7 +232,8 @@ internal val Combatant.aboutToWake: Boolean get() = statusTurns <= if (ability =
 
 /** Whether the AI would use [move] to get back a good part of its HP */
 internal fun recovers(move: Move, self: Combatant): Boolean = when {
-    move.damageClass != "status" || move.id == HEAL_PULSE -> false
+    move.damageClass != "status" || move.id == HEAL_PULSE || move.id == FLORAL_HEALING -> false
+    move.id == PAIN_SPLIT || move.id == STRENGTH_SAP -> self.hp * 2 <= self.stats.hp
     move.id == "rest" -> self.hp * 3 <= self.stats.hp
     move.id == WISH -> self.hp * 2 <= self.stats.hp
     move.id == "swallow" -> self.hp * 2 <= self.stats.hp && self.stockpile > 1
@@ -237,18 +256,19 @@ internal fun pointlessForItself(state: BattleState, move: Move): Boolean {
         "acupressure" -> Stat.entries.all { self.stage(it) >= BattleConfig.MAX_STAGE }
         "aqua-ring" -> self.aquaRing
         "aromatherapy" -> state.rival.members.none { it.ailing }
+        HEAL_BELL -> state.rival.curable(bell = true).isEmpty()
         "belly-drum" -> !self.canDrum
         "focus-energy" -> self.focused
         "ingrain" -> self.rooted
         "laser-focus" -> self.laserTurns > 0
-        "lock-on" -> self.lockTurns > 0
+        "lock-on", MIND_READER -> self.lockTurns > 0
         "magnet-rise" -> self.levitating > 0 || self.broughtDown || !self.grounded
         "rest" -> !state.canRest(self) || state.sleepless(self)
         "swallow" -> self.stockpile == 0 || full
         "spit-up" -> self.stockpile == 0
         SLEEP_TALK -> self.status != Status.SLEEP
         // It would only help the foe
-        HEAL_PULSE -> true
+        HEAL_PULSE, FLORAL_HEALING -> true
         // With nobody left it would lose
         FINAL_GAMBIT, "memento" -> state.rival.bench.isEmpty()
         "healing-wish" -> state.rival.bench.none { index ->
@@ -271,8 +291,9 @@ internal fun worthwhileForItself(state: BattleState, move: Move): Boolean {
         "aqua-ring", "ingrain", "focus-energy" -> true
         "acupressure" -> self.stages.values.sum() < 2 * ACUPRESSURE_STAGES
         "aromatherapy" -> self.status != null || state.rival.members.count { it.ailing } > 1
+        HEAL_BELL -> self.status != null || state.rival.curable(bell = true).size > 1
         "belly-drum" -> self.hp * 4 > self.stats.hp * 3 && own.any { it.damageClass == "physical" }
-        "lock-on" -> own.any { it.knocksOut || (it.power != null && (it.accuracy ?: 100) <= 70) }
+        "lock-on", MIND_READER -> own.any { it.knocksOut || (it.power != null && (it.accuracy ?: 100) <= 70) }
         SUBSTITUTE, SHED_TAIL -> worthwhileSubstitute(state, move)
         MAGIC_COAT, SNATCH -> worthwhileToTake(state, move)
         REVIVAL_BLESSING, WISH -> worthwhileToLeave(state, move)

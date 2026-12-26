@@ -134,7 +134,10 @@ internal fun Move.usedBy(user: Combatant, target: Combatant, conditions: Conditi
     SECRET_POWER -> on(conditions.terrain)
     "grassy-glide" -> takeIf { conditions.terrain == Terrain.GRASSY && user.grounded }?.copy(priority = priority + 1)
     else -> null
-} ?: inHandsOf(user)).let { if (conditions.ionized && it.type == "normal") it.copy(type = "electric") else it }
+} ?: inHandsOf(user)).let {
+    val charged = (conditions.ionized && it.type == "normal") || Volatile.ELECTRIFIED in user.volatiles
+    if (charged) it.copy(type = "electric") else it
+}
 
 /** The move [id] as the active Pokémon of [side] uses it now */
 internal fun BattleTurn.wield(side: SideId, id: String): Move {
@@ -305,7 +308,7 @@ internal fun BattleTurn.burnOut(side: SideId, type: String = "fire", told: Messa
     if (active(side).fainted) return
     update(side) { user ->
         val types = user.typeOverride ?: Pokedex.species(user.transformed?.pokemonId ?: user.pokemon.pokemonId).types
-        user.copy(typeOverride = types.map { if (it == type) NO_TYPE else it })
+        user.retyped(types.map { if (it == type) NO_TYPE else it })
     }
     message(told, side)
 }

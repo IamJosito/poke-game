@@ -92,7 +92,33 @@ data class CombatantResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val hiding: String? = null,
     /** Taken up in the air by the Sky Drop of the other one */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val aloft: Boolean = false,
+    /** The ability it has now, when it is not its own */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ability: String? = null,
+    /** The stats a move has swapped or shared */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val altered: List<AlteredResponse> = emptyList(),
 )
+
+/** What a stat was and is now, apart from its stages; of the rival only which one it is */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class AlteredResponse(
+    val stat: Stat,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val from: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val to: Int? = null,
+)
+
+/** The stats a move has altered, without the numbers unless they are its [own] */
+private fun Combatant.alteredStats(own: Boolean): List<AlteredResponse> {
+    val before = naturalStats ?: return emptyList()
+    return listOf(
+        Triple(Stat.ATTACK, before.attack, stats.attack),
+        Triple(Stat.DEFENSE, before.defense, stats.defense),
+        Triple(Stat.SPECIAL_ATTACK, before.specialAttack, stats.specialAttack),
+        Triple(Stat.SPECIAL_DEFENSE, before.specialDefense, stats.specialDefense),
+        Triple(Stat.SPEED, before.speed, stats.speed),
+    ).filter { (_, from, to) -> from != to }
+        .map { (stat, from, to) -> if (own) AlteredResponse(stat, from, to) else AlteredResponse(stat) }
+}
 
 /** [turns] are the ends of turn it will still last, when they are known */
 @OptIn(ExperimentalSerializationApi::class)
@@ -366,6 +392,8 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.substitute > 0,
             if (it.aloft) null else hidingMove(it),
             it.aloft,
+            it.abilityOverride,
+            it.alteredStats(own = side == SideId.PLAYER),
         )
     },
     state.side(side).hazards,

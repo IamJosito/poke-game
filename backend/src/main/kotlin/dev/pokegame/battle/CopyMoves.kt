@@ -49,6 +49,7 @@ private val NOT_BY_METRONOME = setOf(
     "thousand-waves",
     "baneful-bunker", CHILLY_RECEPTION, "crafty-shield", "freeze-shock", "ice-burn", "kings-shield", MAT_BLOCK, "obstruct",
     REVIVAL_BLESSING, SHED_TAIL, "silk-trap", SNATCH, "spiky-shield",
+    "clangorous-soul", "doodle", "fillet-away", "jungle-healing", "power-shift", "tidy-up",
 )
 
 /** Those Copycat fails to repeat. Mirror Coat is one of them, as it has not been chosen to give back a hit */
@@ -68,11 +69,11 @@ private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys - setOf("electro-shot
 private val NOT_BY_MIMIC =
     CALLING_MOVES + HARD_TO_COPY + setOf("belch", MIMIC, BattleConfig.STRUGGLE, BattleConfig.TRANSFORM)
 
-/** Abilities Role Play cannot copy */
-private val NOT_BY_ROLE_PLAY = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
+/** Abilities neither Role Play, Doodle nor Entrainment can copy */
+internal val UNCOPYABLE = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
 
-private val DEFENSES = setOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE)
-private val ATTACKS = setOf(Stat.ATTACK, Stat.SPECIAL_ATTACK)
+internal val DEFENSES = setOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE)
+internal val ATTACKS = setOf(Stat.ATTACK, Stat.SPECIAL_ATTACK)
 
 /** What Metronome may bring out: any move the battles can play but for the official exceptions */
 internal val METRONOME_MOVES: List<String> by lazy {
@@ -116,9 +117,9 @@ private val Combatant.firstType: String
     get() = moves.first().id.let { if (it == "hidden-power") "normal" else Pokedex.move(it).type }
 
 /** It fails for a type it already has */
-private fun BattleTurn.changeType(side: SideId, type: String): Boolean {
+internal fun BattleTurn.changeType(side: SideId, type: String): Boolean {
     if (type in active(side).types) return false
-    update(side) { it.copy(typeOverride = listOf(type)) }
+    update(side) { it.retyped(listOf(type)) }
     emit(Message(MessageKey.TYPE_CHANGED, side, pokemonType = type))
     return true
 }
@@ -136,20 +137,21 @@ private fun BattleTurn.resist(side: SideId): Boolean {
 }
 
 private fun BattleTurn.reflectType(side: SideId): Boolean {
-    val types = active(side.other).types.filter { it != NO_TYPE }
-    if (types.isEmpty()) return false
-    update(side) { it.copy(typeOverride = types) }
+    val added = active(side.other).addedType
+    val types = active(side.other).copy(addedType = null).types.filter { it != NO_TYPE }
+    if (types.isEmpty() && added == null) return false
+    update(side) { it.copy(typeOverride = types.ifEmpty { listOf("normal") }, addedType = added) }
     message(MessageKey.TYPE_COPIED, side)
     return true
 }
 
-private fun BattleTurn.setStages(side: SideId, stages: Map<Stat, Int>) {
+internal fun BattleTurn.setStages(side: SideId, stages: Map<Stat, Int>) {
     val moved = stages.filterValues { it != 0 }
     update(side) { it.copy(stages = moved) }
     emit(StagesSet(side, moved))
 }
 
-private fun BattleTurn.swapStages(side: SideId, stats: Set<Stat>, told: MessageKey): Boolean {
+internal fun BattleTurn.swapStages(side: SideId, stats: Set<Stat>, told: MessageKey): Boolean {
     val own = active(side).stages
     val other = active(side.other).stages
     setStages(side, own - stats + other.filterKeys { it in stats })
@@ -167,8 +169,8 @@ private fun BattleTurn.copyStages(side: SideId): Boolean {
     return true
 }
 
-private fun canPlay(self: Combatant, foe: Combatant): Boolean =
-    foe.baseAbility !in NOT_BY_ROLE_PLAY && foe.baseAbility != self.baseAbility
+internal fun canPlay(self: Combatant, foe: Combatant): Boolean =
+    foe.baseAbility !in UNCOPYABLE && foe.baseAbility != self.baseAbility
 
 /** The ability it copies goes off as if it had just come out; null when its own Ability Shield stops it */
 private fun BattleTurn.playRole(side: SideId): Boolean? {
@@ -203,10 +205,10 @@ private fun BattleTurn.mimic(side: SideId): Boolean {
     return true
 }
 
-private fun Combatant.sum(stats: Set<Stat>) = stats.sumOf(::stage)
+internal fun Combatant.sum(stats: Set<Stat>) = stats.sumOf(::stage)
 
 /** How badly who has [types] takes the types of [foe] */
-private fun weakness(foe: Combatant, types: List<String>) = foe.types.maxOf { effectiveness(it, types) }
+internal fun weakness(foe: Combatant, types: List<String>) = foe.types.maxOf { effectiveness(it, types) }
 
 /** Whether there is no use at all in the rival using [move] now, as there is nothing worth copying */
 internal fun pointlessToCopy(state: BattleState, move: Move): Boolean {

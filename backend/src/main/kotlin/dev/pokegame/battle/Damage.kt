@@ -94,11 +94,16 @@ fun hitChance(
         return null
     }
     if (move.knocksOut) return knockOutChance(move, attacker, defender)
+    if (defender.lifted > 0) return null
     if (other == "wonder-skin" && move.damageClass == "status") accuracy = minOf(accuracy, 50)
     val accuracyStage = if (other == "unaware") 0 else attacker.stage(Stat.ACCURACY)
     val ignoresEvasion = own == "unaware" || own == "keen-eye" || own == "illuminate" ||
         move.id in UNMINDFUL
-    val evasion = if (ignoresEvasion) 0 else defender.stage(Stat.EVASION)
+    val evasion = when {
+        ignoresEvasion -> 0
+        defender.seenThrough -> minOf(defender.stage(Stat.EVASION), 0)
+        else -> defender.stage(Stat.EVASION)
+    }
     val stage = (accuracyStage - evasion).coerceIn(-BattleConfig.MAX_STAGE, BattleConfig.MAX_STAGE)
     var chance = stagedBy(accuracy, stage, 3)
     if (Volatile.HEAVY in attacker.volatiles) chance = chance * GRAVITY_ACCURACY / 4096

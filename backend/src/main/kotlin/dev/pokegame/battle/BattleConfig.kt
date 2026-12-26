@@ -69,6 +69,7 @@ object BattleConfig {
     /** Out of the question under Gravity */
     val AIRBORNE = setOf(
         "floaty-fall", "flying-press", "high-jump-kick", "jump-kick", "splash", "magnet-rise", "bounce", "fly", SKY_DROP,
+        "telekinesis",
     )
 
     /** Those Protect does not stop, among the ones that reach the Pokémon in front */
@@ -76,7 +77,7 @@ object BattleConfig {
         "bestow", "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
         "conversion-2", "psych-up", "role-play", "confide", "decorate", "tearful-look",
         "hyper-drill", "hyperspace-fury", "hyperspace-hole", "mighty-cleave",
-        "phantom-force", "shadow-force",
+        "phantom-force", "shadow-force", "doodle",
         // Still disabled
         "after-you",
     )

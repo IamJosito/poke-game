@@ -73,9 +73,9 @@ internal val SUPPORT_ITEMS: Map<String, ItemRules> = buildMap {
     put(
         "mental-herb",
         ItemRules(
-            wants = { active(it).run { infatuated || tauntTurns > 0 || encored != null || disabled != null } },
+            wants = { active(it).run { infatuated || tauntTurns > 0 || encored != null || disabled != null || troubled } },
             eaten = { side ->
-                update(side) { it.copy(infatuated = false, tauntTurns = 0, encored = null, disabled = null) }
+                update(side) { it.untroubled().copy(infatuated = false, tauntTurns = 0, encored = null, disabled = null) }
             },
         ),
     )
@@ -225,9 +225,14 @@ internal fun BattleTurn.ringBell(side: SideId, dealt: Int) {
     heal(side, maxOf(dealt / BELL_PART, 1))
 }
 
-/** Its types as a move of [type] finds them: Ring Target leaves out those it would do nothing to */
-internal fun Combatant.typesAgainst(type: String): List<String> =
-    if (carries("ring-target")) types.filter { effectiveness(type, listOf(it)) != 0.0 } else types
+/**
+ * Its types as a move of [type] finds them: Ring Target leaves out those it would do nothing to, and
+ * Foresight and Miracle Eye one each
+ */
+internal fun Combatant.typesAgainst(type: String): List<String> {
+    val exposed = types.filterNot { seenThrough(it, type) }
+    return if (carries("ring-target")) exposed.filter { effectiveness(type, listOf(it)) != 0.0 } else exposed
+}
 
 /** The Sticky Barb of [side], even if it has fainted, sticks to who touches it with empty hands */
 internal fun BattleTurn.stick(side: SideId, move: String) {

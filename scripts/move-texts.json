@@ -39,6 +39,10 @@
     "es": "El usuario vuela en el primer turno y ataca en el segundo.",
     "en": "The user flies up into the sky on the first turn, then attacks on the next turn."
   },
+  "forests-curse": {
+    "es": "El objetivo es presa de la maldición del bosque, por lo que pasa a ser un Pokémon de tipo Planta, además de conservar sus tipos habituales.",
+    "en": "The user puts a forest curse on the target. This adds Grass type to the target’s type."
+  },
   "frustration": {
     "es": "Ataque que pega siempre con toda su fuerza, sea cual sea la relación con el Entrenador.",
     "en": "An attack that always hits with all its strength, however the user feels about its Trainer."
@@ -54,6 +58,10 @@
   "glaive-rush": {
     "es": "Embiste de forma temeraria con todo el cuerpo. Los ataques que reciba antes de su siguiente turno no fallarán y causarán el doble de daño.",
     "en": "The user throws its entire body into a reckless charge. After this move is used, attacks on the user cannot miss and will inflict double damage until the user’s next turn."
+  },
+  "heal-block": {
+    "es": "Impide que el objetivo recupere PS mediante movimientos, habilidades u objetos durante cinco turnos.",
+    "en": "For five turns, the user prevents the target from using any moves, Abilities, or held items that recover HP."
   },
   "hidden-power": {
     "es": "Ataque con el poder oculto del Pokémon. Su tipo depende de los valores individuales, y como aquí todos son los máximos, es siempre de tipo Siniestro.",
@@ -83,9 +91,17 @@
     "es": "Ataque giratorio que envenena al objetivo y anula los efectos de movimientos como Atadura, Constricción y Drenadoras.",
     "en": "The user performs a spin attack that can also eliminate the effects of such moves as Bind, Wrap, and Leech Seed. This also poisons opposing Pokémon."
   },
+  "no-retreat": {
+    "es": "El usuario aumenta todas sus características, pero ya no puede huir ni ser cambiado por otro.",
+    "en": "This move boosts all the user’s stats but prevents the user from switching out or fleeing."
+  },
   "noxious-torque": {
     "es": "El usuario acelera su motor cargado de veneno y embiste al objetivo. Puede envenenar.",
     "en": "The user revs its poisonous engine and rams into the target. This may also poison the target."
+  },
+  "octolock": {
+    "es": "Retiene al objetivo para impedir su huida, a la vez que reduce su Defensa y Defensa Especial cada turno.",
+    "en": "The user locks the target in and prevents it from fleeing. This move also lowers the target’s Defense and Sp. Def every turn."
   },
   "order-up": {
     "es": "Ataca con porte gallardo. Si lleva un Tatsugiri en la boca, aumenta una de sus características en función de la forma de este último.",
@@ -135,6 +151,10 @@
     "es": "El usuario se cambia por otro Pokémon del equipo, pero antes utiliza parte de los PS propios para crear un sustituto para su relevo.",
     "en": "The user creates a substitute for itself using its own HP before switching places with a party Pokémon in waiting."
   },
+  "shore-up": {
+    "es": "Restaura la mitad de los PS máximos del usuario. Durante las tormentas de arena, restaura aún más PS.",
+    "en": "The user restores its own HP by up to half its max HP. It regains more HP in a sandstorm."
+  },
   "skull-bash": {
     "es": "El usuario se prepara y sube su Defensa en el primer turno y en el segundo arremete con un cabezazo.",
     "en": "The user tucks in its head to raise its Defense stat on the first turn, then rams the target on the next turn."
@@ -174,6 +194,18 @@
   "thousand-waves": {
     "es": "El usuario genera ondas sísmicas que se propagan por el suelo y sacuden a los oponentes. Los Pokémon alcanzados no podrán huir del combate.",
     "en": "The user attacks with a wave that crawls along the ground. Those it hits can’t flee from battle."
+  },
+  "topsy-turvy": {
+    "es": "Invierte por completo los cambios en las características del objetivo.",
+    "en": "All stat changes affecting the target turn topsy-turvy and become the opposite of what they were."
+  },
+  "torment": {
+    "es": "Atormenta y enfurece al objetivo, que no puede usar dos veces seguidas el mismo movimiento.",
+    "en": "The user torments and enrages the target, making it incapable of using the same move twice in a row."
+  },
+  "trick-or-treat": {
+    "es": "Invita al objetivo a celebrar Halloween, lo que añade el tipo Fantasma a los tipos de este.",
+    "en": "The user takes the target trick-or-treating. This adds Ghost type to the target’s type."
   },
   "u-turn": {
     "es": "Tras atacar, el usuario vuelve a toda prisa para dar paso a otro Pokémon del equipo.",

@@ -177,7 +177,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left
         free(side.other)
-        update(side.other) { it.copy(lockTurns = 0, syrup = 0) }
+        update(side.other) { it.copy(lockTurns = 0, syrup = 0, volatiles = it.volatiles - Volatile.OCTOLOCKED) }
         weighDown(side)
         enchant(side)
         if (side in state.passing) {

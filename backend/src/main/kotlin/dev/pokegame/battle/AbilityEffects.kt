@@ -143,8 +143,9 @@ internal fun BattleTurn.boost(
     var rose = false
     var kept = false
     val raised = mutableMapOf<Stat, Int>()
-    for ((stat, delta) in changes) {
+    for ((stat, change) in changes) {
         val target = active(side)
+        val delta = if (active(side).abilityAgainst(active(from)) == SIMPLE) change * 2 else change
         if (delta < 0 && shelters(Barrier.MIST, side, from)) {
             misted = true
             continue
@@ -211,7 +212,7 @@ internal fun BattleTurn.spores(side: SideId, hit: Hit) {
     afflict(side, hit.attacker, status)
 }
 
-private fun opposite(one: Combatant, other: Combatant): Boolean =
+internal fun opposite(one: Combatant, other: Combatant): Boolean =
     setOf(one.pokemon.gender, other.pokemon.gender) == setOf("male", "female")
 
 internal fun BattleTurn.charm(side: SideId, hit: Hit) {

@@ -224,6 +224,40 @@ enum class MessageKey {
     WISH_FULFILLED,
     /** Who comes out finds the Lunar Dance danced for it */
     MOON_GRANTED,
+    /** Autotomize makes it lighter */
+    WEIGHT_LOST,
+    /** Of who swaps or shares something with the one in front, but for the last one, which is by itself */
+    STATS_SWAPPED,
+    GUARD_SPLIT,
+    POWER_SPLIT,
+    SPEED_SWAPPED,
+    PAIN_SPLIT,
+    ATTACK_AND_DEFENSE_SWAPPED,
+    /** It cannot leave any more because of its own move */
+    NO_RETREAT,
+    TIDIED_UP,
+    STATS_INVERTED,
+    HEAL_BELL,
+    /** With the type it has besides its own */
+    TYPE_ADDED,
+    /** With the ability it has now, which a move has given it */
+    ABILITY_CHANGED,
+    ABILITIES_SWAPPED,
+    ELECTRIFIED,
+    /** Foresight and Odor Sleuth, and Miracle Eye */
+    IDENTIFIED,
+    EYED,
+    GRUDGE_READY,
+    /** With the move left without PP */
+    GRUDGED,
+    NIGHTMARE_STARTED,
+    OCTOLOCKED,
+    POWDERED,
+    POWDER_EXPLODED,
+    TARRED,
+    LIFTED,
+    LIFT_ENDED,
+    TORMENTED,
 }
 
 @Serializable
@@ -253,6 +287,11 @@ enum class DamageSource {
     OWN_ITEM,
     /** The thorns of who it has touched */
     SPIKY_SHIELD,
+    NIGHTMARE,
+    /** What it gives to the one in front, or to who shares its pain with it */
+    PAIN_SPLIT,
+    /** The powder it was covered in goes off */
+    POWDER,
 }
 
 /** What may happen to an item besides going off, by who it is told of: who holds it until then, or who does from then on */

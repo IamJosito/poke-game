@@ -16,13 +16,15 @@ private val IMMUNE = mapOf(
     Status.FREEZE to setOf("ice"),
 )
 
+internal fun Combatant.immuneByType(status: Status): Boolean = types.any { it in IMMUNE[status].orEmpty() }
+
 /** Whether [status] would take on the active Pokémon of [side], its ability aside */
 private fun BattleTurn.accepts(side: SideId, status: Status): Boolean {
     val target = active(side)
     return when {
         target.fainted || conditions.prevents(status, target) -> false
         status == Status.CONFUSION -> target.confusion == 0
-        target.status != null || target.types.any { it in IMMUNE[status].orEmpty() } -> false
+        target.status != null || target.immuneByType(status) -> false
         else -> status != Status.SLEEP || !uproaring()
     }
 }
@@ -77,7 +79,7 @@ internal fun BattleTurn.inflict(
 
 internal fun BattleTurn.cure(side: SideId) {
     val status = active(side).status ?: return
-    update(side) { it.copy(status = null, statusTurns = 0) }
+    update(side) { it.copy(status = null, statusTurns = 0, volatiles = it.volatiles - Volatile.HAVING_NIGHTMARES) }
     emit(StatusCured(side, status))
 }
 

@@ -30,7 +30,7 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     // Doing anything else, or nothing at all, starts the count again
     guardStreaks[side] = active(side).guardStreak
     if (active(side).bonded) bonds += side
-    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING - Volatile.EXPOSED) }
+    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING - Volatile.EXPOSED - Volatile.GRUDGING) }
     val firstTurn = !active(side).acted
     val repeated = active(side).repeating?.move?.takeIf { chosen != BattleConfig.STRUGGLE }
     val id = lock?.move ?: repeated ?: chosen
@@ -156,6 +156,7 @@ internal fun BattleTurn.performed(side: SideId, move: Move, firstTurn: Boolean, 
 /** False when the move missed or failed */
 private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, taken: Boolean): Boolean {
     if (!taken) insist(side, move.id)
+    if (blownUp(side, move)) return false
     val self = targetsSelf(move, active(side))
     val targetSide = if (self) side else side.other
     if (move.id == "focus-punch" && side in hit) {
@@ -192,6 +193,9 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
     }
     if (move.id == TEATIME) {
         return serveTea(side, move)
+    }
+    if (move.id in GARDENING) {
+        return tendPlants(side, move)
     }
     if (move.id == CURSE && self) {
         return curseItself(side)
@@ -351,6 +355,10 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
         in SELF_MOVES -> return useOnItself(side, move)
         in COPY_MOVES -> return copyFrom(side, move)
         in ITEM_MOVES -> return useItemMove(side, move)
+        in STAT_MOVES -> return useStatMove(side, move)
+        in CURING_MOVES -> return useCuringMove(side, move)
+        in NATURE_MOVES -> return useNatureMove(side, move)
+        in HAUNTING_MOVES -> return useHauntingMove(side, move)
     }
     val effect = move.effect
     val status = statusOf(move)
@@ -396,8 +404,10 @@ private fun BattleTurn.healingOf(move: Move, target: Combatant): Int {
     val max = target.stats.hp
     val weather = conditions.over(target)
     return when {
-        // The only one rounded up
-        move.id == HEAL_PULSE -> (max + 1) / 2
+        move.id == FLORAL_HEALING && conditions.terrain == Terrain.GRASSY -> max * 2 / 3
+        // The only ones rounded up
+        move.id == HEAL_PULSE || move.id == FLORAL_HEALING -> (max + 1) / 2
+        move.id == SHORE_UP && weather == Weather.SANDSTORM -> max * 2 / 3
         move.id !in SUNLIT_HEALING || weather == null || weather == Weather.STRONG_WINDS ->
             max * move.effect.healing / 100
         weather.sunny -> max * 2 / 3
@@ -405,7 +415,7 @@ private fun BattleTurn.healingOf(move: Move, target: Combatant): Int {
     }
 }
 
-private fun BattleTurn.changeStats(side: SideId, move: Move, from: SideId, secondary: Boolean = false) {
+internal fun BattleTurn.changeStats(side: SideId, move: Move, from: SideId, secondary: Boolean = false) {
     // Growth raises twice as much in the sun
     val times = if (move.id == "growth" && conditions.over(active(side))?.sunny == true) 2 else 1
     val changes = move.effect.statChanges.map { change ->

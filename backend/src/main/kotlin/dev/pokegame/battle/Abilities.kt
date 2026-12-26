@@ -62,7 +62,7 @@ private val BREAKABLE = setOf(
     "battle-armor", "big-pecks", "clear-body", "damp", "dry-skin", "filter", "flash-fire",
     "friend-guard", "hyper-cutter", "illuminate", "immunity", "inner-focus", "insomnia", "keen-eye",
     "leaf-guard", "levitate", "light-metal", "lightning-rod", "limber", "marvel-scale", "multiscale", "oblivious",
-    "overcoat", "own-tempo", "sand-veil", "shell-armor", "shield-dust", "snow-cloak", "soundproof",
+    "overcoat", "own-tempo", "sand-veil", "shell-armor", "shield-dust", "simple", "snow-cloak", "soundproof",
     "sticky-hold", "sturdy", "tangled-feet", "thick-fat", "unaware", "vital-spirit", "volt-absorb",
     "water-absorb", "water-veil", "wonder-skin",
 )
@@ -92,7 +92,7 @@ fun BattleState.trapped(side: SideId): Boolean =
 
 /** Run Away always gets away, unless it is up in the air */
 fun BattleState.fleeBlocked(): Boolean =
-    player.current.aloft || (trappedByAbility(SideId.PLAYER) || (player.current.run { held || rooted } && player.current.trapped)) &&
+    player.current.aloft || (trappedByAbility(SideId.PLAYER) || (player.current.bound && player.current.trapped)) &&
         player.current.ability != "run-away"
 
 private fun pinch(type: String) = AbilityRules(
@@ -172,6 +172,8 @@ private val BY_ID = listOf(
     "sand-rush",
     // Items
     "gluttony", "harvest", "light-metal", "pickup", STICKY_HOLD, "unburden",
+    // No species has them yet: Gear Up and Simple Beam
+    "minus", "plus", SIMPLE,
 )
 
 /** Every ability of the catalog, and those of weather, terrain and weight no species of it has yet */
@@ -219,7 +221,7 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     put("limber", immuneToStatus(Status.PARALYSIS))
     put("water-veil", immuneToStatus(Status.BURN))
     put("own-tempo", AbilityRules(blocksStatus = setOf(Status.CONFUSION), blocksIntimidate = true))
-    put("oblivious", AbilityRules(blocksIntimidate = true))
+    put("oblivious", AbilityRules(blocksIntimidate = true, immuneTo = { move, _ -> move.id == ATTRACT || move.id == CAPTIVATE }))
     put("inner-focus", AbilityRules(blocksIntimidate = true))
     put("scrappy", AbilityRules(blocksIntimidate = true))
 

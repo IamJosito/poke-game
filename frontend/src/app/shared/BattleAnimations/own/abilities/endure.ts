@@ -1,17 +1,17 @@
 import type { OwnMove } from '../frame';
 import { TAU, cl, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 
 /** Those that take less damage */
 export default {
-  sturdy: ofPieces(1.3, 8680, [[0.02, 'holdBack']], () => {
+  sturdy: ofAbility(1.3, 8680, [[0.02, 'holdBack']], () => {
     K.dk(0.35);
     K.hit(0.08, 'luz', { w: 'A', n: 0, star: 50, ring: 50, shake: 6 });
     K.wall('roca', 0.02, 1.2, { k: 'hexa', rows: 2, r: 17, d: 50 });
     K.cracks('roca', 0.1, 1.1, { w: 'A', L: 70 });
     K.icon('escudo', 'roca', 0.4, 1.2, { w: 'A', r: 24 });
   }),
-  multiscale: ofPieces(1.3, 8941, [[0.02, 'typeDragon']], (t, _s, A) => {
+  multiscale: ofAbility(1.3, 8941, [[0.02, 'typeDragon']], (t, _s, A) => {
     K.dk(0.35);
     for (let i = 0; i < 5; i++)
       for (let k = 0; k < 5; k++) {
@@ -27,7 +27,7 @@ export default {
         );
       }
   }),
-  filter: ofPieces(1.3, 8954, [[0.02, 'barrier']], (_t, _s, A, _D, z) => {
+  filter: ofAbility(1.3, 8954, [[0.02, 'barrier']], (_t, _s, A, _D, z) => {
     const q = K.env(0.02, 1.2),
       x = A.x + z * 60;
     for (let i = 0; i < 9; i++)
@@ -43,7 +43,7 @@ export default {
     K.drain('rojo', { from: 'D', to: [x + 14 * z, A.y], n: 7, t0: 0.02, t1: 0.3, r: 11, arc: 16 });
     K.drain('aural', { from: [x, A.y], to: 'A', n: 7, t0: 0.4, t1: 0.6, r: 5, arc: 10 });
   }),
-  'thick-fat': ofPieces(1.3, 9184, [[0.02, 'notVeryEffective']], (t, s) => {
+  'thick-fat': ofAbility(1.3, 9184, [[0.02, 'notVeryEffective']], (t, s) => {
     const w = Math.sin(t * 16) * K.env(0.1, 1, 0.05, 0.5);
     s.a.s *= 1 + 0.06 * K.env(0.02, 1.2) + 0.05 * w;
     K.tint('A', 'arena', 0.4, 0.02, 1.2, 3);
@@ -51,7 +51,7 @@ export default {
     K.shots('bola', 'hielo', { w: 'D', to: 'A', n: 1, t0: 0, fl: 0.3, r: 10, spr: 0, pop: 0 });
     K.rings('arena', { t0: 0.2, n: 2, R1: 80 });
   }),
-  'marvel-scale': ofPieces(1.4, 9414, [[0.02, 'typeFairy']], (t, _s, A) => {
+  'marvel-scale': ofAbility(1.4, 9414, [[0.02, 'typeFairy']], (t, _s, A) => {
     K.dk(0.35);
     for (let i = 0; i < 14; i++) {
       const q = (i / 14) * TAU + t * 2;
@@ -68,7 +68,7 @@ export default {
     }
     K.lz('A', 'rosa', 120, K.env(0.03, 1.3));
   }),
-  'battle-armor': ofPieces(1.3, 9551, [[0.02, 'typeSteel']], () => {
+  'battle-armor': ofAbility(1.3, 9551, [[0.02, 'typeSteel']], () => {
     K.hit(0.12, 'metal', { w: 'A', n: 0, star: 34, ring: 60, sp: 20, shake: 3 });
     K.tint('A', 'metal', 0.7, 0.05, 1.1, 2);
     for (const [x, y, q] of [
@@ -78,7 +78,7 @@ export default {
     ])
       K.icon('escudo', 'metal', 0.03, 1.15, { w: 'A', r: 18, dx: x, dy: y, q });
   }),
-  'shell-armor': ofPieces(1.3, 9657, [[0.02, 'holdBack']], (_t, _s, A) => {
+  'shell-armor': ofAbility(1.3, 9657, [[0.02, 'holdBack']], (_t, _s, A) => {
     const q = K.env(0.03, 1.2, 0.2, 0.15);
     for (let i = 0; i < 3; i++) {
       const n = 9 - i * 3 + (i > 1 ? 1 : 0);
@@ -96,12 +96,12 @@ export default {
     }
     K.hit(0.25, 'luz', { w: [A.x + 34, A.y - 36], n: 0, star: 28, ring: 40, sp: 12, shake: 2 });
   }),
-  'shield-dust': ofPieces(1.3, 9794, [[0.02, 'typeFairy']], () => {
+  'shield-dust': ofAbility(1.3, 9794, [[0.02, 'typeFairy']], () => {
     K.orbit('brillo', 'oro', { n: 14, R: 62, r: 6, sq: 0.8, spd: 3, t0: 0.02, t1: 1.25 });
     K.orbit('bola', 'bicho', { n: 16, R: 54, r: 3, sq: 0.8, spd: -4, t0: 0.02, t1: 1.25 });
     K.rings('oro', { t0: 0.3, n: 1, R1: 80 });
   }),
-  'magic-guard': ofPieces(1.4, 9931, [[0.02, 'barrier']], (t, _s, A) => {
+  'magic-guard': ofAbility(1.4, 9931, [[0.02, 'barrier']], (t, _s, A) => {
     K.dk(0.45);
     const q = K.env(0.03, 1.3, 0.2, 0.2);
     for (const [R, n, d] of [
@@ -127,10 +127,11 @@ export default {
     }
     K.orbit('brillo', 'rosa', { n: 5, R: 70, r: 8, sq: 0.9, t0: 0.1, t1: 1.3 });
   }),
-  'rock-head': ofPieces(1.2, 10006, [[0.02, 'typeRock']], () => {
+  'rock-head': ofAbility(1.2, 10006, [[0.02, 'typeRock']], () => {
+    const [x, y] = K.pos('A');
     K.icon('piedra', 'roca', 0.03, 1.1, { w: 'A', r: 24, dy: -62 });
     K.hit(0.2, 'roca', {
-      w: [K.pos('A')[0], K.pos('A')[1] - 62],
+      w: [x, y + K.lower(y, 62 + 24 * 1.35) - 62],
       n: 0,
       star: 34,
       ring: 50,

@@ -370,6 +370,7 @@ export type MessageKey =
   | 'GRUDGED'
   | 'NIGHTMARE_STARTED'
   | 'OCTOLOCKED'
+  | 'OCTOLOCK_SQUEEZES'
   | 'POWDERED'
   | 'POWDER_EXPLODED'
   | 'TARRED'

@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { gsap } from 'gsap';
-import { BattleEvent, BattleRare, ItemFate, SideId } from '../models/battle.model';
+import { BattleEvent, BattleRare, ItemFate, MessageKey, SideId } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
 import { SoundService } from '../sound/sound.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -1303,6 +1303,71 @@ describe('BattleComponent', () => {
     ]);
     // The server is what counts at the end
     expect(director.shown()!.player.members[0].lasting).toBeUndefined();
+  });
+
+  it('tells what the status moves do, with its chip, its types and its PP while it is there', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const log = (id: string, { attackerIsRival }: { attackerIsRival: boolean }) => {
+      messages.push(`[${id} ${attackerIsRival ? 'rival' : 'player'}]`);
+      return Promise.resolve(true);
+    };
+    vi.spyOn(animations, 'playEffect').mockImplementation(log);
+    vi.spyOn(animations, 'playOwn').mockImplementation(log);
+    const lasting: string[] = [];
+    const types: string[] = [];
+    const pps: number[] = [];
+    const set = director.shown.set.bind(director.shown);
+    vi.spyOn(director.shown, 'set').mockImplementation((battle) => {
+      set(battle);
+      const [own] = battle!.player.members;
+      lasting.push((own.lasting ?? []).map(({ id, turns }) => id + (turns ?? '')).join());
+      types.push(own.types.join());
+      pps.push(own.moves[1].pp);
+    });
+
+    const say = (...keys: MessageKey[]): BattleEvent[] =>
+      keys.map((key) => ({ type: 'message', side: 'PLAYER', key }));
+    await turn([
+      ...say('WEIGHT_LOST', 'STATS_SWAPPED', 'GUARD_SPLIT', 'POWER_SPLIT', 'SPEED_SWAPPED'),
+      ...say('PAIN_SPLIT'),
+      { type: 'damage', side: 'PLAYER', amount: 4, hp: 20, source: 'PAIN_SPLIT' },
+      { type: 'heal', side: 'RIVAL', amount: 4, hp: 32 },
+      ...say('ATTACK_AND_DEFENSE_SWAPPED', 'ATTACK_AND_DEFENSE_SWAPPED', 'NO_RETREAT', 'TIDIED_UP'),
+      ...say('STATS_INVERTED', 'HEAL_BELL', 'ABILITIES_SWAPPED'),
+      { type: 'message', side: 'PLAYER', key: 'TYPE_ADDED', pokemonType: 'ghost' },
+      { type: 'message', side: 'PLAYER', key: 'ABILITY_CHANGED', ability: 'simple' },
+      ...say('ELECTRIFIED', 'IDENTIFIED', 'EYED', 'GRUDGE_READY', 'OCTOLOCKED'),
+      ...say('OCTOLOCK_SQUEEZES', 'POWDERED', 'POWDER_EXPLODED'),
+      { type: 'damage', side: 'PLAYER', amount: 4, hp: 16, source: 'POWDER' },
+      { type: 'message', side: 'PLAYER', key: 'HEAL_BLOCKED', amount: 5 },
+      ...say('TARRED', 'LIFTED', 'LIFT_ENDED', 'TORMENTED', 'INFATUATED', 'LOCKED_ON'),
+      { type: 'message', side: 'PLAYER', key: 'GRUDGED', move: 'growl' },
+      { type: 'statusApplied', side: 'PLAYER', status: 'SLEEP' },
+      ...say('NIGHTMARE_STARTED'),
+      { type: 'damage', side: 'PLAYER', amount: 4, hp: 12, source: 'NIGHTMARE' },
+      { type: 'statusCured', side: 'PLAYER', status: 'SLEEP' },
+      // What was tied to the one in front goes with it
+      { type: 'switch', side: 'RIVAL', from: 0, to: 0 },
+    ]);
+
+    expect(messages).toMatchSnapshot();
+    expect([...new Set(lasting)]).toMatchSnapshot();
+    expect(types).toContain('fire,ghost');
+    expect(pps).toContain(0);
+  });
+
+  it('does not show a fire that blows up on who was going to use it', async () => {
+    const { turn, messages } = await started();
+    const move = vi.spyOn(TestBed.inject(BattleAnimationsService), 'playMove');
+    move.mockClear();
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'ember' },
+      { type: 'message', side: 'PLAYER', key: 'POWDER_EXPLODED' },
+      { type: 'damage', side: 'PLAYER', amount: 4, hp: 16, source: 'POWDER' },
+    ]);
+    expect(move).not.toHaveBeenCalled();
+    expect(messages.join()).toContain('exploded');
   });
 
   it('tells what moves do to their own user, copy or knock out, each with its effect', async () => {

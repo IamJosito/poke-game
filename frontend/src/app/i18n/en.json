@@ -2277,7 +2277,8 @@
     "TARRED": "{name} became weaker to fire!",
     "LIFTED": "{name} was hurled into the air!",
     "LIFT_ENDED": "{name} was freed from the telekinesis!",
-    "TORMENTED": "{name} was subjected to torment!"
+    "TORMENTED": "{name} was subjected to torment!",
+    "OCTOLOCK_SQUEEZES": "{name} is squeezed by {rival}’s Octolock!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",

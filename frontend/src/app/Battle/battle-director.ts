@@ -1341,6 +1341,9 @@ export class BattleDirector {
     if (key === 'SYRUP_SLOWS') {
       await this.playLeft('syrup-bomb:n', side);
     }
+    if (key === 'OCTOLOCK_SQUEEZES') {
+      await this.playLeft('octolock:n', side);
+    }
     const types = this.typesAfter(event);
     if (types) {
       this.patch(side, { types });

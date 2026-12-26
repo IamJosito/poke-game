@@ -2277,7 +2277,8 @@
     "TARRED": "¡{name} se ha vuelto débil contra el fuego!",
     "LIFTED": "¡{name} ha empezado a flotar!",
     "LIFT_ENDED": "¡{name} ha dejado de flotar!",
-    "TORMENTED": "¡{name} es víctima de Tormento!"
+    "TORMENTED": "¡{name} es víctima de Tormento!",
+    "OCTOLOCK_SQUEEZES": "¡La Octopresa de {rival} aprieta a {name}!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",

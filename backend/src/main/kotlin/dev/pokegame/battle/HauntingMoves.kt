@@ -143,6 +143,7 @@ internal fun BattleTurn.dreamBadly(side: SideId) {
 /** At the end of a turn, an Octolock lowers the defenses of who is in it */
 internal fun BattleTurn.squeeze(side: SideId) {
     if (Volatile.OCTOLOCKED !in active(side).volatiles || active(side).fainted) return
+    message(MessageKey.OCTOLOCK_SQUEEZES, side)
     boost(side, listOf(Stat.DEFENSE to -1, Stat.SPECIAL_DEFENSE to -1), side.other)
 }
 

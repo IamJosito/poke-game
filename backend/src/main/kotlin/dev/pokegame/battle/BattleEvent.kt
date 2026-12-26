@@ -252,6 +252,8 @@ enum class MessageKey {
     GRUDGED,
     NIGHTMARE_STARTED,
     OCTOLOCKED,
+    /** At the end of each turn, before it loses its defenses */
+    OCTOLOCK_SQUEEZES,
     POWDERED,
     POWDER_EXPLODED,
     TARRED,

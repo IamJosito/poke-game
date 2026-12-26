@@ -790,6 +790,11 @@
     "heading": "Patch notes",
     "updated": "PokeGame was updated to version {version}! This is what changed."
   },
+  "release161": {
+    "date": "December 26, 2026",
+    "fixesTitle": "Fixes",
+    "fixesBoxKeys": "In the Box, typing A or D while searching for friends no longer changes the box."
+  },
   "release160": {
     "date": "December 26, 2026",
     "battleTitle": "Battles",

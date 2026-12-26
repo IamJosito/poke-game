@@ -485,6 +485,7 @@ describe('BattleComponent', () => {
   it('asks who comes out after Teleport, with the moves behind and no way to close', async () => {
     const { turn, element, director } = await started({ phone: true });
     const after = battleOf({ version: 2, phase: 'REPLACING' });
+    after.player.leavingWith = 'teleport';
 
     await turn([{ type: 'move', side: 'PLAYER', move: 'teleport' }], after);
 
@@ -514,6 +515,145 @@ describe('BattleComponent', () => {
     await director.resume(after, 0);
     expect(director.message()).toBe('#4 is coming back! Choose a Pokémon.');
     expect(director.party()).toBe(true);
+  });
+
+  it('asks who comes out after U-turn, by its name', async () => {
+    const { turn, director, element } = await started();
+    const after = battleOf({ version: 2, phase: 'REPLACING' });
+    after.player.leavingWith = 'u-turn';
+
+    await turn([{ type: 'move', side: 'PLAYER', move: 'u-turn' }], after);
+
+    expect(director.message()).toMatch(/^#4 goes back after using U.TURN\. Choose a Pokémon\.$/);
+    expect(element.querySelector('app-team-dialog p')!.textContent!.trim()).toBe(
+      '#4 returns to its Poké Ball and the Pokémon you choose comes out.',
+    );
+  });
+
+  it('asks who a Revival Blessing is for, among those that have fainted', async () => {
+    const { turn, click, http, director, element, messages, fixture } = await started();
+    const after = battleOf({ version: 2, phase: 'REPLACING' });
+    after.player.reviving = true;
+    after.player.members[1] = memberOf({ pokemonId: 1, hp: 0 });
+
+    await turn([{ type: 'move', side: 'PLAYER', move: 'revival-blessing' }], after);
+
+    expect(director.message()).toBe('Choose who #4 brings back.');
+    expect(element.querySelector('app-team-dialog h2')!.textContent!.trim()).toBe(
+      'Choose who to revive',
+    );
+    const slot = (index: number) =>
+      element.querySelector<HTMLButtonElement>(`[data-slot="${index}"]`)!;
+    expect([slot(0).disabled, slot(1).disabled]).toEqual([true, false]);
+
+    await click('[data-slot="1"]');
+    const back = battleOf({ version: 3 });
+    http
+      .expectOne(`${BATTLES_URL}/7/turn`)
+      .flush(turnOf([{ type: 'revived', side: 'PLAYER', index: 1, hp: 12 }], back));
+    await play(fixture, director);
+    expect(messages).toContain('BULBASAUR was revived!');
+    expect(element.querySelector('app-team-dialog')).toBeNull();
+  });
+
+  it('puts a doll in front of who is behind a Substitute until it breaks', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    let standing = 0;
+    vi.spyOn(animations, 'stand').mockImplementation(async (id, { attackerIsRival }) => () => {
+      standing++;
+      messages.push(`[${id} ${attackerIsRival ? 'rival' : 'player'}]`);
+      return { stop: () => void standing-- };
+    });
+    vi.spyOn(animations, 'playEffect').mockImplementation(async (id, _stage, _signal, links) => {
+      messages.push(`[${id}]`);
+      links?.shown?.();
+      links?.over?.();
+      return true;
+    });
+    const behind = battleOf({ version: 2 });
+    behind.rival.members[0] = { ...behind.rival.members[0], substitute: true };
+
+    await turn(
+      [
+        { type: 'substitute', side: 'RIVAL', phase: 'start' },
+        { type: 'substitute', side: 'RIVAL', phase: 'hit' },
+      ],
+      behind,
+    );
+    expect(standing).toBe(1);
+    // It is there after a reload too
+    await director.resume(behind, 0);
+    expect(standing).toBe(1);
+
+    await turn([{ type: 'substitute', side: 'RIVAL', phase: 'broken' }], battleOf({ version: 3 }));
+    expect(standing).toBe(0);
+    expect(messages.filter((text) => !text.startsWith('What'))).toMatchSnapshot();
+  });
+
+  it('gives the Substitute to who comes out with it, and takes it away with who faints', async () => {
+    const { turn, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    let standing = 0;
+    vi.spyOn(animations, 'stand').mockImplementation(async () => () => {
+      standing++;
+      return { stop: () => void standing-- };
+    });
+    const after = battleOf({ version: 2 });
+    after.player.active = 1;
+    after.player.members[1] = { ...after.player.members[1], substitute: true };
+    await turn([{ type: 'switch', side: 'PLAYER', from: 0, to: 1, substitute: true }], after);
+    expect(standing).toBe(1);
+
+    director.menu.set('main');
+    const fallen = battleOf({ version: 3, phase: 'REPLACING' });
+    fallen.player.active = 1;
+    fallen.player.members[1] = memberOf({ pokemonId: 1, hp: 0 });
+    await director.playTurn(turnOf([{ type: 'fainted', side: 'PLAYER' }], fallen));
+    expect(standing).toBe(0);
+  });
+
+  it('tells what the moves of two turns, the guards and the wishes do', async () => {
+    const { turn, messages } = await started();
+    await turn(
+      (['PLAYER', 'RIVAL'] as const).flatMap((side): BattleEvent[] => [
+        ...(
+          [
+            'SPRANG_UP',
+            'FLEW_UP',
+            'VANISHED_PHANTOM',
+            'VANISHED_SHADOW',
+            'CHARGING_ELECTRO_SHOT',
+            'CHARGING_FREEZE_SHOCK',
+            'CHARGING_GEOMANCY',
+            'CHARGING_ICE_BURN',
+            'CHARGING_METEOR_BEAM',
+            'CHARGING_RAZOR_WIND',
+            'CHARGING_SOLAR_BLADE',
+            'TUCKED_HEAD',
+            'TAKEN_UP',
+            'TOO_HEAVY',
+            'HELD_ALOFT',
+            'LET_GO',
+            'CAME_DOWN',
+            'REAPPEARED',
+            'CRAFTY_SHIELD_UP',
+            'CRAFTY_SHIELD_HELD',
+            'MAT_BLOCK_UP',
+            'MAT_BLOCK_HELD',
+            'COAT_UP',
+            'LYING_IN_WAIT',
+            'JOKE',
+            'WISH_FULFILLED',
+            'MOON_GRANTED',
+          ] as const
+        ).map((key) => ({ type: 'message' as const, side, key })),
+        { type: 'message', side, key: 'GIVEN_BACK', move: 'growl' },
+        { type: 'message', side, key: 'SNATCHED', move: 'growl' },
+        { type: 'damage', side, amount: 4, hp: 20, source: 'SPIKY_SHIELD' },
+      ]),
+    );
+    expect(messages).toMatchSnapshot();
   });
 
   it('keeps asking who comes out when the switch cannot be sent', async () => {

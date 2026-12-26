@@ -262,7 +262,7 @@ internal fun BattleTurn.weatherResidual(side: SideId) {
     if (target.fainted || weather == null) return
     val sheltered = target.types.any { it in SANDPROOF_TYPES } || target.ability in SANDPROOF_ABILITIES ||
         target.goggled
-    if (weather == Weather.SANDSTORM && !sheltered && !hidden(target)) {
+    if (weather == Weather.SANDSTORM && !sheltered && !buried(target)) {
         hurt(side, maxOf(target.stats.hp / SANDSTORM_DAMAGE, 1), DamageSource.SANDSTORM)
     }
     conditions.over(target)?.let { weatherAbility(side, it) }

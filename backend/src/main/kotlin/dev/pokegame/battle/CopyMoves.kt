@@ -47,6 +47,8 @@ private val NOT_BY_METRONOME = setOf(
     "hyperspace-fury", "hyperspace-hole", ME_FIRST, "moongeist-beam", "order-up", "plasma-fists", "salt-cure",
     "sappy-seed", "shell-trap", "sparkly-swirl", "spectral-thief", "sunsteel-strike", "thousand-arrows",
     "thousand-waves",
+    "baneful-bunker", CHILLY_RECEPTION, "crafty-shield", "freeze-shock", "ice-burn", "kings-shield", MAT_BLOCK, "obstruct",
+    REVIVAL_BLESSING, SHED_TAIL, "silk-trap", SNATCH, "spiky-shield",
 )
 
 /** Those Copycat fails to repeat. Mirror Coat is one of them, as it has not been chosen to give back a hit */
@@ -55,10 +57,11 @@ private val NOT_BY_COPYCAT = HARD_TO_COPY + setOf(
     "follow-me", "helping-hand", METRONOME, MIMIC, "mirror-coat", "protect", "rage-powder", "roar", SLEEP_TALK,
     BattleConfig.STRUGGLE, "switcheroo", "thief", BattleConfig.TRANSFORM, "trick", "whirlwind",
     "beak-blast", ME_FIRST, "shell-trap",
+    "baneful-bunker", "burning-bulwark", "circle-throw", "kings-shield", MAT_BLOCK, SNATCH, "spiky-shield",
 )
 
-/** Those nobody uses in its sleep, with the ones that take a turn before hitting */
-private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys + BOSS_MOVES +
+/** Those nobody uses in its sleep, with the ones that take a turn before hitting but for the newest two */
+private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys - setOf("electro-shot", "meteor-beam") + BOSS_MOVES +
     setOf("belch", "chatter", COPYCAT, "focus-punch", METRONOME, MIMIC, SLEEP_TALK, BattleConfig.UPROAR) +
     setOf("beak-blast", BIDE, ME_FIRST, "shell-trap")
 

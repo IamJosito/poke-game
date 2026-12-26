@@ -130,7 +130,6 @@
           [disabled]="director.busy()"
           [closable]="view.battle.phase !== 'REPLACING'"
           [phone]="phone"
-          [passing]="director.shown()?.player?.passing ?? false"
           [teleporting]="
             view.battle.phase === 'REPLACING' && view.player.hp > 0
               ? director.name(view.player)

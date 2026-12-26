@@ -6,7 +6,9 @@ import kotlinx.serialization.json.Json
  * What PokeAPI does not say about the moves and the abilities need, taken from Pokémon Showdown:
  * `contact`, `punch`, `sound`, `powder`, `secondary` (it has an additional effect), `recoil`
  * (it hurts its user), `heal` (it recovers HP, also by taking it), `ohko`, `defrost` (it thaws its
- * user) and `thaws` (it thaws its target).
+ * user), `thaws` (it thaws its target),
+ * `bypasssub` (it goes past a Substitute), `reflectable` (Magic Coat gives it back) and `snatch`
+ * (Snatch steals it).
  */
 internal object MoveFlags {
     private val flags: Map<String, Set<String>> =

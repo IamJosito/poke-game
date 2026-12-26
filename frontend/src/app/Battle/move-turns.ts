@@ -12,8 +12,25 @@ const CHARGES: Partial<Record<MessageKey, { move: string; hides: boolean }>> = {
   DUG_UNDERGROUND: { move: 'dig', hides: true },
   CHARGING_SOLAR_BEAM: { move: 'solar-beam', hides: false },
   CHARGING_SKY_ATTACK: { move: 'sky-attack', hides: false },
+  SPRANG_UP: { move: 'bounce', hides: true },
+  CHARGING_ELECTRO_SHOT: { move: 'electro-shot', hides: false },
+  FLEW_UP: { move: 'fly', hides: true },
+  CHARGING_FREEZE_SHOCK: { move: 'freeze-shock', hides: false },
+  CHARGING_GEOMANCY: { move: 'geomancy', hides: false },
+  CHARGING_ICE_BURN: { move: 'ice-burn', hides: false },
+  CHARGING_METEOR_BEAM: { move: 'meteor-beam', hides: false },
+  VANISHED_PHANTOM: { move: 'phantom-force', hides: true },
+  CHARGING_RAZOR_WIND: { move: 'razor-wind', hides: false },
+  VANISHED_SHADOW: { move: 'shadow-force', hides: true },
+  TUCKED_HEAD: { move: 'skull-bash', hides: false },
+  TAKEN_UP: { move: 'sky-drop', hides: true },
+  CHARGING_SOLAR_BLADE: { move: 'solar-blade', hides: false },
 };
 const CHARGED = Object.values(CHARGES).map(({ move }) => move);
+/** Takes the other one up too; without it, its user goes on up there as with Fly */
+const SKY_DROP = 'sky-drop';
+/** Those that hide are told to come out of where they were */
+const COMING_BACK: MessageKey[] = ['SURFACED', 'CAME_DOWN', 'REAPPEARED'];
 
 /** The moves that go on by themselves, shorter after the first turn, and the most they last */
 const RAMPAGES = ['petal-dance', 'thrash', 'outrage', 'raging-fury', 'uproar'];
@@ -75,6 +92,7 @@ const INTERRUPTIONS: MessageKey[] = [
   'NO_PP_LEFT',
   'SILENCE_STOPS',
   'HEAL_BLOCK_STOPS',
+  'HELD_ALOFT',
 ];
 
 /** What tells that a move has not reached its target */
@@ -85,6 +103,11 @@ const STOPS: MessageKey[] = [
   'QUICK_GUARD_HELD',
   'WIDE_GUARD_HELD',
   'TRAP_UNSPRUNG',
+  'CRAFTY_SHIELD_HELD',
+  'MAT_BLOCK_HELD',
+  'GIVEN_BACK',
+  'SNATCHED',
+  'TOO_HEAVY',
 ];
 
 /** What is told of a Pokémon that has its turn and does not use a move */
@@ -178,6 +201,7 @@ export class MoveTurns {
       }
     } else if (event.type === 'fainted' || event.type === 'switch') {
       this.leave(event.side);
+      this.alone(event.side === 'PLAYER' ? 'RIVAL' : 'PLAYER');
       delete this.kept[event.side];
     } else if (event.type === 'statusApplied' && event.status === 'CONFUSION') {
       // A rampage leaves its user confused right after its last turn
@@ -190,6 +214,37 @@ export class MoveTurns {
       if (!this.going[event.side]?.hides) {
         this.leave(event.side);
       }
+    } else if (event.type === 'message' && event.key === 'GROUNDED') {
+      // Gravity, or a hit, has brought it down
+      if (this.going[event.side]?.hides) {
+        this.leave(event.side);
+      }
+    }
+  }
+
+  /** The one it had taken up with it is no longer there, so it is seen again to faint */
+  private alone(side: SideId): void {
+    const going = this.going[side];
+    if (going?.move !== SKY_DROP) {
+      return;
+    }
+    going.wait?.stop();
+    going.wait = undefined;
+    void this.wait(side, going, 'fly:wait');
+  }
+
+  /** The page has been loaded again while `side` was out of sight */
+  resume(side: SideId, move: string): Promise<void> {
+    const going: Going = { move, hides: true, turns: 0, last: true };
+    this.going[side] = going;
+    return this.wait(side, going, `${move}:wait`);
+  }
+
+  /** Unless it is doing something else once it is ready */
+  private async wait(side: SideId, going: Going, id: string): Promise<void> {
+    const start = await this.animations.prepareWait(id, this.stage(side));
+    if (this.going[side] === going && !this.signal.aborted) {
+      going.wait = start?.();
     }
   }
 
@@ -209,8 +264,12 @@ export class MoveTurns {
       await this.animations.playOwn(readying, this.stage(side), this.signal);
       return;
     }
-    if (key === 'SURFACED') {
+    if (COMING_BACK.includes(key)) {
       await this.missed(side);
+      return;
+    }
+    if (key === 'LET_GO') {
+      await this.missed(side === 'PLAYER' ? 'RIVAL' : 'PLAYER');
       return;
     }
     if (key === 'RECHARGING' && this.tiring[side]) {
@@ -252,6 +311,10 @@ export class MoveTurns {
       return false;
     }
     const failed = !!told && STOPS.includes(told);
+    if (move === SKY_DROP && failed && !before) {
+      // It has not taken anybody up
+      return false;
+    }
     const times = this.timesOf(side, move, failed);
     const parts = times ? [`${times}`] : partsOf(move, before, told, sunny);
     let seen = parts.length > 0;

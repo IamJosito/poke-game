@@ -38,6 +38,13 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val stoppedByGuard = mutableSetOf<SideId>()
     val braced = mutableSetOf<SideId>()
 
+    /** Sides that give back what is used on them, and those waiting to steal a move */
+    val coated = mutableSetOf<SideId>()
+    val snatching = mutableSetOf<SideId>()
+
+    /** Who goes back as soon as what it is doing is over */
+    var departing: Departure? = null
+
     /** Sides that have sent somebody out in this turn, and those that had a Destiny Bond as they moved */
     val arrived = mutableSetOf<SideId>()
     val bonds = mutableSetOf<SideId>()
@@ -114,8 +121,11 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         return taken
     }
 
-    /** Lets go a trapped or infatuated Pokémon, without telling */
-    fun free(side: SideId) = update(side) { it.copy(trapTurns = 0, infatuated = false, held = false) }
+    /** Lets go a trapped or infatuated Pokémon, without telling unless it falls from the air */
+    fun free(side: SideId) {
+        letFall(side)
+        update(side) { it.copy(trapTurns = 0, infatuated = false, held = false) }
+    }
 
     /** False when there was nothing to heal */
     fun heal(side: SideId, amount: Int, source: HealSource? = null): Boolean {
@@ -140,6 +150,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         bySpeed().forEach { swap(it, choices.getValue(it)) }
         bySpeed().forEach {
             grantWish(it)
+            grantMoon(it)
             stepOnHazards(it)
         }
         enterAll()
@@ -160,6 +171,8 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         bonds -= side
         shaken -= side
         copying -= side
+        coated -= side
+        snatching -= side
         arrived += side
         if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left
@@ -171,8 +184,12 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             state = state.copy(passing = state.passing - side)
             update(side) { it.receiving(team.current) }
         }
+        if (side in state.shedding) {
+            state = state.copy(shedding = state.shedding - side)
+            update(side) { it.copy(substitute = team.current.substitute) }
+        }
         if (side == SideId.PLAYER) countCoin()
         val stages = active(side).stages.filterValues { it != 0 }.ifEmpty { null }
-        emit(BattleEvent.Switched(side, team.active, index, stages, active(side).confusion > 0))
+        emit(BattleEvent.Switched(side, team.active, index, stages, active(side).confusion > 0, active(side).substitute > 0))
     }
 }

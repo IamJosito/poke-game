@@ -22,6 +22,17 @@ const RESTING = [
 const PARTS = [
   ...['1', 'wait', '2', 'fail'].flatMap((part) => [`dive:${part}`, `dig:${part}`]),
   ...['1', 'wait', '2', 'sun'].map((part) => `solar-beam:${part}`),
+  ...[
+    'fly',
+    'bounce',
+    'phantom-force',
+    'shadow-force',
+    'sky-drop',
+    'geomancy',
+    'razor-wind',
+  ].flatMap((move) => ['1', 'wait', '2'].map((part) => `${move}:${part}`)),
+  // The second turn of these is the whole move
+  ...['electro-shot', 'solar-blade'].flatMap((move) => [`${move}:1`, `${move}:wait`]),
   'petal-dance:n',
   ...['1', '2', 'fail'].map((part) => `focus-punch:${part}`),
   ...['n', 'end'].map((part) => `uproar:${part}`),
@@ -112,6 +123,67 @@ describe('MoveTurns', () => {
     }
 
     expect(seen).toEqual(['dig:1', 'dig:wait', 'settled', 'dig:fail']);
+    expect(waiting()).toBe(0);
+  });
+
+  it.each([
+    ['FLEW_UP', 'fly'],
+    ['SPRANG_UP', 'bounce'],
+    ['VANISHED_PHANTOM', 'phantom-force'],
+    ['VANISHED_SHADOW', 'shadow-force'],
+    ['TAKEN_UP', 'sky-drop'],
+    ['CHARGING_GEOMANCY', 'geomancy'],
+    ['CHARGING_RAZOR_WIND', 'razor-wind'],
+    ['CHARGING_ELECTRO_SHOT', 'electro-shot', true],
+    ['CHARGING_SOLAR_BLADE', 'solar-blade', true],
+  ] as const)('sees %s in the parts of %s', async (key, move, ...[whole]: readonly boolean[]) => {
+    const { turns, use, seen, waiting } = setup();
+    await turns.tell('RIVAL', key);
+    expect(waiting()).toBe(1);
+    await use('RIVAL', move);
+    expect(seen.filter((id) => id !== 'settled')).toEqual([
+      `${move}:1`,
+      `${move}:wait`,
+      whole ? move : `${move}:2`,
+    ]);
+    expect(waiting()).toBe(0);
+  });
+
+  it('comes back when it is brought down, stopped or its user faints', async () => {
+    for (const end of ['GROUNDED', 'CAME_DOWN', 'fainted'] as const) {
+      const { turns, message, waiting } = setup();
+      await turns.tell('RIVAL', 'FLEW_UP');
+      if (end === 'fainted') {
+        turns.follow({ type: 'fainted', side: 'RIVAL' });
+      } else {
+        turns.follow(message(end));
+        await turns.tell('RIVAL', end);
+      }
+      expect(waiting()).toBe(0);
+    }
+  });
+
+  it('takes nobody up when Sky Drop fails, and lets go who is up there', async () => {
+    const { turns, use, message, seen, waiting } = setup();
+    await use('RIVAL', 'sky-drop', message('TOO_HEAVY', 'PLAYER'));
+    expect(seen).toEqual([]);
+
+    await turns.tell('RIVAL', 'TAKEN_UP');
+    turns.follow({ type: 'fainted', side: 'PLAYER' });
+    await Promise.resolve();
+    // Its user is still up there, alone
+    expect(seen.at(-1)).toBe('fly:wait');
+    expect(waiting()).toBe(1);
+    await turns.tell('PLAYER', 'LET_GO');
+    expect(waiting()).toBe(0);
+  });
+
+  it('goes on out of sight after a reload', async () => {
+    const { turns, use, seen, waiting } = setup();
+    await turns.resume('RIVAL', 'fly');
+    expect(waiting()).toBe(1);
+    await use('RIVAL', 'fly');
+    expect(seen).toEqual(['fly:wait', 'settled', 'fly:2']);
     expect(waiting()).toBe(0);
   });
 

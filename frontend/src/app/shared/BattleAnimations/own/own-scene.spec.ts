@@ -3,6 +3,7 @@ import { battleStage } from '../../../testing/battle-stage';
 import { fakeCanvas } from '../../../testing/fake-canvas';
 import { OWN_ANIMATIONS as ANIMATIONS } from '../../../testing/own-animations';
 import { playAt } from '../../game-speed';
+import flyingMore from './moves/flying-more';
 import { OwnScene } from './own-scene';
 
 const PICTURE = 1 / 30;
@@ -105,6 +106,25 @@ describe('OwnScene', () => {
     wait.stop();
     wait.stop();
     expect(stage.root.outerHTML.replaceAll(' style=""', '')).toBe(before);
+  });
+
+  it('takes both out of sight while it waits, if the move does', () => {
+    const stage = battleStage();
+    const places = [stage.attacker, stage.defender].map((sprite) => {
+      const place = document.createElement('div');
+      sprite.replaceWith(place);
+      place.append(sprite);
+      return place;
+    });
+    const scene = new OwnScene(stage, flyingMore['sky-drop:wait'], {
+      ...silent,
+      waiting: true,
+      both: true,
+    });
+    scene.show(0.5);
+    expect(places.map(({ style }) => style.opacity)).toEqual(['0', '0']);
+    scene.remove();
+    expect(places.map(({ style }) => style.opacity)).toEqual(['', '']);
   });
 
   it('tints the place of who waits', () => {

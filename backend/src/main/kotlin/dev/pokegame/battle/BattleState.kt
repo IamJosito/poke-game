@@ -231,6 +231,12 @@ data class Combatant(
     val syrup: Int = 0,
     val silenced: Int = 0,
     val healBlock: Int = 0,
+    /** The HP left of the Substitute in front of it */
+    val substitute: Int = 0,
+    /** Taken up by a Sky Drop, so it can do nothing until it is dropped */
+    val aloft: Boolean = false,
+    /** Times a Revival Blessing has brought it back in this battle */
+    val revivals: Int = 0,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -312,6 +318,8 @@ data class Combatant(
         syrup = 0,
         silenced = 0,
         healBlock = 0,
+        substitute = 0,
+        aloft = false,
     )
 }
 
@@ -368,8 +376,9 @@ data class BattleRules(
 data class FutureSight(val turns: Int, val user: Int, val move: String = BattleConfig.FUTURE_SIGHT)
 
 /**
- * [REPLACING] waits for the player to choose who comes out, after a fainted one, a Teleport or an item; in a
- * versus battle, for the sides in [BattleState.replacing].
+ * [REPLACING] waits for the player to choose who comes out, after a fainted one, a move that makes its
+ * user leave or an item, or who a Revival Blessing is for; in a versus battle, for the sides in
+ * [BattleState.replacing].
  */
 @Serializable
 enum class Phase { CHOOSING, REPLACING, ENDED }
@@ -420,6 +429,14 @@ data class BattleState(
     val turnOver: Boolean = false,
     /** Sides where the next one hurt that comes out is healed by a Healing Wish */
     val wishes: Set<SideId> = emptySet(),
+    /** The same by a Lunar Dance, which also gives back the PP */
+    val moonlit: Set<SideId> = emptySet(),
+    /** The Wish each side is waiting for */
+    val made: Map<SideId, MadeWish> = emptyMap(),
+    /** Sides whose next one gets the Substitute a Shed Tail leaves */
+    val shedding: Set<SideId> = emptySet(),
+    /** Sides that are choosing who a Revival Blessing is for, which is somebody that has fainted */
+    val reviving: Set<SideId> = emptySet(),
     /** The last move anybody has used, for Copycat */
     val lastMove: String? = null,
     /** The last Fusion Flare or Fusion Bolt that has worked */

@@ -37,6 +37,7 @@ internal fun BattleTurn.sentOut(side: SideId) {
         update(side) { it.copy(suppressed = true) }
     }
     grantWish(side)
+    grantMoon(side)
     stepOnHazards(side)
     runEntry(side)
     if (active(other).entryPending) runEntry(other)
@@ -251,6 +252,10 @@ internal fun BattleTurn.intimidate(side: SideId) {
     val other = side.other
     val attack = active(other).stage(Stat.ATTACK)
     announce(side)
+    if (active(other).substitute > 0) {
+        message(MessageKey.NO_EFFECT, other)
+        return
+    }
     if (active(other).rules?.blocksIntimidate == true) {
         announce(other)
         message(MessageKey.STAT_NOT_LOWERED, other)
@@ -319,7 +324,7 @@ internal fun BattleTurn.anticipate(side: SideId) {
 }
 
 internal fun BattleTurn.impersonate(side: SideId) {
-    if (active(side).transformed != null || active(side.other).transformed != null) return
+    if (active(side).transformed != null || active(side.other).run { transformed != null || substitute > 0 }) return
     announce(side)
     transform(side)
 }

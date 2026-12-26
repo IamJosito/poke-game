@@ -27,12 +27,13 @@ private val SWALLOWED = listOf(0, 25, 50, 100)
 internal const val HEAL_PULSE = "heal-pulse"
 
 /** Their user faints for somebody else, unlike Self-Destruct only if they work */
-internal val PARTING_MOVES = setOf(FINAL_GAMBIT, "memento", "healing-wish")
+internal val PARTING_MOVES = setOf(FINAL_GAMBIT, "memento", "healing-wish", LUNAR_DANCE)
 
 /** Moves that heal or improve their own user, and Memento, which nothing else in the rules covers */
 internal val SELF_MOVES = setOf(
     "acupressure", "aqua-ring", "aromatherapy", "belly-drum", "focus-energy", "healing-wish", "ingrain",
     "laser-focus", "lock-on", "magnet-rise", "memento", "rest", "swallow",
+    LUNAR_DANCE, MAGIC_COAT, REVIVAL_BLESSING, SHED_TAIL, SNATCH, SUBSTITUTE, WISH,
 )
 
 /** False when it does nothing; what stops it is told here and a plain failure is not */
@@ -51,6 +52,13 @@ internal fun BattleTurn.useOnItself(side: SideId, move: Move): Boolean {
         "magnet-rise" -> rise(side)
         "memento" -> leaveMemento(side, move)
         "rest" -> rest(side)
+        LUNAR_DANCE -> wish(side, move)
+        MAGIC_COAT -> wearCoat(side)
+        REVIVAL_BLESSING -> bless(side)
+        SHED_TAIL -> shedTail(side)
+        SNATCH -> lieInWait(side)
+        SUBSTITUTE -> makeSubstitute(side)
+        WISH -> makeWish(side)
         else -> swallow(side)
     }
     if (!worked) message(MessageKey.FAILED, side)
@@ -115,7 +123,11 @@ private fun BattleTurn.leaveMemento(side: SideId, move: Move): Boolean {
 /** It fails with nobody to leave the wish to */
 private fun BattleTurn.wish(side: SideId, move: Move): Boolean {
     if (state.team(side).bench.isEmpty()) return false
-    state = state.copy(wishes = state.wishes + side)
+    state = if (move.id == LUNAR_DANCE) {
+        state.copy(moonlit = state.moonlit + side)
+    } else {
+        state.copy(wishes = state.wishes + side)
+    }
     faintFrom(side, move)
     return true
 }
@@ -204,6 +216,7 @@ internal val Combatant.aboutToWake: Boolean get() = statusTurns <= if (ability =
 internal fun recovers(move: Move, self: Combatant): Boolean = when {
     move.damageClass != "status" || move.id == HEAL_PULSE -> false
     move.id == "rest" -> self.hp * 3 <= self.stats.hp
+    move.id == WISH -> self.hp * 2 <= self.stats.hp
     move.id == "swallow" -> self.hp * 2 <= self.stats.hp && self.stockpile > 1
     else -> move.effect.healing > 0 && self.hp * 2 <= self.stats.hp
 }
@@ -260,6 +273,9 @@ internal fun worthwhileForItself(state: BattleState, move: Move): Boolean {
         "aromatherapy" -> self.status != null || state.rival.members.count { it.ailing } > 1
         "belly-drum" -> self.hp * 4 > self.stats.hp * 3 && own.any { it.damageClass == "physical" }
         "lock-on" -> own.any { it.knocksOut || (it.power != null && (it.accuracy ?: 100) <= 70) }
+        SUBSTITUTE, SHED_TAIL -> worthwhileSubstitute(state, move)
+        MAGIC_COAT, SNATCH -> worthwhileToTake(state, move)
+        REVIVAL_BLESSING, WISH -> worthwhileToLeave(state, move)
         "magnet-rise" -> foe.moves.map { Pokedex.move(it.id) }.any { it.type == "ground" && it.damageClass != "status" }
         // The others are for when it has few HP left
         else -> false

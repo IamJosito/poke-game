@@ -81,6 +81,19 @@ exports[`BattleComponent > leaves the box of a Pokémon that faints from its Sel
 
 exports[`BattleComponent > pays for a repeated rare item, and leads to the Bag 1`] = `"<header class="shrink-0"><h2 id="rare-won-title" tabindex="-1" autofocus="" class="m-0 min-w-0 flex-1 text-[20px] font-bold"> Repeated item </h2><button type="button" data-close-x="" class="pg-icb shrink-0 max-md:!h-11 max-md:!w-11" aria-label="Close"><app-pg-icon name="close" class="inline-flex shrink-0"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" width="20" height="20"><path d="M6 6l12 12M18 6L6 18"></path><!--container--><!--container--><!--container--><!--container--></svg></app-pg-icon></button></header><div class="min-h-0"><div class="pg-scene pg-noc relative flex h-[220px] shrink-0 items-center justify-center overflow-hidden rounded-2xl md:h-[260px]"><!--container--><app-held-item-icon aria-hidden="true" class="flex shrink-0 items-center justify-center relative" style="width: 120px; height: 120px;"><img alt="" loading="lazy" class="h-full w-full object-contain pg-pixel" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/leftovers.png"><!--container--><!--container--></app-held-item-icon><span class="pg-tag absolute left-1/2 top-3.5 -translate-x-1/2 !text-[15px] pg-dk"> You have it </span></div><div class="flex flex-col items-center gap-2 text-center"><h2 class="m-0 text-[26px] font-bold leading-tight">Leftovers</h2><p class="m-0 min-h-[66px] text-base"> You already have Leftovers, so you get money instead. </p><div data-rare-money="" class="pg-well flex h-[58px] w-full shrink-0 items-center justify-center gap-2.5 text-2xl font-extrabold"><img src="/assets/ui/sprites/pokedolar.png" alt="" width="32" height="32" class="pg-pixel"><span class="tabular-nums">+₽10,000</span></div><!--container--><!--container--></div></div><footer class="shrink-0"><button type="button" data-to-bag="" class="pg-btn pg-lt min-h-11 !px-2.5 max-md:flex-1"> See in the Bag </button><button type="button" data-ok="" class="pg-btn min-h-11 max-md:flex-1"> Got it </button></footer>"`;
 
+exports[`BattleComponent > puts a doll in front of who is behind a Substitute until it breaks 1`] = `
+[
+  "[substitute:stands rival]",
+  "#19 put in a substitute!",
+  "[substitute:hit]",
+  "[substitute:stands rival]",
+  "The substitute took damage for #19!",
+  "[substitute:stands rival]",
+  "[substitute:broken]",
+  "#19’s substitute faded!",
+]
+`;
+
 exports[`BattleComponent > shows each ability with its banner, and what it causes only once 1`] = `
 [
   "ability drought rival, 1 banners",
@@ -560,6 +573,72 @@ exports[`BattleComponent > tells what the moves of the time and what they leave 
   "#19 can’t use GROWL: it was prevented from healing!",
   "[salt-cure:n player]",
   "#19 is being hurt by Salt Cure!",
+  "What should #4 do?",
+]
+`;
+
+exports[`BattleComponent > tells what the moves of two turns, the guards and the wishes do 1`] = `
+[
+  "#4 sprang up!",
+  "#4 flew up high!",
+  "#4 vanished instantly!",
+  "#4 vanished instantly!",
+  "#4 absorbed electricity!",
+  "#4 became cloaked in a freezing light!",
+  "#4 is absorbing power!",
+  "#4 became cloaked in freezing air!",
+  "#4 is overflowing with space power!",
+  "#4 whipped up a whirlwind!",
+  "#4 absorbed light!",
+  "#4 tucked in its head!",
+  "#4 took #19 into the sky!",
+  "#4 is too heavy to be lifted!",
+  "#4 is up in the sky and can’t do anything!",
+  "#4 was freed from the Sky Drop!",
+  "#4 came back down!",
+  "#4 reappeared!",
+  "Crafty Shield protected #4’s team!",
+  "Crafty Shield protected #4!",
+  "#4 intends to flip up a mat and block incoming attacks!",
+  "The kicked-up mat protected #4!",
+  "#4 shrouded itself with Magic Coat!",
+  "#4 waits for a target to make a move!",
+  "#4 is preparing to tell a chillingly bad joke!",
+  "The Wish came true for #4!",
+  "#4 became cloaked in mystical moonlight!",
+  "#4 bounced the GROWL back!",
+  "#4 snatched #19’s GROWL!",
+  "#4 was hurt by #19’s spikes!",
+  "#19 sprang up!",
+  "#19 flew up high!",
+  "#19 vanished instantly!",
+  "#19 vanished instantly!",
+  "#19 absorbed electricity!",
+  "#19 became cloaked in a freezing light!",
+  "#19 is absorbing power!",
+  "#19 became cloaked in freezing air!",
+  "#19 is overflowing with space power!",
+  "#19 whipped up a whirlwind!",
+  "#19 absorbed light!",
+  "#19 tucked in its head!",
+  "#19 took #4 into the sky!",
+  "#19 is too heavy to be lifted!",
+  "#19 is up in the sky and can’t do anything!",
+  "#19 was freed from the Sky Drop!",
+  "#19 came back down!",
+  "#19 reappeared!",
+  "Crafty Shield protected #19’s team!",
+  "Crafty Shield protected #19!",
+  "#19 intends to flip up a mat and block incoming attacks!",
+  "The kicked-up mat protected #19!",
+  "#19 shrouded itself with Magic Coat!",
+  "#19 waits for a target to make a move!",
+  "#19 is preparing to tell a chillingly bad joke!",
+  "The Wish came true for #19!",
+  "#19 became cloaked in mystical moonlight!",
+  "#19 bounced the GROWL back!",
+  "#19 snatched #4’s GROWL!",
+  "#19 was hurt by #4’s spikes!",
   "What should #4 do?",
 ]
 `;

@@ -231,7 +231,7 @@ internal fun changedPower(
             if (multiplierOf(move, user, target, conditions.weather) > 1) power * DRIVEN / 4096 else power
         "dragon-energy", "eruption", "water-spout" -> maxOf(power * user.hp / user.stats.hp, 1)
         "power-trip" -> power * (1 + user.raised())
-        "last-respects" -> power * (1 + team.members.count { it.fainted })
+        "last-respects" -> power * (1 + team.members.sumOf { it.revivals + if (it.fainted) 1 else 0 })
         else -> power
     }
 }

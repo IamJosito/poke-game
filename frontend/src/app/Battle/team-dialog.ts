@@ -12,7 +12,7 @@ import {
 import { BattleTeam } from '../models/battle.model';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
-import { battleSprite, ejected, genderSign, hpClass } from './battle-view';
+import { battleSprite, genderSign, hpClass, leavingNote } from './battle-view';
 
 /** The team always has six places, taken or not */
 const PLACES = 6;
@@ -33,8 +33,6 @@ export class TeamDialogComponent {
   readonly closable = input(true);
   /** Name of the one leaving with Teleport or because of what it held */
   readonly teleporting = input<string | null>(null);
-  /** It leaves with Baton Pass instead */
-  readonly passing = input(false);
   readonly phone = input(false);
   readonly picked = output<number>();
   readonly closed = output<void>();
@@ -47,12 +45,14 @@ export class TeamDialogComponent {
   }
 
   protected readonly slots = computed(() => {
-    const { members, active } = this.team();
+    const { members, active, reviving } = this.team();
     return members.map((member, index) => {
       const ratio = member.hp / member.maxHp;
       const fainted = member.hp <= 0;
-      const state: 'current' | 'fainted' | 'ready' = fainted
-        ? 'fainted'
+      const state: 'current' | 'fainted' | 'ready' | 'revive' = fainted
+        ? reviving
+          ? 'revive'
+          : 'fainted'
         : index === active
           ? 'current'
           : 'ready';
@@ -60,8 +60,10 @@ export class TeamDialogComponent {
         member,
         index,
         state,
+        // A Revival Blessing is only for the ones that have fainted
+        pickable: reviving ? state === 'revive' : state === 'ready',
         labelKey: `battleSlot.${state}` as const,
-        noteKey: `battleNote.${state}` as const,
+        noteKey: `battleNote.${reviving && state === 'ready' ? 'standing' : state}` as const,
         name: this.names()[index],
         gender: genderSign(member),
         icon: battleSprite(member.pokemonId, { shiny: member.shiny }),
@@ -76,13 +78,16 @@ export class TeamDialogComponent {
     if (!this.teleporting()) {
       return this.closable() ? 'battle.switchNote' : 'battle.forcedNote';
     }
-    const { members, active } = this.team();
-    return this.passing()
-      ? 'battle.passNote'
-      : ejected(members[active])
-        ? 'battle.ejectNote'
-        : 'battle.teleportNote';
+    return this.team().reviving ? 'battle.reviveNote' : leavingNote(this.team());
   });
+
+  protected readonly heading = computed(() =>
+    this.team().reviving
+      ? 'battle.reviveHeading'
+      : this.closable()
+        ? 'battle.team'
+        : 'battle.chooseHeading',
+  );
 
   /** The places with nobody in them */
   protected readonly empties = computed(() =>

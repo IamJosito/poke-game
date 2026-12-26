@@ -86,6 +86,12 @@ data class CombatantResponse(
     val types: List<String>,
     /** What the moves have left on it, if anything */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val lasting: List<LastingResponse> = emptyList(),
+    /** Behind a Substitute */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val substitute: Boolean = false,
+    /** Out of sight with this move, until it strikes */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hiding: String? = null,
+    /** Taken up in the air by the Sky Drop of the other one */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val aloft: Boolean = false,
 )
 
 /** [turns] are the ends of turn it will still last, when they are known */
@@ -102,6 +108,10 @@ data class SideResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val hazards: Map<Hazard, Int> = emptyMap(),
     /** Whoever comes out next gets what Baton Pass leaves */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val passing: Boolean = false,
+    /** What it is choosing is which of the fainted ones a Revival Blessing is for */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reviving: Boolean = false,
+    /** The move that makes the one that is out leave, while who takes its place is chosen */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val leavingWith: String? = null,
 )
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -353,8 +363,13 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.spentItem,
             it.types.filter { type -> type != NO_TYPE },
             it.lasting.map { (id, turns) -> LastingResponse(id, turns) },
+            it.substitute > 0,
+            if (it.aloft) null else hidingMove(it),
+            it.aloft,
         )
     },
     state.side(side).hazards,
     side in state.passing,
+    side in state.reviving,
+    state.leavingWith(side),
 )

@@ -67,13 +67,16 @@ object BattleConfig {
     val DRIVING_OUT = setOf("roar", "whirlwind")
 
     /** Out of the question under Gravity */
-    val AIRBORNE = setOf("floaty-fall", "flying-press", "high-jump-kick", "jump-kick", "splash", "magnet-rise")
+    val AIRBORNE = setOf(
+        "floaty-fall", "flying-press", "high-jump-kick", "jump-kick", "splash", "magnet-rise", "bounce", "fly", SKY_DROP,
+    )
 
     /** Those Protect does not stop, among the ones that reach the Pokémon in front */
     val UNPROTECTED = setOf(
         "bestow", "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
         "conversion-2", "psych-up", "role-play", "confide", "decorate", "tearful-look",
         "hyper-drill", "hyperspace-fury", "hyperspace-hole", "mighty-cleave",
+        "phantom-force", "shadow-force",
         // Still disabled
         "after-you",
     )
@@ -101,10 +104,37 @@ object BattleConfig {
         "sky-attack" to MessageKey.CHARGING_SKY_ATTACK,
         "dig" to MessageKey.DUG_UNDERGROUND,
         "dive" to MessageKey.DIVED,
+        "bounce" to MessageKey.SPRANG_UP,
+        "electro-shot" to MessageKey.CHARGING_ELECTRO_SHOT,
+        "fly" to MessageKey.FLEW_UP,
+        "freeze-shock" to MessageKey.CHARGING_FREEZE_SHOCK,
+        "geomancy" to MessageKey.CHARGING_GEOMANCY,
+        "ice-burn" to MessageKey.CHARGING_ICE_BURN,
+        "meteor-beam" to MessageKey.CHARGING_METEOR_BEAM,
+        "phantom-force" to MessageKey.VANISHED_PHANTOM,
+        "razor-wind" to MessageKey.CHARGING_RAZOR_WIND,
+        "shadow-force" to MessageKey.VANISHED_SHADOW,
+        "skull-bash" to MessageKey.TUCKED_HEAD,
+        SKY_DROP to MessageKey.TAKEN_UP,
+        "solar-blade" to MessageKey.CHARGING_SOLAR_BLADE,
     )
 
-    /** Out of reach while charging, except for these moves, which then have double power */
-    val HIDING = mapOf("dig" to setOf("earthquake", "magnitude"), "dive" to setOf("surf", "whirlpool"))
+    /** What gets to who is high up in the air */
+    private val HIGH = setOf("gust", "twister", "sky-uppercut", "thunder", "hurricane", "smack-down", THOUSAND_ARROWS)
+
+    /** Out of reach while charging, except for these moves */
+    val HIDING = mapOf(
+        "dig" to setOf("earthquake", "magnitude"),
+        "dive" to setOf("surf", "whirlpool"),
+        "bounce" to HIGH,
+        "fly" to HIGH,
+        SKY_DROP to HIGH,
+        "phantom-force" to emptySet(),
+        "shadow-force" to emptySet(),
+    )
+
+    /** Of those that get to who is hiding, the ones that then have double power */
+    val HARDER_ON_HIDDEN = setOf("earthquake", "magnitude", "surf", "whirlpool", "gust", "twister")
 
     /** They go on for 2 or 3 turns and leave the user confused */
     val RAMPAGES = setOf("thrash", "outrage", "petal-dance", "raging-fury")

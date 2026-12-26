@@ -116,6 +116,12 @@ export type BattleMember = {
   types: PokemonType[];
   /** What the moves have left on it, if anything */
   lasting?: Lasting[];
+  /** Behind a Substitute */
+  substitute?: boolean;
+  /** Out of sight with this move, until it strikes */
+  hiding?: string | null;
+  /** Taken up in the air by the Sky Drop of the other one */
+  aloft?: boolean;
   /** Empty in the rival. The copied ones while transformed */
   moves: BattleMoveSlot[];
 };
@@ -126,6 +132,10 @@ export type BattleTeam = {
   hazards?: Hazards;
   /** Whoever comes out next gets what Baton Pass leaves */
   passing?: boolean;
+  /** It is choosing which of the fainted ones a Revival Blessing brings back */
+  reviving?: boolean;
+  /** The move that makes the one fighting leave, while who takes its place is chosen */
+  leavingWith?: string | null;
 };
 
 export type Battle = {
@@ -282,7 +292,36 @@ export type MessageKey =
   | 'HEAL_BLOCKED'
   | 'HEAL_BLOCK_ENDED'
   | 'SILENCE_STOPS'
-  | 'HEAL_BLOCK_STOPS';
+  | 'HEAL_BLOCK_STOPS'
+  | 'SPRANG_UP'
+  | 'FLEW_UP'
+  | 'VANISHED_PHANTOM'
+  | 'VANISHED_SHADOW'
+  | 'CHARGING_ELECTRO_SHOT'
+  | 'CHARGING_FREEZE_SHOCK'
+  | 'CHARGING_GEOMANCY'
+  | 'CHARGING_ICE_BURN'
+  | 'CHARGING_METEOR_BEAM'
+  | 'CHARGING_RAZOR_WIND'
+  | 'CHARGING_SOLAR_BLADE'
+  | 'TUCKED_HEAD'
+  | 'TAKEN_UP'
+  | 'TOO_HEAVY'
+  | 'HELD_ALOFT'
+  | 'LET_GO'
+  | 'CAME_DOWN'
+  | 'REAPPEARED'
+  | 'CRAFTY_SHIELD_UP'
+  | 'CRAFTY_SHIELD_HELD'
+  | 'MAT_BLOCK_UP'
+  | 'MAT_BLOCK_HELD'
+  | 'COAT_UP'
+  | 'GIVEN_BACK'
+  | 'LYING_IN_WAIT'
+  | 'SNATCHED'
+  | 'JOKE'
+  | 'WISH_FULFILLED'
+  | 'MOON_GRANTED';
 
 export type DamageSource =
   | 'MOVE'
@@ -305,7 +344,8 @@ export type DamageSource =
   | 'PERISH_SONG'
   | 'ITEM'
   /** What it holds itself, which tells of it before */
-  | 'OWN_ITEM';
+  | 'OWN_ITEM'
+  | 'SPIKY_SHIELD';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =
@@ -366,7 +406,13 @@ export type BattleEvent =
       /** What Baton Pass has left it */
       stages?: Partial<Record<BattleStat, number>>;
       confused?: boolean;
+      /** It comes out behind the Substitute of the one it replaces */
+      substitute?: boolean;
     }
+  /** Something happens to the Substitute in front of the Pokémon of a side */
+  | { type: 'substitute'; side: SideId; phase: 'start' | 'hit' | 'broken' }
+  /** The member at `index`, who had fainted, has `hp` again */
+  | { type: 'revived'; side: SideId; index: number; hp: number }
   | { type: 'experience'; index: number; amount: number; level: number; experience: number }
   | { type: 'levelUp'; index: number; level: number; before: StatValues; after: StatValues }
   | {

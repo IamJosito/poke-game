@@ -134,7 +134,7 @@ let S: Frame,
   PD: Body;
 
 /** What the outline of a figure and its bob take up, besides its radius */
-const EDGE = 4;
+const EDGE = 3;
 
 const env = (a: number, b: number, i = 0.12, o = 0.2): number =>
   span(t, a, a + i) * (1 - span(t, b - o, b));

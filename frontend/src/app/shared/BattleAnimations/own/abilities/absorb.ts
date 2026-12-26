@@ -1,11 +1,11 @@
 import type { OwnMove } from '../frame';
 import { TAU, rnd } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 import { rejects, rises } from './signs';
 
 /** The moves an ability takes, turned into light of their colour */
 export default {
-  'volt-absorb': ofPieces(
+  'volt-absorb': ofAbility(
     1.4,
     2122,
     [
@@ -20,7 +20,7 @@ export default {
       K.heal(0.6, 1.35, 'A', 'elec');
     },
   ),
-  'water-absorb': ofPieces(
+  'water-absorb': ofAbility(
     1.4,
     2290,
     [
@@ -46,7 +46,7 @@ export default {
       K.heal(0.55, 1.35, 'A', 'agua');
     },
   ),
-  'dry-skin': ofPieces(
+  'dry-skin': ofAbility(
     1.4,
     2303,
     [
@@ -70,7 +70,7 @@ export default {
       K.heal(0.55, 1.35, 'A', 'agua');
     },
   ),
-  'flash-fire': ofPieces(
+  'flash-fire': ofAbility(
     1.5,
     2502,
     [
@@ -95,7 +95,7 @@ export default {
       K.flash(0.5, 0.15);
     },
   ),
-  'lightning-rod': ofPieces(
+  'lightning-rod': ofAbility(
     1.5,
     2732,
     [
@@ -104,21 +104,22 @@ export default {
     ],
     (_t, _s, A) => {
       K.dk(0.5);
+      const top = A.y + K.lower(A.y, 104);
       K.ln(
         [
-          [A.x, A.y - 50],
-          [A.x, A.y - 104],
+          [A.x, top - 50],
+          [A.x, top - 104],
         ],
         4,
         'metal',
         K.env(0.02, 1.2, 0.1, 0.2),
       );
-      K.bolt(0.32, { to: [A.x, A.y - 104], w: 6, len: 0.34, ring: 0 });
+      K.bolt(0.32, { to: [A.x, top - 104], w: 6, len: 0.34, ring: 0 });
       K.crackle(0.36, 1, { w: 'A', n: 6, R: 50 });
       rises(1, 'elec', 0.7, 1.42);
     },
   ),
-  levitate: ofPieces(1.4, 2714, [[0.02, 'typeFlying']], (t, s, A) => {
+  levitate: ofAbility(1.4, 2714, [[0.02, 'typeFlying']], (t, s, A) => {
     s.a.y -= 26 * K.env(0.05, 1.35, 0.3, 0.3);
     for (let i = 0; i < 3; i++) {
       const u = (t * 1.4 + i / 3) % 1;
@@ -133,7 +134,7 @@ export default {
     }
     K.rise('pluma', 'viento', { n: 5, t0: 0.1, t1: 1.35, r: 7 });
   }),
-  soundproof: ofPieces(
+  soundproof: ofAbility(
     1.3,
     2913,
     [
@@ -146,7 +147,7 @@ export default {
       rejects('nota', 'rosa', 0.3);
     },
   ),
-  overcoat: ofPieces(1.3, 2988, [[0.02, 'typeGround']], (_t, _s, A) => {
+  overcoat: ofAbility(1.3, 2988, [[0.02, 'typeGround']], (_t, _s, A) => {
     const q = K.env(0.05, 1.2, 0.25, 0.2);
     for (let i = 0; i < 5; i++)
       K.ln(
@@ -160,7 +161,7 @@ export default {
       );
     K.rain('bola', 'arena', { w: 'A', t0: 0.15, t1: 0.8, n: 16, r: 4, h: 30, W: 130, fl: 0.3 });
   }),
-  damp: ofPieces(1.4, 3001, [[0.02, 'typeWater']], () => {
+  damp: ofAbility(1.4, 3001, [[0.02, 'typeWater']], () => {
     K.clouds('agua', { w: 'A', t0: 0.02, t1: 1.3, n: 9, W: 180, H: 90, r: 13 });
     K.rain('gota', 'agua', { w: 'A', t0: 0.1, t1: 0.9, n: 16, r: 5, slant: 0, h: 50 });
     K.wash('agua', 0.12, 0.1, 1.3);

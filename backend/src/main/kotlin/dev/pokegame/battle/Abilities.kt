@@ -17,6 +17,8 @@ internal data class Strike(
     /** By the types alone */
     val multiplier: Double,
     val weather: Weather? = null,
+    /** The move it is of, if any */
+    val move: String? = null,
 )
 
 /** A damaging move of [attacker] that has just hit the holder of an ability */
@@ -55,15 +57,26 @@ internal class AbilityRules(
     val damaged: (BattleTurn.(SideId, Hit) -> Unit)? = null,
     /** Whether the Pokémon in front cannot leave */
     val traps: ((Combatant) -> Boolean)? = null,
+    /** At the end of each turn it is out */
+    val turnEnd: (BattleTurn.(SideId) -> Unit)? = null,
+    /** What multiplies the stages its stats go up or down by, whoever does it */
+    val stages: Int = 1,
+    /** What it adds to the priority of its own moves, and to the critical rate of its hits */
+    val hastens: ((Move) -> Int)? = null,
+    val critRate: Int = 0,
+    /** Gives back the status moves a Magic Coat would */
+    val bounces: Boolean = false,
+    /** Nothing drags it out of the battle */
+    val anchored: Boolean = false,
 )
 
 /** Those a Mold Breaker goes through */
 private val BREAKABLE = setOf(
-    "battle-armor", "big-pecks", "clear-body", "damp", "dry-skin", "filter", "flash-fire",
+    "battle-armor", "big-pecks", "clear-body", "contrary", "damp", "dry-skin", "filter", "flash-fire",
     "friend-guard", "hyper-cutter", "illuminate", "immunity", "inner-focus", "insomnia", "keen-eye",
-    "leaf-guard", "levitate", "light-metal", "lightning-rod", "limber", "marvel-scale", "multiscale", "oblivious",
-    "overcoat", "own-tempo", "sand-veil", "shell-armor", "shield-dust", "simple", "snow-cloak", "soundproof",
-    "sticky-hold", "sturdy", "tangled-feet", "thick-fat", "unaware", "vital-spirit", "volt-absorb",
+    "leaf-guard", "levitate", "light-metal", "lightning-rod", "limber", "magic-bounce", "magma-armor", "marvel-scale", "multiscale", "oblivious",
+    "overcoat", "own-tempo", "sand-veil", "sap-sipper", "shell-armor", "shield-dust", "simple", "snow-cloak", "soundproof",
+    "sticky-hold", "sturdy", "suction-cups", "tangled-feet", "telepathy", "thick-fat", "unaware", "vital-spirit", "volt-absorb",
     "water-absorb", "water-veil", "wonder-skin",
 )
 
@@ -74,6 +87,9 @@ internal fun Combatant.abilityAgainst(attacker: Combatant): String =
 private val Combatant.piercing: Boolean get() = ability == "mold-breaker" || Volatile.PIERCING in volatiles
 
 internal val Combatant.rules: AbilityRules? get() = ABILITIES[ability]
+
+/** What the ability of this one does while [attacker] uses a move on it */
+internal fun Combatant.rulesAgainst(attacker: Combatant): AbilityRules? = ABILITIES[abilityAgainst(attacker)]
 
 /** A third of its HP or less */
 internal val Combatant.pinched: Boolean get() = hp * 3 <= stats.hp
@@ -122,6 +138,14 @@ private fun drinks(type: String, taken: (Strike) -> Double = { 1.0 }) = AbilityR
     taken = taken,
 )
 
+/** Takes a move of [type], which raises its [stat] */
+private fun growsOn(type: String, stat: Stat) = AbilityRules(
+    immuneTo = { move, _ -> move.type == type },
+    absorbed = { side ->
+        if (active(side).canRaise(stat)) boost(side, listOf(stat to 1), side) else message(MessageKey.NO_EFFECT, side)
+    },
+)
+
 /** Raises [stat] of the holder when [triggers] */
 private fun raisesWhenHit(stat: Stat, triggers: (Hit) -> Boolean) = AbilityRules(
     damaged = { side, hit -> if (triggers(hit)) trigger(side, stat, 1) },
@@ -156,11 +180,11 @@ private fun brings(terrain: Terrain) = AbilityRules(
 )
 
 /**
- * Do nothing here, as there are no doubles. They are listed so that a new
+ * Do nothing here, as there are no doubles nor anything to find after a battle. They are listed so that a new
  * ability of the catalog cannot be forgotten.
  */
 internal val WITHOUT_EFFECT = setOf(
-    "friend-guard", "healer",
+    "friend-guard", "healer", "honey-gather", "telepathy",
 )
 
 /** Read by their id where their rule applies: damage, speed, accuracy and the turn */
@@ -175,12 +199,12 @@ private val BY_ID = listOf(
     "chlorophyll", "swift-swim", "leaf-guard", "hydration", "rain-dish", "ice-body", "snow-cloak", "sand-veil",
     "sand-rush",
     // Items
-    "gluttony", "harvest", "light-metal", "pickup", STICKY_HOLD, "unburden",
-    // No species has them yet: Gear Up and Simple Beam
-    "minus", "plus", SIMPLE,
+    "gluttony", "harvest", "light-metal", PICKPOCKET, "pickup", STICKY_HOLD, "unburden",
+    // Only for Gear Up, as there are no doubles
+    "minus", "plus",
 )
 
-/** Every ability of the catalog, and those of weather, terrain and weight no species of it has yet */
+/** Every ability of the catalog, and those no species of it has yet */
 internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     (WITHOUT_EFFECT + BY_ID).forEach { put(it, AbilityRules()) }
 
@@ -224,6 +248,7 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     put("vital-spirit", immuneToStatus(Status.SLEEP))
     put("limber", immuneToStatus(Status.PARALYSIS))
     put("water-veil", immuneToStatus(Status.BURN))
+    put("magma-armor", immuneToStatus(Status.FREEZE))
     put("own-tempo", AbilityRules(blocksStatus = setOf(Status.CONFUSION), blocksIntimidate = true))
     put("oblivious", AbilityRules(blocksIntimidate = true, immuneTo = { move, _ -> move.id == ATTRACT || move.id == CAPTIVATE }))
     put("inner-focus", AbilityRules(blocksIntimidate = true))
@@ -276,19 +301,8 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
             },
         ),
     )
-    put(
-        "lightning-rod",
-        AbilityRules(
-            immuneTo = { move, _ -> move.type == "electric" },
-            absorbed = { side ->
-                if (active(side).stage(Stat.SPECIAL_ATTACK) < BattleConfig.MAX_STAGE) {
-                    boost(side, listOf(Stat.SPECIAL_ATTACK to 1), side)
-                } else {
-                    message(MessageKey.NO_EFFECT, side)
-                }
-            },
-        ),
-    )
+    put("lightning-rod", growsOn("electric", Stat.SPECIAL_ATTACK))
+    put("sap-sipper", growsOn("grass", Stat.ATTACK))
     put(
         "flash-fire",
         AbilityRules(
@@ -300,6 +314,8 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
 
     put("guts", AbilityRules(attack = { if (it.physical && it.attacker.status != null) 1.5 else 1.0 }))
     put("hustle", AbilityRules(attack = { if (it.physical) 1.5 else 1.0 }))
+    // It is the Defense that a Body Press hits with
+    put("huge-power", AbilityRules(attack = { if (it.physical && it.move != BODY_PRESS) 2.0 else 1.0 }))
     put("thick-fat", AbilityRules(taken = { if (it.type == "fire" || it.type == "ice") 0.5 else 1.0 }))
     put("filter", AbilityRules(taken = { if (it.multiplier > 1) 0.75 else 1.0 }))
     put("multiscale", AbilityRules(taken = { if (it.defender.hp >= it.defender.stats.hp) 0.5 else 1.0 }))
@@ -315,6 +331,17 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
 
     put("arena-trap", AbilityRules(traps = { it.grounded }))
     put("magnet-pull", AbilityRules(traps = { "steel" in it.types }))
+    // Two of them would never let each other go
+    put("shadow-tag", AbilityRules(traps = { it.ability != "shadow-tag" }))
+
+    put(SIMPLE, AbilityRules(stages = 2))
+    put("contrary", AbilityRules(stages = -1))
+    put("speed-boost", AbilityRules(turnEnd = { if (it !in arrived) trigger(it, Stat.SPEED, 1) }))
+    put("moody", AbilityRules(turnEnd = { swing(it) }))
+    put(PRANKSTER, AbilityRules(hastens = { if (it.damageClass == "status") 1 else 0 }))
+    put("super-luck", AbilityRules(critRate = 1))
+    put("magic-bounce", AbilityRules(bounces = true))
+    put("suction-cups", AbilityRules(anchored = true))
 
     put("intimidate", AbilityRules(entry = { intimidate(it) }, needsFoe = true))
     put("download", AbilityRules(entry = { download(it) }, needsFoe = true))

@@ -2249,6 +2249,7 @@
     "AQUA_RING": "¡{name} se ha rodeado de un manto de agua!",
     "INGRAINED": "¡{name} ha echado raíces!",
     "ROOTED": "¡{name} está bien arraigado y no se mueve!",
+    "ANCHORED": "¡{name} se agarra al suelo y no se mueve!",
     "MAGNET_RISE": "¡{name} levita gracias al electromagnetismo!",
     "MAGNET_RISE_ENDED": "¡{name} ha dejado de levitar!",
     "PUMPED": "¡{name} se está preparando para luchar!",

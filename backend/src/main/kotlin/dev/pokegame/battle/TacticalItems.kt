@@ -32,7 +32,18 @@ private val ROCKS = mapOf(
     Weather.HAIL to "icy-rock",
 )
 
-internal fun Combatant.canRaise(stat: Stat) = stage(stat) < BattleConfig.MAX_STAGE
+/** What [delta] ends up being for this one, by its ability */
+internal fun Combatant.changed(delta: Int): Int = delta * (rules?.stages ?: 1)
+
+/** Whether something that moves [stat] by [delta] would really do it */
+internal fun Combatant.canChange(stat: Stat, delta: Int): Boolean =
+    if (changed(delta) > 0) stage(stat) < BattleConfig.MAX_STAGE else stage(stat) > -BattleConfig.MAX_STAGE
+
+/** Whether what raises [stat] would do something, which for a Contrary is to lower it */
+internal fun Combatant.canRaise(stat: Stat) = canChange(stat, 1)
+
+/** Whether raising [stat] would be good for it */
+internal fun Combatant.gains(stat: Stat) = changed(1) > 0 && canRaise(stat)
 
 private fun seed(terrain: Terrain, stat: Stat) = ItemRules(
     wants = { state.terrain?.id == terrain && active(it).canRaise(stat) },
@@ -106,8 +117,7 @@ internal fun BattleTurn.barrierTurns(side: SideId, barrier: Barrier): Int =
 /** What the active Pokémon of [side] uses up to change its own [stat], unless it cannot */
 private fun BattleTurn.spendFor(side: SideId, item: String, stat: Stat, delta: Int) {
     val holder = active(side)
-    val limited = if (delta > 0) !holder.canRaise(stat) else holder.stage(stat) <= -BattleConfig.MAX_STAGE
-    if (holder.fainted || !holder.carries(item) || limited) return
+    if (holder.fainted || !holder.carries(item) || !holder.canChange(stat, delta)) return
     activateItem(side, spent = true)
     boost(side, listOf(stat to delta), side)
 }
@@ -115,9 +125,9 @@ private fun BattleTurn.spendFor(side: SideId, item: String, stat: Stat, delta: I
 /** Trick Room calls this for both sides as it starts, and for whoever comes out while it lasts */
 internal fun BattleTurn.serveRoom(side: SideId) = spendFor(side, ROOM_SERVICE, Stat.SPEED, -1)
 
-/** An Intimidate has reached [side], whose Attack was at [stage], even if something has kept it from falling */
-internal fun BattleTurn.rouse(side: SideId, stage: Int) {
-    if (stage > -BattleConfig.MAX_STAGE) spendFor(side, ADRENALINE_ORB, Stat.SPEED, 1)
+/** An Intimidate has reached [side], whose Attack [could] still move, even if something has kept it from falling */
+internal fun BattleTurn.rouse(side: SideId, could: Boolean) {
+    if (could) spendFor(side, ADRENALINE_ORB, Stat.SPEED, 1)
 }
 
 /** After a move of sound that has worked, unless the battle is over with it or Sheer Force gives it up */
@@ -189,7 +199,8 @@ internal fun BattleTurn.expel() {
     if (ended) return
     // It has had the time to eat, as with Dragon Tail
     eatBerries()
-    dragOut(side)
+    // It is its own move that has set it off, so nothing goes through its ability
+    dragOut(side, by = active(side))
 }
 
 /** Who has to leave because of what it held. Only one does it at once, the faster one of two */

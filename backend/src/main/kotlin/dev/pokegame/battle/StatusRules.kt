@@ -7,6 +7,9 @@ import dev.pokegame.battle.BattleEvent.StatusCured
 /** Those Synchronize gives back */
 private val SYNCHRONIZED = setOf(Status.BURN, Status.PARALYSIS, Status.POISON, Status.BAD_POISON)
 
+/** Those that take HP at the end of each turn */
+private val WEARING = setOf(Status.BURN, Status.POISON, Status.BAD_POISON)
+
 /** The types a status does not affect */
 private val IMMUNE = mapOf(
     Status.BURN to setOf("fire"),
@@ -190,6 +193,7 @@ internal fun BattleTurn.endOfTurn(side: SideId) {
         return
     }
     if (target.ability == "magic-guard") {
+        if (status in WEARING) learn(side)
         return
     }
     val max = target.stats.hp

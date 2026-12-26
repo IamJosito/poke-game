@@ -249,6 +249,7 @@ private fun BattleTurn.worry(target: SideId): Boolean? {
     if (active(target).baseAbility == "insomnia") return false
     if (shieldsAbility(target)) return null
     loseAbility(target, Message(MessageKey.WORRIED, target)) { it.copy(abilityOverride = "insomnia") }
+    learn(target, "insomnia")
     if (active(target).status == Status.SLEEP) cure(target)
     return true
 }

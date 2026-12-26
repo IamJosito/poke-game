@@ -124,6 +124,7 @@ internal fun BattleState.mirrored(): BattleState = copy(
     pending = pending.mapKeys { it.key.other },
     flinched = flinched.map { it.other }.toSet(),
     struck = struck.mapKeys { it.key.other },
+    arrived = arrived.map { it.other }.toSet(),
     wishes = wishes.map { it.other }.toSet(),
     moonlit = moonlit.map { it.other }.toSet(),
     made = made.mapKeys { it.key.other },

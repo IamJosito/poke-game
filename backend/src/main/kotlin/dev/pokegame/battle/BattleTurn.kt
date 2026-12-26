@@ -105,7 +105,10 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
 
     /** Takes up to [amount] HP and returns what was really taken; Magic Guard stops what is not [direct] */
     fun hurt(side: SideId, amount: Int, source: DamageSource, direct: Boolean = false): Int {
-        if (!direct && source !in DIRECT && active(side).ability == "magic-guard") return 0
+        if (!direct && source !in DIRECT && active(side).ability == "magic-guard") {
+            learn(side)
+            return 0
+        }
         val taken = amount.coerceIn(0, active(side).hp)
         if (taken > 0) {
             val byMove = source == DamageSource.MOVE

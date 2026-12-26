@@ -383,7 +383,7 @@ class CopyMovesTest : DuelTest() {
         assertEquals("power-swap", picks(thinker("power-swap", "pound").withPlayer(raised(Stat.ATTACK))))
         assertEquals("guard-swap", picks(thinker("guard-swap", "pound").withPlayer(raised(Stat.DEFENSE))))
         assertEquals("psych-up", picks(thinker("psych-up", "pound").withPlayer(raised(Stat.SPEED))))
-        assertEquals("role-play", picks(thinker("role-play", "pound").withPlayer { it.copy(abilityOverride = "static") }))
+        assertEquals("role-play", picks(thinker("role-play", "pound").withPlayer { it.copy(abilityOverride = "static") }.read()))
         val fought = thinker("reflect-type", "pound").withPlayer { it.copy(typeOverride = listOf("fighting", "steel")) }
         assertEquals("pound", picks(fought))
         val seen: (Combatant) -> Combatant = { it.copy(lastMove = "surf", lastUsed = "surf") }

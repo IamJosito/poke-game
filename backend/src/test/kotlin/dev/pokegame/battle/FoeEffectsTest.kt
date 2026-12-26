@@ -701,9 +701,9 @@ class FoeEffectsTest {
         assertEquals("imprison", picks(thinker(hard, "imprison", "tackle")))
         assertEquals("destiny-bond", picks(thinker(hard, "destiny-bond", "lick").withRival { it.copy(hp = 1) }))
         assertEquals("lick", picks(thinker(hard, "destiny-bond", "lick")))
-        val able = thinker(hard, "gastro-acid", "lick").withPlayer { it.copy(abilityOverride = "sturdy") }
+        val able = thinker(hard, "gastro-acid", "lick").withPlayer { it.copy(abilityOverride = "sturdy") }.read()
         assertEquals("gastro-acid", picks(able))
-        assertEquals("worry-seed", picks(thinker(hard, "worry-seed", "lick").withPlayer { it.copy(abilityOverride = "sturdy") }))
+        assertEquals("worry-seed", picks(thinker(hard, "worry-seed", "lick").withPlayer { it.copy(abilityOverride = "sturdy") }.read()))
     }
 
     @Test

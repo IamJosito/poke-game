@@ -293,6 +293,7 @@ export type MessageKey =
   | 'AQUA_RING'
   | 'INGRAINED'
   | 'ROOTED'
+  | 'ANCHORED'
   | 'MAGNET_RISE'
   | 'MAGNET_RISE_ENDED'
   | 'PUMPED'

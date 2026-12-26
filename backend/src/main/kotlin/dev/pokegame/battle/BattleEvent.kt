@@ -111,6 +111,9 @@ enum class MessageKey {
     INGRAINED,
     /** Its roots do not let a move send it out */
     ROOTED,
+
+    /** Its ability keeps it from being dragged out */
+    ANCHORED,
     MAGNET_RISE,
     MAGNET_RISE_ENDED,
     PUMPED,

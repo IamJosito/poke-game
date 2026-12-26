@@ -547,7 +547,7 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
     if (pointlessNow(state, move) || pointlessBySubstitute(state, move) || pointlessToReach(state, move) ||
-        pointlessToTake(state, move) || pointlessToLeave(state, move)
+        pointlessToTake(state, move) || pointlessToLeave(state, move) || pointlessByAbility(state, move)
     ) {
         return true
     }
@@ -565,7 +565,7 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
     }
     ROOM_MOVES[move.id]?.let { return it in state.rooms }
     GUARD_MOVES[move.id]?.let { guard ->
-        val foes = foe.moves.map { Pokedex.move(it.id) }
+        val foes = foe.moves.map { Pokedex.move(it.id).usedBy(foe, self, state.conditions()) }
         return self.guardStreak > 0 ||
             (guard == Guard.QUICK && foes.none { it.priority > 0 }) || (guard == Guard.WIDE && foes.none { it.spread }) ||
             (guard == Guard.CRAFTY && foes.none { it.damageClass == "status" && it.aimed })
@@ -574,7 +574,8 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
         BattleConfig.HAZE -> foe.stages.values.sum() <= 0 && self.stages.values.sum() >= 0
         BattleConfig.BATON_PASS -> state.rival.bench.isEmpty()
         // It would only end the battle of a wild one
-        in BattleConfig.DRIVING_OUT -> state.rules.opponent == OpponentKind.WILD || state.player.bench.isEmpty()
+        in BattleConfig.DRIVING_OUT -> state.rules.opponent == OpponentKind.WILD || state.player.bench.isEmpty() ||
+            foe.rulesAgainst(self)?.anchored == true
         else -> false
     }
 }
@@ -593,7 +594,7 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
     if (move.id == PARTING_SHOT || move.id == CHILLY_RECEPTION) return worthwhileToLeave(state, move)
     if (move.id in COPY_MOVES || move.id in CALLING_MOVES) return worthwhileToCopy(state, move)
     if (move.id in ITEM_MOVES || move.id == MAGIC_ROOM || move.id == TEATIME) return worthwhileWithItems(state, move)
-    fun Combatant.hitsPhysically() = stats.attack >= stats.specialAttack
+    fun Combatant.hitsPhysically() = stats.attack * (if (ability == "huge-power") 2 else 1) >= stats.specialAttack
     BARRIER_MOVES[move.id]?.let {
         return when (it) {
             Barrier.REFLECT -> foe.hitsPhysically()

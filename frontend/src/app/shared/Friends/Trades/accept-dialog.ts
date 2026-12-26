@@ -8,7 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { loadCatalog, PokedexCatalog } from '../../../catalog/pokedex-catalog';
+import { CommonCatalog, loadCommonCatalog } from '../../../catalog/pokedex-catalog';
 import { isLocked, PokemonCopy } from '../../../models/capture.model';
 import { TradeOffer } from '../../../models/friend.model';
 import { LanguageService } from '../../../services/language.service';
@@ -47,7 +47,7 @@ export class AcceptDialogComponent {
   readonly traded = output<TradeScene>();
   readonly closed = output<void>();
 
-  private readonly catalog = signal<PokedexCatalog | null>(null);
+  private readonly catalog = signal<CommonCatalog | null>(null);
   protected readonly sending = signal(false);
   protected readonly error = computed(() => {
     const error = this.friends.answerError();
@@ -73,7 +73,7 @@ export class AcceptDialogComponent {
 
   constructor() {
     this.captures.loadCopies();
-    void loadCatalog().then((catalog) => this.catalog.set(catalog));
+    void loadCommonCatalog().then((catalog) => this.catalog.set(catalog));
   }
 
   protected abilityOf({ ability }: PokemonCopy): string {

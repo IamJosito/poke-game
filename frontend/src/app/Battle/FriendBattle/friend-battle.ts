@@ -40,7 +40,7 @@ import { BattleMenuComponent } from '../battle-menu';
 import { BattlePanelComponent } from '../battle-panel';
 import { BattleSayComponent } from '../battle-say';
 import { BattleSceneComponent } from '../battle-scene';
-import { likelyAbilities, likelyMoves } from '../battle-view';
+import { likelyAbilities, likelyMoves, speciesOf } from '../battle-view';
 import { LeaveDialogComponent } from '../leave-dialog';
 import { SpeedSelectorComponent } from '../speed-selector';
 import { TeamDialogComponent } from '../team-dialog';
@@ -306,7 +306,7 @@ export class FriendBattleComponent implements CanLeave {
     this.director.names = await firstValueFrom(this.service.names()).catch(
       () => new Map<number, string>(),
     );
-    void loadCatalog()
+    void loadCatalog(speciesOf(battle))
       .then((catalog) =>
         this.animations.prepare(
           likelyMoves(battle, catalog),

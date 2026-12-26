@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import catalog from '../../catalog/pokedex-catalog.json';
+import catalog from '../../catalog/common.json';
 import type { PokemonType } from '../../models/pokemon-detail.model';
 import { battleStage } from '../../testing/battle-stage';
 import { fakeCanvas } from '../../testing/fake-canvas';

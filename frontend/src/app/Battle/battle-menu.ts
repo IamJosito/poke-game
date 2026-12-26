@@ -10,7 +10,7 @@ import {
   output,
   ViewEncapsulation,
 } from '@angular/core';
-import { PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog } from '../catalog/pokedex-catalog';
 import { Language } from '../i18n/translations';
 import { BattleMoveSlot } from '../models/battle.model';
 import { PokemonType } from '../models/pokemon-detail.model';
@@ -41,7 +41,7 @@ const LATE_CLICK_MS = 400;
 export class BattleMenuComponent {
   readonly menu = input.required<BattleMenu>();
   readonly moves = input.required<BattleMoveSlot[]>();
-  readonly catalog = input.required<PokedexCatalog | null>();
+  readonly catalog = input.required<CommonCatalog | null>();
   readonly language = input.required<Language>();
   readonly disabled = input(false);
   /** The player's Pokémon, for the note of Struggle */

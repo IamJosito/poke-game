@@ -133,7 +133,11 @@
     "teamItemRepeated": "A team cannot repeat an item"
   },
   "pokedex": {
-    "heading": "Kanto Pokédex",
+    "national": "National Pokédex",
+    "regional": "{region} Pokédex",
+    "generation": "Generation",
+    "everyGeneration": "National",
+    "oneGeneration": "Generation {number} · {region}",
     "selected": "Selected Pokémon",
     "list": "Pokémon list",
     "number": "No.",
@@ -143,6 +147,13 @@
     "copies": "×{count}",
     "unknownPokemon": "Unknown Pokémon",
     "viewDetails": "View details"
+  },
+  "regions": {
+    "kanto": "Kanto",
+    "johto": "Johto",
+    "hoenn": "Hoenn",
+    "sinnoh": "Sinnoh",
+    "unova": "Unova"
   },
   "box": {
     "heading": "Pokémon Box",
@@ -2650,6 +2661,7 @@
     "deleteFailed": "The team could not be deleted. Please try again.",
     "loading": "Loading your teams…",
     "loadFailed": "Your teams could not be loaded",
+    "pickFailed": "The data of the Pokémon could not be loaded. Please try again.",
     "missingTitle": "Team not available",
     "missingText": "That team no longer exists.",
     "seeTeams": "See my teams",

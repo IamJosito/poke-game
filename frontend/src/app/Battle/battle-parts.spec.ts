@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Type } from '@angular/core';
 import { loadHeldItems } from '../catalog/held-items';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { memberOf, battleOf, moveOf, statsOf } from '../testing/battle';
 import { snapshotHtml } from '../testing/html';
 import { BattleMoveSlot, MoveBlock } from '../models/battle.model';
@@ -223,7 +223,7 @@ describe('parts of the battle screen', () => {
   });
 
   it('tells the ability and the stats a move has changed, without the numbers of the rival', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const { element, fixture } = await render(BattlePanelComponent, {
       player: memberOf({
         ability: 'intimidate',
@@ -289,7 +289,7 @@ describe('parts of the battle screen', () => {
   });
 
   it('offers to fight or change, then the four moves, and to flee only if it can', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const inputs = {
       menu: 'main',
       moves: memberOf().moves,
@@ -331,7 +331,7 @@ describe('parts of the battle screen', () => {
       const { fixture, element } = await render(BattleMenuComponent, {
         menu: 'moves',
         moves: [moveOf('teleport', 20, 20, true)],
-        catalog: await loadCatalog(),
+        catalog: await loadWholeCatalog(),
         language: 'es',
         name: 'ABRA',
       });
@@ -361,7 +361,7 @@ describe('parts of the battle screen', () => {
       const { fixture, element } = await render(BattleMenuComponent, {
         menu: 'moves',
         moves: memberOf().moves,
-        catalog: await loadCatalog(),
+        catalog: await loadWholeCatalog(),
         language: 'en',
         phone: true,
         ...inputs,
@@ -501,7 +501,7 @@ describe('parts of the battle screen', () => {
   });
 
   it('tells what a move does, also Struggle', async () => {
-    const inputs = { moves: memberOf().moves, catalog: await loadCatalog(), language: 'es' };
+    const inputs = { moves: memberOf().moves, catalog: await loadWholeCatalog(), language: 'es' };
     const { fixture, element } = await render(MoveCardComponent, { ...inputs, move: 'ember' });
     expect(snapshotHtml(element)).toMatchSnapshot();
     expect(element.classList).not.toContain('pg-ficm');
@@ -521,7 +521,7 @@ describe('parts of the battle screen', () => {
       message: '¿Qué debería hacer CHARIZARD?',
       menu: 'moves',
       moves: [scratch, growl, ember],
-      catalog: await loadCatalog(),
+      catalog: await loadWholeCatalog(),
       language: 'es',
       name: 'CHARIZARD',
     });

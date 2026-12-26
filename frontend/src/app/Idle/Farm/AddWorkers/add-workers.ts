@@ -1,4 +1,4 @@
-import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -15,6 +15,7 @@ import { PokemonCopy } from '../../../models/capture.model';
 import { Pokemon } from '../../../models/pokemon.model';
 import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { RarityPillComponent } from '../../../shared/RarityPill/rarity-pill';
+import { SpeciesNumberPipe } from '../../../shared/SpeciesNumberPipe/species-number.pipe';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../../../shared/WorkBadge/work-badge';
 import { SoundService } from '../../../sound/sound.service';
@@ -33,7 +34,7 @@ type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null }
   imports: [
     PgIconComponent,
     TranslatePipe,
-    DecimalPipe,
+    SpeciesNumberPipe,
     NgOptimizedImage,
     RarityPillComponent,
     WorkBadgeComponent,

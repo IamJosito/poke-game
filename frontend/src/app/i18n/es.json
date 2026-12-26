@@ -133,7 +133,11 @@
     "teamItemRepeated": "Un equipo no puede repetir objeto"
   },
   "pokedex": {
-    "heading": "Pokédex de Kanto",
+    "national": "Pokédex nacional",
+    "regional": "Pokédex de {region}",
+    "generation": "Generación",
+    "everyGeneration": "Nacional",
+    "oneGeneration": "Generación {number} · {region}",
     "selected": "Pokémon seleccionado",
     "list": "Lista de Pokémon",
     "number": "N.º",
@@ -143,6 +147,13 @@
     "copies": "×{count}",
     "unknownPokemon": "Pokémon desconocido",
     "viewDetails": "Ver detalles"
+  },
+  "regions": {
+    "kanto": "Kanto",
+    "johto": "Johto",
+    "hoenn": "Hoenn",
+    "sinnoh": "Sinnoh",
+    "unova": "Teselia"
   },
   "box": {
     "heading": "Caja Pokémon",
@@ -2650,6 +2661,7 @@
     "deleteFailed": "No se ha podido borrar el equipo. Inténtalo de nuevo.",
     "loading": "Cargando tus equipos…",
     "loadFailed": "No se han podido cargar tus equipos",
+    "pickFailed": "No se han podido cargar los datos del Pokémon. Inténtalo de nuevo.",
     "missingTitle": "Equipo no disponible",
     "missingText": "Ese equipo ya no existe.",
     "seeTeams": "Ver mis equipos",

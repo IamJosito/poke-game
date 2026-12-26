@@ -9,7 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { PokedexCatalog } from '../../catalog/pokedex-catalog';
+import { CommonCatalog } from '../../catalog/pokedex-catalog';
 import { TranslationKey } from '../../i18n/translations';
 import { StatValues } from '../../models/capture.model';
 import { LanguageService } from '../../services/language.service';
@@ -60,7 +60,7 @@ export class NatureModalComponent {
   private readonly language = inject(LanguageService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  readonly catalog = input.required<PokedexCatalog>();
+  readonly catalog = input.required<CommonCatalog>();
   /** Id of the nature the place has now */
   readonly selected = input<string | null>(null);
   readonly picked = output<string>();

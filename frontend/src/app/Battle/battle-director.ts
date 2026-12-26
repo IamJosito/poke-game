@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal, WritableSignal } from '@angular/c
 import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
 import { heldItem, loadHeldItems } from '../catalog/held-items';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog, loadCommonCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey, TranslationParams } from '../i18n/translations';
 import {
   Battle,
@@ -255,7 +255,7 @@ export class BattleDirector {
   readonly evolution = signal<EvolutionView | null>(null);
   /** What a healing move gives back, told over the box of HP while it fills */
   readonly heal = signal<{ side: SideId; amount: number } | null>(null);
-  readonly catalog = signal<PokedexCatalog | null>(null);
+  readonly catalog = signal<CommonCatalog | null>(null);
   /** The abilities being announced, one per side at most */
   readonly banners = signal<AbilityBanner[]>([]);
   /** The item being announced, and whose it is while it goes off */
@@ -386,7 +386,7 @@ export class BattleDirector {
     this.stopMusic();
     this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
-      this.catalog.set(await loadCatalog());
+      this.catalog.set(await loadCommonCatalog());
       this.check();
       this.render();
       this.resetSide('PLAYER');
@@ -443,7 +443,7 @@ export class BattleDirector {
     this.stopMusic();
     this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
-      this.catalog.set(await loadCatalog());
+      this.catalog.set(await loadCommonCatalog());
       this.check();
       this.render();
       if (battle.phase === 'ENDED') {

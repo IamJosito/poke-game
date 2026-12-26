@@ -22,8 +22,6 @@ let nextId = 0;
 /** Space kept between the list and the pill, and between the list and the edges of the window */
 const GAP = 6;
 const MARGIN = 8;
-/** The list is at least this wide, so the options are read whole */
-const MIN_WIDTH = 280;
 /** Roughly what an option takes, to tell whether the list fits under the pill */
 const OPTION_HEIGHT = 40;
 /** What the hint of an option adds */
@@ -60,6 +58,8 @@ export class SelectMenuComponent {
   readonly label = input.required<string>();
   /** Id of the chosen option */
   readonly value = input<string | null>(null);
+  /** The list is at least this wide, so the options are read whole; 0 makes it as wide as its pill */
+  readonly minWidth = input(280);
   readonly selected = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -188,7 +188,7 @@ export class SelectMenuComponent {
     const view = document.documentElement;
     const viewWidth = view.clientWidth || window.innerWidth;
     const viewHeight = view.clientHeight || window.innerHeight;
-    const width = Math.min(Math.max(pill.width, MIN_WIDTH), viewWidth - 2 * MARGIN);
+    const width = Math.min(Math.max(pill.width, this.minWidth()), viewWidth - 2 * MARGIN);
     const left = Math.max(MARGIN, Math.min(pill.left, viewWidth - MARGIN - width));
     const below = viewHeight - pill.bottom - GAP - MARGIN;
     const above = pill.top - GAP - MARGIN;

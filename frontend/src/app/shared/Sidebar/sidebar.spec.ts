@@ -56,7 +56,8 @@ describe('SidebarComponent', () => {
     ).toEqual(['Adventure', 'Pokémon', 'Resources', 'System']);
     expect(links()).toEqual([
       ['Home', '/'],
-      ['Story mode', '/minigames'],
+      ['Gym Leaders Coming soon', null],
+      ['Pokémon Battles', '/battles'],
       ['Arcade mode', '/arcade'],
       ['Gathering', '/idle'],
       ['Training', '/training'],
@@ -68,7 +69,7 @@ describe('SidebarComponent', () => {
       ['Bag', '/bag'],
       ['Settings', '/settings'],
     ]);
-    expect(element.querySelectorAll('a.pg-ni svg')).toHaveLength(12);
+    expect(element.querySelectorAll('a.pg-ni svg')).toHaveLength(13);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -107,6 +108,27 @@ describe('SidebarComponent', () => {
     await fixture.whenStable();
 
     expect(current()).toEqual(['/idle']);
+  });
+
+  it('shows the gym leaders off, as they cannot be opened yet', async () => {
+    const { element } = await setup();
+    const leaders = element.querySelector('[data-testid="nav-medal"]')!;
+
+    expect(leaders.getAttribute('role')).toBe('link');
+    expect(leaders.getAttribute('aria-disabled')).toBe('true');
+    expect(leaders.hasAttribute('href')).toBe(false);
+  });
+
+  it.each([
+    ['/battles/wild', '/battles'],
+    ['/battle?mode=wild', '/battles'],
+    ['/battle?mode=arcade', '/arcade'],
+    ['/minigames', '/battles'],
+  ])('at %s marks %s', async (url, marked) => {
+    const { element } = await setup(null, true, ASH_SESSION, url);
+    expect(
+      [...element.querySelectorAll('[aria-current]')].map((link) => link.getAttribute('href')),
+    ).toEqual([marked]);
   });
 
   it('logs out', async () => {

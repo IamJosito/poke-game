@@ -1,0 +1,59 @@
+// The scenes of the zones, shared with the game frame
+@use '../shared/GameFrame/scene';
+
+.mode-picture {
+  background-position: 50% 60%;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+.mode-off {
+  filter: grayscale(1) brightness(0.6);
+}
+.mode-art {
+  position: absolute;
+  max-width: none;
+  image-rendering: pixelated;
+}
+.mode-leaders {
+  bottom: 1px;
+  left: 144px;
+  width: 80px;
+}
+.mode-battles {
+  bottom: -30px;
+  left: 110px;
+  width: 144px;
+}
+
+// The eight medals come in one strip; the ones not won are only a shadow
+.medal {
+  width: 24px;
+  height: 24px;
+  background: url(/assets/ui/sprites/medallas.png) calc(var(--medal) * -24px) 0 / 192px 24px;
+  image-rendering: pixelated;
+}
+.medal-missing {
+  filter: brightness(0) opacity(0.22);
+}
+
+@media (min-width: 768px) {
+  .mode-picture {
+    clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+  }
+  .mode-leaders {
+    bottom: 4px;
+    left: 6px;
+    width: 160px;
+  }
+  .mode-battles {
+    bottom: -32px;
+    left: -30px;
+    width: 192px;
+  }
+  .medal {
+    width: 32px;
+    height: 32px;
+    background-position-x: calc(var(--medal) * -32px);
+    background-size: 256px 32px;
+  }
+}

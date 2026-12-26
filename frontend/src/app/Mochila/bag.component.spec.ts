@@ -196,7 +196,7 @@ describe('BagComponent', () => {
     await click('[data-section="berries"]');
     await pick('cheri-berry');
     expect(text('[data-capture-use] [data-description]')).toBe(
-      'Wild Pokémon run away less often. It lasts 3 min in Story mode.',
+      'Wild Pokémon run away less often. It lasts 3 min in the tall grass.',
     );
     expect(text('[data-battle-text]')).toContain('paralysis');
 

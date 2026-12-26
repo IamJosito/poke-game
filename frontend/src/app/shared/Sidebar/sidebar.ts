@@ -1,12 +1,13 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
 import { ReputationStore } from '../../store/reputation.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { PageLeaveService } from '../can-leave.guard';
-import { ADMIN_ITEM, HOME_ITEM, NAV_GROUPS } from '../Navigation/nav-items';
+import { currentUrl } from '../Navigation/current-url';
+import { ADMIN_ITEM, HOME_ITEM, isCurrent, NAV_GROUPS, NavItem } from '../Navigation/nav-items';
 import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -18,7 +19,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-sidebar',
   templateUrl: './sidebar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PgIconComponent, TranslatePipe, NgOptimizedImage, RouterLink, RouterLinkActive],
+  imports: [PgIconComponent, TranslatePipe, NgOptimizedImage, RouterLink],
   host: { class: 'h-full min-h-0' },
 })
 export class SidebarComponent {
@@ -27,6 +28,7 @@ export class SidebarComponent {
   private readonly reputation = inject(ReputationStore);
   private readonly pageLeave = inject(PageLeaveService);
 
+  private readonly url = currentUrl();
   protected readonly home = HOME_ITEM;
   protected readonly adminItem = ADMIN_ITEM;
   protected readonly spriteUrl = computed(() => trainerSpriteUrl(this.trainerStore.spriteId()));
@@ -42,6 +44,10 @@ export class SidebarComponent {
       items: group.id === 'system' && this.canAdmin() ? [...group.items, ADMIN_ITEM] : group.items,
     })),
   );
+
+  protected isCurrent(item: NavItem): boolean {
+    return isCurrent(this.url(), item);
+  }
 
   protected logIn(): void {
     this.authStore.openLogin();

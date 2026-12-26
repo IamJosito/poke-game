@@ -1,7 +1,7 @@
 <app-screen [heading]="'home.heading' | translate" [guestNotice]="false">
   @if (ready()) {
     <div
-      class="relative flex flex-col gap-3 p-3 md:gap-[14px] md:px-6 md:pb-5 md:pt-[18px]"
+      class="relative flex flex-col gap-3 p-3 text-[15px] font-medium leading-[1.3] md:gap-[14px] md:px-6 md:pb-5 md:pt-[18px]"
       data-testid="home"
     >
       <!-- Wide screens: the daytime scene fades out behind the greeting -->
@@ -31,7 +31,7 @@
         />
       </div>
 
-      <div class="relative hidden h-[122px] flex-col justify-center md:flex">
+      <div class="relative hidden h-[112px] flex-col justify-center md:flex">
         <h1 class="text-[38px]">
           @if (authStore.user(); as user) {
             {{ 'home.hello' | translate: { name: user.username } }}
@@ -109,73 +109,100 @@
         />
       </div>
 
-      <div
-        class="relative grid gap-3 md:grid-cols-[2.35fr_1fr_1fr_1fr] md:gap-[14px]"
-        data-testid="sections"
-      >
-        <div class="pg-card flex shrink-0 !p-0 max-md:flex-col md:h-[246px]">
-          <div
-            class="h-[112px] shrink-0 [image-rendering:pixelated] md:h-auto md:w-[212px] md:[clip-path:polygon(0_0,100%_0,72%_100%,0_100%)]"
-            style="background: url(/assets/ui/mapa.png) 0 -6px / 384px 256px no-repeat"
-            aria-hidden="true"
-          ></div>
-          <span class="pg-lab">{{ 'home.continueAdventure' | translate }}</span>
-          <div
-            class="flex flex-1 flex-col gap-2.5 px-3.5 pb-3.5 pt-3 md:-ml-2.5 md:justify-between md:py-[18px] md:pl-0 md:pr-4 md:pb-5"
+      <!-- The two ways to play; the one that is not ready yet is shown off -->
+      <div class="relative grid shrink-0 gap-3 md:grid-cols-2 md:gap-[14px]" data-testid="modes">
+        @for (mode of modes; track mode.id) {
+          <section
+            class="pg-card flex min-w-0 !p-0 max-md:flex-col md:h-[206px]"
+            [attr.aria-labelledby]="'mode-' + mode.id"
+            [attr.data-mode]="mode.id"
           >
-            <div class="flex items-center gap-2.5">
-              <img
-                src="/assets/ui/sprites/logo-pokeball.png"
-                alt=""
-                width="32"
-                height="32"
-                class="pg-pixel h-8 w-8 md:h-12 md:w-12"
-              />
-              <div class="min-w-0 flex-1">
-                <h2 class="whitespace-nowrap md:text-[22px]">
-                  {{ 'home.storyTitle' | translate }}
+            <div
+              class="mode-picture relative h-[92px] shrink-0 overflow-hidden md:h-auto md:w-[176px]"
+              [class]="mode.scene"
+              [class.mode-off]="!mode.link"
+            >
+              <img [class]="'mode-art mode-' + mode.id" [src]="mode.art" alt="" />
+            </div>
+            <div
+              class="flex min-w-0 flex-1 flex-col gap-2 px-3 pb-3 pt-2.5 md:ml-2.5 md:justify-between md:py-4 md:pl-0 md:pr-4"
+            >
+              <div>
+                <h2 [id]="'mode-' + mode.id" class="m-0 md:!text-[22px]">
+                  {{ mode.title | translate }}
                 </h2>
-                <p class="pg-mut text-[13px] md:hidden">{{ 'home.storyTextShort' | translate }}</p>
+                <p class="pg-mut m-0 text-[13px] md:mt-1 md:text-[15px]">
+                  {{ mode.text | translate }}
+                </p>
+              </div>
+              <div class="flex items-center justify-between gap-2.5 md:contents">
+                @if (mode.id === 'leaders') {
+                  <span
+                    class="flex min-w-0 gap-px md:gap-1"
+                    role="img"
+                    [attr.aria-label]="
+                      'home.medals' | translate: { count: medals(), all: medalCount }
+                    "
+                    data-testid="medals"
+                  >
+                    @for (medal of medalList; track medal) {
+                      <i
+                        class="medal"
+                        [class.medal-missing]="medal >= medals()"
+                        [style.--medal]="medal"
+                      ></i>
+                    }
+                  </span>
+                } @else {
+                  <!-- Its place is kept until the zones are told -->
+                  <b class="min-h-[17px] text-[13px]" data-testid="open-zones">{{ zonesText() }}</b>
+                }
+                @if (mode.link) {
+                  <a
+                    class="pg-btn shrink-0 max-md:!min-h-11 md:w-full"
+                    [routerLink]="mode.link"
+                    [attr.aria-describedby]="'mode-' + mode.id"
+                    [attr.data-testid]="'play-' + mode.id"
+                  >
+                    {{ mode.action | translate }}
+                    <app-pg-icon name="arrow" [size]="18" />
+                  </a>
+                } @else {
+                  <button
+                    type="button"
+                    class="pg-btn shrink-0 max-md:!min-h-11 md:w-full"
+                    disabled
+                    [attr.data-testid]="'play-' + mode.id"
+                  >
+                    {{ 'nav.soon' | translate }}
+                  </button>
+                }
               </div>
             </div>
-            <p class="pg-mut hidden text-base md:block">{{ 'home.storyText' | translate }}</p>
-            <div class="md:border-t-2 md:border-[var(--cline)] md:pt-3.5">
-              <a routerLink="/minigames" class="pg-btn pg-lg pg-full" data-testid="continue">
-                {{ 'home.continue' | translate }}
-                <app-pg-icon name="arrow" [size]="18" />
-              </a>
-            </div>
-          </div>
-        </div>
+          </section>
+        }
+      </div>
 
+      <div class="grid shrink-0 gap-3 md:grid-cols-3 md:gap-[14px]" data-testid="sections">
         @for (section of sections; track section.link) {
-          <div
-            class="pg-card pg-ghost flex items-center gap-3 !px-3 !py-2.5 md:flex-col md:justify-between md:gap-1.5 md:text-center md:!px-3 md:!py-3.5"
-          >
-            <span
-              class="relative flex w-[62px] shrink-0 items-center justify-center md:h-[88px] md:w-auto"
-            >
-              <span
-                class="absolute -inset-x-[30px] -inset-y-1.5 hidden bg-contain bg-center bg-no-repeat opacity-25 md:block"
-                style="background-image: url(/assets/ui/ghost.png)"
-                aria-hidden="true"
-              ></span>
+          <div class="pg-card pg-ghost flex items-center gap-3 !px-3 !py-2.5 md:h-20 md:!px-3.5">
+            <span class="flex w-[62px] shrink-0 justify-center md:w-12">
               <img
                 [src]="'/assets/ui/sprites/' + section.icon + '.png'"
                 alt=""
                 width="32"
                 height="32"
-                class="pg-pixel relative h-16 w-16 md:h-20 md:w-20"
+                class="pg-pixel h-16 w-16 max-w-none md:h-12 md:w-12"
               />
             </span>
-            <div class="min-w-0 flex-1 md:flex-none">
-              <h2 class="max-md:text-[19px]">{{ section.titleKey | translate }}</h2>
-              <p class="pg-mut text-[13px] md:text-base">{{ section.textKey | translate }}</p>
+            <div class="min-w-0 flex-1">
+              <h3 class="m-0">{{ section.titleKey | translate }}</h3>
+              <p class="pg-mut m-0 text-[13px]">{{ section.textKey | translate }}</p>
             </div>
             <a
               [routerLink]="section.link"
-              class="pg-btn max-md:pg-s md:w-full"
-              style="min-height: 44px"
+              class="pg-btn pg-s max-md:!min-h-11"
+              [class.pg-lt]="!phone"
             >
               {{ section.actionKey | translate }}
             </a>
@@ -288,7 +315,7 @@
 
         <div class="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_190px] md:gap-[14px]">
           <div
-            class="pg-panel flex min-h-[84px] items-center gap-3 !px-4 !py-3.5"
+            class="pg-panel flex min-h-[84px] items-center gap-3 !px-4 !py-3.5 md:min-h-20"
             data-testid="pending-rewards"
           >
             <span
@@ -310,7 +337,7 @@
             </a>
           </div>
           <!-- Wide screens: the first of the team; its place is kept when there is none -->
-          <div class="hidden h-[134px] flex-col items-center text-center md:flex">
+          <div class="hidden h-[122px] flex-col items-center text-center md:flex">
             @if (partner(); as pokemon) {
               <p class="pg-over">{{ 'home.yourPartner' | translate }}</p>
               <img

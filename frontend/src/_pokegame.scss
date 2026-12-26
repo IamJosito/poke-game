@@ -1354,6 +1354,23 @@
   .pg-ni svg {
     opacity: 0.95;
   }
+  /* A page of the menu that cannot be opened yet */
+  .pg-soon {
+    color: var(--mut);
+    line-height: 1.1;
+    cursor: default;
+  }
+  .pg-soon small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pg-soon svg {
+    opacity: 0.6;
+  }
+  .pg-soon:hover {
+    background: none;
+  }
   .pg-me {
     margin: auto -10px 0;
     padding: 11px 12px;

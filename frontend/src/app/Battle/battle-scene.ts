@@ -58,6 +58,12 @@ export class BattleSceneComponent {
   protected readonly playerImage = computed(() => spriteOf(this.player(), true));
   protected readonly rivalImage = computed(() => spriteOf(this.rival()));
 
+  /** The Pokémon of the rival when it is a trainer, whose balls are shown */
+  protected readonly rivalTeam = computed(() => {
+    const battle = this.director.shown();
+    return battle?.trainer ? battle.rival.members : null;
+  });
+
   protected itemState(side: SideId): ItemState | null {
     const acting = this.director.actingItem();
     return acting?.side === side ? acting.state : null;

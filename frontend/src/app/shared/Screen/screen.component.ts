@@ -1,4 +1,3 @@
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,14 +7,16 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
 import { FriendsButtonComponent } from '../Friends/friends-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
+import { currentUrl } from '../Navigation/current-url';
 import {
   ADMIN_ITEM,
   ADVENTURE_ITEMS,
+  BATTLES_ITEM,
+  isCurrent,
   isInside,
   NavItem,
   POKEMON_ITEMS,
@@ -36,7 +37,7 @@ import { MoreSheetComponent } from '../MoreSheet/more-sheet';
 /** The five tabs of the bottom bar of a phone; «More» opens a sheet instead of a page */
 const TABS = [
   { id: 'home', label: 'nav.home', icon: 'home', path: '/' },
-  { id: 'adventure', label: 'nav.groupAdventure', icon: 'story', path: '/minigames' },
+  { id: 'adventure', label: 'nav.groupAdventure', icon: 'story', path: BATTLES_ITEM.path },
   { id: 'pokemon', label: 'nav.groupPokemon', icon: 'box', path: '/box' },
   { id: 'resources', label: 'nav.groupResources', icon: 'bag', path: '/shop' },
 ] as const;
@@ -69,7 +70,6 @@ const TABS = [
 })
 export class ScreenComponent {
   protected readonly authStore = inject(AuthStore);
-  private readonly router = inject(Router);
 
   readonly heading = input.required<string>();
   /** Route of the round «Back» button next to the title, which is hidden without it */
@@ -88,13 +88,7 @@ export class ScreenComponent {
   protected readonly moreOpen = signal(false);
 
   /** The address on screen, which also tells the tab and the shortcuts */
-  private readonly url = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects),
-    ),
-    { initialValue: this.router.url },
-  );
+  private readonly url = currentUrl();
   protected readonly tab = computed<TabId | null>(() => tabOf(this.url()));
 
   /** The pages of the group of the tab on screen, for the shortcuts under the title bar */
@@ -117,7 +111,7 @@ export class ScreenComponent {
     }
   });
 
-  protected isCurrent(path: string): boolean {
-    return isInside(this.url(), path);
+  protected isCurrent(item: NavItem): boolean {
+    return isCurrent(this.url(), item);
   }
 }

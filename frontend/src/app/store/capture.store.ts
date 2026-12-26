@@ -162,6 +162,8 @@ export const CaptureStore = signalStore(
           ? _copiesResource.value().boxes
           : EMPTY_COPIES.boxes,
     ),
+    /** The copies are the ones the API gave, not the empty list there is until it answers */
+    copiesLoaded: computed(() => ['resolved', 'local'].includes(_copiesResource.status())),
     copiesLoading: computed(() => _copiesResource.isLoading()),
     copiesError: computed((): TranslationKey | null =>
       _copiesResource.error() ? 'errors.loadCaptures' : null,

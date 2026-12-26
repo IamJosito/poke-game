@@ -8,10 +8,15 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SPECIES_COUNT } from '../catalog/species';
+import { LanguageService } from '../services/language.service';
+import { MEDAL_COUNT, MEDALS_WON } from '../services/medals';
+import { BATTLES_ITEM, LEADERS_ITEM } from '../shared/Navigation/nav-items';
+import { PHONE_SCREEN } from '../shared/phone-screen';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
+import { BattleZoneStore } from '../store/battle-zone.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { ReputationStore } from '../store/reputation.store';
@@ -19,6 +24,41 @@ import { TrainerStore } from '../store/trainer.store';
 import { spriteUrl } from '../transformer/pokemon.transformer';
 import { trainerSpriteUrl } from '../transformer/trainer.transformer';
 import type { TranslationKey } from '../i18n/translations';
+
+/** One of the two ways to play, as its card shows it */
+type Mode = {
+  id: 'leaders' | 'battles';
+  title: TranslationKey;
+  text: TranslationKey;
+  action: TranslationKey;
+  /** Null until it can be played */
+  link: string | null;
+  scene: string;
+  /** Who stands in the scene */
+  art: string;
+};
+
+const MODES: Mode[] = [
+  {
+    id: 'leaders',
+    title: LEADERS_ITEM.label,
+    text: 'home.leadersText',
+    action: 'home.seeLeaders',
+    link: LEADERS_ITEM.path,
+    scene: 'pg-gimnasio',
+    art: trainerSpriteUrl('misty'),
+  },
+  {
+    id: 'battles',
+    title: BATTLES_ITEM.label,
+    text: 'home.battlesText',
+    action: 'home.fight',
+    link: BATTLES_ITEM.path,
+    scene: 'pg-pradera',
+    // Buizel
+    art: spriteUrl(418),
+  },
+];
 
 type Section = {
   link: string;
@@ -59,18 +99,28 @@ const CLOSE_PERCENT = 75;
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
+  styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, RouterLink, ScreenComponent, PgIconComponent],
+  // Each visit asks for the zones again
+  providers: [BattleZoneStore],
 })
 export class HomeComponent {
   protected readonly authStore = inject(AuthStore);
+  protected readonly modes = MODES;
   protected readonly sections = SECTIONS;
+  protected readonly phone = inject(PHONE_SCREEN)();
+  protected readonly medals = inject(MEDALS_WON);
+  protected readonly medalCount = MEDAL_COUNT;
+  protected readonly medalList = Array.from({ length: MEDAL_COUNT }, (_, index) => index);
   protected readonly pokedexSize = SPECIES_COUNT;
 
   private readonly captures = inject(CaptureStore);
   private readonly pokemonStore = inject(PokemonStore);
   private readonly reputationStore = inject(ReputationStore);
   private readonly trainer = inject(TrainerStore);
+  private readonly zones = inject(BattleZoneStore);
+  private readonly language = inject(LanguageService);
 
   /**
    * The page is prerendered without a user, so the content waits for the browser, where the
@@ -79,6 +129,15 @@ export class HomeComponent {
   protected readonly ready = signal(false);
 
   protected readonly trainerSprite = computed(() => trainerSpriteUrl(this.trainer.spriteId()));
+
+  /** How many zones are open; a visitor has none, and only catches */
+  protected readonly zonesText = computed(() => {
+    if (!this.authStore.isLoggedIn()) {
+      return this.language.translate('home.onlyCatch');
+    }
+    const count = this.zones.count();
+    return count ? this.language.translate('home.openZones', count) : '';
+  });
 
   protected readonly caught = computed(() => this.captures.capturedCounts().size);
   protected readonly caughtPercent = computed(() =>
@@ -136,6 +195,8 @@ export class HomeComponent {
       if (this.authStore.isLoggedIn()) {
         this.reputationStore.show();
         this.captures.loadCopies();
+        // Only read: the zones stay new until they are seen in their own screen
+        void this.zones.read();
       }
     });
   }

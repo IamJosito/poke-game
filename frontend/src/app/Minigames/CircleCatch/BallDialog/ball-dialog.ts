@@ -28,7 +28,8 @@ import { anchorOf } from '../../../shared/Tooltip/tooltip-position';
 
 /**
  * Modal where the trainer picks the Poké Ball to throw, with how many are left of each, and where
- * the effects of the throws are explained. Every ball catches the same.
+ * the effects of the throws are explained. Every ball catches the same but the
+ * Master Ball, which always does.
  */
 @Component({
   selector: 'app-ball-dialog',

@@ -5,8 +5,8 @@ import dev.pokegame.pokedex.Pokedex
 
 internal const val PRANKSTER = "prankster"
 
-/** The abilities that take a type in and the rival knows of. It still hits the older ones, such as Volt Absorb */
-private val HEEDED = setOf("sap-sipper")
+/** The abilities that take a type in, which the rival does not use on them */
+private val HEEDED = setOf("dry-skin", "flash-fire", "lightning-rod", "sap-sipper", "volt-absorb", "water-absorb")
 
 /** [side] has [chosen] a move; if it is a status one, its Prankster has made it go before */
 internal fun BattleTurn.hurry(side: SideId, chosen: String) {
@@ -18,7 +18,7 @@ internal fun BattleTurn.hurry(side: SideId, chosen: String) {
 internal fun BattleTurn.seesThrough(side: SideId, from: SideId): Boolean =
     Volatile.EAGER in active(from).volatiles && active(from).ability == PRANKSTER && "dark" in active(side).types
 
-/** Whether the ability of [foe] takes [move] in, as far as the rival looks at it */
+/** Whether the ability of [foe] takes [move] in */
 internal fun takesIn(move: Move, self: Combatant, foe: Combatant): Boolean =
     foe.abilityAgainst(self) in HEEDED && foe.rules?.immuneTo?.invoke(move, foe) == true
 

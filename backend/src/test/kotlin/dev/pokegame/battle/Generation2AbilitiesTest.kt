@@ -555,6 +555,23 @@ class Generation2AbilitiesTest : DuelTest() {
     }
 
     @Test
+    fun `the rival does not feed the abilities that take a type in, with attacks nor with statuses`() {
+        fun against(ability: String, own: String, vararg moves: String) = duel(able(ability, SNORLAX, "tackle"), able(own, PIKACHU, *moves))
+        val taken = listOf(
+            Triple("volt-absorb", "thunderbolt", "thunder-wave"), Triple("lightning-rod", "thunderbolt", "thunder-wave"),
+            Triple("water-absorb", "surf", "soak"), Triple("dry-skin", "surf", "soak"),
+            Triple("flash-fire", "flamethrower", "will-o-wisp"),
+        )
+        for ((ability, attack, status) in taken) {
+            assertEquals(setOf("tackle"), choices(against(ability, NO_ABILITY, attack, status, "tackle")), ability)
+            assertTrue(attack in choices(against(NO_ABILITY, NO_ABILITY, attack, "tackle")), attack)
+            assertTrue(attack in choices(against(ability, "mold-breaker", attack, "tackle")), ability)
+            assertTrue(pointless(against(ability, NO_ABILITY, status), Pokedex.move(status)), status)
+            assertFalse(pointless(against(ability, "mold-breaker", status), Pokedex.move(status)), status)
+        }
+    }
+
+    @Test
     fun `the rival does not try to drive out a Suction Cups`() {
         fun state(ability: String, own: String = NO_ABILITY) =
             teams(listOf(able(ability, SNORLAX, "tackle"), plain(RATTATA, "tackle")), listOf(able(own, GEODUDE, "roar", "tackle")))

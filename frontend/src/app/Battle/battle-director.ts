@@ -46,6 +46,7 @@ import { Stage } from '../shared/BattleAnimations/stage';
 import { PageClock } from '../shared/Standby/page-clock';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
+import { PHONE_SCREEN } from '../shared/phone-screen';
 import { CALM_MOTION } from '../shared/reduced-motion';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
 import type { MoveSound } from '../sound/move-sounds';
@@ -55,6 +56,7 @@ import { SoundService } from '../sound/sound.service';
 import { BattleStore } from '../store/battle.store';
 import { AbilityBanner } from './ability-banner';
 import { shownBy } from './ability-shows';
+import { bezier } from './bezier';
 import { ItemState } from './hp-box';
 import { ItemBanner } from './item-banner';
 import { FATES, GAINED, showOf, sticksTo } from './item-shows';
@@ -72,6 +74,7 @@ import {
   WildView,
 } from './battle-view';
 import { MoveTurns } from './move-turns';
+import { BATTLE_SCENE, npcName, presentationOf, TrainerPresentation } from './trainer-presentation';
 import { pageCenter } from '../shared/page-zoom';
 
 export type BattleMenu = 'none' | 'main' | 'moves' | 'over';
@@ -87,6 +90,21 @@ const STRUGGLE = 'struggle';
 const BANNER_MS = 3000;
 /** How long a weather or a terrain takes to fade away, at x1 */
 const FADE_MS = 3000;
+/**
+ * How a trainer leaves and the Pokémon come out: the times (in seconds, at x1), the curves and how
+ * far everything moves, on a wide screen and on a phone, are those of the design
+ */
+const LEAVE_S = 0.72;
+const RIVAL_OUT_S = 1.18;
+const OWN_OUT_S = 1.1;
+const LEAVE_EASE = bezier(0.5, 0, 0.8, 0.5);
+const ARC_EASE = bezier(0.42, 0, 1, 1);
+const POP_EASE = bezier(0.2, 1.4, 0.4, 1);
+const EASE_OUT = bezier(0, 0, 0.58, 1);
+const FAR = {
+  wide: { trainer: 460, hand: [-14, -116], top: [-26, -190], own: -260 },
+  phone: { trainer: 230, hand: [-8, -58], top: [-14, -96], own: -120 },
+};
 /** Abilities no species has yet, so the catalog does not name them */
 const UNCATALOGED = [
   'drizzle',
@@ -246,6 +264,7 @@ export class BattleDirector {
   private readonly calm = inject(CALM_MOTION);
   private readonly store = inject(BattleStore);
   private readonly clock = inject(PageClock);
+  private readonly phone = inject(PHONE_SCREEN);
 
   readonly shown = signal<Battle | null>(null);
   readonly message = signal('');
@@ -264,6 +283,13 @@ export class BattleDirector {
   readonly hint = signal('');
   /** The ball the wild one has got out of, or that has `missed` it, while it is told */
   readonly brokeOut = signal<{ ball: string; missed: boolean } | null>(null);
+  /** Who is being introduced, until their Pokémon is out */
+  readonly trainer = signal<TrainerPresentation | null>(null);
+  /** The trainer is there until the player goes on, with no hurry */
+  readonly waiting = signal(false);
+  /** The Pokémon are not there yet, not even for those who cannot see the scene */
+  readonly alone = signal(false);
+  readonly scene = signal(BATTLE_SCENE);
   /** What a healing move gives back, told over the box of HP while it fills */
   readonly heal = signal<{ side: SideId; amount: number } | null>(null);
   readonly catalog = signal<CommonCatalog | null>(null);
@@ -284,6 +310,8 @@ export class BattleDirector {
   private readonly abort = new AbortController();
   private typing: () => void = () => undefined;
   private typed: () => void = () => undefined;
+  /** Ends the wait of the introduction */
+  private goOn: () => void = () => undefined;
   private floats = 0;
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
@@ -317,6 +345,7 @@ export class BattleDirector {
 
   destroy(): void {
     this.abort.abort();
+    this.goOn();
     this.turns.clear();
     SIDES.forEach((side) => this.takeDoll(side));
     this.typing();
@@ -371,7 +400,12 @@ export class BattleDirector {
     this.tellAtOnce(this.askForAction());
   }
 
-  /** The two Pokémon come out, each with its ball, box and HP */
+  /** «Continue»: the trainer leaves and the battle begins */
+  proceed(): void {
+    this.goOn();
+  }
+
+  /** The two Pokémon come out, each with its ball, box and HP. A trainer is introduced before */
   async intro(battle: Battle): Promise<void> {
     this.turns.clear();
     SIDES.forEach((side) => this.takeDoll(side));
@@ -393,6 +427,10 @@ export class BattleDirector {
     this.terrain.set(null);
     this.rooms.set([]);
     this.message.set('');
+    const presented = presentationOf(battle, this.language);
+    this.trainerGone();
+    this.alone.set(!!presented);
+    this.scene.set(presented?.scene ?? BATTLE_SCENE);
     const wild = !battle.trainer && !battle.friend;
     const player = battle.player.members[battle.player.active];
     // What the entry abilities changed is shown as their events are told
@@ -403,6 +441,7 @@ export class BattleDirector {
     await this.guard(async () => {
       this.catalog.set(await loadCommonCatalog());
       this.check();
+      this.trainer.set(presented);
       this.render();
       this.resetSide('PLAYER');
       this.resetSide('RIVAL');
@@ -433,12 +472,17 @@ export class BattleDirector {
         );
         void this.slideBox('foebox', -340).catch(ignoreStop);
         await this.say('battle.wild', { name: rival });
+      } else if (presented) {
+        await this.introduce(presented);
+        await this.leaveAndSendOut(presented.name);
       } else {
         const trainer = this.trainerName();
         await this.say(this.versus('challenge'), { trainer });
         await this.sendOut('RIVAL', this.say(this.versus('sentOut'), { trainer, name: rival }));
       }
-      await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
+      if (!presented) {
+        await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
+      }
       const asked = await this.tellAll({ events: battle.events ?? [], battle });
       this.shown.set(battle);
       this.syncField(battle);
@@ -449,6 +493,8 @@ export class BattleDirector {
   /** A battle gone on with after a reload: as it was, with no entrance */
   async resume(battle: Battle, gained: number): Promise<void> {
     this.turns.clear();
+    this.trainerGone();
+    this.scene.set(presentationOf(battle, this.language)?.scene ?? BATTLE_SCENE);
     this.gained = gained;
     this.busy.set(true);
     const player = battle.player.members[battle.player.active];
@@ -586,7 +632,10 @@ export class BattleDirector {
 
   private trainerName(): string {
     const battle = this.shown();
-    return battle?.trainer ? this.text(`battleTrainers.${battle.trainer}`) : (battle?.friend ?? '');
+    if (!battle?.trainer) {
+      return battle?.friend ?? '';
+    }
+    return npcName(battle, this.language) ?? this.text(`battleTrainers.${battle.trainer}`);
   }
 
   /** What is said of who is fought, as a friend is called by their name */
@@ -1726,6 +1775,111 @@ export class BattleDirector {
     if (substitute) {
       await this.hold(this.putDoll(side));
     }
+  }
+
+  private trainerGone(): void {
+    this.trainer.set(null);
+    this.alone.set(false);
+    this.waiting.set(false);
+  }
+
+  /** The trainer says who they are and waits for the player */
+  private async introduce({ phrase }: TrainerPresentation): Promise<void> {
+    this.waiting.set(true);
+    this.render();
+    this.root.querySelector<HTMLElement>('[data-continue]')?.focus({ preventScroll: true });
+    this.type(phrase).catch(ignoreStop);
+    await this.hold(new Promise<void>((resolve) => (this.goOn = resolve)));
+    this.waiting.set(false);
+    this.alone.set(false);
+    this.render();
+  }
+
+  /**
+   * The trainer slides away to the right and throws the ball, their Pokémon comes out of it and
+   * then the one of the player, with both boxes
+   */
+  private async leaveAndSendOut(trainer: string): Promise<void> {
+    const rival = this.image('RIVAL');
+    const own = this.image('PLAYER');
+    const boxes = [this.el('foebox'), this.el('mebox')];
+    const calm = this.calm();
+    const far = this.phone() ? FAR.phone : FAR.wide;
+    const sentOut = this.say(this.versus('sentOut'), { trainer, name: this.sideName('RIVAL') });
+    sentOut.catch(ignoreStop);
+    if (calm) {
+      gsap.set(rival, { scale: 1 });
+      this.play('cry');
+    } else {
+      await this.go(this.trainerLeaves(far));
+      await this.go(this.rivalPops(rival));
+    }
+    this.trainerGone();
+    this.render();
+    await sentOut;
+    const go = this.say('battle.go', { name: this.sideName('PLAYER') });
+    go.catch(ignoreStop);
+    this.play('cry');
+    if (calm) {
+      gsap.set(own, { scale: 1 });
+      gsap.set(boxes, { opacity: 1 });
+    } else {
+      await this.go(
+        gsap
+          .timeline()
+          .set(own, { scale: 1, x: far.own, opacity: 0 })
+          .to(own, { x: 0, duration: 0.45, ease: EASE_OUT }, 0)
+          .to(own, { opacity: 1, duration: 0.25, ease: 'none' }, 0)
+          .to(boxes, { opacity: 1, duration: 0.3, ease: 'none' }, 0)
+          .to(
+            rival,
+            { filter: 'brightness(1) saturate(1)', duration: 0.5, ease: 'power1.inOut' },
+            0.25,
+          )
+          .set(rival, { clearProps: 'filter' })
+          .set({}, {}, OWN_OUT_S),
+      );
+    }
+    await go;
+  }
+
+  private trainerLeaves(far: (typeof FAR)['wide']): gsap.core.Timeline {
+    const trainer = this.el('trainer');
+    const ball = this.el('trainerball');
+    const [handX, handY] = far.hand;
+    const [topX, topY] = far.top;
+    return gsap
+      .timeline()
+      .call(() => this.play('throw'))
+      .to(this.el('trainercard'), { opacity: 0, duration: 0.25, ease: 'none' }, 0)
+      .to(trainer, { x: far.trainer, duration: 0.7, ease: LEAVE_EASE }, 0)
+      .to(trainer, { opacity: 0, duration: 0.17, ease: 'none' }, 0.55)
+      .set(ball, { visibility: 'visible', x: handX, y: handY, rotation: 0 }, 0)
+      .to(ball, { x: topX, y: topY, rotation: 200, duration: 0.28, ease: ARC_EASE }, 0)
+      .to(ball, { x: 0, y: 0, rotation: 0, duration: 0.42, ease: ARC_EASE }, 0.28)
+      .set(ball, { visibility: 'hidden' }, LEAVE_S);
+  }
+
+  private rivalPops(rival: HTMLElement): gsap.core.Timeline {
+    const bright = { filter: 'brightness(3) saturate(0.2)', duration: 0.5, ease: 'power1.inOut' };
+    return gsap
+      .timeline()
+      .call(() => this.play('ballOpen'))
+      .fromTo(
+        this.el('trainerburst'),
+        { scale: 0.2, opacity: 1 },
+        { scale: 1.7, opacity: 0, duration: 0.6, ease: EASE_OUT },
+        0,
+      )
+      .fromTo(
+        rival,
+        { scale: 0.05, filter: 'brightness(1) saturate(1)' },
+        { scale: 1, duration: 0.45, ease: POP_EASE },
+        0,
+      )
+      .to(rival, bright, 0.25)
+      .call(() => this.play('cry'), [], 0.25)
+      .set({}, {}, RIVAL_OUT_S);
   }
 
   /** The ball flies, opens, the Pokémon appears and its box slides in */

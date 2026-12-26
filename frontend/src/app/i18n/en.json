@@ -2062,7 +2062,10 @@
     "trapHurts": "{name} is hurt by the trap!",
     "hpLabel": "{hp} of {max} HP",
     "back": "Back",
+    "continue": "Continue",
     "versus": "Against {trainer}",
+    "levels": "Lv. {min} to {max}",
+    "brings": "Brings {count} Pokémon",
     "backToStory": "Back to story mode",
     "chooseHeading": "Choose a Pokémon",
     "forcedNote": "{name} has fainted. Choose who comes out now.",
@@ -2151,6 +2154,12 @@
     "fainted": "{name}, {hp} of {max} HP, fainted",
     "ready": "{name}, {hp} of {max} HP",
     "revive": "{name}, fainted: revive it"
+  },
+  "battleDifficulty": {
+    "EASY": "Easy difficulty",
+    "NORMAL": "Normal difficulty",
+    "HARD": "Hard difficulty",
+    "VERY_HARD": "Very hard difficulty"
   },
   "battleTrainers": {
     "YOUNGSTER": "YOUNGSTER JOEY",

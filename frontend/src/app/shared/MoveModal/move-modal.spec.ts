@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
+import { PokedexCatalog } from '../../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../../testing/catalog';
 import { snapshotHtml } from '../../testing/html';
 import { MoveModalComponent } from './move-modal';
 
@@ -15,7 +16,7 @@ describe('MoveModalComponent', () => {
   let catalog: PokedexCatalog;
 
   beforeAll(async () => {
-    catalog = await loadCatalog();
+    catalog = await loadWholeCatalog();
   });
 
   function setup(inputs: Record<string, unknown> = {}) {

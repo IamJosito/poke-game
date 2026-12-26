@@ -219,7 +219,7 @@
                     | translate
                       : {
                           name: shown.pokemon.displayName,
-                          number: (shown.pokemon.id | number: '3.0-0') ?? '',
+                          number: (shown.pokemon.id | speciesNumber),
                         }
                 }}</b>
               </div>
@@ -333,7 +333,7 @@
                       | translate
                         : {
                             name: copy.nickname ?? slot.pokemon.displayName,
-                            number: (slot.pokemon.id | number: '3.0-0') ?? '',
+                            number: (slot.pokemon.id | speciesNumber),
                             slot: slot.index + 1,
                           }
                   "

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
@@ -42,7 +42,7 @@ describe('TrainingComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const fixture = TestBed.createComponent(TrainingComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
@@ -220,7 +220,7 @@ describe('TrainingComponent', () => {
     expect(options.map((option) => option.dataset['option'])).toEqual(['overgrow', 'chlorophyll']);
     await click('[data-ability-select] [data-option="chlorophyll"]');
     await fixture.whenStable();
-    const { abilities } = await loadCatalog();
+    const { abilities } = await loadWholeCatalog();
     expect(text('[data-ability-description] p')).toBe(abilities['chlorophyll'].desc.en);
     expect(find('[data-ability-effect]')!.textContent).toBe(abilities['chlorophyll'].effect.en);
     expect(find('[data-ability] [data-new]')).not.toBeNull();

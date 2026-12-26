@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { loadHeldItems } from '../catalog/held-items';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { FriendTeam } from '../models/friend-team.model';
 import { FRIEND_TEAMS_URL } from '../services/friend-team.service';
 import { canLeaveGuard } from '../shared/can-leave.guard';
@@ -34,7 +34,7 @@ describe('TeamEditorPageComponent', () => {
         provideHttpClientTesting(),
       ],
     });
-    await Promise.all([loadCatalog(), loadHeldItems()]);
+    await Promise.all([loadWholeCatalog(), loadHeldItems()]);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(`/friends/teams/${teamId}`);
     const http = TestBed.inject(HttpTestingController);

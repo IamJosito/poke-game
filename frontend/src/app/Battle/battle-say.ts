@@ -7,7 +7,7 @@ import {
   output,
   ViewEncapsulation,
 } from '@angular/core';
-import { PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog } from '../catalog/pokedex-catalog';
 import { Language } from '../i18n/translations';
 import { BattleMoveSlot, BlockReason, MoveBlock } from '../models/battle.model';
 import { LanguageService } from '../services/language.service';
@@ -50,7 +50,7 @@ export class BattleSayComponent {
   readonly hint = input('');
   readonly menu = input.required<BattleMenu>();
   readonly moves = input.required<BattleMoveSlot[]>();
-  readonly catalog = input.required<PokedexCatalog | null>();
+  readonly catalog = input.required<CommonCatalog | null>();
   readonly language = input.required<Language>();
   /** The player's Pokémon */
   readonly name = input('');

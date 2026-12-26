@@ -12,7 +12,7 @@ import { copyOf } from '../../testing/captures';
 import { flushHeldItems } from '../../testing/held-items';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
-import { loadCatalog } from '../../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../../testing/catalog';
 import { cryUrl, PokemonDataComponent } from './pokemon-data';
 
 const BULBASAUR = {
@@ -83,7 +83,7 @@ describe('PokemonDataComponent', () => {
       http.expectOne(COPIES_URL).flush({ copies: [COPY], boxSize: 30, boxes: 40 });
       flushHeldItems(http, [COPY]);
     }
-    await loadCatalog();
+    await loadWholeCatalog();
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     return { fixture, element, cry, http };

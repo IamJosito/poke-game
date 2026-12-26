@@ -1,9 +1,4 @@
-import {
-  DecimalPipe,
-  isPlatformBrowser,
-  NgOptimizedImage,
-  NgTemplateOutlet,
-} from '@angular/common';
+import { isPlatformBrowser, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -25,10 +20,11 @@ import { LanguageService } from '../../services/language.service';
 import { TeamService } from '../../services/team.service';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { ToastService } from '../../shared/Toast/toast.service';
+import { SpeciesNumberPipe } from '../../shared/SpeciesNumberPipe/species-number.pipe';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { typeColor } from '../../shared/TypeLabel/type-style';
-import { loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
+import { CommonCatalog, loadCommonCatalog } from '../../catalog/pokedex-catalog';
 import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { CaptureStore } from '../../store/capture.store';
@@ -67,7 +63,7 @@ const TOP_BAR = 0.88;
   imports: [
     AmountPipe,
     TranslatePipe,
-    DecimalPipe,
+    SpeciesNumberPipe,
     HeldItemCardComponent,
     NgOptimizedImage,
     NgTemplateOutlet,
@@ -93,7 +89,7 @@ export class PokemonDataComponent {
   protected readonly typeColor = typeColor;
   /** What is written in the field of the nickname, which starts with the name on screen */
   protected readonly draft = linkedSignal(() => this.copy().nickname ?? this.pokemon().displayName);
-  private readonly names = signal<PokedexCatalog | null>(null);
+  private readonly names = signal<CommonCatalog | null>(null);
 
   protected readonly sprite = computed(() =>
     this.copy().shiny ? shinySpriteUrl(this.pokemon().id) : spriteUrl(this.pokemon().id),
@@ -157,7 +153,7 @@ export class PokemonDataComponent {
   private cry: HTMLAudioElement | null = null;
 
   constructor() {
-    void loadCatalog().then((loaded) => this.names.set(loaded));
+    void loadCommonCatalog().then((loaded) => this.names.set(loaded));
     afterNextRender(() => this.playCry());
     inject(DestroyRef).onDestroy(() => this.cry?.pause());
   }

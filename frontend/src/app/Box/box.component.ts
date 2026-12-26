@@ -1,4 +1,4 @@
-import { DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,11 +15,12 @@ import { Pokemon } from '../models/pokemon.model';
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
 import { LeavingItemsComponent } from '../shared/HeldItems/leaving-items';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
+import { SpeciesNumberPipe } from '../shared/SpeciesNumberPipe/species-number.pipe';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../shared/WorkBadge/work-badge';
 import { SoundService } from '../sound/sound.service';
 import { Router, RouterLink } from '@angular/router';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { loadSpeciesTypes, SpeciesTypes } from '../catalog/pokedex-catalog';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { BoxPosition } from './box-position';
@@ -78,7 +79,7 @@ export const ARROW_HOVER_MS = 700;
   imports: [
     AmountPipe,
     TranslatePipe,
-    DecimalPipe,
+    SpeciesNumberPipe,
     NgOptimizedImage,
     RouterLink,
     PgIconComponent,
@@ -173,9 +174,9 @@ export class BoxComponent {
     return open && copy && pokemon ? { copy, pokemon, team: open.team, place: open.place } : null;
   });
 
-  private readonly catalog = signal<PokedexCatalog | null>(null);
+  private readonly speciesTypes = signal<SpeciesTypes | null>(null);
   protected readonly types = computed(
-    () => this.catalog()?.species[this.preview()?.pokemon.id ?? 0] ?? [],
+    () => this.speciesTypes()?.[this.preview()?.pokemon.id ?? 0] ?? [],
   );
 
   /** Copy under the pointer or with the focus, and the one that was chosen last: the left panel shows them */
@@ -260,7 +261,7 @@ export class BoxComponent {
 
   constructor() {
     this.captureStore.loadCopies();
-    void loadCatalog().then((loaded) => this.catalog.set(loaded));
+    void loadSpeciesTypes().then((loaded) => this.speciesTypes.set(loaded));
     // The options of a copy get the focus as they open, so the keyboard can reach them
     effect(() => this.firstOption()?.nativeElement.focus());
     inject(DestroyRef).onDestroy(() => this.stopDragging());

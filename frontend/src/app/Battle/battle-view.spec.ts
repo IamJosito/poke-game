@@ -1,4 +1,4 @@
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { battleOf, memberOf } from '../testing/battle';
 import {
   battleSprite,
@@ -28,7 +28,7 @@ describe('battle view', () => {
       rival: { active: 0, members: [memberOf({ pokemonId: 37, level: 12, moves: [] })] },
     });
 
-    const moves = likelyMoves(battle, await loadCatalog());
+    const moves = likelyMoves(battle, await loadWholeCatalog());
 
     expect(moves.slice(0, 4)).toEqual(['scratch', 'growl', 'ember', 'smokescreen']);
     expect(moves.slice(4)).toContain('ember');
@@ -41,7 +41,7 @@ describe('battle view', () => {
       rival: { active: 0, members: [memberOf({ pokemonId: 37 }), memberOf({ pokemonId: 9999 })] },
     });
 
-    expect(likelyAbilities(battle, await loadCatalog())).toEqual([
+    expect(likelyAbilities(battle, await loadWholeCatalog())).toEqual([
       'blaze',
       'solar-power',
       'flash-fire',

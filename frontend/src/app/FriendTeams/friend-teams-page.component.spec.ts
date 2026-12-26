@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { loadHeldItems } from '../catalog/held-items';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { FriendTeam } from '../models/friend-team.model';
 import { FRIEND_TEAMS_URL } from '../services/friend-team.service';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -22,7 +22,7 @@ describe('FriendTeamsPageComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    await Promise.all([loadCatalog(), loadHeldItems()]);
+    await Promise.all([loadWholeCatalog(), loadHeldItems()]);
     const fixture = TestBed.createComponent(FriendTeamsPageComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);

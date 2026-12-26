@@ -8,6 +8,7 @@ import { LanguageService } from '../../services/language.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
+import { SpeciesNumberPipe } from '../../shared/SpeciesNumberPipe/species-number.pipe';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
@@ -26,6 +27,7 @@ const MAX_STAT = 255;
   imports: [
     TranslatePipe,
     DecimalPipe,
+    SpeciesNumberPipe,
     PercentPipe,
     NgOptimizedImage,
     ScreenComponent,

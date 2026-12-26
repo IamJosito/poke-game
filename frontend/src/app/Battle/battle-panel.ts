@@ -12,7 +12,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { heldItem } from '../catalog/held-items';
-import { PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { BattleMember, BattleStat, SideId, StatusId } from '../models/battle.model';
 import { LanguageService } from '../services/language.service';
@@ -53,7 +53,7 @@ export class BattlePanelComponent {
   /** Whose changes are shown */
   readonly side = model.required<SideId>();
   readonly phone = input(false);
-  readonly catalog = input<PokedexCatalog | null>(null);
+  readonly catalog = input<CommonCatalog | null>(null);
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

@@ -1,5 +1,5 @@
 import disabledMoves from '../../../../../../../backend/src/main/resources/pokedex/disabled-moves.json';
-import catalog from '../../../../catalog/pokedex-catalog.json';
+import catalog from '../../../../catalog/common.json';
 import { MOVE_SOUNDS } from '../../../../sound/move-sounds';
 import { OwnMove } from '../frame';
 import { OWN_FILES, ownAnimation, ownAnimations } from './index';

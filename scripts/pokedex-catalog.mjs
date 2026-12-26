@@ -1,13 +1,18 @@
-// Writes the names the Data modal of the Box shows, in Spanish and English, from the Pokédex of the
-// backend: the types and base stats of each species, the natures with the stat they raise and lower,
-// the abilities and the moves with their type, class, power, accuracy, PP and description, plus what
-// each species learns, by level and in any other way, and the abilities it can have. The moves nobody
-// can have yet are left out. Also what the rest of the app needs without loading all that, in
-// species.json: how many species there are, the legendary ones and the capture rates. Run it with `node scripts/pokedex-catalog.mjs` after
-// `scripts/pokedex-data.mjs`, and whenever `disabled-moves.json` changes; then format the result with
-// `npx prettier --write src/app/catalog/{pokedex-catalog,species}.json` in `frontend/`.
-import { readFile, writeFile } from "node:fs/promises";
+// Writes what the frontend shows of the Pokédex, in Spanish and English, from that of the backend. It
+// comes in parts, so each screen downloads only what it needs (see pokedex-catalog.ts):
+// - species.json: how many species there are, the legendary ones and the capture rates.
+// - species-types.json: the types of every species.
+// - common.json: the natures with the stat they raise and lower, the abilities and the moves with their
+//   type, class, power, accuracy, PP and description. The moves nobody can have yet are left out.
+// - generations/<number>.json: the base stats of the species of a generation, the abilities they can
+//   have and what they learn, by level and in any other way. generations.json, written by hand, says
+//   which species each generation has: a new one only needs its line there.
+// Run it with `node scripts/pokedex-catalog.mjs` after `scripts/pokedex-data.mjs`, and whenever
+// `disabled-moves.json` changes; then format the result in `frontend/` with
+// `npx prettier --write "src/app/catalog/{common,species,species-types,generations/*}.json"`.
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { splitByGeneration } from "./generations.mjs";
 
 const INPUT = fileURLToPath(
   new URL(
@@ -28,13 +33,17 @@ const LEARNABLE = fileURLToPath(
     import.meta.url,
   ),
 );
-const OUTPUT = fileURLToPath(
-  new URL("../frontend/src/app/catalog/pokedex-catalog.json", import.meta.url),
-);
-const SPECIES_OUTPUT = fileURLToPath(
-  new URL("../frontend/src/app/catalog/species.json", import.meta.url),
-);
+const OUTPUT = new URL("../frontend/src/app/catalog/", import.meta.url);
 
+async function write(name, data) {
+  const file = fileURLToPath(new URL(name, OUTPUT));
+  await writeFile(file, `${JSON.stringify(data)}\n`);
+  console.log(`Wrote ${file}`);
+}
+
+const generations = JSON.parse(
+  await readFile(new URL("generations.json", OUTPUT), "utf8"),
+);
 const pokedex = JSON.parse(await readFile(INPUT, "utf8"));
 
 const disabled = new Set(JSON.parse(await readFile(DISABLED, "utf8")));
@@ -45,24 +54,12 @@ const byLevel = new Set(
   pokedex.species.flatMap(({ moves }) => moves.map(({ id }) => id)),
 );
 
-const catalog = {
-  species: Object.fromEntries(
-    pokedex.species.map(({ id, types }) => [id, types]),
-  ),
-  // HP, attack, defense, special attack, special defense and speed
-  baseStats: Object.fromEntries(
-    pokedex.species.map(({ id, baseStats }) => [
-      id,
-      [
-        baseStats.hp,
-        baseStats.attack,
-        baseStats.defense,
-        baseStats.specialAttack,
-        baseStats.specialDefense,
-        baseStats.speed,
-      ],
-    ]),
-  ),
+await write(
+  "species-types.json",
+  Object.fromEntries(pokedex.species.map(({ id, types }) => [id, types])),
+);
+
+await write("common.json", {
   natures: Object.fromEntries(
     pokedex.natures.map(({ id, name, increased, decreased }) => [
       id,
@@ -76,25 +73,45 @@ const catalog = {
     ]),
   ),
   moves: Object.fromEntries(
-    pokedex.moves.filter(({ id }) => enabled(id) || byLevel.has(id)).map(
-      ({ id, name, type, damageClass, power, accuracy, pp, description }) => [
-        id,
-        {
-          es: name.es,
-          en: name.en,
-          type,
-          cls: damageClass,
-          power,
-          accuracy,
-          pp,
-          desc: description,
-        },
+    pokedex.moves
+      .filter(({ id }) => enabled(id) || byLevel.has(id))
+      .map(
+        ({ id, name, type, damageClass, power, accuracy, pp, description }) => [
+          id,
+          {
+            es: name.es,
+            en: name.en,
+            type,
+            cls: damageClass,
+            power,
+            accuracy,
+            pp,
+            desc: description,
+          },
+        ],
+      ),
+  ),
+});
+
+/** What only the species of [own] need */
+const speciesData = (own) => ({
+  // HP, attack, defense, special attack, special defense and speed
+  baseStats: Object.fromEntries(
+    own.map(({ id, baseStats }) => [
+      id,
+      [
+        baseStats.hp,
+        baseStats.attack,
+        baseStats.defense,
+        baseStats.specialAttack,
+        baseStats.specialDefense,
+        baseStats.speed,
       ],
-    ),
+    ]),
   ),
   // The abilities each species can have, the hidden one last
   speciesAbilities: Object.fromEntries(
-    pokedex.species.map(({ id, abilities }) => [
+    own.map(({ id, abilities }) => [
       id,
       [...abilities].sort((a, b) => a.hidden - b.hidden).map(({ id }) => id),
     ]),
@@ -102,7 +119,7 @@ const catalog = {
   // What each species learns by level in its newest game: [move, level] pairs, in the order of the
   // Pokédex. The Pokémon just generated have the last ones
   learnsets: Object.fromEntries(
-    pokedex.species.map(({ id, moves }) => [
+    own.map(({ id, moves }) => [
       id,
       moves
         .filter((move) => enabled(move.id))
@@ -111,24 +128,32 @@ const catalog = {
   ),
   // What each species can be taught: the level each move asks for, and those that ask for none
   learnable: Object.fromEntries(
-    learnable.map(({ id, level, machine, tutor, egg }) => [
-      id,
-      {
-        level: Object.fromEntries(
-          Object.entries(level).filter(([move]) => enabled(move)),
-        ),
-        machine: machine.filter(enabled),
-        tutor: tutor.filter(enabled),
-        egg: egg.filter(enabled),
-      },
-    ]),
+    learnable
+      .filter(({ id }) => own.some((species) => species.id === id))
+      .map(({ id, level, machine, tutor, egg }) => [
+        id,
+        {
+          level: Object.fromEntries(
+            Object.entries(level).filter(([move]) => enabled(move)),
+          ),
+          machine: machine.filter(enabled),
+          tutor: tutor.filter(enabled),
+          egg: egg.filter(enabled),
+        },
+      ]),
   ),
-};
+});
 
-await writeFile(OUTPUT, `${JSON.stringify(catalog)}\n`);
-console.log(`Wrote ${OUTPUT}`);
+// The folder has only what is written here: with fewer species, no generation is left behind
+const parts = splitByGeneration(pokedex.species, generations);
+const folder = new URL("generations/", OUTPUT);
+await rm(folder, { recursive: true, force: true });
+await mkdir(folder);
+for (const [number, own] of parts) {
+  await write(`generations/${number}.json`, speciesData(own));
+}
 
-const species = {
+await write("species.json", {
   count: pokedex.species.length,
   // The legendary and the mythical ones, which nobody can catch twice
   legendaries: pokedex.species
@@ -136,6 +161,4 @@ const species = {
     .map(({ id }) => id),
   // In the order of the Pokédex
   captureRates: pokedex.species.map(({ captureRate }) => captureRate),
-};
-await writeFile(SPECIES_OUTPUT, `${JSON.stringify(species)}\n`);
-console.log(`Wrote ${SPECIES_OUTPUT}`);
+});

@@ -232,6 +232,17 @@ describe('BattleComponent against a wild Pokémon', () => {
     expect(hidden.find('app-ball-picker')).toBeNull();
   });
 
+  it('moves the wild one at the pace of its species while a ball is in hand', async () => {
+    const { animator, click } = await started();
+
+    await click('[data-balls]');
+    await click('[data-ball="poke-ball"]');
+
+    // The base speed of Ivysaur, the last thing the movement is told
+    const calls = animator.startMovement.mock.calls as unknown[][];
+    expect(calls.at(-1)?.at(-1)).toBe(60);
+  });
+
   it('lets a ball be chosen, changed and put back without spending anything', async () => {
     const { element, http, find, click } = await started();
 

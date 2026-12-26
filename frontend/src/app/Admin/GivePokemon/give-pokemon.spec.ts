@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { loadHeldItems } from '../../catalog/held-items';
-import { loadCatalog } from '../../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../../testing/catalog';
 import { AdminUser } from '../../models/admin.model';
 import { PokemonDetail } from '../../models/pokemon-detail.model';
 import { ADMIN_URL } from '../../services/admin.service';
@@ -56,7 +56,7 @@ describe('GivePokemonComponent', () => {
       ],
     });
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     await loadHeldItems();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(GivePokemonComponent);

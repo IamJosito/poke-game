@@ -1,5 +1,8 @@
+import { effect, Signal, signal, untracked } from '@angular/core';
 import { PokemonStat, PokemonType, StatName } from '../models/pokemon-detail.model';
 import { StatValues } from '../models/capture.model';
+import { ALL_GENERATIONS, isOf } from './generations';
+import { SPECIES_COUNT } from './species';
 
 type Names = { es: string; en: string };
 
@@ -32,31 +35,120 @@ type SpeciesMoves = { level: Record<string, number> } & Record<
  */
 export type LearnableMove = { id: string; method: LearnMethod | null; level: number | null };
 
-/**
- * The data of the Pokédex of the server in both languages; `scripts/pokedex-catalog.mjs` makes it.
- * `learnsets` holds `[move, level]` pairs of the newest game of each species, `learnable` all it
- * can be taught and `speciesAbilities` the abilities it can have, the hidden one last.
- */
-export type PokedexCatalog = {
-  species: Record<string, PokemonType[]>;
-  /** In the order of `TRAINING_STATS` */
-  baseStats: Record<string, number[]>;
+/** The types of every species */
+export type SpeciesTypes = Record<string, PokemonType[]>;
+
+/** What is the same whatever the species, in both languages, and the types of them all */
+export type CommonCatalog = {
+  species: SpeciesTypes;
   natures: Record<string, Names & { up: keyof StatValues | null; down: keyof StatValues | null }>;
   abilities: Record<string, Names & { desc: Names; effect: Names }>;
   moves: Record<string, CatalogMove>;
+};
+
+/**
+ * What only the screens of a species need. `learnsets` holds `[move, level]` pairs of the newest game
+ * of each one, `learnable` all it can be taught and `speciesAbilities` the abilities it can have, the
+ * hidden one last.
+ */
+type SpeciesCatalog = {
+  /** In the order of `TRAINING_STATS` */
+  baseStats: Record<string, number[]>;
   speciesAbilities: Record<string, string[]>;
   learnsets: Record<string, [string, number][]>;
   learnable: Record<string, SpeciesMoves>;
 };
 
-/** Loaded the first time it is needed, and kept for the next ones */
-let catalog: Promise<PokedexCatalog> | null = null;
+/** The common data and those of the species of the generations asked for so far */
+export type PokedexCatalog = CommonCatalog & SpeciesCatalog;
 
-export function loadCatalog(): Promise<PokedexCatalog> {
-  catalog ??= import('./pokedex-catalog.json').then(
-    (loaded) => loaded.default as unknown as PokedexCatalog,
-  );
-  return catalog;
+/** Keeps what [load] brings for the next times; a failed download is tried again */
+function once<T>(load: () => Promise<T>): () => Promise<T> {
+  let loading: Promise<T> | null = null;
+  return () =>
+    (loading ??= load().catch((error: unknown) => {
+      loading = null;
+      throw error;
+    }));
+}
+
+// The Pokédex of the server comes in parts, which `scripts/pokedex-catalog.mjs` writes, so each
+// screen asks only for those it shows. All of them are kept.
+
+/** The types alone, which weigh next to nothing: for the screens that show no more than them */
+export const loadSpeciesTypes = once(
+  async () => (await import('./species-types.json')).default as unknown as SpeciesTypes,
+);
+
+/** For the screens that show Pokémon that already have their moves, their ability and their stats */
+export const loadCommonCatalog = once(async (): Promise<CommonCatalog> => {
+  const [species, common] = await Promise.all([loadSpeciesTypes(), import('./common.json')]);
+  return { species, ...(common.default as unknown as Omit<CommonCatalog, 'species'>) };
+});
+
+const generationLoaders = new Map(
+  ALL_GENERATIONS.map(({ number }) => [
+    number,
+    once(
+      // One file each, so a new generation needs nothing here
+      async () => (await import(`./generations/${number}.json`)).default as SpeciesCatalog,
+    ),
+  ]),
+);
+
+const catalog = signal<PokedexCatalog | null>(null);
+const inCatalog = new Set<number>();
+
+/**
+ * For the screens that need what [speciesIds] can learn or be: brings their generations. What comes
+ * has all those loaded so far, and it is the same object until there is a new one.
+ */
+export async function loadCatalog(speciesIds: readonly number[]): Promise<PokedexCatalog> {
+  const known = speciesIds.filter((id) => id <= SPECIES_COUNT);
+  const numbers = ALL_GENERATIONS.filter((generation) =>
+    known.some((id) => isOf(generation, id)),
+  ).map(({ number }) => number);
+  const [common, ...generations] = await Promise.all([
+    loadCommonCatalog(),
+    ...numbers.map((number) => generationLoaders.get(number)!()),
+  ]);
+  const before = untracked(catalog);
+  let data = before ?? {
+    ...common,
+    baseStats: {},
+    speciesAbilities: {},
+    learnsets: {},
+    learnable: {},
+  };
+  for (const [index, own] of generations.entries()) {
+    if (!inCatalog.has(numbers[index])) {
+      inCatalog.add(numbers[index]);
+      data = {
+        ...data,
+        baseStats: { ...data.baseStats, ...own.baseStats },
+        speciesAbilities: { ...data.speciesAbilities, ...own.speciesAbilities },
+        learnsets: { ...data.learnsets, ...own.learnsets },
+        learnable: { ...data.learnable, ...own.learnable },
+      };
+    }
+  }
+  catalog.set(data);
+  return data;
+}
+
+/** Whether [data] already has what only that species needs */
+export function hasSpecies(data: PokedexCatalog, speciesId: number): boolean {
+  return speciesId in data.baseStats;
+}
+
+/**
+ * The catalog, bringing what the species of [speciesIds], which reads signals, need: `null` until the
+ * first data arrive and, while those of another generation come, without them (see `hasSpecies`).
+ * Must be called from an injection context.
+ */
+export function catalogOf(speciesIds: () => readonly number[]): Signal<PokedexCatalog | null> {
+  effect(() => void loadCatalog(speciesIds()));
+  return catalog.asReadonly();
 }
 
 /**

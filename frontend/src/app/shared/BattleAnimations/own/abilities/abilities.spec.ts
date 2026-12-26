@@ -1,4 +1,4 @@
-import catalog from '../../../../catalog/pokedex-catalog.json';
+import catalog from '../../../../catalog/common.json';
 import { MOVE_SOUNDS } from '../../../../sound/move-sounds';
 import { Fighter, frameAt, OwnMove, SCENERY } from '../frame';
 import type { Figure } from '../figures';

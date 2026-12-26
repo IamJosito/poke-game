@@ -49,7 +49,7 @@
             >
               <app-mini-sprite [pokemonId]="pokemon.id" [size]="44" />
               <span class="max-w-full shrink-0 truncate">{{ pokemon.displayName }}</span>
-              <small class="tabular-nums">#{{ pokemon.id | number: '3.0-0' }}</small>
+              <small class="tabular-nums">#{{ pokemon.id | speciesNumber }}</small>
             </button>
           }
         </div>

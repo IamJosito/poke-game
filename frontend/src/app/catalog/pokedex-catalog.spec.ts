@@ -1,8 +1,36 @@
-import { learnableMoves, loadCatalog, movesUpTo } from './pokedex-catalog';
+import {
+  hasSpecies,
+  learnableMoves,
+  loadCatalog,
+  loadCommonCatalog,
+  loadSpeciesTypes,
+  movesUpTo,
+} from './pokedex-catalog';
+import { SPECIES_COUNT } from './species';
+import { loadWholeCatalog } from '../testing/catalog';
 
 describe('pokedex catalog', () => {
+  it('brings only the parts a screen needs', async () => {
+    const types = await loadSpeciesTypes();
+    expect(Object.keys(types)).toHaveLength(SPECIES_COUNT);
+
+    const common = await loadCommonCatalog();
+    expect(common.species).toBe(types);
+    expect(Object.keys(common).sort()).toEqual(['abilities', 'moves', 'natures', 'species']);
+
+    // One the game does not have asks for no generation. Another spec may have loaded them already
+    const rest = await loadCatalog([999999]);
+    expect(hasSpecies(rest, 999999)).toBe(false);
+    expect(rest.moves).toBe(common.moves);
+
+    const [catalog, same] = await Promise.all([loadCatalog([1]), loadCatalog([25])]);
+    expect(hasSpecies(catalog, 151)).toBe(true);
+    expect(same).toBe(catalog);
+    expect(await loadCatalog([])).toBe(catalog);
+  });
+
   it('has the data of every species, move, nature and ability', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
 
     expect(catalog.species['1']).toEqual(['grass', 'poison']);
     expect(Object.keys(catalog.natures)).toHaveLength(25);
@@ -14,11 +42,11 @@ describe('pokedex catalog', () => {
       ['vine-whip', 3],
       ['growth', 6],
     ]);
-    expect(await loadCatalog()).toBe(catalog);
+    expect(await loadWholeCatalog()).toBe(catalog);
   });
 
   it('describes every ability and what it does in both languages, without the overworld', async () => {
-    const { abilities } = await loadCatalog();
+    const { abilities } = await loadWholeCatalog();
 
     for (const [id, { desc, effect }] of Object.entries(abilities)) {
       for (const text of [desc.es, desc.en, effect.es, effect.en]) {
@@ -29,7 +57,7 @@ describe('pokedex catalog', () => {
   });
 
   it('lists the moves a species learns by level up to one', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
 
     expect(movesUpTo(catalog, 1, 5)).toEqual(['tackle', 'growl', 'vine-whip']);
     expect(movesUpTo(catalog, 1, 6)).toContain('growth');
@@ -37,7 +65,7 @@ describe('pokedex catalog', () => {
   });
 
   it('lists all a species can be taught and how, with the ones it already knows', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const way = (speciesId: number, level: number, id: string, keep: string[] = []) =>
       learnableMoves(catalog, speciesId, level, keep).find((move) => move.id === id);
 
@@ -64,7 +92,7 @@ describe('pokedex catalog', () => {
   });
 
   it('offers each move once, with its name and description in both languages', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
 
     for (const species of Object.keys(catalog.species)) {
       const ids = learnableMoves(catalog, Number(species), 100).map(({ id }) => id);

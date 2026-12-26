@@ -14,41 +14,66 @@
     } @else if (selected(); as pokemon) {
       @let discovered = captureStore.capturedIds().has(pokemon.id);
       @let copies = captureStore.capturedCounts().get(pokemon.id) ?? 0;
-      @let caught = captureStore.capturedIds().size;
-      @let total = pokemonStore.pokemons().length;
+      @let total = pokemons().length;
       <div class="grid min-h-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_280px] md:gap-4">
         <div class="flex min-h-0 flex-col gap-3 md:gap-3.5">
-          <!-- The notice of a failed load takes the place of the progress, at its size -->
-          <div class="pg-card pg-ghost flex h-[78px] shrink-0 items-center gap-4 !px-4 !py-3">
-            @if (captureStore.loadError(); as error) {
-              <p class="m-0 min-w-0 flex-1 font-bold" role="alert">{{ error | translate }}</p>
-              <button type="button" class="pg-btn pg-s" data-retry (click)="captureStore.reload()">
-                {{ 'common.retry' | translate }}
-              </button>
-            } @else {
-              <img
-                src="/assets/ui/sprites/pokedex.png"
-                alt=""
-                width="48"
-                height="48"
-                class="pg-pixel h-12 w-12 shrink-0"
-              />
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-2.5">
-                  <h2 class="m-0 truncate text-[17px] font-bold leading-[1.15]">
-                    {{ 'pokedex.heading' | translate }}
-                  </h2>
-                  <b class="whitespace-nowrap text-xl tabular-nums" data-testid="caught-count"
-                    >{{ caught }} / {{ total }}</b
-                  >
-                </div>
-                <span
-                  class="pg-bar pg-gr mt-[5px]"
-                  role="img"
-                  [attr.aria-label]="'home.pokedexProgress' | translate: { caught, total }"
+          <div class="flex shrink-0 flex-col gap-3 md:flex-row md:gap-3.5">
+            <!-- The notice of a failed load takes the place of the progress, at its size -->
+            <div
+              class="pg-card pg-ghost flex h-[78px] min-w-0 shrink-0 items-center gap-4 !px-4 !py-3 md:flex-1"
+            >
+              @if (captureStore.loadError(); as error) {
+                <p class="m-0 min-w-0 flex-1 font-bold" role="alert">{{ error | translate }}</p>
+                <button
+                  type="button"
+                  class="pg-btn pg-s"
+                  data-retry
+                  (click)="captureStore.reload()"
                 >
-                  <i [style.width.%]="total ? (caught / total) * 100 : 0"></i>
-                </span>
+                  {{ 'common.retry' | translate }}
+                </button>
+              } @else {
+                <img
+                  src="/assets/ui/sprites/pokedex.png"
+                  alt=""
+                  width="48"
+                  height="48"
+                  class="pg-pixel h-12 w-12 shrink-0"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2.5">
+                    <h2 class="m-0 truncate text-[17px] font-bold leading-[1.15]">
+                      {{ heading() }}
+                    </h2>
+                    <b class="whitespace-nowrap text-xl tabular-nums" data-testid="caught-count"
+                      >{{ caught() }} / {{ total }}</b
+                    >
+                  </div>
+                  <span
+                    class="pg-bar pg-gr mt-[5px]"
+                    role="img"
+                    [attr.aria-label]="
+                      'home.pokedexProgress' | translate: { caught: caught(), total }
+                    "
+                  >
+                    <i [style.width.%]="total ? (caught() / total) * 100 : 0"></i>
+                  </span>
+                </div>
+              }
+            </div>
+            @if (choosable) {
+              <div class="pg-fld shrink-0 md:h-[78px] md:w-[230px]" data-generation>
+                <!-- The pill says it by itself to the screen readers, and on phones -->
+                <span class="max-md:hidden" aria-hidden="true">{{
+                  'pokedex.generation' | translate
+                }}</span>
+                <app-select-menu
+                  [options]="options()"
+                  [label]="'pokedex.generation' | translate"
+                  [value]="option()"
+                  [minWidth]="0"
+                  (selected)="show($event)"
+                />
               </div>
             }
           </div>
@@ -64,16 +89,18 @@
             (keydown)="onKeydown($event)"
             (scroll)="remember(list)"
           >
-            @for (entry of pokemonStore.pokemons(); track entry.id) {
+            @for (entry of pokemons(); track entry.id; let index = $index) {
               @let known = captureStore.capturedIds().has(entry.id);
               <li
+                #row
                 role="option"
+                [attr.data-species]="entry.id"
                 [id]="'pokedex-entry-' + entry.id"
                 [attr.aria-selected]="entry.id === pokemon.id"
                 [attr.aria-label]="
                   ('pokedex.number' | translate) +
                   ' ' +
-                  (entry.id | number: '3.0-0') +
+                  (entry.id | speciesNumber) +
                   ', ' +
                   (known ? entry.displayName : ('pokedex.notCaught' | translate))
                 "
@@ -84,19 +111,21 @@
                 (dblclick)="openDetail(entry)"
               >
                 <span class="flex h-14 w-full items-center justify-center md:h-[62px]">
-                  <img
-                    [ngSrc]="entry.spriteUrl"
-                    alt=""
-                    width="96"
-                    height="96"
-                    loading="eager"
-                    class="pg-pixel h-[84px] w-[84px] max-w-none md:h-[76px] md:w-[76px]"
-                    [class.pg-sil]="!known"
-                  />
+                  @if (hasSprite(index, entry.id)) {
+                    <img
+                      [ngSrc]="entry.spriteUrl"
+                      alt=""
+                      width="96"
+                      height="96"
+                      loading="eager"
+                      class="pg-pixel h-[84px] w-[84px] max-w-none md:h-[76px] md:w-[76px]"
+                      [class.pg-sil]="!known"
+                    />
+                  }
                 </span>
                 <span class="max-w-full truncate">{{ known ? entry.displayName : '???' }}</span>
                 <small class="tabular-nums"
-                  >{{ 'pokedex.number' | translate }} {{ entry.id | number: '3.0-0' }}</small
+                  >{{ 'pokedex.number' | translate }} {{ entry.id | speciesNumber }}</small
                 >
                 @if (known) {
                   <span class="pg-tl text-[#127a3f]" data-caught>
@@ -130,7 +159,7 @@
           </span>
           <div class="w-full min-w-0">
             <p class="pg-mut m-0 tabular-nums">
-              {{ 'pokedex.number' | translate }} {{ pokemon.id | number: '3.0-0' }}
+              {{ 'pokedex.number' | translate }} {{ pokemon.id | speciesNumber }}
             </p>
             <h2 class="m-0 truncate text-[26px] font-bold leading-[1.15]">
               {{ discovered ? pokemon.displayName : '???' }}

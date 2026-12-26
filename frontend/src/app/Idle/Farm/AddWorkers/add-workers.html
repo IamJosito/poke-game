@@ -53,7 +53,7 @@
           <div class="min-w-0 flex-1">
             <b class="truncate text-lg">{{ shown.pokemon.displayName }}</b>
             <span class="pg-mut tabular-nums">
-              {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}</span
+              {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | speciesNumber }}</span
             >
             <div class="mt-1 flex flex-wrap gap-1.5">
               <app-rarity-pill [rarity]="shown.rarity" />

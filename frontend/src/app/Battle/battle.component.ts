@@ -16,7 +16,7 @@ import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { loadHeldItems } from '../catalog/held-items';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
 import {
   BattleAction,
   BattleMember,
@@ -55,7 +55,7 @@ import { BattleRaresComponent } from './battle-rares';
 import { BattleSayComponent } from './battle-say';
 import { BattleSceneComponent } from './battle-scene';
 import { BattleThrow } from './battle-throw';
-import { likelyAbilities, likelyMoves } from './battle-view';
+import { likelyAbilities, likelyMoves, speciesOf } from './battle-view';
 import { HpBoxComponent } from './hp-box';
 import { LeaveDialogComponent } from './leave-dialog';
 import { ResultCardComponent } from './result-card';
@@ -135,6 +135,8 @@ export class BattleComponent implements CanLeave {
   private readonly clock = inject(PageClock);
 
   protected readonly throws = inject(BattleThrow);
+  /** With what only the species of a wild battle has */
+  private readonly species = signal<PokedexCatalog | null>(null);
   private readonly inventory = inject(InventoryStore);
 
   private readonly mode: BattleMode = modeOf(
@@ -241,7 +243,7 @@ export class BattleComponent implements CanLeave {
       this.inventory.show();
       this.throws.attach({
         name: (member) => this.director.name(member),
-        speed: ({ pokemonId }) => this.director.catalog()?.baseStats[pokemonId]?.[SPEED] ?? 0,
+        speed: ({ pokemonId }) => this.species()?.baseStats[pokemonId]?.[SPEED] ?? 0,
         throwAt: (ball, quality) => this.throwAt(ball, quality),
         done: () => void this.afterThrow(),
       });
@@ -290,7 +292,8 @@ export class BattleComponent implements CanLeave {
       }
       return;
     }
-    void loadCatalog()
+    const species = loadCatalog(speciesOf(battle));
+    void species
       .then((catalog) =>
         this.animations.prepare(
           likelyMoves(battle, catalog),
@@ -300,6 +303,10 @@ export class BattleComponent implements CanLeave {
       )
       // Without it they are fetched as they are used
       .catch(() => undefined);
+    if (this.wild) {
+      // The wild one moves at the pace of its species when a ball is thrown at it
+      this.species.set(await species.catch(() => null));
+    }
     this.director.names = names;
     this.director.attach(this.root().nativeElement, () => this.changes.detectChanges());
     this.remember();

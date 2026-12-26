@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { Generation, GENERATIONS } from '../catalog/generations';
+import { loadSpeciesTypes } from '../catalog/pokedex-catalog';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
@@ -15,6 +16,7 @@ import { logOutFromSidebar } from '../testing/sidebar';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { PokedexComponent } from './pokedex.component';
 import { capturesOf } from '../testing/captures';
+import { PokedexPosition } from './pokedex-position';
 
 describe('PokedexComponent', () => {
   afterEach(() => {
@@ -42,7 +44,7 @@ describe('PokedexComponent', () => {
     const load = async (...names: string[]) => {
       http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse(...names));
       // The types of the preview come with the catalog, which is loaded on demand
-      await loadCatalog();
+      await loadSpeciesTypes();
       await fixture.whenStable();
     };
     const heading = () =>
@@ -184,5 +186,217 @@ describe('PokedexComponent', () => {
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     logOutFromSidebar(element);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  describe('with several generations', () => {
+    const NAMES = ['bulbasaur', 'ivysaur', 'chikorita', 'bayleef', 'meganium'];
+    const TWO: Generation[] = [
+      { number: 1, region: 'kanto', first: 1, last: 2 },
+      { number: 2, region: 'johto', first: 3, last: 5 },
+    ];
+
+    async function open(
+      captured: number[],
+      names: string[] = NAMES,
+      generations: Generation[] = TWO,
+    ) {
+      TestBed.overrideProvider(GENERATIONS, { useValue: generations });
+      const page = setup(captured);
+      await page.load(...names);
+      return { ...page, ...on(page.fixture) };
+    }
+
+    function on(fixture: ComponentFixture<PokedexComponent>) {
+      const element = fixture.nativeElement as HTMLElement;
+      const trigger = () => element.querySelector<HTMLElement>('[data-select-trigger]');
+      const options = () => [...element.querySelectorAll<HTMLElement>('[data-option]')];
+      return {
+        trigger,
+        options,
+        ids: () =>
+          [...element.querySelectorAll('[data-species]')].map((row) =>
+            Number(row.getAttribute('data-species')),
+          ),
+        title: () => element.querySelector('h2')?.textContent?.trim(),
+        count: () => element.querySelector('[data-testid="caught-count"]')?.textContent,
+        chosen: () => element.querySelector('[data-species][aria-selected="true"]')?.id,
+        choose: async (id: string) => {
+          trigger()!.click();
+          await fixture.whenStable();
+          element.querySelector<HTMLElement>(`[data-option="${id}"]`)!.click();
+          await fixture.whenStable();
+        },
+      };
+    }
+
+    async function reopen(fixture: ComponentFixture<PokedexComponent>) {
+      fixture.destroy();
+      const again = TestBed.createComponent(PokedexComponent);
+      await again.whenStable();
+      return on(again);
+    }
+
+    it('has nothing to choose with a single one, which gives its name to the list', async () => {
+      const page = await open([1], NAMES, [TWO[0]]);
+
+      expect(page.trigger()).toBeNull();
+      expect(page.title()).toBe('Kanto Pokédex');
+      expect(page.ids()).toHaveLength(5);
+    });
+
+    it('starts with the national one and shows only the one chosen', async () => {
+      const page = await open([1, 3, 4]);
+      expect(page.title()).toBe('National Pokédex');
+      expect(page.count()).toBe('3 / 5');
+      expect(page.ids()).toEqual([1, 2, 3, 4, 5]);
+
+      const list = page.element.querySelector<HTMLElement>('[data-species]')!.parentElement!;
+      list.scrollTop = 40;
+      list.dispatchEvent(new Event('scroll'));
+      await page.choose('2');
+
+      expect(page.trigger()!.textContent!.trim()).toBe('Generation 2 · Johto');
+      expect(page.title()).toBe('Johto Pokédex');
+      expect(page.count()).toBe('2 / 3');
+      expect(page.ids()).toEqual([3, 4, 5]);
+      expect(page.chosen()).toBe('pokedex-entry-3');
+      expect(list.scrollTop).toBe(0);
+      expect(snapshotHtml(page.element).replace(/select-menu-\d+/g, 'menu')).toMatchSnapshot();
+    });
+
+    it('moves with the keyboard only among those of the generation', async () => {
+      const page = await open([1, 3, 4]);
+      await page.choose('2');
+
+      const visited: (string | undefined)[] = [];
+      for (const key of ['ArrowUp', 'End', 'ArrowDown', 'Home', 'PageDown']) {
+        await page.press(key);
+        visited.push(page.chosen());
+      }
+      expect(visited).toEqual([3, 5, 5, 3, 5].map((id) => `pokedex-entry-${id}`));
+    });
+
+    it('keeps the size and the selector when the captures cannot be loaded', async () => {
+      const page = await open([]);
+      await page.choose('2');
+      expect(page.count()).toBe('0 / 3');
+
+      TestBed.inject(CaptureStore).reload();
+      TestBed.tick();
+      page.http.expectOne(CAPTURES_URL).flush('boom', { status: 500, statusText: 'Error' });
+      await page.fixture.whenStable();
+
+      expect(page.element.querySelector('[role="alert"]')?.textContent).toContain('captures');
+      expect(page.trigger()).not.toBeNull();
+      expect(page.ids()).toEqual([3, 4, 5]);
+    });
+
+    it('keeps the generation on coming back from the details, and forgets it anywhere else', async () => {
+      const page = await open([1, 3, 4]);
+      const router = TestBed.inject(Router);
+      router.resetConfig([{ path: '**', children: [] }]);
+      await page.choose('2');
+      page.rows()[1].click();
+
+      await router.navigateByUrl('/pokedex/4');
+      await router.navigateByUrl('/pokedex');
+      const back = await reopen(page.fixture);
+      expect(back.title()).toBe('Johto Pokédex');
+      expect(back.chosen()).toBe('pokedex-entry-4');
+
+      await router.navigateByUrl('/shop');
+      expect(TestBed.inject(PokedexPosition)).toMatchObject({
+        generation: null,
+        selectedId: null,
+        scrollTop: 0,
+      });
+      await router.navigateByUrl('/pokedex');
+      const later = on(TestBed.createComponent(PokedexComponent));
+      await vi.waitFor(() => expect(later.title()).toBe('National Pokédex'));
+      expect(later.chosen()).toBe('pokedex-entry-1');
+    });
+
+    it('goes through nine generations and numbers of four digits', async () => {
+      const ends = [151, 251, 386, 493, 649, 721, 809, 905, 1025];
+      const nine = ends.map((last, index) => ({
+        number: index + 1,
+        region: 'kanto',
+        first: (ends[index - 1] ?? 0) + 1,
+        last,
+      }));
+      const page = await open(
+        [1025],
+        Array.from({ length: 1025 }, (_, index) => `pokemon${index + 1}`),
+        nine,
+      );
+      expect(page.count()).toBe('1 / 1025');
+
+      page.trigger()!.click();
+      await page.fixture.whenStable();
+      expect(page.options()).toHaveLength(10);
+      const menu = page.options()[0].parentElement!;
+      for (const key of ['End', 'Enter']) {
+        menu.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await page.fixture.whenStable();
+      }
+
+      expect(page.trigger()!.textContent!.trim()).toBe('Generation 9 · Kanto');
+      expect(page.count()).toBe('1 / 120');
+      const last = page.element.querySelector<HTMLElement>('[data-species="1025"]')!;
+      last.click();
+      await page.fixture.whenStable();
+      expect(last.querySelector('small')!.textContent).toBe('No. 1025');
+      expect(page.heading()).toBe('No. 1025 Pokemon1025');
+    });
+  });
+
+  describe('sprites', () => {
+    let tell: (id: number, isIntersecting: boolean) => void;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(callback: (entries: unknown[]) => void) {
+            tell = (id, isIntersecting) =>
+              callback([
+                { isIntersecting, target: document.querySelector(`[data-species="${id}"]`) },
+              ]);
+          }
+          observe(): void {}
+          disconnect(): void {}
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('come as they get near the screen, and stay', async () => {
+      const names = Array.from({ length: 300 }, (_, index) => `pokemon${index + 1}`);
+      const { fixture, element, load, press } = setup([1]);
+      document.body.append(element);
+      await load(...names);
+      const sprites = () =>
+        [...element.querySelectorAll('[data-species]')]
+          .filter((row) => row.querySelector('img'))
+          .map((row) => Number(row.getAttribute('data-species')));
+      expect(sprites()).toHaveLength(60);
+
+      tell(100, false);
+      tell(90, true);
+      await fixture.whenStable();
+      expect(sprites()).toEqual([...Array.from({ length: 60 }, (_, index) => index + 1), 90]);
+
+      // A jump to the end does not wait for the list
+      await press('End');
+      expect(sprites()).toContain(300);
+      expect(sprites()).not.toContain(150);
+
+      fixture.destroy();
+      const again = TestBed.createComponent(PokedexComponent);
+      await again.whenStable();
+      expect(
+        (again.nativeElement as HTMLElement).querySelector('[data-species="90"] img'),
+      ).not.toBeNull();
+    });
   });
 });

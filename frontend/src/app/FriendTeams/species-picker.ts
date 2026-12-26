@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
@@ -54,7 +54,7 @@ export class SpeciesPickerComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  readonly catalog = input.required<PokedexCatalog>();
+  readonly catalog = input.required<CommonCatalog>();
   /** What choosing does, already translated */
   readonly message = input.required<string>();
   /** The one who leaves the place, if any */

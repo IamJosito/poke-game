@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +16,7 @@ import { PokemonStore } from '../../../store/pokemon.store';
 import { LeavingItemsComponent } from '../../HeldItems/leaving-items';
 import { PHONE_SCREEN } from '../../phone-screen';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
+import { SpeciesNumberPipe } from '../../SpeciesNumberPipe/species-number.pipe';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { CopyGridComponent } from './copy-grid';
 import { FriendDialogComponent } from './friend-dialog';
@@ -30,7 +30,7 @@ import { SpeciesNames } from './trade-names';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CopyGridComponent,
-    DecimalPipe,
+    SpeciesNumberPipe,
     FriendDialogComponent,
     LeavingItemsComponent,
     MiniSpriteComponent,

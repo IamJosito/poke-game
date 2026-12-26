@@ -152,8 +152,7 @@
       <span>{{ 'pokemonData.species' | translate }}</span>
       <b>{{
         'pokemonData.speciesValue'
-          | translate
-            : { name: pokemon().displayName, number: (pokemon().id | number: '3.0-0') ?? '' }
+          | translate: { name: pokemon().displayName, number: (pokemon().id | speciesNumber) }
       }}</b>
     </div>
     <div class="pg-kv">

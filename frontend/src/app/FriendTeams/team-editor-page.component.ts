@@ -10,7 +10,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { catalogOf, hasSpecies, loadCatalog } from '../catalog/pokedex-catalog';
 import { SPECIES_COUNT } from '../catalog/species';
 import { FRIEND_TEAM_SIZE, TeamPokemon } from '../models/friend-team.model';
 import { MAX_LEARN_LEVEL, TOTAL_POINTS_MAX } from '../models/training.model';
@@ -83,7 +83,6 @@ export class TeamEditorPageComponent implements CanLeave {
   protected readonly totalMax = TOTAL_POINTS_MAX;
   /** No level holds a move back here */
   protected readonly learnLevel = MAX_LEARN_LEVEL;
-  protected readonly catalog = signal<PokedexCatalog | null>(null);
 
   private readonly routeId = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => Number(params.get('teamId')) || null)),
@@ -101,6 +100,8 @@ export class TeamEditorPageComponent implements CanLeave {
     { equal: (a, b) => a.id === b.id && isSameTeam(a.team, b.team) },
   );
   protected readonly draft = linkedSignal(() => this.original().team);
+  /** With what the Pokémon of the team can have and learn */
+  protected readonly catalog = catalogOf(() => this.taken());
   protected readonly dirty = computed(() => !isSameTeam(this.original().team, this.draft()));
 
   /** The place on screen, below the row of the team */
@@ -112,9 +113,14 @@ export class TeamEditorPageComponent implements CanLeave {
   /** Waiting for the answer of the warning about losing changes */
   protected readonly discarding = signal<((leave: boolean) => void) | null>(null);
 
-  protected readonly loading = computed(
-    () => this.store.status() === 'loading' || this.catalog() === null,
-  );
+  protected readonly loading = computed(() => {
+    const catalog = this.catalog();
+    return (
+      this.store.status() === 'loading' ||
+      catalog === null ||
+      !this.taken().every((id) => hasSpecies(catalog, id))
+    );
+  });
   protected readonly missing = computed(() => {
     const id = this.teamId();
     return id !== null && !this.store.teams().some((team) => team.id === id);
@@ -142,7 +148,7 @@ export class TeamEditorPageComponent implements CanLeave {
     const member = this.draft()[this.place()];
     const catalog = this.catalog();
     const view = this.slots()[this.place()].member;
-    return member && catalog && view
+    return member && catalog && hasSpecies(catalog, member.pokemonId) && view
       ? {
           ...view,
           member,
@@ -169,7 +175,7 @@ export class TeamEditorPageComponent implements CanLeave {
     if (index < 0) {
       firsts.push(first.pokemonId);
     }
-    return teamNames(firsts, catalog, this.language).at(index)!;
+    return teamNames(firsts, catalog.species, this.language).at(index)!;
   });
 
   protected readonly taken = computed(() =>
@@ -207,7 +213,6 @@ export class TeamEditorPageComponent implements CanLeave {
 
   constructor() {
     void this.store.load();
-    void loadCatalog().then((loaded) => this.catalog.set(loaded));
   }
 
   /** Called by the guard of the route: asks first when there is something to lose */
@@ -241,11 +246,16 @@ export class TeamEditorPageComponent implements CanLeave {
     this.choosingFor.set(place);
   }
 
-  protected pick(pokemonId: number): void {
+  /** The list stays open until what the one picked can have and learn arrives */
+  protected async pick(pokemonId: number): Promise<void> {
     const place = this.choosingFor();
-    const catalog = this.catalog();
+    const catalog = await loadCatalog([pokemonId]).catch(() => null);
+    if (place === null || this.choosingFor() !== place) {
+      return;
+    }
     this.choosingFor.set(null);
-    if (place === null || !catalog) {
+    if (!catalog) {
+      this.toasts.error(this.language.translate('teams.pickFailed'));
       return;
     }
     this.sound.play('place');

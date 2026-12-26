@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -12,7 +12,7 @@ describe('SpeciesPickerComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const fixture = TestBed.createComponent(SpeciesPickerComponent);
     fixture.componentRef.setInput('catalog', catalog);
     fixture.componentRef.setInput('message', 'Any of them');

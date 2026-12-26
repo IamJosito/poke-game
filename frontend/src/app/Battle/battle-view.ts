@@ -32,10 +32,13 @@ export function likelyMoves({ player, rival }: Battle, catalog: PokedexCatalog):
 }
 
 /** The abilities that may be seen in a battle, which are not told: all those of its species */
-export function likelyAbilities({ player, rival }: Battle, catalog: PokedexCatalog): string[] {
-  return [...player.members, ...rival.members].flatMap(
-    ({ pokemonId }) => catalog.speciesAbilities[pokemonId] ?? [],
-  );
+export function likelyAbilities(battle: Battle, catalog: PokedexCatalog): string[] {
+  return speciesOf(battle).flatMap((id) => catalog.speciesAbilities[id] ?? []);
+}
+
+/** The species of both teams */
+export function speciesOf({ player, rival }: Battle): number[] {
+  return [...player.members, ...rival.members].map(({ pokemonId }) => pokemonId);
 }
 
 /** Out of 100, and never 0 while there is any left */

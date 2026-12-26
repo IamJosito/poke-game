@@ -1,4 +1,4 @@
-import { baseStatsOf, movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { baseStatsOf, movesUpTo, PokedexCatalog, SpeciesTypes } from '../catalog/pokedex-catalog';
 import { statsAt } from '../Admin/GivePokemon/give-pokemon-stats';
 import { StatValues } from '../models/capture.model';
 import { FRIEND_TEAM_LEVEL, FRIEND_TEAM_SIZE, TeamPokemon } from '../models/friend-team.model';
@@ -70,12 +70,12 @@ export function teamStats(catalog: PokedexCatalog, member: TeamPokemon): StatVal
  */
 export function teamNames(
   firsts: readonly number[],
-  catalog: PokedexCatalog,
+  types: SpeciesTypes,
   language: LanguageService,
 ): string[] {
   const used = new Map<PokemonType, number>();
   return firsts.map((pokemonId) => {
-    const [type] = catalog.species[pokemonId];
+    const [type] = types[pokemonId];
     const count = (used.get(type) ?? 0) + 1;
     used.set(type, count);
     const name = language.translate('teams.name', {

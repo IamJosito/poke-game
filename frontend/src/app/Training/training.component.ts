@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { catalogOf } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { PokemonCopy } from '../models/capture.model';
 import { TOTAL_POINTS_MAX, TrainingPrices } from '../models/training.model';
@@ -79,7 +79,6 @@ export class TrainingComponent implements CanLeave {
 
   protected readonly totalMax = TOTAL_POINTS_MAX;
 
-  protected readonly catalog = signal<PokedexCatalog | null>(null);
   /** Who the data of a Pokémon sent here to be trained, if any */
   private readonly selectedId = signal<number | null>(
     Number(inject(ActivatedRoute).snapshot.queryParamMap.get('copy')) || null,
@@ -108,6 +107,11 @@ export class TrainingComponent implements CanLeave {
         // One reserved for a friend is not trained
         .find(({ id, reserved }) => id === this.selectedId() && !reserved) ?? null,
   );
+  /** With what the one selected can have and learn, once it arrives */
+  protected readonly catalog = catalogOf(() => {
+    const copy = this.selected();
+    return copy ? [copy.pokemonId] : [];
+  });
   protected readonly current = computed(() => {
     const copy = this.selected();
     return copy ? this.entry(copy) : null;
@@ -184,7 +188,6 @@ export class TrainingComponent implements CanLeave {
   constructor() {
     this.captureStore.loadCopies();
     this.priceStore.refresh();
-    void loadCatalog().then((loaded) => this.catalog.set(loaded));
   }
 
   private entry(copy: PokemonCopy) {

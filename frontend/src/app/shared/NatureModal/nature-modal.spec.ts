@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { loadCatalog } from '../../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../../testing/catalog';
 import { snapshotHtml } from '../../testing/html';
 import { NatureModalComponent } from './nature-modal';
 
 describe('NatureModalComponent', () => {
   async function setup() {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const fixture = TestBed.createComponent(NatureModalComponent);
     fixture.componentRef.setInput('catalog', catalog);
     fixture.componentRef.setInput('selected', 'modest');

@@ -3,7 +3,9 @@
   [phone]="phone"
   [backButton]="!battle"
   [backAction]="true"
-  [scene]="won() ? 'pg-noc' : 'pg-com'"
+  [scene]="won() ? 'pg-noc' : (battle?.scene() ?? 'pg-com')"
+  [subtitle]="battle?.place() ?? null"
+  [phoneSubtitle]="battle?.place() ?? null"
   [label]="'capture.title' | translate"
   (back)="leave()"
 >

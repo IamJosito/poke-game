@@ -30,8 +30,13 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
+/** [zone] is where to fight; the arcade has none */
 @Serializable
-data class StartBattleRequest(val mode: String)
+data class StartBattleRequest(val mode: String, val zone: String? = null)
+
+/** The levels of the Pokémon of a zone */
+@Serializable
+data class LevelRangeResponse(val min: Int, val max: Int)
 
 /** [version] is the one of the battle the action was chosen in */
 @Serializable
@@ -156,9 +161,15 @@ data class BattleResponse(
     val phase: Phase,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val outcome: Outcome? = null,
     val canFlee: Boolean,
+    val difficulty: Difficulty,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val trainer: TrainerCategory? = null,
     val streak: Int,
     val runWins: Int,
+    /** The id of the zone it is fought in, or null out of them */
+    val zone: String?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val zoneLevels: LevelRangeResponse? = null,
+    /** The percentage of extra money that [streak] gives against the trainers of the zones */
+    val streakBonus: Int,
     val player: SideResponse,
     val rival: SideResponse,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
@@ -254,18 +265,32 @@ data class TurnResponse(
 )
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
-fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, prices: PriceRepository) {
+fun Route.battleRoutes(
+    battles: BattleRepository,
+    zones: BattleZones,
+    sessions: SessionRepository,
+    prices: PriceRepository,
+) {
     route("/api/battles") {
         post {
             val userId = call.requireUserId(sessions) ?: return@post
-            val mode = runCatching { call.receive<StartBattleRequest>().mode }.getOrNull()?.let(BattleMode::of)
+            val request = runCatching { call.receive<StartBattleRequest>() }.getOrNull()
+            val mode = request?.mode?.let(BattleMode::of)
                 ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade or wild"))
-            val battle = battles.start(userId, mode) ?: return@post call.respondCoded(
-                HttpStatusCode.Conflict,
-                "You need a team to battle",
-                "NO_TEAM",
-            )
-            call.respond(HttpStatusCode.Created, battle.toResponse().copy(events = battle.events.withSeenTurns()))
+            val zone = request.zone?.let(zones::zone)
+            if (request.zone != null && (zone == null || mode == BattleMode.ARCADE)) {
+                return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such zone in that mode", "NO_ZONE")
+            }
+            when (val result = battles.start(userId, mode, zone)) {
+                is StartResult.Started -> {
+                    val events = result.battle.events.withSeenTurns()
+                    call.respond(HttpStatusCode.Created, result.battle.toResponse().copy(events = events))
+                }
+                StartResult.NoTeam ->
+                    call.respondCoded(HttpStatusCode.Conflict, "You need a team to battle", "NO_TEAM")
+                StartResult.ZoneClosed ->
+                    call.respondCoded(HttpStatusCode.Conflict, "That zone is not open yet", "ZONE_CLOSED")
+            }
         }
 
         get("/current") {
@@ -369,9 +394,13 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     state.phase,
     state.outcome,
     state.rules.canFlee && !state.fleeBlocked(),
+    state.rules.difficulty,
     state.rules.trainer,
     streak,
     runWins,
+    zone?.id,
+    zone?.let { LevelRangeResponse(it.minLevel, it.maxLevel) },
+    streakBonus,
     state.player.toResponse(state, SideId.PLAYER),
     state.rival.toResponse(state, SideId.RIVAL),
     state.weather?.seen(),

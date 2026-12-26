@@ -75,6 +75,22 @@ describe('BattleStore', () => {
     expect(errors).toMatchSnapshot();
   });
 
+  it('asks for a zone, and tells one that is closed from one there is not', async () => {
+    const start = store.start('wild', 'costa');
+    const asked = http.expectOne(BATTLES_URL);
+    expect(asked.request.body).toEqual({ mode: 'wild', zone: 'costa' });
+    asked.flush({ code: 'ZONE_CLOSED' }, { status: 409, statusText: 'Conflict' });
+    expect(await start).toBeNull();
+    expect(store.error()).toBe('zoneClosed');
+
+    const other = store.start('story', 'jungla');
+    http
+      .expectOne(BATTLES_URL)
+      .flush({ code: 'NO_ZONE' }, { status: 400, statusText: 'Bad Request' });
+    await other;
+    expect(store.error()).toBe('noZone');
+  });
+
   it('gets the unfinished battle back, and gives it up', async () => {
     expect(await store.abandon()).toEqual([]);
     const resume = store.resume('arcade');

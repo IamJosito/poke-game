@@ -63,11 +63,19 @@ private const val BERRY_UNCOMMON_WEIGHT = 2
 private const val BERRY_RARE_WEIGHT = 3
 private const val BERRY_TYPE_WEIGHT = 4
 
+/** How much likelier the species of the types of a place are */
+const val LOCAL_WEIGHT = 2
+
+/** What a place does to who shows up in it: more of its [types] and, maybe, no [legendaries] */
+data class WildPlace(val types: List<String> = emptyList(), val legendaries: Boolean = true) {
+    fun weight(species: Species): Int = if (species.types.any { it in types }) LOCAL_WEIGHT else 1
+}
+
 /**
  * A wild Pokémon within the [limits] of a trainer, never one of [excluded]. The limits pick the rarity,
  * a rarity [berry] makes uncommon and rare ones likelier and a type berry favours its type inside
  * the rarity. [alwaysShiny] skips the roll. With a [level] it is of that one, whatever the cap is, and
- * knows some move.
+ * knows some move. The types of the [place] also count, on top of those of the berry.
  */
 fun generateWild(
     limits: WildLimits,
@@ -76,6 +84,7 @@ fun generateWild(
     alwaysShiny: Boolean = false,
     random: Random = Random.Default,
     level: Int? = null,
+    place: WildPlace = WildPlace(),
 ): NewPokemon {
     val tier = limits.tier
     val cap = level ?: limits.levelCap
@@ -83,6 +92,7 @@ fun generateWild(
         .filter { it.id !in excluded && Pokedex.minLevel(it.id) <= cap }
         .filter { level == null || Pokedex.movesAt(it.id, level).isNotEmpty() }
         .groupBy { rarityOf(it.id) }
+        .filterKeys { place.legendaries || it != Rarity.LEGENDARY }
 
     val rarer = berry?.effect == BerryEffect.HIGHER_RARITY
     val rarity = byRarity.keys.sorted().pick(random) {
@@ -94,7 +104,8 @@ fun generateWild(
         tier.weight(it) * multiplier
     }
     val species = byRarity.getValue(rarity).pick(random) { candidate: Species ->
-        if (berry?.effect == BerryEffect.MORE_OF_A_TYPE && berry.type in candidate.types) BERRY_TYPE_WEIGHT else 1
+        val favoured = berry?.effect == BerryEffect.MORE_OF_A_TYPE && berry.type in candidate.types
+        (if (favoured) BERRY_TYPE_WEIGHT else 1) * place.weight(candidate)
     }
 
     val chance = if (berry?.effect == BerryEffect.MORE_SHINIES) BERRY_SHINY_CHANCE else SHINY_CHANCE
@@ -104,7 +115,7 @@ fun generateWild(
 }
 
 /** One of the list, each as likely as its [weight] says */
-private fun <T> List<T>.pick(random: Random, weight: (T) -> Int): T {
+internal fun <T> List<T>.pick(random: Random, weight: (T) -> Int): T {
     var left = random.nextInt(sumOf(weight))
     return first {
         left -= weight(it)

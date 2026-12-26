@@ -67,6 +67,9 @@ data class BattleZones(val streak: StreakBonus, val legendariesFrom: Int, val zo
             require(zone.reputation <= ReputationConfig.MAX_LEVEL) { "${zone.id} can never be opened" }
             require(zone.types.isNotEmpty() && TYPES.containsAll(zone.types)) { "${zone.id} has an unknown type" }
             require(zone.trainers.isNotEmpty()) { "${zone.id} has no trainers" }
+            require(TrainerCategory.entries.map { it.name }.containsAll(zone.trainers)) {
+                "${zone.id} has an unknown trainer"
+            }
             require(zone.maxPokemon in 1..FULL_TEAM) { "${zone.id} has an invalid team" }
         }
     }

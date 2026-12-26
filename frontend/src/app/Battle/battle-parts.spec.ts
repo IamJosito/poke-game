@@ -699,6 +699,46 @@ describe('parts of the battle screen', () => {
     expect(cell()).toMatch(/7 \/ 10$/);
   });
 
+  it('tells in a zone the extra of the streak, next to the wins for the rare item', async () => {
+    const result = {
+      outcome: 'WON',
+      trainer: true,
+      experience: 300,
+      reputation: 12,
+      money: 180,
+      streak: 3,
+    };
+    const { element, fixture } = await render(ResultCardComponent, {
+      result,
+      ending: 'next',
+      inZone: true,
+      streakBonus: 15,
+      ready: true,
+    });
+    const text = (selector: string) =>
+      element.querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
+    const cells = () =>
+      [...element.querySelectorAll('.pg-well')].map((cell) =>
+        cell.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+    expect(cells()).toEqual(['Experience+300', 'Reputation+12', 'Money+₽180', 'Streak ×3+15% ₽']);
+    expect(text('[data-again]')).toBe('Next battle');
+    expect(text('[data-story]')).toBe('Change zone');
+    expect(element.querySelector('[data-story]')!.getAttribute('href')).toBe('/battles/trainers');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('phone', true);
+    fixture.componentRef.setInput('result', { ...result, rare: { wins: 7, of: 10 } });
+    await fixture.whenStable();
+    expect(cells().slice(3)).toEqual(['Streak ×3+15% ₽', 'Guaranteed rare7 / 10']);
+    expect(text('[data-again]')).toBe('Next');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('ending', 'again');
+    await fixture.whenStable();
+    expect(text('[data-again]')).toBe('Another battle');
+  });
+
   it('gives money and streak only against a trainer', async () => {
     const result = {
       outcome: 'WON',

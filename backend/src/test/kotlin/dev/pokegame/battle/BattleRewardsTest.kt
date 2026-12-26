@@ -27,7 +27,7 @@ class BattleRewardsTest {
             listOf(
                 Fainted(SideId.RIVAL),
                 Experience(0, 100, 15, 100),
-                Rewards(15, 14),
+                Rewards(15, 16),
                 Ended(Outcome.WON),
             ),
             result.events.drop(2),
@@ -120,5 +120,29 @@ class BattleRewardsTest {
 
         assertEquals(Rewards(25, 309), win(charmander, champion).all<Rewards>().single())
         assertEquals(Rewards(10, 0), win(charmander, BattleRules(OpponentKind.WILD)).all<Rewards>().single())
+    }
+
+    @Test
+    fun `the extra of the streak goes on the money of the trainer, rounded up once at the end`() {
+        val charmander = pokemon(CHARMANDER, 15, "scratch")
+        fun money(bonus: Int, difficulty: Difficulty = Difficulty.EASY, category: TrainerCategory = TrainerCategory.HIKER) =
+            win(charmander, BattleRules(OpponentKind.TRAINER, difficulty, category, moneyBonus = bonus)).all<Rewards>().single().money
+
+        // 23 + 12 / 2 = 29
+        assertEquals(listOf(29, 31, 32, 44), listOf(0, 5, 10, 50).map { money(it) })
+        // (10 + 6) * 1.25 = 20 and (12 + 6) * 1.25 = 22.5, which is 24.75 and not 23 * 1.1 = 25.3
+        assertEquals(22, money(10, Difficulty.HARD, TrainerCategory.YOUNGSTER))
+        assertEquals(25, money(10, Difficulty.HARD, TrainerCategory.BUG_CATCHER))
+    }
+
+    @Test
+    fun `an Amulet Coin doubles the extra of the streak too, but the Pay Days have none`() {
+        val rules = BattleRules(OpponentKind.TRAINER, Difficulty.EASY, TrainerCategory.HIKER, moneyBonus = 50)
+        val holder = pokemon(CHARMANDER, 15, "scratch").copy(heldItem = "amulet-coin")
+
+        // 29 * 1.5 = 43.5
+        assertEquals(88, win(holder, rules).all<Rewards>().single().money)
+        val state = battle(pokemon(CHARMANDER, 15, "scratch"), rattata, rules).withRival { it.copy(hp = 1) }
+        assertEquals(44 + 75, state.copy(coins = 75).turn().all<Rewards>().single().money)
     }
 }

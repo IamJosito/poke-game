@@ -80,9 +80,23 @@ data class Battle(
     val state: BattleState,
     val streak: Int,
     val runWins: Int = 0,
+    /** Where it is fought, if it is in a zone */
+    val zone: BattleZone? = null,
+    /** The percentage of extra money that [streak] gives in a zone: once it is won, the one of the next battle */
+    val streakBonus: Int = 0,
     /** Only of the one that has just started */
     val events: List<BattleEvent> = emptyList(),
 )
+
+/** What came of asking for a battle; unless it [Started] nothing has changed */
+sealed interface StartResult {
+    data class Started(val battle: Battle) : StartResult
+
+    data object NoTeam : StartResult
+
+    /** The user has not reached the reputation the zone asks for */
+    data object ZoneClosed : StartResult
+}
 
 /** The member of the team at [index] ate a [berry]: [left] in the bag, and whether it now [holds] another one */
 data class EatenBerry(val index: Int, val berry: String, val left: Int, val holds: Boolean)
@@ -130,18 +144,23 @@ fun dropBattle(userId: Long) {
 /** Keeps the battle of each user and saves what it gave once it is over */
 class BattleRepository(
     private val database: Database,
+    private val zones: BattleZones,
     private val random: Random = Random.Default,
     private val clock: Clock = Clock.systemUTC(),
 ) {
     /**
      * Starts a battle with the team of the user, in the place of the one they had; leaving a story
-     * one halfway loses the streak, and the berries eaten in either are replaced first. Null when
-     * they have no team.
+     * one halfway loses the streak, and the berries eaten in either are replaced first. In a [zone],
+     * which the arcade has none of, the rival is one of those there.
      */
-    suspend fun start(userId: Long, mode: BattleMode): Battle? = query {
+    suspend fun start(userId: Long, mode: BattleMode, zone: BattleZone? = null): StartResult = query {
         lock(userId)
+        // Both are known before touching anything of the battle there was
         if (teamCopies(userId).isEmpty()) {
-            return@query null
+            return@query StartResult.NoTeam
+        }
+        if (zone != null && !zone.isOpenFor(userId)) {
+            return@query StartResult.ZoneClosed
         }
         val before = Battles.selectAll().where { Battles.userId eq userId }.singleOrNull()
         if (before != null && before.state().phase != Phase.ENDED) {
@@ -163,10 +182,16 @@ class BattleRepository(
                 saveBattleRun(userId, before[Battles.runWins])
             }
         }
-        val rival = if (mode == BattleMode.WILD) {
-            wildRival(team, random) { level -> meetWild(userId, clock.instant(), random, level) }
-        } else {
-            rivalFor(mode, team, reputationOf(userId).level, streakOf(userId, mode), random)
+        val streak = streakOf(userId, mode)
+        val now = clock.instant()
+        val rival = when {
+            zone != null && mode == BattleMode.WILD ->
+                zoneWild(zone, zones.hasLegendaries(zone), random) { level, place ->
+                    meetWild(userId, now, random, level, place)
+                }
+            zone != null -> zoneTrainer(zone, team, zones.streak.of(streak), random)
+            mode == BattleMode.WILD -> wildRival(team, random) { level -> meetWild(userId, now, random, level) }
+            else -> rivalFor(mode, team, reputationOf(userId).level, streak, random)
         }
         val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
         dropBattle(userId)
@@ -177,7 +202,7 @@ class BattleRepository(
             it[Battles.state] = Json.encodeToString(state)
             it[Battles.runWins] = runWins
         }[Battles.id]
-        Battle(id, mode, 1, state, streakOf(userId, mode), runWins, events)
+        StartResult.Started(battle(id, mode, 1, state, streak, runWins).copy(events = events))
     }
 
     /** The battle of that mode the user has not finished, to go on with it; null when there is none */
@@ -186,7 +211,7 @@ class BattleRepository(
             .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) }
             .singleOrNull() ?: return@query null
         val state = row.state().takeIf { it.phase != Phase.ENDED } ?: return@query null
-        Battle(row[Battles.id], mode, row[Battles.version], state, streakOf(userId, mode), row[Battles.runWins])
+        battle(row[Battles.id], mode, row[Battles.version], state, streakOf(userId, mode), row[Battles.runWins])
     }
 
     /**
@@ -288,8 +313,15 @@ class BattleRepository(
                 saveBattleRun(userId, runWins)
             }
         }
-        val battle = Battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
+        val battle = battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
         PlayResult.Played(battle, result.events, balance, reputation, berries, items, rare, caught)
+    }
+
+    /** With what its zone adds, which is kept in its rules */
+    private fun battle(id: Long, mode: BattleMode, version: Int, state: BattleState, streak: Int, runWins: Int): Battle {
+        val zone = state.rules.zone?.let(zones::zone)
+        val streakBonus = if (zone == null) 0 else zones.streak.of(streak)
+        return Battle(id, mode, version, state, streak, runWins, zone, streakBonus)
     }
 
     /** The rare item to choose, if there is one pending, and how far the next one is */

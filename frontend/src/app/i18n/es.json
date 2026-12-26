@@ -1982,6 +1982,11 @@
     "flee": "Huir",
     "again": "Otro combate",
     "next": "Siguiente combate",
+    "nextShort": "Siguiente",
+    "changeZone": "Cambiar de zona",
+    "seeZones": "Ver las zonas",
+    "streakCount": "Racha ×{count}",
+    "streakExtra": "+{bonus} % ₽",
     "backToArcade": "Volver al Arcade",
     "run": "Serie de victorias",
     "entryTitle": "Combate",
@@ -2066,7 +2071,6 @@
     "versus": "Contra el {trainer}",
     "levels": "Nv. {min} a {max}",
     "brings": "Lleva {count} Pokémon",
-    "backToStory": "Volver al modo historia",
     "chooseHeading": "Elige un Pokémon",
     "forcedNote": "{name} se ha debilitado. Elige quién sale ahora.",
     "nowIs": "{name} es ahora {evolution}",
@@ -2139,6 +2143,8 @@
     "TORMENTED": "{name} no puede usar {move} dos veces seguidas por Tormento."
   },
   "battleErrors": {
+    "zoneClosed": "Esta zona todavía está cerrada. Se abre al subir tu reputación.",
+    "noZone": "Esta zona no existe.",
     "gone": "Este combate ya ha terminado.",
     "failed": "No se ha podido conectar con el combate."
   },
@@ -2161,7 +2167,20 @@
     "HARD": "Dificultad difícil",
     "VERY_HARD": "Dificultad muy difícil"
   },
+  "battleWoman": {
+    "versus": "Contra la {trainer}",
+    "challenge": "¡La {trainer} quiere luchar!",
+    "sentOut": "La {trainer} sacó a {name}.",
+    "withdraws": "La {trainer} retira a {name}.",
+    "beaten": "¡Has derrotado a la {trainer}!"
+  },
   "battleTrainers": {
+    "BLACK_BELT": "KARATEKA",
+    "EXPERT": "ANCIANO/A",
+    "POLICEMAN": "POLICÍA",
+    "ROUGHNECK": "MACARRA",
+    "BURGLAR": "LADRÓN",
+    "RISING_STAR": "JOVEN PROMESA",
     "YOUNGSTER": "JOVEN RAMÓN",
     "BUG_CATCHER": "CAZABICHOS PEDRO",
     "HIKER": "MONTAÑERO MARCOS",

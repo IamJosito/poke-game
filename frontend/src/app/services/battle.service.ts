@@ -22,8 +22,12 @@ export const ALL_POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon?limit=1025';
 export class BattleService {
   private readonly http = inject(HttpClient);
 
-  start(mode: BattleMode): Observable<Battle> {
-    return this.http.post<Battle>(BATTLES_URL, { mode });
+  /**
+   * A new battle, in a zone if one is given. 409 `ZONE_CLOSED` when it is not open yet and 400
+   * `NO_ZONE` when there is no such one: the battle there was goes on in both
+   */
+  start(mode: BattleMode, zone: string | null = null): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, zone === null ? { mode } : { mode, zone });
   }
 
   turn(id: Battle['id'], version: number, action: BattleAction): Observable<TurnResponse> {

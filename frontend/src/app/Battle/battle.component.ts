@@ -27,6 +27,7 @@ import {
   TurnResponse,
   WonRare,
 } from '../models/battle.model';
+import { TranslationKey } from '../i18n/translations';
 import { TRAINING_STATS } from '../models/training.model';
 import { BATTLE_THROW } from '../Minigames/CircleCatch/battle-target';
 import { BallDefinition } from '../Minigames/CircleCatch/balls/ball.model';
@@ -63,6 +64,7 @@ import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
+import { trainerText } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
 
 /**
@@ -71,7 +73,8 @@ import { WildResultComponent } from './wild-result';
  */
 export const ONGOING_KEY = 'pokegame.battle';
 
-type Ongoing = { mode: BattleMode; gained: number };
+/** `zone` is the one of the address, so only the same address goes on with the battle */
+type Ongoing = { mode: BattleMode; zone?: string; gained: number };
 
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
@@ -80,7 +83,7 @@ function modeOf(asked: string | null): BattleMode {
   return asked === 'arcade' || asked === 'wild' ? asked : 'story';
 }
 
-/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild` */
+/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild`, the first and the last with `&zone=` */
 @Component({
   selector: 'app-battle',
   templateUrl: './battle.component.html',
@@ -140,15 +143,28 @@ export class BattleComponent implements CanLeave {
   private readonly species = signal<PokedexCatalog | null>(null);
   private readonly inventory = inject(InventoryStore);
 
-  private readonly mode: BattleMode = modeOf(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('mode'),
-  );
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly mode: BattleMode = modeOf(this.query.get('mode'));
+  /** The zone of the address, which the server may refuse. The Arcade has none */
+  private readonly asked = this.mode === 'arcade' ? null : this.query.get('zone') || null;
+  /** Where it is fought; until the battle is here, where it was asked for */
+  protected readonly zone = signal(this.asked);
   /** Against a wild Pokémon that can be caught */
   protected readonly wild = this.mode === 'wild';
   protected readonly rarityKey = rarityKey;
   protected readonly phone = inject(PHONE_SCREEN)();
-  /** Where the way out goes: the minigames of the mode it was played from */
-  protected readonly exitLink = this.mode === 'arcade' ? '/arcade' : '/minigames';
+  /** Where the way out goes: the zones of what is fought, or the Arcade */
+  protected readonly exitLink =
+    this.mode === 'arcade' ? '/arcade' : this.wild ? '/battles/wild' : '/battles/trainers';
+  protected readonly scene = computed(() => {
+    const zone = this.zone();
+    return zone && this.store.error() !== 'noZone' ? `pg-${zone}` : this.director.scene();
+  });
+  /** Why the battle cannot be in the zone asked for, if that is the reason there is none */
+  protected readonly closed = computed((): TranslationKey | null => {
+    const error = this.store.error();
+    return error === 'zoneClosed' || error === 'noZone' ? `battleErrors.${error}` : null;
+  });
   protected readonly coins = Array.from({ length: COINS }, (_, index) => index);
   protected readonly anchors = [0, 1, 2];
   /** True while the warning asks whether to give the battle up */
@@ -172,8 +188,9 @@ export class BattleComponent implements CanLeave {
     }
     const player = battle.player.members[battle.player.active];
     const rival = battle.rival.members[battle.rival.active];
+    const goesOn = battle.mode === 'arcade' || !!battle.zone;
     const ending: 'again' | 'next' | 'arcade' =
-      battle.mode !== 'arcade' ? 'again' : battle.outcome === 'WON' ? 'next' : 'arcade';
+      goesOn && battle.outcome === 'WON' ? 'next' : battle.mode === 'arcade' ? 'arcade' : 'again';
     return {
       battle,
       ending,
@@ -206,17 +223,40 @@ export class BattleComponent implements CanLeave {
     const wild = this.director.result()?.wild;
     return wild?.caught ? wild : null;
   });
+  protected readonly beatenKey = computed(() => trainerText(this.director.shown(), 'beaten'));
+  /** What the streak was giving when the battle began */
+  private readonly startBonus = signal(0);
+  /** The extra of the streak the result shows, which jumps with it; null out of the zones */
+  protected readonly streakBonus = computed(() => {
+    const battle = this.store.battle();
+    const result = this.director.result();
+    if (!battle?.zone || !battle.trainer || !result) {
+      return null;
+    }
+    const jumped = result.outcome !== 'WON' || result.streak === battle.streak;
+    return jumped ? (battle.streakBonus ?? 0) : this.startBonus();
+  });
   /** What the throw on screen did, told once it has been seen */
   private answer: { turn: TurnResponse; missed: boolean } | null = null;
 
-  /** Under the title of a wide screen: who is fought and how long the series is */
+  /** The zone of a wild battle and its levels */
+  private readonly place = computed(() => {
+    const battle = this.director.shown();
+    if (!this.wild || !battle?.zone || !battle.zoneLevels) {
+      return null;
+    }
+    const levels = this.language.translate('zones.levelsShort', battle.zoneLevels);
+    return `${this.language.translate(`zoneNames.${battle.zone}`)} · ${levels}`;
+  });
+
+  /** Under the title of a wide screen: who is fought, where and how long the series is */
   protected readonly subtitle = computed(() => {
     const battle = this.director.shown();
     if (!battle) {
       return null;
     }
     if (this.wild) {
-      return null;
+      return this.place();
     }
     if (battle.mode === 'arcade') {
       return `${this.language.translate('battle.run')} ×${battle.runWins}`;
@@ -224,21 +264,22 @@ export class BattleComponent implements CanLeave {
     if (!battle.trainer) {
       return null;
     }
-    return `${this.language.translate('battle.versus', { trainer: this.director.trainerLabel() })} · ${this.streak(battle)}`;
+    const trainer = this.director.trainerLabel();
+    return `${this.language.translate(trainerText(battle, 'versus'), { trainer })} · ${this.whereAndStreak(battle)}`;
   });
 
   /** The same on a phone, in fewer words */
   protected readonly phoneSubtitle = computed(() => {
     const battle = this.director.shown();
     if (!battle?.trainer) {
-      return null;
+      return this.place();
     }
     const language = this.language.language();
     const trainer = this.director
       .trainerLabel()
       .toLocaleLowerCase(language)
       .replace(/(^|\s)\S/g, (letter) => letter.toLocaleUpperCase(language));
-    return `${trainer} · ${this.streak(battle)}`;
+    return `${trainer} · ${this.whereAndStreak(battle)}`;
   });
 
   constructor() {
@@ -256,6 +297,8 @@ export class BattleComponent implements CanLeave {
         name: (member) => this.director.name(member),
         speed: ({ pokemonId }) => this.species()?.baseStats[pokemonId]?.[SPEED] ?? 0,
         throwAt: (ball, quality) => this.throwAt(ball, quality),
+        scene: this.scene,
+        place: this.place,
         done: () => void this.afterThrow(),
       });
     }
@@ -277,13 +320,17 @@ export class BattleComponent implements CanLeave {
       this.director.destroy();
       unregister();
       playAt(1);
-      this.forget();
+      // Nothing was started in a zone that is not open, so what was being played is still there
+      if (!this.closed()) {
+        this.forget();
+      }
       this.answerLeave(false);
     });
   }
 
-  private streak({ streak }: Battle): string {
-    return `${this.language.translate('battle.streak')} ×${streak}`;
+  private whereAndStreak({ zone, streak }: Battle): string {
+    const where = zone ? `${this.language.translate(`zoneNames.${zone}`)} · ` : '';
+    return `${where}${this.language.translate('battle.streak')} ×${streak}`;
   }
 
   protected teamNames(): string[] {
@@ -295,7 +342,7 @@ export class BattleComponent implements CanLeave {
     const ongoing = this.ongoing();
     this.gained = ongoing?.gained ?? 0;
     const [battle, names] = await Promise.all([
-      ongoing ? this.store.resume(this.mode) : this.store.start(this.mode),
+      ongoing ? this.store.resume(this.mode) : this.store.start(this.mode, this.zone()),
       // Without PokeAPI the species are told by their number
       firstValueFrom(this.service.names()).catch(() => new Map<number, string>()),
     ]);
@@ -307,6 +354,8 @@ export class BattleComponent implements CanLeave {
       }
       return;
     }
+    this.zone.set(battle.zone ?? null);
+    this.startBonus.set(battle.streakBonus ?? 0);
     const species = loadCatalog(speciesOf(battle));
     void species
       .then((catalog) =>
@@ -398,11 +447,16 @@ export class BattleComponent implements CanLeave {
   private ongoing(): Ongoing | null {
     const stored = this.document.defaultView?.sessionStorage?.getItem(ONGOING_KEY);
     const ongoing = stored ? (JSON.parse(stored) as Ongoing) : null;
-    return ongoing?.mode === this.mode ? ongoing : null;
+    const same = ongoing?.mode === this.mode && (ongoing.zone ?? null) === this.asked;
+    return same ? ongoing : null;
   }
 
   private remember(): void {
-    const ongoing: Ongoing = { mode: this.mode, gained: this.gained };
+    const ongoing: Ongoing = {
+      mode: this.mode,
+      ...(this.asked ? { zone: this.asked } : {}),
+      gained: this.gained,
+    };
     this.document.defaultView?.sessionStorage?.setItem(ONGOING_KEY, JSON.stringify(ongoing));
   }
 

@@ -11,12 +11,21 @@ enum class OpponentKind(val reputation: Int) {
     FRIEND(0),
 }
 
-/** [money] is the base reward B in pokédollars. First proposal of the topic, to be balanced. */
+/**
+ * [money] is the base reward B in pokédollars. First proposal of the topic, to be balanced. Those of the
+ * zones have the ids of `Trainer/catalog/rivals.json` of the frontend.
+ */
 enum class TrainerCategory(val money: Int) {
-    YOUNGSTER(8),
-    BUG_CATCHER(10),
-    HIKER(20),
-    VETERAN(35),
+    YOUNGSTER(10),
+    BUG_CATCHER(12),
+    BLACK_BELT(16),
+    EXPERT(18),
+    HIKER(23),
+    POLICEMAN(25),
+    ROUGHNECK(27),
+    BURGLAR(38),
+    VETERAN(40),
+    RISING_STAR(42),
     RIVAL(50),
     GYM_LEADER(100),
     ELITE_FOUR(150),

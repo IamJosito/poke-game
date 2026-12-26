@@ -94,13 +94,20 @@ data class WildMeeting(val pokemon: NewPokemon, val ranked: Boolean, val heldIte
 
 /**
  * A new wild Pokémon for that user, by their reputation and with the berry they have working at [now],
- * of that [level] or of any they can meet. Inside a transaction only.
+ * of that [level] or of any they can meet, as they are in that [place]. Inside a transaction only.
  */
-fun meetWild(userId: Long, now: Instant, random: Random, level: Int? = null): WildMeeting {
+fun meetWild(
+    userId: Long,
+    now: Instant,
+    random: Random,
+    level: Int? = null,
+    place: WildPlace = WildPlace(),
+): WildMeeting {
     // An admin with "always shiny" on gets a shiny copy that counts for no ranking
     val forced = catchesAlwaysShiny(userId)
     val berry = activeBerryOf(userId, now)?.berry
-    val wild = generateWild(wildLimits(reputationOf(userId).level), berry, uniqueOwnedBy(userId), forced, random, level)
+    val limits = wildLimits(reputationOf(userId).level)
+    val wild = generateWild(limits, berry, uniqueOwnedBy(userId), forced, random, level, place)
     return WildMeeting(wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random))
 }
 

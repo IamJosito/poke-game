@@ -1982,6 +1982,11 @@
     "flee": "Run",
     "again": "Another battle",
     "next": "Next battle",
+    "nextShort": "Next",
+    "changeZone": "Change zone",
+    "seeZones": "See the zones",
+    "streakCount": "Streak ×{count}",
+    "streakExtra": "+{bonus}% ₽",
     "backToArcade": "Back to Arcade",
     "run": "Win series",
     "entryTitle": "Battle",
@@ -2066,7 +2071,6 @@
     "versus": "Against {trainer}",
     "levels": "Lv. {min} to {max}",
     "brings": "Brings {count} Pokémon",
-    "backToStory": "Back to story mode",
     "chooseHeading": "Choose a Pokémon",
     "forcedNote": "{name} has fainted. Choose who comes out now.",
     "nowIs": "{name} is now {evolution}",
@@ -2139,6 +2143,8 @@
     "TORMENTED": "{name} can’t use {move} twice in a row because of the torment."
   },
   "battleErrors": {
+    "zoneClosed": "This zone is still closed. It opens as your reputation grows.",
+    "noZone": "There is no such zone.",
     "gone": "This battle is already over.",
     "failed": "The battle could not be reached."
   },
@@ -2161,7 +2167,20 @@
     "HARD": "Hard difficulty",
     "VERY_HARD": "Very hard difficulty"
   },
+  "battleWoman": {
+    "versus": "Against {trainer}",
+    "challenge": "{trainer} wants to battle!",
+    "sentOut": "{trainer} sent out {name}.",
+    "withdraws": "{trainer} withdrew {name}.",
+    "beaten": "You defeated {trainer}!"
+  },
   "battleTrainers": {
+    "BLACK_BELT": "BLACK BELT",
+    "EXPERT": "EXPERT",
+    "POLICEMAN": "POLICEMAN",
+    "ROUGHNECK": "ROUGHNECK",
+    "BURGLAR": "BURGLAR",
+    "RISING_STAR": "RISING STAR",
     "YOUNGSTER": "YOUNGSTER JOEY",
     "BUG_CATCHER": "BUG CATCHER RICK",
     "HIKER": "HIKER MARCOS",

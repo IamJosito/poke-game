@@ -2,7 +2,9 @@ package dev.pokegame.battle
 
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.WildMeeting
+import dev.pokegame.captures.WildPlace
 import dev.pokegame.captures.newPokemon
+import dev.pokegame.captures.pick
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.MIN_WILD_LEVEL
 import dev.pokegame.pokedex.Pokedex
@@ -105,12 +107,48 @@ fun wildRival(team: List<NewPokemon>, random: Random, meet: (level: Int) -> Wild
     )
 }
 
+private fun BattleZone.level(random: Random) = random.nextInt(minLevel, maxLevel + 1)
+
+/**
+ * A trainer of the [zone], of any of its classes and as hard as it says: neither the level of the [team], the
+ * reputation nor the streak count, but for the [moneyBonus] of the last one.
+ */
+fun zoneTrainer(zone: BattleZone, team: List<NewPokemon>, moneyBonus: Int, random: Random): Rival {
+    val trainer = TrainerCategory.valueOf(zone.trainers.random(random))
+    val place = WildPlace(zone.types)
+    val rivals = List(minOf(team.size, zone.maxPokemon)) { randomRival(zone.level(random), random, place) }
+    return Rival(
+        equipped(rivals, zone.difficulty, wild = false, random),
+        BattleRules(OpponentKind.TRAINER, zone.difficulty, trainer, zone = zone.id, moneyBonus = moneyBonus),
+    )
+}
+
+/** A wild Pokémon of the [zone] that can be caught, as the captures [meet] one of a level in a place */
+fun zoneWild(
+    zone: BattleZone,
+    legendaries: Boolean,
+    random: Random,
+    meet: (level: Int, place: WildPlace) -> WildMeeting,
+): Rival {
+    val met = meet(zone.level(random), WildPlace(zone.types, legendaries))
+    return Rival(
+        listOf(met.pokemon.copy(heldItem = met.heldItem)),
+        BattleRules(
+            OpponentKind.WILD,
+            zone.difficulty,
+            canFlee = true,
+            catching = CatchRules(met.ranked),
+            zone = zone.id,
+        ),
+    )
+}
+
 /** Any species that can be that level and has something to attack with, legendary ones apart */
-private fun randomRival(wanted: Int, random: Random): NewPokemon {
+private fun randomRival(wanted: Int, random: Random, place: WildPlace = WildPlace()): NewPokemon {
     val level = wanted.coerceIn(MIN_WILD_LEVEL, MAX_LEVEL)
     val species = Pokedex.species.filter {
         rarityOf(it.id) != Rarity.LEGENDARY && Pokedex.minLevel(it.id) <= level &&
             Pokedex.movesAt(it.id, level).isNotEmpty()
-    }.random(random)
+    }.pick(random, place::weight)
     return newPokemon(species.id, false, level, random)
 }

@@ -1,4 +1,5 @@
 import type { ThrowQuality } from '../Minigames/CircleCatch/capture-rules';
+import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
 import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
 import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
@@ -46,8 +47,14 @@ export type BattleStat =
 export type TrainerCategory =
   | 'YOUNGSTER'
   | 'BUG_CATCHER'
+  | 'BLACK_BELT'
+  | 'EXPERT'
   | 'HIKER'
+  | 'POLICEMAN'
+  | 'ROUGHNECK'
+  | 'BURGLAR'
   | 'VETERAN'
+  | 'RISING_STAR'
   | 'RIVAL'
   | 'GYM_LEADER'
   | 'ELITE_FOUR'
@@ -186,6 +193,8 @@ export type Battle = {
   phase: BattlePhase;
   outcome?: BattleOutcome | null;
   canFlee: boolean;
+  /** How hard the rival plays; not told in a battle against a friend */
+  difficulty?: ZoneDifficulty;
   trainer?: TrainerCategory | null;
   /** The friend fought, only in a battle against one */
   friend?: string;
@@ -196,6 +205,12 @@ export type Battle = {
   streak: number;
   /** Arcade battles won in a row in the series; 0 in the story */
   runWins: number;
+  /** Where it is fought; null, or not there, out of the zones */
+  zone?: ZoneId | null;
+  /** The levels of the Pokémon of the zone */
+  zoneLevels?: { min: number; max: number };
+  /** The percentage of extra money `streak` gives in the zones; once it is won, in the next battle */
+  streakBonus?: number;
   player: BattleTeam;
   rival: BattleTeam;
   weather?: FieldState<WeatherId> | null;

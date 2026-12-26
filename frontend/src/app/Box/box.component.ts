@@ -554,7 +554,11 @@ export class BoxComponent {
       }
       return;
     }
+    // The letters and arrows of a field, or of a dialog like the friends panel, are its own
+    const elsewhere =
+      event.target instanceof Element && !!event.target.closest('input, select, textarea, dialog');
     if (
+      elsewhere ||
       this.releaseCandidate() ||
       this.confirmingSortAll() ||
       this.trashCandidates() ||

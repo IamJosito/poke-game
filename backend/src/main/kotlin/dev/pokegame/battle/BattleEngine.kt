@@ -63,7 +63,7 @@ object BattleEngine {
     }
 
     private fun singleTurn(state: BattleState, player: Action, rival: Action, random: Random): TurnResult {
-        val turn = BattleTurn(state.copy(turn = state.turn + 1), random)
+        val turn = BattleTurn(state.copy(turn = state.turn + 1, arrived = emptySet()), random)
         turn.countCoin()
         SideId.entries.forEach { side -> turn.update(side) { it.copy(volatiles = it.volatiles - Volatile.LOWERED - Volatile.RAISED) } }
         if (player == Action.Flee && state.player.current.lock == null) {
@@ -199,7 +199,7 @@ object BattleEngine {
         // Who has come out may have made somebody else leave
         val left = state.pending - dragged
         if (state.phase == Phase.REPLACING) {
-            state = state.copy(pending = left, turnOver = !halfway)
+            state = state.copy(pending = left, turnOver = !halfway, arrived = state.arrived + arrived)
             return
         }
         if (!halfway) {
@@ -210,7 +210,8 @@ object BattleEngine {
         flinched += state.flinched intersect left.keys
         struck += state.struck.filterKeys { it in left }
         hit += struck.keys
-        state = state.copy(pending = emptyMap(), flinched = emptySet(), struck = emptyMap())
+        arrived += state.arrived
+        state = state.copy(pending = emptyMap(), flinched = emptySet(), struck = emptyMap(), arrived = emptySet())
         done += SideId.entries - actions.keys
         play(actions.keys.toList())
     }
@@ -247,6 +248,7 @@ object BattleEngine {
                     pending = left.associateWith(actions::getValue),
                     flinched = flinched intersect left.toSet(),
                     struck = struck.filterKeys { it in left },
+                    arrived = arrived.toSet(),
                 )
             }
             return
@@ -364,6 +366,11 @@ object BattleEngine {
             if (ended) return
         }
         countTerrain()
+        for (side in abilityTurnEnds()) {
+            active(side).rules?.turnEnd?.invoke(this, side)
+            settleFaints(side)
+            if (ended) return
+        }
         gatherItems()
         for (side in itemTurnEnds()) {
             itemTurnEnd(side)

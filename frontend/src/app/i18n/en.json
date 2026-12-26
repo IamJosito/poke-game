@@ -2240,6 +2240,7 @@
     "AQUA_RING": "{name} surrounded itself with a veil of water!",
     "INGRAINED": "{name} planted its roots!",
     "ROOTED": "{name} is anchored in place with its roots!",
+    "ANCHORED": "{name} holds on to the ground and won’t budge!",
     "MAGNET_RISE": "{name} levitated with electromagnetism!",
     "MAGNET_RISE_ENDED": "{name}’s electromagnetism wore off!",
     "PUMPED": "{name} is getting pumped!",

@@ -107,11 +107,6 @@ exports[`the own animations of the abilities > last and sound as designed 1`] = 
   "arena-trap 1.6: typeGround 0.02",
   "magnet-pull 1.5: typeElectric 0.02",
   "infiltrator 1.5: typeGhost 0.02",
-]
-`;
-
-exports[`the own animations of the abilities > last and sound as designed those that are not on yet 1`] = `
-[
   "contrary 1.4: typeGrass 0.03",
   "drizzle 2: typeWater 0.03",
   "honey-gather 1.4: typeBug 0.03",
@@ -130,6 +125,11 @@ exports[`the own animations of the abilities > last and sound as designed those 
   "suction-cups 1.3: typeFairy 0.03",
   "super-luck 1.4: typeGrass 0.03",
   "telepathy 1.4: typeFairy 0.03",
+]
+`;
+
+exports[`the own animations of the abilities > last and sound as designed those that are not on yet 1`] = `
+[
   "air-lock 1.6: typeFlying 0.03",
   "color-change 1.4: typePsychic 0.03",
   "forecast 1.6: typeIce 0.03",

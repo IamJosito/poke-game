@@ -2086,6 +2086,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "battleMessages.AQUA_RING: {name}",
   "battleMessages.INGRAINED: {name}",
   "battleMessages.ROOTED: {name}",
+  "battleMessages.ANCHORED: {name}",
   "battleMessages.MAGNET_RISE: {name}",
   "battleMessages.MAGNET_RISE_ENDED: {name}",
   "battleMessages.PUMPED: {name}",

@@ -18,12 +18,8 @@ const WAITING = [
   'unnerve',
 ];
 
-/**
- * Those of the Pokémon of the next generations, drawn but not switched on: nobody has them yet. Each
- * one leaves this list when its rules and its data come to the game
- */
-const NOT_ON_YET = [
-  // Generation 2
+/** Those that already have their rules in the battles, but no Pokémon until generation 2 comes */
+const NO_POKEMON_YET = [
   'contrary',
   'drizzle',
   'honey-gather',
@@ -42,6 +38,13 @@ const NOT_ON_YET = [
   'suction-cups',
   'super-luck',
   'telepathy',
+];
+
+/**
+ * Those of the Pokémon of the next generations, drawn but not switched on: nobody has them yet. Each
+ * one leaves this list when its rules come to the game
+ */
+const NOT_ON_YET = [
   // Generation 3
   'air-lock',
   'color-change',
@@ -129,7 +132,9 @@ describe('the own animations of the abilities', () => {
   it('are those of every ability of the game that does something, and each one sounds', () => {
     const known = Object.keys(catalog.abilities).filter((id) => !WAITING.includes(id));
     expect(known).toHaveLength(105);
-    expect(Object.keys(ABILITIES).sort()).toEqual([...known, ...NOT_ON_YET].sort());
+    expect(Object.keys(ABILITIES).sort()).toEqual(
+      [...known, ...NO_POKEMON_YET, ...NOT_ON_YET].sort(),
+    );
 
     for (const { duration, sounds } of Object.values<OwnMove>(ABILITIES)) {
       expect(sounds.length).toBeGreaterThan(0);
@@ -146,7 +151,7 @@ describe('the own animations of the abilities', () => {
 
   it('last and sound as designed those that are not on yet', () => {
     const waiting = Object.entries<OwnMove>(ABILITIES).filter((ability) => !isOn(ability));
-    expect(waiting).toHaveLength(56);
+    expect(waiting).toHaveLength(38);
     expect(asDesigned(waiting)).toMatchSnapshot();
   });
 

@@ -31,10 +31,16 @@ private fun BattleTurn.useAsOwn(side: SideId, move: Move) {
     if (performed(side, move, firstTurn = false, taken = true)) sprayThroat(side, move)
 }
 
-/** The Magic Coat in front gives [move] back to [side]; false when there is none, or it is not one it can */
+/** Whether the ability of [target] gives [move] back to [user], which it does not while it is out of reach */
+internal fun bounces(move: Move, user: Combatant, target: Combatant): Boolean =
+    returnable(move) && !hidden(target) && target.rulesAgainst(user)?.bounces == true
+
+/** The Magic Coat in front, or its ability, gives [move] back to [side]; false when there is none, or it is not one it can */
 internal fun BattleTurn.givenBack(side: SideId, move: Move): Boolean {
     val other = side.other
-    if (other !in coated || active(other).fainted || !returnable(move)) return false
+    val coat = other in coated && returnable(move)
+    if (active(other).fainted || (!coat && !bounces(move, active(side), active(other)))) return false
+    if (!coat) announce(other)
     // For who has used it, it has not failed
     stoppedByGuard += side
     emit(Message(MessageKey.GIVEN_BACK, other, move = move.id))
@@ -58,7 +64,9 @@ private fun Combatant.takeable(move: Move): List<Move> =
     moves.map { Pokedex.move(it.id) }.filter { if (move.id == MAGIC_COAT) returnable(it) else stealable(it) }
 
 internal fun pointlessToTake(state: BattleState, move: Move): Boolean =
-    (move.id == MAGIC_COAT || move.id == SNATCH) && state.player.current.takeable(move).isEmpty()
+    ((move.id == MAGIC_COAT || move.id == SNATCH) && state.player.current.takeable(move).isEmpty()) ||
+        (move.id == MAGIC_COAT && state.rival.current.rules?.bounces == true) ||
+        bounces(move, state.rival.current, state.player.current)
 
 /** Whether it has just used one, or has little else to do */
 internal fun worthwhileToTake(state: BattleState, move: Move): Boolean {

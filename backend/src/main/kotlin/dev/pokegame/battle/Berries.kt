@@ -75,7 +75,7 @@ private fun flavoured(stat: Stat) = heals({ it.cornered() }, { it.stats.hp / 3 }
 }
 
 private fun raises(stat: Stat) = ItemRules(
-    wants = { active(it).cornered() && active(it).stage(stat) < BattleConfig.MAX_STAGE },
+    wants = { active(it).cornered() && active(it).canRaise(stat) },
     eaten = { if (active(it).canRaise(stat)) boost(it, listOf(stat to 1), it) },
 )
 
@@ -100,7 +100,7 @@ private fun retaliates(physical: Boolean) = ItemRules(
 private fun toughens(stat: Stat, physical: Boolean) = ItemRules(
     reaction = Reaction(
         Answer.AFTER_MOVE,
-        wants = { side, blow -> blow.physical == physical && active(side).stage(stat) < BattleConfig.MAX_STAGE },
+        wants = { side, blow -> blow.physical == physical && active(side).canRaise(stat) },
         eaten = { side, _ -> if (active(side).canRaise(stat)) boost(side, listOf(stat to 1), side) },
     ),
 )

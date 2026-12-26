@@ -136,7 +136,8 @@ internal fun Move.usedBy(user: Combatant, target: Combatant, conditions: Conditi
     else -> null
 } ?: inHandsOf(user)).let {
     val charged = (conditions.ionized && it.type == "normal") || Volatile.ELECTRIFIED in user.volatiles
-    if (charged) it.copy(type = "electric") else it
+    val hastened = user.rules?.hastens?.invoke(it) ?: 0
+    if (charged || hastened != 0) it.copy(type = if (charged) "electric" else it.type, priority = it.priority + hastened) else it
 }
 
 /** The move [id] as the active Pokémon of [side] uses it now */

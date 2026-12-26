@@ -342,7 +342,8 @@ describe('BattleComponent', () => {
     expect(banners).toEqual(['RIVAL #19 DRIZZLE']);
     expect(messages).toMatchSnapshot();
     expect(weathers.slice(0, 3)).toEqual([
-      { id: 'rain', turns: 5, starting: true },
+      // Already there with the animation of the ability
+      { id: 'rain', turns: 5 },
       { id: 'rain', turns: 1 },
       { id: 'rain', turns: 1, ending: true },
     ]);
@@ -1490,6 +1491,7 @@ describe('BattleComponent', () => {
               'AQUA_RING',
               'INGRAINED',
               'ROOTED',
+              'ANCHORED',
               'MAGNET_RISE',
               'MAGNET_RISE_ENDED',
               'GROUNDED',
@@ -2063,6 +2065,20 @@ describe('BattleComponent', () => {
     item,
     fate,
     emptied,
+  });
+
+  it('does not show again the item that Pickpocket is seen taking', async () => {
+    const { turn, messages, seen, animations } = await withItems(false);
+    const plays = vi.spyOn(animations, 'playAbility').mockResolvedValue(true);
+
+    await turn([
+      { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'pickpocket' },
+      movedTo('STOLEN', 'PLAYER', 'leftovers', 'RIVAL'),
+    ]);
+
+    expect(plays.mock.calls.map(([ability]) => ability)).toEqual(['pickpocket']);
+    expect(seen).toEqual([]);
+    expect(messages).toContain('#4 stole #19’s Leftovers!');
   });
 
   it.each<[ItemFate, SideId, SideId | undefined, string, string, string]>([

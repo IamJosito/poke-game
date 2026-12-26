@@ -94,6 +94,22 @@ internal fun BattleTurn.releaseGas(side: SideId) {
     }
 }
 
+/** The sides whose ability does something at the end of the turn. The speed is only looked at when both have one */
+internal fun BattleTurn.abilityTurnEnds(): List<SideId> {
+    val sides = SideId.entries.filter { !active(it).fainted && active(it).rules?.turnEnd != null }
+    return if (sides.size == 2) bySpeed() else sides
+}
+
+/** Moody raises one stat a lot and lowers another one a bit, neither accuracy nor evasion */
+internal fun BattleTurn.swing(side: SideId) {
+    val stats = Stat.entries - Stat.ACCURACY - Stat.EVASION
+    fun any(of: List<Stat>) = if (of.isEmpty()) null else of[random.nextInt(of.size)]
+    val up = any(stats.filter { active(side).canChange(it, 1) })
+    val down = any(stats.filter { it != up && active(side).canChange(it, -1) })
+    announce(side)
+    boost(side, listOfNotNull(up?.let { it to 2 }, down?.let { it to -1 }), side)
+}
+
 /** What the abilities that live off the weather do at the end of a turn */
 internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
     val holder = active(side)
@@ -149,7 +165,7 @@ internal fun BattleTurn.boost(
     for ((stat, change) in changes) {
         val target = active(side)
         val against = if (laid) target.ability else target.abilityAgainst(active(from))
-        val delta = if (against == SIMPLE) change * 2 else change
+        val delta = change * (ABILITIES[against]?.stages ?: 1)
         val misty = if (laid) Barrier.MIST in state.side(side).barriers else shelters(Barrier.MIST, side, from)
         if (delta < 0 && misty) {
             misted = true
@@ -256,7 +272,7 @@ internal fun BattleTurn.aftermath(side: SideId, hit: Hit) {
 
 internal fun BattleTurn.intimidate(side: SideId) {
     val other = side.other
-    val attack = active(other).stage(Stat.ATTACK)
+    val moves = active(other).canChange(Stat.ATTACK, -1)
     announce(side)
     if (active(other).substitute > 0) {
         message(MessageKey.NO_EFFECT, other)
@@ -265,12 +281,12 @@ internal fun BattleTurn.intimidate(side: SideId) {
     if (active(other).rules?.blocksIntimidate == true) {
         announce(other)
         message(MessageKey.STAT_NOT_LOWERED, other)
-        rouse(other, attack)
+        rouse(other, moves)
         return
     }
     boost(other, listOf(Stat.ATTACK to -1), side)
     if (active(other).ability == "rattled") trigger(other, Stat.SPEED, 1)
-    rouse(other, attack)
+    rouse(other, moves)
 }
 
 internal fun BattleTurn.download(side: SideId) {

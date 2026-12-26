@@ -30,7 +30,7 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     // Doing anything else, or nothing at all, starts the count again
     guardStreaks[side] = active(side).guardStreak
     if (active(side).bonded) bonds += side
-    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING - Volatile.EXPOSED - Volatile.GRUDGING) }
+    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING - Volatile.EXPOSED - Volatile.GRUDGING - Volatile.EAGER) }
     val firstTurn = !active(side).acted
     val repeated = active(side).repeating?.move?.takeIf { chosen != BattleConfig.STRUGGLE }
     val id = lock?.move ?: repeated ?: chosen
@@ -73,6 +73,7 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     val move = wield(side, id)
     announcePinch(side, move)
     emit(MoveUsed(side, id))
+    if (lock == null) hurry(side, chosen)
     if (id in CALLING_MOVES) {
         callAnother(side, move, before, firstTurn)
     } else {
@@ -111,7 +112,8 @@ private fun BattleTurn.callAnother(side: SideId, caller: Move, before: String?, 
         return
     }
     if (startCharging(side, id, called = true)) return
-    val move = wield(side, id)
+    // It goes with the priority of the one that has called it, when it is a Prankster that has raised it
+    val move = wield(side, id).let { if (Volatile.EAGER in active(side).volatiles) it.copy(priority = caller.priority) else it }
     announcePinch(side, move)
     emit(MoveUsed(side, id, called = true))
     if (caller.id == ME_FIRST) update(side) { it.copy(volatiles = it.volatiles + Volatile.HASTENED) }
@@ -234,6 +236,10 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
         if (reached && shieldsEyes(targetSide, move)) {
             return false
         }
+        if (reached && !taken && seesThrough(targetSide, side)) {
+            message(MessageKey.NO_EFFECT, targetSide)
+            return false
+        }
         if (reached && unaffected(move, active(side), active(targetSide))) {
             message(MessageKey.NO_EFFECT, targetSide)
             return false
@@ -352,7 +358,7 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
         BattleConfig.TELEPORT -> return teleport(side)
         "stockpile" -> if (!stockpiled(side)) return false
         in BattleConfig.DRIVING_OUT -> {
-            if (staysRooted(targetSide)) return false
+            if (staysPut(targetSide, active(side))) return false
             return driveOut(side).also { if (!it) message(MessageKey.FAILED, side) }
         }
         DEFOG -> return defog(side)
@@ -524,7 +530,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
     val target = side.other
     val multiplier = blow.multiplier
     val rate = move.effect.critRate + (if (active(side).focused) FOCUS_ENERGY_RATE else 0) +
-        (active(side).itemRules?.critRate ?: 0)
+        (active(side).itemRules?.critRate ?: 0) + (active(side).rules?.critRate ?: 0)
     val odds = BattleConfig.CRITICAL_ODDS[minOf(rate, BattleConfig.CRITICAL_ODDS.lastIndex)]
     val certain = move.id in BattleConfig.ALWAYS_CRITICAL || active(side).laserTurns > 0
     val powers = powersOf(side, move, boost) { hits(side, move) }
@@ -620,8 +626,9 @@ private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed, blo
     // Whoever is dragged out has had the time to eat
     val drags = direct && move.id in THROWING_OUT
     if (!drags) specialEffect(side, move, landed.total, direct)
-    val dragged = drags && !active(target).rooted && state.team(target).bench.isNotEmpty()
+    val dragged = drags && !active(target).staysPut(user) && state.team(target).bench.isNotEmpty()
     if (direct) answer(target, blow.copy(drags = dragged), Answer.AFTER_MOVE)
+    if (direct && !sheer && !dragged) pickPocket(target, move)
     if (!sheer) {
         ringBell(side, landed.dealt)
         // Whoever gives itself up is already gone

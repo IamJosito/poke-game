@@ -264,7 +264,7 @@ internal fun BattleTurn.stockpiled(side: SideId): Boolean {
         return false
     }
     update(side) { user ->
-        val raised = listOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE).filter { user.stage(it) < BattleConfig.MAX_STAGE }
+        val raised = listOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE).filter(user::canRaise)
         val raises = user.stockpileRaises + raised.associateWith { (user.stockpileRaises[it] ?: 0) + 1 }
         user.copy(stockpile = user.stockpile + 1, stockpileRaises = raises)
     }
@@ -352,10 +352,10 @@ private fun BattleTurn.trap(side: SideId) {
 
 private fun BattleTurn.raiseAttack(side: SideId) = boost(side, listOf(Stat.ATTACK to FELL_STINGER_STAGES), side)
 
-/** Another one, at random, takes the place of the Pokémon of [side] */
-internal fun BattleTurn.dragOut(side: SideId) {
+/** Another one, at random, takes the place of the Pokémon of [side] because of what [by] does */
+internal fun BattleTurn.dragOut(side: SideId, by: Combatant = active(side.other)) {
     val bench = state.team(side).bench
-    if (active(side).fainted || bench.isEmpty() || staysRooted(side)) return
+    if (active(side).fainted || bench.isEmpty() || staysPut(side, by)) return
     dragged += side
     switchTo(side, bench[random.nextInt(bench.size)], MessageKey.DRAGGED_OUT)
 }

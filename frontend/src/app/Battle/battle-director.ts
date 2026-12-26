@@ -907,7 +907,8 @@ export class BattleDirector {
    * The banner of an item that is taken, changes hands, comes back or is seen, with what is said of
    * it. The boxes tell who holds it from then on
    */
-  private async moveItem({ side, item, fate, emptied }: EventOf<'itemMoved'>): Promise<void> {
+  private async moveItem(event: EventOf<'itemMoved'>): Promise<void> {
+    const { side, item, fate, emptied } = event;
     await this.hold(loadHeldItems().catch(() => []));
     await this.abilityBannersGone();
     await this.itemBannerGone();
@@ -925,6 +926,9 @@ export class BattleDirector {
     this.announceItem({ id: ++this.bannerId, item, name, holder: this.sideName(side) });
     this.render();
     const seen = async () => {
+      if (this.seen.has(event)) {
+        return;
+      }
       if (
         !part ||
         !(await this.hold(

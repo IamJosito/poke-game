@@ -83,7 +83,7 @@ object BattleAi {
         if (move.damageClass == "status") return 0
         val multiplier = multiplierOf(move, self, foe, conditions.weather)
         if (multiplier == 0.0) return 0
-        if (cannotWork(move, self, foe) || conditions.stops(move, foe)) return 0
+        if (cannotWork(move, self, foe) || conditions.stops(move, foe) || takesIn(move, self, foe)) return 0
         // There is no hit to give back yet
         if (move.id in PARRYING_MOVES || unaffected(move, self, foe) || unsure(state, move)) return 0
         val amount = fixedDamage(move, self, foe)

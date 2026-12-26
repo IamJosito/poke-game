@@ -38,7 +38,7 @@ export const RELEASES: Release[] = [
       },
       {
         titleKey: 'release160.generalTitle',
-        itemKeys: ['release160.generalAdmin'],
+        itemKeys: ['release160.generalMasterBall', 'release160.generalAdmin'],
       },
     ],
   },

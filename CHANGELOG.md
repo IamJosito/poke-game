@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org). What is planned next 
 - Live battles between friends, Normal or Even with saved teams, with rewards and a history
 - A new style on every screen, from phones to big monitors, with four more themes
 - Recorded music and sounds in three styles
+- The Master Ball always catches in the story, and is no longer offered in the arcade
 - Admin panel: give items, set their prices and give a Pokémon holding one
 
 ## 1.5.0 - 2026-12-20

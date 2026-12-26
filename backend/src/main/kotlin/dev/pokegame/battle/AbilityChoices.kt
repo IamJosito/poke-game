@@ -5,22 +5,60 @@ import dev.pokegame.pokedex.Pokedex
 
 internal const val PRANKSTER = "prankster"
 
-/** The abilities that take a type in, which the rival does not use on them */
-private val HEEDED = setOf("dry-skin", "flash-fire", "lightning-rod", "sap-sipper", "volt-absorb", "water-absorb")
-
 /** [side] has [chosen] a move; if it is a status one, its Prankster has made it go before */
 internal fun BattleTurn.hurry(side: SideId, chosen: String) {
     if (active(side).ability != PRANKSTER || chosen == BattleConfig.STRUGGLE) return
-    if (Pokedex.move(chosen).damageClass == "status") update(side) { it.copy(volatiles = it.volatiles + Volatile.EAGER) }
+    if (Pokedex.move(chosen).damageClass != "status") return
+    update(side) { it.copy(volatiles = it.volatiles + Volatile.EAGER) }
+    // Being slower, it should not have gone before
+    if (!hasActed(side.other) && !state.outspeeds(side)) learn(side)
 }
 
 /** Whether nothing the Prankster of [from] has hurried does anything to [side], for being of the Dark type */
 internal fun BattleTurn.seesThrough(side: SideId, from: SideId): Boolean =
     Volatile.EAGER in active(from).volatiles && active(from).ability == PRANKSTER && "dark" in active(side).types
 
-/** Whether the ability of [foe] takes [move] in */
+/** Whether the ability of [foe] keeps [move] from doing anything to it */
 internal fun takesIn(move: Move, self: Combatant, foe: Combatant): Boolean =
-    foe.abilityAgainst(self) in HEEDED && foe.rules?.immuneTo?.invoke(move, foe) == true
+    move.id != THOUSAND_ARROWS && foe.rulesAgainst(self)?.immuneTo?.invoke(move, foe) == true
+
+/**
+ * Whether [move] would do nothing at all to [foe], for its types or for its ability, as far as [foe] shows it.
+ * What it is weak or strong against does not matter
+ */
+internal fun ineffective(move: Move, user: Combatant, foe: Combatant, conditions: Conditions): Boolean {
+    val self = user.wielding(move)
+    if (move.id == NATURE_POWER) {
+        return ineffective(Pokedex.move(naturalMove(conditions.terrain)).usedBy(self, foe, conditions), user, foe, conditions)
+    }
+    if (move.damageClass != "status") return multiplierOf(move, self, foe, conditions.weather) == 0.0 || takesIn(move, self, foe)
+    if (targetsSelf(move, self) || !move.aimed) return false
+    val status = statusOf(move)
+    val shocked = status != null && Pokedex.move(move.id).type == "electric" && multiplierOf(move, self, foe) == 0.0
+    val immune = status != null && move.effect.statChanges.isEmpty() && foe.immuneByType(status)
+    return shocked || immune || takesIn(move, self, foe)
+}
+
+/**
+ * The battle with what the ability of the player hides from who has not [seen] it, or does not care for it.
+ * Not being able to leave is something anybody notices
+ */
+internal fun BattleState.readBy(seen: Boolean): BattleState {
+    val foe = player.current
+    val read = seen && foe.baseAbility in foe.seenAbilities
+    return if (read || trappedByAbility(SideId.RIVAL)) this else copy(player = player.with(foe.unread()))
+}
+
+/** The speed of the first one to move is noticed when it is its ability that has made it go before */
+internal fun BattleTurn.noticeSpeed(first: SideId) {
+    if (!state.outspeeds(first)) return
+    val slow = if (first == SideId.PLAYER) {
+        state.copy(player = state.player.with(active(first).unread()))
+    } else {
+        state.copy(rival = state.rival.with(active(first).unread()))
+    }
+    if (!slow.outspeeds(first)) learn(first)
+}
 
 /** The stages [move] would add up to for who has an ability that multiplies them by [stages] */
 private fun Move.total(stages: Int): Int = effect.statChanges.sumOf { it.change } * stages

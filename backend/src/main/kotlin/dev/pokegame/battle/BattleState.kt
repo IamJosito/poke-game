@@ -242,6 +242,11 @@ data class Combatant(
     val itemOwner: ItemOwner? = null,
     /** The other side knows what it holds, or that it holds nothing */
     val itemSeen: Boolean = false,
+    /**
+     * The abilities the other side has seen in this one, which it remembers for the whole battle. The one it has
+     * now is known if it is among them
+     */
+    val seenAbilities: Set<String> = emptySet(),
     /** The last item it has spent in this battle, which both sides have seen */
     val spentItem: String? = null,
     /** The one it could get back with Recycle or Harvest, which stays when it leaves */

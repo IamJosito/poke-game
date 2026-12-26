@@ -18,8 +18,18 @@ internal fun moveOf(id: String): Move = Pokedex.move(id)
 /** Tells that the ability of the active Pokémon of [side] goes off */
 internal fun BattleTurn.announce(side: SideId) {
     val holder = active(side)
+    learn(side)
     emit(BattleEvent.Ability(side, holder.pokemon.pokemonId, holder.ability))
 }
+
+/** The other side gets to know that the active Pokémon of [side] has, or had, [ability] */
+internal fun BattleTurn.learn(side: SideId, ability: String = active(side).ability) {
+    if (ability == NO_ABILITY || ability in active(side).seenAbilities) return
+    update(side) { it.copy(seenAbilities = it.seenAbilities + ability) }
+}
+
+/** As it would be without its ability, which is how it looks to who has not seen it yet */
+internal fun Combatant.unread(): Combatant = copy(abilityOverride = NO_ABILITY)
 
 /** The entry abilities of both sides at the start, the gas first and then the faster one */
 internal fun BattleTurn.enterAll() {
@@ -184,6 +194,8 @@ internal fun BattleTurn.boost(
         val after = (before + delta).coerceIn(-BattleConfig.MAX_STAGE, BattleConfig.MAX_STAGE)
         update(side) { it.copy(stages = it.stages + (stat to after)) }
         emit(BattleEvent.StatChanged(side, stat, after - before, after))
+        // What goes the other way round, or twice as far, gives it away
+        if (delta != change && after != before) learn(side)
         if (after < before) lowered = true
         if (after > before) rose = true
         if (after > before && !mirrored) raised[stat] = after - before
@@ -304,6 +316,7 @@ internal fun BattleTurn.trace(side: SideId) {
     if (ability in UNTRACEABLE || ability !in ABILITIES || shieldsAbility(side)) return
     announce(side)
     update(side) { it.copy(abilityOverride = ability) }
+    SideId.entries.forEach { learn(it, ability) }
     emit(BattleEvent.Message(MessageKey.TRACED, side, ability = ability))
     cureImmune(side)
     runEntry(side)

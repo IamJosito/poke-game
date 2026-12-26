@@ -237,6 +237,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
             return false
         }
         if (reached && !taken && seesThrough(targetSide, side)) {
+            learn(side)
             message(MessageKey.NO_EFFECT, targetSide)
             return false
         }
@@ -254,6 +255,10 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
         if (!move.knocksOut) update(side) { it.copy(aiming = false) }
         if (!reached || (accuracy != null && !chance(accuracy))) {
             emit(Missed(side))
+            // It is harder to hit than it should
+            if (reached && hitChance(move, active(side), active(targetSide).unread(), conditions, late = hasActed(targetSide)) != accuracy) {
+                learn(targetSide)
+            }
             if (reached) insure(side, move)
             crash(side, move)
             return false
@@ -348,7 +353,7 @@ private fun BattleTurn.endured(side: SideId, target: SideId, hit: Int): Int {
 
 private fun multiplierByType(move: Move, target: Combatant) = effectiveness(move.type, target.typesAgainst(move.type))
 
-private fun statusOf(move: Move): Status? =
+internal fun statusOf(move: Move): Status? =
     if (move.id in BattleConfig.BADLY_POISONING) Status.BAD_POISON else AILMENTS[move.effect.ailment]
 
 /** False when it did nothing */
@@ -555,14 +560,15 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
         val strike = Strike(active(side), active(target), move.type, physical, multiplier, conditions.weather)
         val softened = if (covered) 1.0 else softenedByItem(target, strike)
         val byItem = softened * insistence(active(side)) * itemHit(active(side), multiplier)
-        val amount = damage(
-            active(side),
-            active(target),
+        val roll = damageRoll(random)
+        fun between(attacker: Combatant, defender: Combatant) = damage(
+            attacker,
+            defender,
             power,
             move.type,
             physical,
             critical,
-            damageRoll(random),
+            roll,
             conditions,
             multiplier,
             hitsDefense = physical || move.id in BattleConfig.HITS_DEFENSE,
@@ -570,6 +576,11 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
             byItem = byItem,
             move = move.id,
         )
+        val amount = between(active(side), active(target))
+        // It hurts more, or less, than it should
+        if (between(active(side).unread(), active(target)) != amount) learn(side)
+        if (between(active(side), active(target).unread()) != amount) learn(target)
+        if (critical && (active(side).rules?.critRate ?: 0) > 0) learn(side)
         if (covered) {
             absorbed += hitSubstitute(target, amount)
             if (critical) emit(Critical(target))

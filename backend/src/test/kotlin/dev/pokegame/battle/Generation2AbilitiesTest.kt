@@ -534,9 +534,9 @@ class Generation2AbilitiesTest : DuelTest() {
 
     private fun BattleState.at(difficulty: Difficulty) = copy(rules = rules.copy(difficulty = difficulty))
 
-    /** The moves a thoughtful rival goes for in many tries */
+    /** The moves a thoughtful rival, which has already seen the ability in front, goes for in many tries */
     private fun choices(state: BattleState, difficulty: Difficulty = Difficulty.HARD) =
-        (1..60).map { (BattleAi.action(state.at(difficulty), Random(it)) as Action.UseMove).move }.toSet()
+        (1..60).map { (BattleAi.action(state.read().at(difficulty), Random(it)) as Action.UseMove).move }.toSet()
 
     @Test
     fun `the rival does not use what would be given back, taken in or of no use`() {
@@ -546,8 +546,8 @@ class Generation2AbilitiesTest : DuelTest() {
         fun squirtle(ability: String) = duel(able(ability, SQUIRTLE, "tackle"), plain(RATTATA, "energy-ball", "leech-seed", "tackle"))
         assertEquals(setOf("tackle"), choices(squirtle("sap-sipper")))
         assertTrue("energy-ball" in choices(squirtle(NO_ABILITY)))
-        assertEquals(setOf("tackle"), choices(against("contrary", "growl", "tackle"), Difficulty.EASY))
-        assertTrue("growl" in choices(against(NO_ABILITY, "growl", "tackle"), Difficulty.EASY))
+        assertEquals(setOf("tackle"), choices(against("contrary", "growl", "tackle")))
+        assertTrue("growl" in choices(against(NO_ABILITY, "growl", "tackle")))
         assertTrue(pointless(against("sap-sipper", "leech-seed"), Pokedex.move("leech-seed")))
         // Its own Mold Breaker goes through them
         val breaker = duel(able("magic-bounce", SNORLAX, "tackle"), able("mold-breaker", GEODUDE, "thunder-wave", "tackle"))

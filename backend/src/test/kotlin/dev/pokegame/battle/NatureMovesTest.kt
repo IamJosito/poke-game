@@ -188,7 +188,7 @@ class NatureMovesTest : DuelTest() {
 
     private fun choices(rival: NewPokemon, player: NewPokemon, change: (BattleState) -> BattleState = { it }): Set<String> {
         val state = change(teams(listOf(player), listOf(rival), TRAINER.copy(difficulty = Difficulty.HARD)))
-        return (0..60).map { (BattleAi.action(state, Random(it)) as Action.UseMove).move }.toSet()
+        return (0..60).map { (BattleAi.action(state.read(), Random(it)) as Action.UseMove).move }.toSet()
     }
 
     @Test

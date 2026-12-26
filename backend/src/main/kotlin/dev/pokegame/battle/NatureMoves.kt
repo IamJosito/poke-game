@@ -67,8 +67,12 @@ private fun BattleTurn.addType(side: SideId, type: String): Boolean {
     return true
 }
 
-private fun BattleTurn.wear(side: SideId, ability: String) =
+/** It is told which one it is, and so whose it was is known too */
+private fun BattleTurn.wear(side: SideId, ability: String) {
+    if (active(side.other).baseAbility == ability) learn(side.other, ability)
     loseAbility(side, Message(MessageKey.ABILITY_CHANGED, side, ability = ability)) { it.copy(abilityOverride = ability) }
+    learn(side, ability)
+}
 
 /** An ability it has just been given cures what it does not allow, and goes off as if it had just come out */
 private fun BattleTurn.tryOn(side: SideId) {
@@ -101,6 +105,7 @@ private fun BattleTurn.swapAbilities(side: SideId): Boolean? {
     if (!swappable(active(side), active(target))) return false
     if (shieldsAbility(target) || shieldsAbility(side)) return null
     message(MessageKey.ABILITIES_SWAPPED, side)
+    learn(side, own)
     wear(side, other)
     wear(target, own)
     tryOn(target)

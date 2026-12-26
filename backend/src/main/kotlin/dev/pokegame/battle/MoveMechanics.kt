@@ -235,6 +235,8 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
             abilityOverride = null,
         )
     }
+    // Whoever it has turned into knows its own ability
+    learn(side, into.ability)
     emit(Transformed(side, into.pokemonId, into.shiny))
     settleWeather()
     // The copied ability goes off as if it had just come out

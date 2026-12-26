@@ -265,6 +265,7 @@ private fun BattleTurn.playRole(side: SideId): Boolean? {
     if (!canPlay(active(side), active(side.other))) return false
     if (shieldsAbility(side)) return null
     loseAbility(side, Message(MessageKey.ABILITY_COPIED, side, ability = ability)) { it.copy(abilityOverride = ability) }
+    SideId.entries.forEach { learn(it, ability) }
     cureImmune(side)
     runEntry(side)
     return true

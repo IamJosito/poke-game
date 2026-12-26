@@ -423,6 +423,7 @@ object BattleEngine {
         moving.filter { itemOrder(it) < 0 && active(it).lock?.kind != LockKind.RECHARGE }
             .filter { slowed -> sorted { if (it == slowed) 0 else place(it) } != order }
             .forEach { activateItem(it, spent = false) }
+        if (moving.size == 2 && priority(moving.first()) == priority(moving.last())) noticeSpeed(moving.first())
         return order
     }
 

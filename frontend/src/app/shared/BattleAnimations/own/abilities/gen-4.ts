@@ -1,13 +1,13 @@
 import type { OwnMove } from '../frame';
 import { TAU, out, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 import { SCENERIES } from '../scenery';
 import { X } from '../shortcuts';
 import { emblem, rises } from './signs';
 
 /** The abilities that come with the Pokémon of generation 4, none of them in the game yet */
 export default {
-  'bad-dreams': ofPieces(
+  'bad-dreams': ofAbility(
     1.6,
     4694,
     [
@@ -16,11 +16,12 @@ export default {
     ],
     (_t, _s, _A, D) => {
       K.dk(0.75);
+      const top = D.y + K.lower(D.y, 66 + 10 + 21);
       for (let i = 0; i < 3; i++)
         K.gl(
           'nube',
           D.x + (i - 1) * 40,
-          D.y - 66 - (i % 2) * 10,
+          top - 66 - (i % 2) * 10,
           21 * K.env(0.1, 1.45),
           0,
           'oscuro',
@@ -28,18 +29,18 @@ export default {
           1,
         );
       for (const k of [-1, 1])
-        K.gl('ojo', D.x + k * 18, D.y - 70, 12 * K.env(0.3, 1.4), k * 0.3, 'rojo');
+        K.gl('ojo', D.x + k * 18, top - 70, 12 * K.env(0.3, 1.4), k * 0.3, 'rojo');
       K.sway(0.5, 1.3, 3, 60, 'D');
       K.blink(0.7, 1.2, 3);
     },
   ),
-  'flare-boost': ofPieces(1.5, 5684, [[0.03, 'typeFire']], () => {
+  'flare-boost': ofAbility(1.5, 5684, [[0.03, 'typeFire']], () => {
     K.dk(0.5);
     K.aura('n', { t0: 0.02, t1: 1.45, size: 17, n: 38, h: 1.6 });
     K.icon('estrella', 'rosa', 0.2, 1.4, { w: 'A', r: 19, dy: -90, spin: 2 });
     K.size('A', 1.08, 0.2, 1.4);
   }),
-  'flower-gift': ofPieces(
+  'flower-gift': ofAbility(
     1.5,
     4588,
     [
@@ -48,11 +49,12 @@ export default {
     ],
     (t, _s, A) => {
       K.wash('oro', 0.12, 0.1, 1.4);
+      const top = A.y + K.lower(A.y, 62 + 26 + 24);
       for (let i = 0; i < 5; i++)
         K.gl(
           'petalo',
           A.x + Math.cos(i * 1.257 - 1.57) * 26,
-          A.y - 62 + Math.sin(i * 1.257 - 1.57) * 26,
+          top - 62 + Math.sin(i * 1.257 - 1.57) * 26,
           24 * out(span(t, 0.1 + i * 0.05, 0.4 + i * 0.05)) * (1 - span(t, 1.25, 1.42)),
           i * 1.257,
           'hada',
@@ -70,7 +72,7 @@ export default {
       rises(1, 'rojo', 0.8, 1.42);
     },
   ),
-  heatproof: ofPieces(1.3, 2745, [[0.03, 'typeSteel']], (t, _s, A, _D, z) => {
+  heatproof: ofAbility(1.3, 2745, [[0.03, 'typeSteel']], (t, _s, A, _D, z) => {
     K.dk(0.25);
     for (let i = 0; i < 14; i++) {
       const u = span(t, 0.05 + i * 0.01, 0.4 + i * 0.01),
@@ -85,7 +87,7 @@ export default {
     );
     K.tint('A', 'metal', 0.4, 0.3, 1.2, 3);
   }),
-  klutz: ofPieces(
+  klutz: ofAbility(
     1.4,
     3306,
     [
@@ -97,7 +99,11 @@ export default {
       K.gl(
         'bayas',
         A.x + z * 30 * u,
-        A.y - 60 - Math.abs(Math.sin(u * 9)) * 24 * (1 - u) + 110 * u * u,
+        A.y +
+          K.lower(A.y, 60 + 24 + 14) * (1 - u) -
+          60 -
+          Math.abs(Math.sin(u * 9)) * 24 * (1 - u) +
+          110 * u * u,
         14 * (1 - span(t, 1.1, 1.3)),
         u * 8,
         'rojo',
@@ -107,7 +113,7 @@ export default {
       emblem('duda', 'luz', 0.8, 1.35, { r: 13 });
     },
   ),
-  'motor-drive': ofPieces(
+  'motor-drive': ofAbility(
     1.4,
     2670,
     [
@@ -122,7 +128,7 @@ export default {
       rises(1, 'aural', 0.7, 1.32);
     },
   ),
-  multitype: ofPieces(
+  multitype: ofAbility(
     1.7,
     4389,
     [
@@ -149,7 +155,7 @@ export default {
       K.hit(0.85, 'luz', { w: 'A', n: 0, star: 46, ring: 110, push: 0, sp: 20, shake: 1 });
     },
   ),
-  sharpness: ofPieces(
+  sharpness: ofAbility(
     1.3,
     24528,
     [
@@ -170,14 +176,15 @@ export default {
       K.cuts('luz', { t0: 0.6, n: 3, gap: 0.05, q: 0.4, dq: 1.9, L: 62, w: 7 });
     },
   ),
-  'slow-start': ofPieces(1.5, 3735, [[0.03, 'typeSteel']], (t, s, A) => {
+  'slow-start': ofAbility(1.5, 3735, [[0.03, 'typeSteel']], (t, s, A) => {
     K.dk(0.35);
     s.a.s *= 1 + 0.02 * Math.sin(t * 4);
+    const top = A.y + K.lower(A.y, 86 + 7);
     for (let i = 0; i < 5; i++)
       K.gl(
         'bola',
         A.x - 40 + i * 20,
-        A.y - 86,
+        top - 86,
         7 * K.env(0.05 + i * 0.06, 1.4),
         0,
         i ? 'oscuro' : 'oro',
@@ -186,7 +193,7 @@ export default {
     for (let i = 0; i < 3; i++)
       K.gl('eslabon', A.x + (i - 1) * 30, A.foot - 6, 11 * K.env(0.1, 1.4), 0, 'metal');
   }),
-  'snow-warning': ofPieces(2, 4208, [[0.03, 'typeFlying']], (t) => {
+  'snow-warning': ofAbility(2, 4208, [[0.03, 'typeFlying']], (t) => {
     K.sky(SCENERIES.snow, out(span(t, 0.3, 1.9)));
     K.aura('hielo', { t0: 0.02, t1: 0.9, n: 24 });
     K.rings('hielo', { t0: 0.1, n: 2, R1: 170 });

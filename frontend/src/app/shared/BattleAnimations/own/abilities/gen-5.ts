@@ -1,12 +1,12 @@
 import type { OwnMove } from '../frame';
 import { TAU, soft, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 import { X } from '../shortcuts';
 import { emblem, strikesBack } from './signs';
 
 /** The abilities that come with the Pokémon of generation 5, none of them in the game yet */
 export default {
-  defeatist: ofPieces(
+  defeatist: ofAbility(
     1.5,
     5074,
     [
@@ -21,7 +21,7 @@ export default {
       X.down(2, 'oscuro', 0.45, 1.42, 'A');
     },
   ),
-  illusion: ofPieces(
+  illusion: ofAbility(
     1.7,
     6002,
     [
@@ -42,7 +42,7 @@ export default {
       K.clouds('oscuro', { w: 'A', t0: 0.9, t1: 1.6, n: 7, W: 90, H: 70, r: 11 });
     },
   ),
-  'iron-barbs': ofPieces(
+  'iron-barbs': ofAbility(
     1.2,
     6749,
     [
@@ -65,7 +65,7 @@ export default {
       strikesBack('metal');
     },
   ),
-  mummy: ofPieces(
+  mummy: ofAbility(
     1.5,
     6046,
     [
@@ -98,7 +98,7 @@ export default {
       );
     },
   ),
-  'slush-rush': ofPieces(1.3, 12366, [[0.03, 'typeFlying']], (t, _s, A, _D, z) => {
+  'slush-rush': ofAbility(1.3, 12366, [[0.03, 'typeFlying']], (t, _s, A, _D, z) => {
     K.winds('viento', { n: 6, t0: 0.02, t1: 1.1, w: 3, y0: A.y, y1: A.foot });
     for (let i = 0; i < 8; i++) {
       const u = (t * 2 + i / 8) % 1;
@@ -112,7 +112,7 @@ export default {
     }
     K.ghosts(0.1, 1.1, 4, 15, 'hielo');
   }),
-  teravolt: ofPieces(1.6, 7235, [[0.03, 'barrier']], (t, _s, A) => {
+  teravolt: ofAbility(1.6, 7235, [[0.03, 'barrier']], (t, _s, A) => {
     K.dk(0.65);
     K.crackle(0.02, 1.5, { w: 'A', n: 12, R: 76 });
     for (let i = 0; i < 3; i++)
@@ -124,7 +124,7 @@ export default {
     K.aura('aural', { t0: 0.3, t1: 1.55, size: 13, n: 24 });
     K.quake(0.3, 0.8, 4);
   }),
-  turboblaze: ofPieces(1.6, 7160, [[0.03, 'typeFire']], (t, _s, A) => {
+  turboblaze: ofAbility(1.6, 7160, [[0.03, 'typeFire']], (t, _s, A) => {
     K.dk(0.65);
     for (let i = 0; i < 30; i++) {
       const q = (i / 30) * TAU - t * 12;
@@ -140,15 +140,17 @@ export default {
     K.aura('w', { t0: 0.3, t1: 1.55, size: 15, n: 32, h: 1.5 });
     K.quake(0.3, 0.8, 4);
   }),
-  'victory-star': ofPieces(1.5, 7085, [[0.03, 'typeFire']], (_t, _s, A) => {
+  'victory-star': ofAbility(1.5, 7085, [[0.03, 'typeFire']], (_t, _s, A) => {
     K.dk(0.4);
+    const down = K.lower(A.y, 124 + 17 * 1.35);
     const w = K.env(0.05, 1.4);
     for (const k of [-1, 1])
-      for (let i = 0; i < 6; i++) K.F(A.x + k * i * 6, A.y - 62 - i * 9, 12 * w, i * 0.08, 'w');
-    emblem('estrella', 'oro', 0.3, 1.4, { r: 17, dy: -124, spin: 1 });
+      for (let i = 0; i < 6; i++)
+        K.F(A.x + k * i * 6, A.y + down - 62 - i * 9, 12 * w, i * 0.08, 'w');
+    emblem('estrella', 'oro', 0.3, 1.4, { r: 17, dy: down - 124, spin: 1 });
     K.rings('oro', { t0: 0.3, n: 3, R1: 130 });
   }),
-  'zen-mode': ofPieces(1.7, 6824, [[0.03, 'barrier']], (t, s, A, _D, z) => {
+  'zen-mode': ofAbility(1.7, 6824, [[0.03, 'barrier']], (t, s, A, _D, z) => {
     K.dk(0.6);
     s.a.rot = z * TAU * soft(span(t, 0.1, 0.6));
     K.aura('b', { t0: 0.4, t1: 1.6, size: 13, n: 28 });

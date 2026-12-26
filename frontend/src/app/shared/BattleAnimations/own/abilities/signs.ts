@@ -16,7 +16,9 @@ export function rises(n: number, colour: Material, t0: number, t1: number): void
 /** What the ability does not let in, crossed out over the one with it for [len] seconds */
 export function rejects(figure: Figure, colour: Material, t0: number, len = 0.8): void {
   K.icon(figure, colour, t0, t0 + len, { w: 'A', r: 17, dy: -78, mode: 'shake' });
-  const [x, y] = K.pos('A');
+  const [x, high] = K.pos('A');
+  // It comes down with the icon
+  const y = high + K.lower(high, 78 + 17 * 1.35);
   K.ln(
     [
       [x - 20, y - 98],

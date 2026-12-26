@@ -1,12 +1,12 @@
 import type { OwnMove } from '../frame';
 import { TAU, cl, out, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 import { X } from '../shortcuts';
 import { emblem, rejects, rises, strikesBack } from './signs';
 
 /** The abilities that come with the Pokémon of generation 3, none of them in the game yet */
 export default {
-  'air-lock': ofPieces(1.6, 2440, [[0.03, 'typeFlying']], (_t, s) => {
+  'air-lock': ofAbility(1.6, 2440, [[0.03, 'typeFlying']], (_t, s) => {
     K.rings('viento', { t0: 0.1, n: 4, R1: 300, len: 0.8, sq: 0.6 });
     for (const k of [-1, 1])
       K.winds('viento', {
@@ -20,7 +20,7 @@ export default {
       });
     emblem('candado', 'viento', 0.3, 1.5);
   }),
-  'color-change': ofPieces(1.4, 646, [[0.03, 'typePsychic']], (t, _s, A) => {
+  'color-change': ofAbility(1.4, 646, [[0.03, 'typePsychic']], (t, _s, A) => {
     K.dk(0.2);
     const k = (['rojo', 'oro', 'cura', 'aural', 'psi'] as const)[
       Math.floor(cl(span(t, 0.1, 1.2) * 5, 0, 4.9))
@@ -35,15 +35,16 @@ export default {
       k,
     );
   }),
-  forecast: ofPieces(1.6, 2029, [[0.03, 'typeIce']], (t, s, A) => {
+  forecast: ofAbility(1.6, 2029, [[0.03, 'typeIce']], (t, s, A) => {
     const i = Math.min(2, Math.floor(span(t, 0.05, 1.4) * 3)),
       q = K.env(0.03, 1.5);
-    if (i === 0) s.front.sun.push([A.x, A.y - 90, 15 * q, 1, t]);
-    else K.gl(i === 1 ? 'gota' : 'copo', A.x, A.y - 90, 21 * q, 0, i === 1 ? 'agua' : 'hielo');
+    const top = A.y + K.lower(A.y, 90 + 15 * 1.95);
+    if (i === 0) s.front.sun.push([A.x, top - 90, 15 * q, 1, t]);
+    else K.gl(i === 1 ? 'gota' : 'copo', A.x, top - 90, 21 * q, 0, i === 1 ? 'agua' : 'hielo');
     K.tint('A', (['lucha', 'agua', 'hielo'] as const)[i], 0.45, 0.05, 1.5, 3);
     K.rings((['lucha', 'agua', 'hielo'] as const)[i], { t0: 0.05 + i * 0.45, n: 1 });
   }),
-  'heavy-metal': ofPieces(
+  'heavy-metal': ofAbility(
     1.3,
     5273,
     [
@@ -58,7 +59,7 @@ export default {
       K.cracks('lodo', 0.32, 1.1, { w: 'A', L: 90 });
     },
   ),
-  minus: ofPieces(
+  minus: ofAbility(
     1.2,
     1799,
     [
@@ -67,10 +68,11 @@ export default {
     ],
     (_t, _s, A) => {
       K.dk(0.3);
+      const top = A.y + K.lower(A.y, 82 + 13);
       K.ln(
         [
-          [A.x - 20, A.y - 82],
-          [A.x + 20, A.y - 82],
+          [A.x - 20, top - 82],
+          [A.x + 20, top - 82],
         ],
         13 * K.env(0.03, 1.15),
         'aural',
@@ -79,7 +81,7 @@ export default {
       rises(1, 'rosa', 0.6, 1.12);
     },
   ),
-  normalize: ofPieces(
+  normalize: ofAbility(
     1.4,
     3156,
     [
@@ -105,7 +107,7 @@ export default {
       K.tint('A', 'luz', 0.4, 0.7, 1.35, 3);
     },
   ),
-  'poison-heal': ofPieces(
+  'poison-heal': ofAbility(
     1.5,
     3081,
     [
@@ -118,7 +120,7 @@ export default {
       K.heal(0.6, 1.45);
     },
   ),
-  protean: ofPieces(1.4, 7752, [[0.03, 'typeFighting']], (t, _s, A) => {
+  protean: ofAbility(1.4, 7752, [[0.03, 'typeFighting']], (t, _s, A) => {
     K.dk(0.3);
     (['rojo', 'oro', 'cura', 'aural', 'psi'] as const).forEach((q, i) =>
       K.ln(
@@ -135,7 +137,7 @@ export default {
       1.2,
     );
   }),
-  'pure-power': ofPieces(
+  'pure-power': ofAbility(
     1.5,
     2365,
     [
@@ -150,7 +152,7 @@ export default {
       K.rings('psi', { t0: 0.4, n: 3 });
     },
   ),
-  'rough-skin': ofPieces(
+  'rough-skin': ofAbility(
     1.2,
     995,
     [
@@ -173,7 +175,7 @@ export default {
       strikesBack('roca');
     },
   ),
-  simple: ofPieces(
+  simple: ofAbility(
     1.3,
     2789,
     [
@@ -189,7 +191,7 @@ export default {
       K.lean(0.05, 0.5, 0.14);
     },
   ),
-  'solid-rock': ofPieces(
+  'solid-rock': ofAbility(
     1.3,
     4009,
     [
@@ -211,11 +213,11 @@ export default {
       K.hit(0.35, 'roca', { w: [A.x + z * 70, A.y], n: 6, star: 34, ring: 40, push: 0 });
     },
   ),
-  stall: ofPieces(1.4, 3169, [[0.03, 'typeGround']], (t, s) => {
+  stall: ofAbility(1.4, 3169, [[0.03, 'typeGround']], (t, s) => {
     emblem('reloj', 'lodo', 0.05, 1.35, { r: 22, spin: 0.8 });
     s.a.x += Math.sin(t * 3) * 6 * K.env(0.05, 1.3);
   }),
-  'storm-drain': ofPieces(
+  'storm-drain': ofAbility(
     1.4,
     3903,
     [
@@ -239,20 +241,21 @@ export default {
       rises(1, 'rosa', 0.75, 1.35);
     },
   ),
-  'toxic-boost': ofPieces(1.5, 5547, [[0.03, 'typePoison']], () => {
+  'toxic-boost': ofAbility(1.5, 5547, [[0.03, 'typePoison']], () => {
     K.dk(0.5);
     K.aura('veneno', { t0: 0.02, t1: 1.45, size: 17, n: 38, h: 1.5 });
     K.icon('puno', 'veneno', 0.2, 1.4, { w: 'A', r: 19, dy: -86 });
     K.size('A', 1.08, 0.2, 1.4);
   }),
-  truant: ofPieces(1.5, 1556, [[0.1, 'doze']], (_t, s, A, _D, z) => {
+  truant: ofAbility(1.5, 1556, [[0.1, 'doze']], (_t, s, A, _D, z) => {
     s.a.rot = -z * 0.25 * K.env(0.1, 1.4, 0.4, 0.25);
     s.a.y += 7 * K.env(0.1, 1.4, 0.4, 0.25);
+    const top = A.y + K.lower(A.y, 72 + 12 + 6);
     for (let i = 0; i < 3; i++)
       K.gl(
         'bola',
         A.x + z * 24 + i * 13,
-        A.y - 72 - i * 6,
+        top - 72 - i * 6,
         4 + i,
         0,
         'luz',
@@ -260,7 +263,7 @@ export default {
       );
     K.clouds('luz', { w: [A.mx, A.my], t0: 0.8, t1: 1.45, n: 3, W: 30, H: 10, r: 8 });
   }),
-  'white-smoke': ofPieces(
+  'white-smoke': ofAbility(
     1.4,
     2259,
     [
@@ -272,7 +275,7 @@ export default {
       rejects('flecha', 'aural', 0.3, 0.85);
     },
   ),
-  'wind-rider': ofPieces(
+  'wind-rider': ofAbility(
     1.4,
     22093,
     [
@@ -288,7 +291,7 @@ export default {
       rises(1, 'rojo', 0.7, 1.32);
     },
   ),
-  'wonder-guard': ofPieces(1.6, 1194, [[0.03, 'charge']], (t, s, A, _D, z) => {
+  'wonder-guard': ofAbility(1.6, 1194, [[0.03, 'charge']], (t, s, A, _D, z) => {
     K.dk(0.6);
     s.front.dome.push([A.x, A.y + 4, A.h * 0.7, K.env(0.05, 1.5), cl(span(t, 0.4, 1)), 1, z]);
     for (let i = 0; i < 6; i++)

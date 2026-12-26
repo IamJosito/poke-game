@@ -1,6 +1,7 @@
 import catalog from '../../../../catalog/pokedex-catalog.json';
 import { MOVE_SOUNDS } from '../../../../sound/move-sounds';
-import { frameAt, OwnMove, SCENERY } from '../frame';
+import { Fighter, frameAt, OwnMove, SCENERY } from '../frame';
+import type { Figure } from '../figures';
 import { SCENERIES } from '../scenery';
 import { ABILITIES } from './index';
 
@@ -85,6 +86,18 @@ const NOT_ON_YET = [
 ];
 const isOn = ([id]: [string, OwnMove]) => !NOT_ON_YET.includes(id);
 
+/** Where the Pokémon of a battle are at 1024 × 476: the rival, by the measures of `.foe` */
+const YOU: Fighter = { x: 128, y: 172, h: 124, foot: 234, mx: 166, my: 136, k: 1.24 };
+const RIVAL: Fighter = { x: 379, y: 86, h: 92, foot: 132, mx: 348, my: 80, k: 0.92 };
+
+/** What falls from above the scene or rises from the feet until it is lost: they are not icons */
+const drifts = (id: string, figure: Figure, r: number): boolean =>
+  ['drizzle', 'sand-stream', 'snow-warning'].includes(id) ||
+  (id === 'light-metal' && figure === 'pluma') ||
+  (id === 'super-luck' && figure === 'brillo') ||
+  id === 'poison-heal' ||
+  (id === 'flower-gift' && figure === 'petalo' && r === 7);
+
 const asDesigned = (abilities: [string, OwnMove][]) =>
   abilities.map(
     ([id, { duration, sounds }]) =>
@@ -146,5 +159,41 @@ describe('the own animations of the abilities', () => {
 
     expect([left.front, left.back]).toEqual([stays.front, stays.back]);
     expect([left.wash, left.dim]).toEqual([stays.wash, stays.dim]);
+  });
+
+  it.each(NOT_ON_YET)('keeps the icons of %s inside the scene, whoever has it', (id) => {
+    const cut: string[] = [];
+    const { draw, duration } = (ABILITIES as Record<string, OwnMove>)[id];
+    // In these ones a part of the icon is made of lines or of flames
+    const lines = ['contrary', 'honey-gather', 'minus', 'magma-armor', 'white-smoke'].includes(id);
+    const flames = id === 'victory-star';
+
+    for (const places of [
+      { attacker: RIVAL, defender: YOU, dir: -1 },
+      { attacker: YOU, defender: RIVAL, dir: 1 },
+    ] as const) {
+      for (let t = 0; t <= duration; t += 1 / 60) {
+        const { gl, sun, ln, fire } = frameAt(draw, t, { w: 512, h: 238, ...places }).front;
+        const tops = [
+          ...gl.filter(([k, , , r]) => !drifts(id, k, r)).map(([, , y, r]) => y - r),
+          ...sun.map(([, y, r]) => y - r * 1.95),
+          ...(lines ? ln.flatMap(([points, w]) => points.map(([, y]) => y - w / 2)) : []),
+          ...(flames ? fire.map(([, y, r]) => y - r) : []),
+        ];
+        if (tops.some((top) => top < 0)) cut.push(`${places.dir} ${t.toFixed(2)}`);
+      }
+    }
+
+    expect(cut).toEqual([]);
+  });
+
+  it('leave the icons of your Pokémon, and those that fit, where the design has them', () => {
+    const icon = (attacker: Fighter) => {
+      const place = { w: 512, h: 238, attacker, defender: YOU, dir: 1 } as const;
+      return frameAt(ABILITIES['victory-star'].draw, 0.7, place).front.gl[0][2] - attacker.y;
+    };
+
+    expect(icon(YOU)).toBeCloseTo(-124 + Math.sin(0.7 * 7) * 2);
+    expect(icon(RIVAL)).toBeGreaterThan(icon(YOU));
   });
 });

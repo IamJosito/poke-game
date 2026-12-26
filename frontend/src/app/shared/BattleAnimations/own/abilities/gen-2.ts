@@ -1,46 +1,48 @@
 import type { OwnMove } from '../frame';
 import { TAU, mix, out, soft, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 import { SCENERIES } from '../scenery';
 import { X } from '../shortcuts';
 import { emblem, rejects, rises } from './signs';
 
 /** The abilities that come with the Pokémon of generation 2, none of them in the game yet */
 export default {
-  contrary: ofPieces(1.4, 4906, [[0.03, 'typeGrass']], (t, s, A) => {
+  contrary: ofAbility(1.4, 4906, [[0.03, 'typeGrass']], (t, s, A) => {
     K.dk(0.25);
+    const top = A.y + K.lower(A.y, 84 + 38);
     const Q = Math.PI * soft(span(t, 0.35, 0.75));
     for (const k of [-1, 1])
       K.gl(
         'flecha',
         A.x + k * 18,
-        A.y - 84,
+        top - 84,
         15 * K.env(0.05, 1.3),
         Q + (k > 0 ? Math.PI : 0),
         k > 0 === Q < 1.57 ? 'aural' : 'cura',
       );
-    K.ln(X.arc(A.x, A.y - 84, 38, Q, Q + 2.4), 4 * K.env(0.2, 1.1), 'psi');
+    K.ln(X.arc(A.x, top - 84, 38, Q, Q + 2.4), 4 * K.env(0.2, 1.1), 'psi');
     s.a.rot = 0.1 * Math.sin(t * 8) * K.env(0.05, 1.2);
   }),
-  drizzle: ofPieces(2, 217, [[0.03, 'typeWater']], (t) => {
+  drizzle: ofAbility(2, 217, [[0.03, 'typeWater']], (t) => {
     K.sky(SCENERIES.rain, out(span(t, 0.3, 1.9)));
     K.aura('agua', { t0: 0.02, t1: 0.9, n: 24 });
     K.rings('agua', { t0: 0.1, n: 2, R1: 170 });
   }),
-  'honey-gather': ofPieces(1.4, 4345, [[0.03, 'typeBug']], (t, _s, A) => {
+  'honey-gather': ofAbility(1.4, 4345, [[0.03, 'typeBug']], (t, _s, A) => {
     const w = K.env(0.05, 1.3);
+    const top = A.y + K.lower(A.y, 80 + 22 + 7);
     K.ln(
       [
-        [A.x - 13, A.y - 80],
-        [A.x + 13, A.y - 80],
+        [A.x - 13, top - 80],
+        [A.x + 13, top - 80],
       ],
       25 * w,
       'oro',
     );
     K.ln(
       [
-        [A.x - 15, A.y - 96],
-        [A.x + 15, A.y - 96],
+        [A.x - 15, top - 96],
+        [A.x + 15, top - 96],
       ],
       6 * w,
       'lodo',
@@ -49,13 +51,13 @@ export default {
       K.gl(
         'ala',
         A.x + Math.cos(i + t * 6) * 50,
-        A.y - 80 + Math.sin(i * 2 + t * 6) * 22,
+        top - 80 + Math.sin(i * 2 + t * 6) * 22,
         7 * w,
         Math.sin(t * 40) * 0.6,
         'bicho',
       );
     K.rain('gota', 'oro', {
-      w: [A.x, A.y],
+      w: [A.x, top],
       t0: 0.4,
       t1: 0.9,
       n: 5,
@@ -66,7 +68,7 @@ export default {
       pop: 0,
     });
   }),
-  'huge-power': ofPieces(
+  'huge-power': ofAbility(
     1.5,
     1269,
     [
@@ -81,13 +83,13 @@ export default {
       K.aura('lucha', { t0: 0.1, t1: 1.4, size: 16, n: 34 });
     },
   ),
-  'light-metal': ofPieces(1.3, 5410, [[0.03, 'typeSteel']], (_t, s, A) => {
+  'light-metal': ofAbility(1.3, 5410, [[0.03, 'typeSteel']], (_t, s, A) => {
     s.a.y -= 18 * K.env(0.1, 1.2, 0.3, 0.3);
     K.tint('A', 'metal', 0.4, 0.05, 1.1, 3);
     K.rise('pluma', 'metal', { n: 9, t0: 0.05, t1: 1.25, r: 9, spin: 2 });
     K.rings('viento', { w: [A.x, A.foot], t0: 0.1, n: 2, sq: 0.3 });
   }),
-  'magic-bounce': ofPieces(
+  'magic-bounce': ofAbility(
     1.4,
     6400,
     [
@@ -119,7 +121,7 @@ export default {
       K.hit(0.39, 'rosa', { w: [A.x + z * 58, A.y], n: 0, star: 34, ring: 70, push: 0, shake: 1 });
     },
   ),
-  'magma-armor': ofPieces(
+  'magma-armor': ofAbility(
     1.4,
     1437,
     [
@@ -142,14 +144,15 @@ export default {
       rejects('copo', 'hielo', 0.35, 0.85);
     },
   ),
-  moody: ofPieces(1.6, 5772, [[0.03, 'typeNormal']], (t, s, A) => {
+  moody: ofAbility(1.6, 5772, [[0.03, 'typeNormal']], (t, s, A) => {
     const i = Math.floor(t * 9) % 5,
       spinning = t < 0.75;
+    const top = A.y + K.lower(A.y, 84 + 16);
     for (let k = 0; k < 5; k++)
       K.gl(
         'flecha',
         A.x + (k - 2) * 21,
-        A.y - 84,
+        top - 84,
         (spinning ? (k === i ? 13 : 8) : k === 1 ? 16 : k === 3 ? 12 : 5) * K.env(0.04, 1.52),
         !spinning && k === 3 ? Math.PI : 0,
         spinning ? 'luz' : k === 1 ? 'cura' : k === 3 ? 'rojo' : 'luz',
@@ -157,14 +160,14 @@ export default {
       );
     s.a.rot = Math.sin(t * 12) * 0.1 * K.env(0.05, 0.8);
   }),
-  pickpocket: ofPieces(1.4, 4831, [[0.03, 'charge']], () => {
+  pickpocket: ofAbility(1.4, 4831, [[0.03, 'charge']], () => {
     K.dk(0.35);
     K.ghosts(0.1, 0.7, 3, 18, 'oscuro');
     K.strike('mano', 'oscuro', 0.2, 0.42, { r: 20, dist: 90, hold: 0.06 });
     K.drain('oro', { k: 'bayas', n: 1, t0: 0.44, t1: 0.48, r: 14, arc: 40 });
     K.rings('oro', { t0: 0.96, n: 1, R1: 60 });
   }),
-  plus: ofPieces(
+  plus: ofAbility(
     1.2,
     1631,
     [
@@ -178,17 +181,17 @@ export default {
       rises(1, 'rosa', 0.6, 1.12);
     },
   ),
-  prankster: ofPieces(1.3, 6581, [[0.03, 'typeFairy']], () => {
+  prankster: ofAbility(1.3, 6581, [[0.03, 'typeFairy']], () => {
     K.hop(0.04, 0.26, 18);
     K.spin(0.26, 0.52, 1);
     emblem('mascara', 'rosa', 0.05, 1.2, { r: 19, mode: 'shake' });
     K.orbit('estrella', 'oro', { n: 5, R: 58, r: 8, spd: 8, t0: 0.2, t1: 1.2 });
   }),
-  'sand-stream': ofPieces(2, 1574, [[0.03, 'typeGround']], (t) => {
+  'sand-stream': ofAbility(2, 1574, [[0.03, 'typeGround']], (t) => {
     K.sky(SCENERIES.sandstorm, out(span(t, 0.3, 1.9)));
     K.tornado('arena', { w: 'A', t0: 0.02, t1: 1.1, R0: 40, R1: 74, n: 44, r: 5 });
   }),
-  'sap-sipper': ofPieces(
+  'sap-sipper': ofAbility(
     1.4,
     6475,
     [
@@ -215,7 +218,7 @@ export default {
       rises(1, 'rojo', 0.75, 1.32);
     },
   ),
-  'shadow-tag': ofPieces(1.6, 858, [[0.03, 'typeDark']], (t, _s, A, D) => {
+  'shadow-tag': ofAbility(1.6, 858, [[0.03, 'typeDark']], (t, _s, A, D) => {
     K.dk(0.6);
     const u = out(span(t, 0.1, 0.7));
     K.ln(
@@ -240,7 +243,7 @@ export default {
         );
     K.icon('eslabon', 'sombra', 0.75, 1.52, { r: 15, dy: 34 });
   }),
-  'speed-boost': ofPieces(
+  'speed-boost': ofAbility(
     1.2,
     478,
     [
@@ -253,7 +256,7 @@ export default {
       rises(1, 'aural', 0.5, 1.15);
     },
   ),
-  'suction-cups': ofPieces(1.3, 783, [[0.03, 'typeFairy']], (t, _s, A) => {
+  'suction-cups': ofAbility(1.3, 783, [[0.03, 'typeFairy']], (t, _s, A) => {
     for (let i = 0; i < 5; i++) {
       K.gl(
         'cadena',
@@ -274,21 +277,22 @@ export default {
     K.winds('viento', { t0: 0.3, t1: 1.1, n: 3, back: 1, w: 2 });
     K.lean(0.35, 1, -0.12);
   }),
-  'super-luck': ofPieces(1.4, 3598, [[0.03, 'typeGrass']], (_t, _s, A) => {
+  'super-luck': ofAbility(1.4, 3598, [[0.03, 'typeGrass']], (_t, _s, A) => {
     K.dk(0.2);
+    const down = K.lower(A.y, 84 + 12 + 12);
     for (let i = 0; i < 4; i++)
       K.gl(
         'corazon',
         A.x + Math.cos(i * 1.57 + 0.785) * 12,
-        A.y - 84 + Math.sin(i * 1.57 + 0.785) * 12,
+        A.y + down - 84 + Math.sin(i * 1.57 + 0.785) * 12,
         12 * K.env(0.04, 1.3),
         i * 1.57 + 2.356,
         'cura',
       );
     K.rise('brillo', 'oro', { n: 9, t0: 0.1, t1: 1.35, r: 8 });
-    K.icon('diana', 'rojo', 0.6, 1.3, { w: 'A', r: 12, dx: 38, dy: -78 });
+    K.icon('diana', 'rojo', 0.6, 1.3, { w: 'A', r: 12, dx: 38, dy: down - 78 });
   }),
-  telepathy: ofPieces(1.4, 5759, [[0.03, 'typeFairy']], (t, s, A, _D, z) => {
+  telepathy: ofAbility(1.4, 5759, [[0.03, 'typeFairy']], (t, s, A, _D, z) => {
     K.dk(0.35);
     K.rings('psi', { w: [A.x, A.y - 50], t0: 0.05, n: 4, gap: 0.16, R1: 70 });
     for (const k of [-1, 1])

@@ -2,6 +2,7 @@ package dev.pokegame.gyms
 
 import dev.pokegame.battle.BattleRepository
 import dev.pokegame.battle.EatenBerryResponse
+import dev.pokegame.battle.respondCoded
 import dev.pokegame.battle.respondNoRun
 import dev.pokegame.battle.respondRefused
 import dev.pokegame.battle.toResponse
@@ -10,6 +11,7 @@ import dev.pokegame.captures.toResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -17,6 +19,8 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** The item to hold a first win gives; [money] is what was paid for it instead as the user already had one */
@@ -91,12 +95,22 @@ data class EliteResponse(
     val repeatReward: LeagueRewardResponse,
 )
 
-/** A difficulty: the [medals] won, all of its leaders and the [league] that comes after them */
+/**
+ * A difficulty: the [medals] won, all of its leaders and the [league] that comes after them. [open] is only told of
+ * the one that has to be opened, and while it is not neither is any of its medals.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class LeagueResponse(val medals: List<Int>, val tiers: List<TierResponse>, val league: EliteResponse)
+data class LeagueResponse(
+    val medals: List<Int>,
+    val tiers: List<TierResponse>,
+    val league: EliteResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val open: Boolean? = null,
+)
 
+/** Without a [difficulty] it is the normal one */
 @Serializable
-data class EnterLeagueRequest(val team: List<Long> = emptyList())
+data class EnterLeagueRequest(val team: List<Long> = emptyList(), val difficulty: String? = null)
 
 /** What leaving the league gives back: the berries eaten in the battle there was halfway */
 @Serializable
@@ -122,9 +136,10 @@ private fun League.rewards(firstWin: Boolean): LeagueRewardResponse {
 }
 
 @Serializable
-data class GymsResponse(val normal: LeagueResponse)
+data class GymsResponse(val normal: LeagueResponse, val hard: LeagueResponse)
 
-private fun Gyms.standing(user: GymStanding): LeagueResponse {
+/** How the user is in these gyms; [open] is null for those that always are */
+private fun Gyms.standing(user: GymStanding, open: Boolean? = null): LeagueResponse {
     val beaten = user.beaten
     val medals = medals(beaten)
     return LeagueResponse(
@@ -132,7 +147,7 @@ private fun Gyms.standing(user: GymStanding): LeagueResponse {
         (1..MEDALS).map { medal ->
             TierResponse(
                 medal,
-                open = Gyms.isOpen(medal, medals),
+                open = open != false && Gyms.isOpen(medal, medals),
                 won = medal in medals,
                 leadersOf(medal).map {
                     LeaderResponse(
@@ -141,7 +156,7 @@ private fun Gyms.standing(user: GymStanding): LeagueResponse {
                         it.region,
                         it.minLevel,
                         it.maxLevel,
-                        it.requiredLevel,
+                        requiredLevel(it),
                         it.team.size,
                         beaten = it.id in beaten,
                         reward(it, firstWin = true).toResponse(),
@@ -158,29 +173,42 @@ private fun Gyms.standing(user: GymStanding): LeagueResponse {
             league.rewards(firstWin = true),
             league.rewards(firstWin = false),
         ),
+        open,
     )
 }
 
-/** The gym leaders and the league for an account; visitors do not fight. */
-fun Route.gymRoutes(repository: GymRepository, battles: BattleRepository, gyms: Gyms, sessions: SessionRepository) {
+/** The difficulty of that [id], the normal one without any; null when there is no such one, which has already been answered */
+internal suspend fun ApplicationCall.gymDifficulty(id: String?): GymDifficulty? {
+    val difficulty = if (id == null) GymDifficulty.NORMAL else GymDifficulty.of(id)
+    if (difficulty == null) respondCoded(HttpStatusCode.BadRequest, "difficulty must be normal or hard", "NO_DIFFICULTY")
+    return difficulty
+}
+
+/** The gym leaders and the league for an account, in both difficulties; visitors do not fight. */
+fun Route.gymRoutes(repository: GymRepository, battles: BattleRepository, gyms: GymLeagues, sessions: SessionRepository) {
     get("/api/gyms") {
         val userId = call.requireUserId(sessions) ?: return@get
-        call.respond(GymsResponse(gyms.standing(repository.standing(userId, GymDifficulty.NORMAL))))
+        val normal = gyms[GymDifficulty.NORMAL].standing(repository.standing(userId, GymDifficulty.NORMAL))
+        val hard = gyms[GymDifficulty.HARD]
+            .standing(repository.standing(userId, GymDifficulty.HARD), open = normal.medals.size == MEDALS)
+        call.respond(GymsResponse(normal, hard))
     }
 
     route("/api/gyms/league") {
         post {
             val userId = call.requireUserId(sessions) ?: return@post
-            val team = runCatching { call.receive<EnterLeagueRequest>().team }.getOrDefault(emptyList())
-            battles.enterLeague(userId, team)?.let { return@post call.respondRefused(it) }
+            val request = runCatching { call.receive<EnterLeagueRequest>() }.getOrDefault(EnterLeagueRequest())
+            val difficulty = call.gymDifficulty(request.difficulty) ?: return@post
+            battles.enterLeague(userId, request.team, difficulty)?.let { return@post call.respondRefused(it) }
             // Another request may have left it in the meantime
-            val run = repository.standing(userId, GymDifficulty.NORMAL).run ?: return@post call.respondNoRun()
-            call.respond(HttpStatusCode.Created, run.toResponse(gyms.league))
+            val run = repository.standing(userId, difficulty).run ?: return@post call.respondNoRun()
+            call.respond(HttpStatusCode.Created, run.toResponse(gyms[difficulty].league))
         }
 
         delete {
             val userId = call.requireUserId(sessions) ?: return@delete
-            val berries = battles.leaveLeague(userId) ?: return@delete call.respondNoRun()
+            val difficulty = call.gymDifficulty(call.request.queryParameters["difficulty"]) ?: return@delete
+            val berries = battles.leaveLeague(userId, difficulty) ?: return@delete call.respondNoRun()
             call.respond(LeaveLeagueResponse(berries.map { it.toResponse() }))
         }
     }

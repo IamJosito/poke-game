@@ -15,6 +15,7 @@ import dev.pokegame.captures.spendBerry
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
+import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.GymWin
 import dev.pokegame.gyms.Gyms
 import dev.pokegame.gyms.HallPokemon
@@ -24,6 +25,7 @@ import dev.pokegame.gyms.MEDALS
 import dev.pokegame.gyms.TeamProblem
 import dev.pokegame.gyms.beatenLeaders
 import dev.pokegame.gyms.dropLeagueRun
+import dev.pokegame.gyms.isOpen
 import dev.pokegame.gyms.leagueRunOf
 import dev.pokegame.gyms.loseLeague
 import dev.pokegame.gyms.startLeagueRun
@@ -80,6 +82,7 @@ private object Battles : Table("battles") {
     val copyIds = varchar("copy_ids", 160)
     val state = text("state")
     val runWins = integer("run_wins").default(0)
+    val difficulty = varchar("difficulty", 8).default(GymDifficulty.NORMAL.id)
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -145,6 +148,9 @@ sealed interface StartResult {
     /** No Pokémon was chosen for the leader, or too many, or one twice, or one that is not of the user */
     data object BadTeam : StartResult
 
+    /** Not all of the medals of the normal mode are won */
+    data object HardClosed : StartResult
+
     /** No leader of the medal before has been beaten */
     data object MedalClosed : StartResult
 
@@ -206,6 +212,8 @@ data class Abandoned(
     val berries: List<EatenBerry>,
     val league: LeagueResult? = null,
     val tournament: TournamentEnd? = null,
+    /** Of which league it was */
+    val difficulty: GymDifficulty = GymDifficulty.NORMAL,
 )
 
 /** What happened when a turn was asked for */
@@ -251,16 +259,16 @@ fun dropBattle(userId: Long) {
     Battles.deleteWhere { Battles.userId eq userId }
 }
 
-/** Whether the user has a battle of that [mode] halfway. Inside a transaction only. */
-fun battleWaits(userId: Long, mode: BattleMode): Boolean = Battles.select(Battles.state)
-    .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) }
+/** Whether the user has a battle of that [mode] and [difficulty] halfway. Inside a transaction only. */
+fun battleWaits(userId: Long, mode: BattleMode, difficulty: GymDifficulty): Boolean = Battles.select(Battles.state)
+    .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) and (Battles.difficulty eq difficulty.id) }
     .any { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
 
 /** Keeps the battle of each user and saves what it gave once it is over */
 class BattleRepository(
     private val database: Database,
     private val zones: BattleZones,
-    private val gyms: Gyms,
+    private val gyms: GymLeagues,
     private val tournament: Tournament,
     private val random: Random = Random.Default,
     private val clock: Clock = Clock.systemUTC(),
@@ -318,39 +326,54 @@ class BattleRepository(
 
     /**
      * Starts a battle against [leader] with those copies, of the team or of the Boxes and in that order, in
-     * the place of the one there was against a leader. The team, the battles of the other modes and
-     * their streaks stay as they were.
+     * the place of the one there was against a leader of that [difficulty]. The team, the battles of the other modes
+     * and their streaks stay as they were.
      */
-    suspend fun startGym(userId: Long, leader: GymLeader, copyIds: List<Long>): StartResult = query {
+    suspend fun startGym(
+        userId: Long,
+        leader: GymLeader,
+        copyIds: List<Long>,
+        difficulty: GymDifficulty = GymDifficulty.NORMAL,
+    ): StartResult = query {
         lock(userId)
-        val refused = refusal(userId, copyIds, leader.requiredLevel) {
-            StartResult.MedalClosed.takeIf { !Gyms.isOpen(leader.medal, gyms.medals(beatenLeaders(userId, GymDifficulty.NORMAL))) }
+        val refused = refusal(userId, copyIds, gyms[difficulty].requiredLevel(leader)) {
+            when {
+                !isOpen(userId, difficulty, gyms) -> StartResult.HardClosed
+                !Gyms.isOpen(leader.medal, medalsOf(userId, difficulty)) -> StartResult.MedalClosed
+                else -> null
+            }
         }
         if (refused != null) {
             return@query refused
         }
-        val before = battleOf(userId, BattleMode.GYM)
+        val before = battleOf(userId, BattleMode.GYM, difficulty)
         if (before != null && before.state().phase != Phase.ENDED) {
             replaceBerries(userId, before.copyIds(), before.state())
         }
-        fight(userId, BattleMode.GYM, copyIds, leaderRival(leader, random), before)
+        fight(userId, BattleMode.GYM, copyIds, leaderRival(leader, random, difficulty), before)
     }
 
     /**
      * Enters the league with those copies, which fight its five battles, and draws the rivals. Answers why it could
      * not be done, or null once it is.
      */
-    suspend fun enterLeague(userId: Long, copyIds: List<Long>): StartResult? = query {
+    suspend fun enterLeague(
+        userId: Long,
+        copyIds: List<Long>,
+        difficulty: GymDifficulty = GymDifficulty.NORMAL,
+    ): StartResult? = query {
         lock(userId)
-        val refused = refusal(userId, copyIds, gyms.league.requiredLevel) {
+        val league = gyms[difficulty].league
+        val refused = refusal(userId, copyIds, league.requiredLevel) {
             when {
-                gyms.medals(beatenLeaders(userId, GymDifficulty.NORMAL)).size < MEDALS -> StartResult.LeagueClosed
-                leagueRunOf(userId, GymDifficulty.NORMAL, gyms.league) != null -> StartResult.LeagueRunning
+                !isOpen(userId, difficulty, gyms) -> StartResult.HardClosed
+                medalsOf(userId, difficulty).size < MEDALS -> StartResult.LeagueClosed
+                leagueRunOf(userId, difficulty, league) != null -> StartResult.LeagueRunning
                 else -> null
             }
         }
         if (refused == null) {
-            startLeagueRun(userId, GymDifficulty.NORMAL, gyms.league, copyIds, random, clock.instant())
+            startLeagueRun(userId, difficulty, league, copyIds, random, clock.instant())
         }
         refused
     }
@@ -359,13 +382,14 @@ class BattleRepository(
      * Starts the next battle of the league, or answers the one there is halfway as it is: starting it again would be
      * a way out of losing it.
      */
-    suspend fun startLeague(userId: Long): StartResult = query {
+    suspend fun startLeague(userId: Long, difficulty: GymDifficulty = GymDifficulty.NORMAL): StartResult = query {
         lock(userId)
-        val run = leagueRunOf(userId, GymDifficulty.NORMAL, gyms.league) ?: return@query StartResult.NoRun
-        val before = battleOf(userId, BattleMode.LEAGUE)
+        val run = leagueRunOf(userId, difficulty, gyms[difficulty].league) ?: return@query StartResult.NoRun
+        val before = battleOf(userId, BattleMode.LEAGUE, difficulty)
         waiting(before, BattleMode.LEAGUE)?.let { return@query it }
         teamProblem(run.copyIds, copiesWithIds(userId, run.copyIds))?.let { return@query it.toResult() }
-        fight(userId, BattleMode.LEAGUE, run.copyIds, leagueRival(run.rivals[run.wins], run.wins + 1, random), before)
+        val rival = leagueRival(run.rivals[run.wins], run.wins + 1, random, difficulty)
+        fight(userId, BattleMode.LEAGUE, run.copyIds, rival, before)
     }
 
     /** The battle [before] as it is, if it is halfway: only that of the league and of the tournament are gone on with this way */
@@ -375,11 +399,11 @@ class BattleRepository(
     }
 
     /** Leaves the league, with what was won in it so far and the battle there was halfway. Null when the user was not in it */
-    suspend fun leaveLeague(userId: Long): List<EatenBerry>? = query {
+    suspend fun leaveLeague(userId: Long, difficulty: GymDifficulty = GymDifficulty.NORMAL): List<EatenBerry>? = query {
         lock(userId)
-        leagueRunOf(userId, GymDifficulty.NORMAL, gyms.league) ?: return@query null
-        val battle = battleOf(userId, BattleMode.LEAGUE)
-        dropLeagueRun(userId, GymDifficulty.NORMAL)
+        leagueRunOf(userId, difficulty, gyms[difficulty].league) ?: return@query null
+        val battle = battleOf(userId, BattleMode.LEAGUE, difficulty)
+        dropLeagueRun(userId, difficulty)
         if (battle == null) return@query emptyList()
         Battles.deleteWhere { Battles.id eq battle[Battles.id] }
         if (battle.state().phase == Phase.ENDED) emptyList() else replaceBerries(userId, battle.copyIds(), battle.state())
@@ -389,7 +413,7 @@ class BattleRepository(
     suspend fun enterTournament(userId: Long): StartResult? = query {
         lock(userId)
         when {
-            gyms.medals(beatenLeaders(userId, GymDifficulty.NORMAL)).size < MEDALS -> StartResult.TournamentClosed
+            medalsOf(userId, GymDifficulty.NORMAL).size < MEDALS -> StartResult.TournamentClosed
             tournamentRunOf(userId) != null -> StartResult.TournamentRunning
             else -> {
                 startTournamentRun(userId, tournament, random, clock.instant())
@@ -417,6 +441,9 @@ class BattleRepository(
         Battles.deleteWhere { (Battles.userId eq userId) and (Battles.mode eq BattleMode.TOURNAMENT.id) }
         loseTournament(userId, run)
     }
+
+    private fun medalsOf(userId: Long, difficulty: GymDifficulty): Set<Int> =
+        gyms[difficulty].medals(beatenLeaders(userId, difficulty))
 
     /**
      * Why those copies, of the team or of the Boxes, cannot fight who asks for that [level], if they cannot. What is
@@ -464,11 +491,18 @@ class BattleRepository(
         return StartResult.Started(battle(id, mode, 1, state, 0, 0).copy(events = events))
     }
 
-    /** The battle the user has, over or not, which one of [mode] takes the place of: those of a gym, of the league and of the tournament wait apart */
-    private fun battleOf(userId: Long, mode: BattleMode): ResultRow? = Battles.selectAll()
+    /**
+     * The battle the user has, over or not, which one of [mode] takes the place of: those of a gym, of the league and
+     * of the tournament wait apart, and so do those of each [difficulty]
+     */
+    private fun battleOf(
+        userId: Long,
+        mode: BattleMode,
+        difficulty: GymDifficulty = GymDifficulty.NORMAL,
+    ): ResultRow? = Battles.selectAll()
         .where {
             val apart = listOf(BattleMode.GYM.id, BattleMode.LEAGUE.id, BattleMode.TOURNAMENT.id)
-            (Battles.userId eq userId) and
+            (Battles.userId eq userId) and (Battles.difficulty eq difficulty.id) and
                 (if (mode.id in apart) Battles.mode eq mode.id else Battles.mode notInList apart)
         }
         .singleOrNull()
@@ -489,13 +523,20 @@ class BattleRepository(
             it[Battles.copyIds] = copyIds.joinToString(",")
             it[Battles.state] = Json.encodeToString(state)
             it[Battles.runWins] = runWins
+            it[difficulty] = state.rules.gymDifficulty.id
         }[Battles.id]
     }
 
-    /** The battle of that mode the user has not finished, to go on with it; null when there is none */
-    suspend fun current(userId: Long, mode: BattleMode): Battle? = query {
+    /** The battle of that mode and difficulty the user has not finished, to go on with it; null when there is none */
+    suspend fun current(
+        userId: Long,
+        mode: BattleMode,
+        difficulty: GymDifficulty = GymDifficulty.NORMAL,
+    ): Battle? = query {
         val row = Battles.selectAll()
-            .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) }
+            .where {
+                (Battles.userId eq userId) and (Battles.mode eq mode.id) and (Battles.difficulty eq difficulty.id)
+            }
             .singleOrNull() ?: return@query null
         val state = row.state().takeIf { it.phase != Phase.ENDED } ?: return@query null
         battle(row[Battles.id], mode, row[Battles.version], state, streakOf(userId, mode), row[Battles.runWins])
@@ -524,8 +565,9 @@ class BattleRepository(
             Battles.deleteWhere { Battles.id eq battleId }
             Abandoned(
                 replaceBerries(userId, row.copyIds(), state),
-                state.rules.league?.let { LeagueResult(loseLeague(userId, GymDifficulty.NORMAL, gyms.league, it.number, random)) },
+                state.rules.league?.let { LeagueResult(lose(userId, it, state.rules.gymDifficulty)) },
                 state.rules.tournament?.let { loseTournament(userId, runOf(userId)) },
+                state.rules.gymDifficulty,
             )
         }
     }
@@ -596,9 +638,10 @@ class BattleRepository(
             if (result.state.outcome == Outcome.WON && result.state.rules.givesRares) {
                 rare = winRare(userId, prices, random)
             }
-            val leader = result.state.rules.leader?.let(gyms::leader)
+            val difficulty = result.state.rules.gymDifficulty
+            val leader = result.state.rules.leader?.let(gyms[difficulty]::leader)
             if (leader != null && result.state.outcome == Outcome.WON) {
-                val win = winGym(userId, GymDifficulty.NORMAL, gyms, leader, clock.instant())
+                val win = winGym(userId, difficulty, gyms[difficulty], leader, clock.instant())
                 val paid = leaderRewards(result.state, win.reward)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
                 gym = LeaderWin(win, paid.money, win.reward.itemId?.let { gainItem(userId, it, prices) })
@@ -649,20 +692,26 @@ class BattleRepository(
 
     /** What the league gives for a battle that has just ended, but for the money and the reputation, which are paid with the rest */
     private fun endLeague(userId: Long, match: LeagueMatch, last: BattleState, prices: PriceList): LeagueResult {
+        val difficulty = last.rules.gymDifficulty
         if (last.outcome != Outcome.WON) {
-            return LeagueResult(loseLeague(userId, GymDifficulty.NORMAL, gyms.league, match.number, random))
+            return LeagueResult(lose(userId, match, difficulty))
         }
-        val team = last.player.members.map { it.pokemon }.map { HallPokemon(it.pokemonId, it.nickname, it.level, it.shiny) }
-        val end = winLeague(userId, GymDifficulty.NORMAL, gyms.league, match.number, team, clock.instant())
+        val team = last.player.members
+            .map { HallPokemon(it.pokemon.pokemonId, it.pokemon.nickname, it.progress.level, it.pokemon.shiny) }
+        val end = winLeague(userId, difficulty, gyms[difficulty].league, match.number, team, clock.instant())
         val reward = checkNotNull(end.reward)
         return LeagueResult(end, leaderRewards(last, reward).money, reward.itemId?.let { gainItem(userId, it, prices) })
     }
+
+    private fun lose(userId: Long, match: LeagueMatch, difficulty: GymDifficulty): LeagueEnd =
+        loseLeague(userId, difficulty, gyms[difficulty].league, match.number, random)
 
     /** With what its zone adds, which is kept in its rules */
     private fun battle(id: Long, mode: BattleMode, version: Int, state: BattleState, streak: Int, runWins: Int): Battle {
         val zone = state.rules.zone?.let(zones::zone)
         val streakBonus = if (zone == null) 0 else zones.streak.of(streak)
         val match = state.rules.league
+        val own = gyms[state.rules.gymDifficulty]
         return Battle(
             id,
             mode,
@@ -671,8 +720,8 @@ class BattleRepository(
             streak,
             runWins,
             zone,
-            state.rules.leader?.let(gyms::leader),
-            match?.rival?.let(gyms.league::rival),
+            state.rules.leader?.let(own::leader),
+            match?.rival?.let(own.league::rival),
             match?.number,
             state.rules.tournament,
             streakBonus,
@@ -713,8 +762,9 @@ class BattleRepository(
         return copyIds.zip(last.state.player.members).mapIndexedNotNull { index, (copyId, member) ->
             val pokemon = member.pokemon
             val from = evolved[index]?.from ?: pokemon.pokemonId
+            val (level, experience) = member.progress
             val ability = pokemon.ability.takeIf { index in evolved }
-            val kept = saveBattleProgress(userId, copyId, from, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
+            val kept = saveBattleProgress(userId, copyId, from, pokemon.pokemonId, level, experience, ability)
             evolved[index].takeIf { kept }
         }
     }

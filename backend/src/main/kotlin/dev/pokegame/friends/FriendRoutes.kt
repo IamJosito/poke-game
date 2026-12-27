@@ -2,7 +2,8 @@ package dev.pokegame.friends
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
-import dev.pokegame.gyms.Gyms
+import dev.pokegame.gyms.GymDifficulty
+import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.HallOfFameResponse
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.PlayerActivity
@@ -103,6 +104,9 @@ data class FriendCardResponse(
     val reputation: ReputationResponse,
     /** Not there until they beat the Champion */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val hallOfFame: HallOfFameResponse? = null,
+    /** The same two of the hard mode */
+    val hardMedals: List<Int>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hardHallOfFame: HallOfFameResponse? = null,
 )
 
 internal fun Friend.toResponse(hub: NoticeHub) = FriendResponse(id, username, trainerSprite, hub.isOnline(id), level)
@@ -123,7 +127,7 @@ fun Route.friendRoutes(
     hub: NoticeHub,
     live: LiveTrades,
     battles: LiveBattles,
-    gyms: Gyms,
+    gyms: GymLeagues,
 ) {
     route("/api/friends") {
         get {
@@ -259,9 +263,11 @@ fun Route.friendRoutes(
                     card.cardStyle,
                     card.caught,
                     card.team,
-                    gyms.medals(card.beatenLeaders).sorted(),
+                    gyms[GymDifficulty.NORMAL].medals(card.beatenLeaders).sorted(),
                     card.reputation.toResponse(),
                     card.hallOfFame,
+                    gyms[GymDifficulty.HARD].medals(card.beatenHardLeaders).sorted(),
+                    card.hardHallOfFame,
                 ),
             )
         }

@@ -91,7 +91,7 @@ class GymBattleRoutesTest {
         assertEquals("brock", won["battle"]!!.jsonObject.string("leader"))
         assertEquals(
             """{"firstWin":true,"medal":1,"opened":2,"reward":{"money":1000,"reputation":40,""" +
-                """"item":{"id":"rock-gem","money":null}},"allMedals":false}""",
+                """"item":{"id":"rock-gem","money":null}},"allMedals":false,"difficulty":"normal"}""",
             won["gym"].toString(),
         )
         assertEquals("""{"type":"rewards","reputation":40,"money":1000}""", won.rewards().toString())
@@ -109,7 +109,7 @@ class GymBattleRoutesTest {
         val repeated = turn(ash, again).jsonObject()
 
         assertEquals(
-            """{"firstWin":false,"medal":null,"opened":null,"reward":{"money":22,"reputation":0,"item":null},"allMedals":false}""",
+            """{"firstWin":false,"medal":null,"opened":null,"reward":{"money":22,"reputation":0,"item":null},"allMedals":false,"difficulty":"normal"}""",
             repeated["gym"].toString(),
         )
         assertEquals(before + 1022, money(database))
@@ -129,7 +129,7 @@ class GymBattleRoutesTest {
         // The item was already owned, so half of what it costs is paid
         assertEquals(
             """{"firstWin":true,"medal":null,"opened":null,"reward":{"money":1000,"reputation":40,""" +
-                """"item":{"id":"steel-gem","money":1500}},"allMedals":false}""",
+                """"item":{"id":"steel-gem","money":1500}},"allMedals":false,"difficulty":"normal"}""",
             won["gym"].toString(),
         )
         assertEquals("[1]", gyms(ash)["medals"].toString())

@@ -1,7 +1,7 @@
 import type { ThrowQuality } from '../Minigames/CircleCatch/capture-rules';
 import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
 import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
-import { GymWin, LeagueBattle, LeagueEnd } from './gym.model';
+import { GymDifficulty, GymWin, LeagueBattle, LeagueEnd } from './gym.model';
 import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
 import type { TournamentBattle, TournamentEnd } from './tournament.model';
@@ -163,6 +163,11 @@ export type BattleMember = {
   sprite?: string;
   /** Only in the active one of the player */
   disguise?: Disguise;
+  /**
+   * Only in one of the player that fights at a lower `level` than its own, in hard: the one it really has. Its
+   * experience is of that level, and so are the events `experience`, `levelUp` and `evolution`
+   */
+  realLevel?: number;
   /** Only those that are not 0, from -6 to 6 */
   stages?: Partial<Record<BattleStat, number>>;
   /** What it holds now; that of the rival is only told once it has been seen */
@@ -231,6 +236,8 @@ export type Battle = {
   medal?: number;
   /** Which battle of the league it is; only in `league` */
   league?: LeagueBattle;
+  /** Only in `gym` and `league` */
+  gymDifficulty?: GymDifficulty;
   /** Which battle of the tournament it is; only in `tournament` */
   tournament?: TournamentBattle;
   player: BattleTeam;

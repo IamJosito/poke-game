@@ -24,9 +24,20 @@ private object GymWins : Table("gym_wins") {
     override val primaryKey = PrimaryKey(userId, difficulty, leader)
 }
 
-/** Each league has its own wins and medals; [id] is how it is saved */
-enum class GymDifficulty(val id: String) {
+/**
+ * Each league has its own leaders, wins and medals; [id] is how it is saved and how the API names it. With a
+ * [levelCap] the Pokémon of the player above it fight at that level, and none is asked for a level.
+ */
+enum class GymDifficulty(val id: String, val levelCap: Int? = null) {
     NORMAL("normal"),
+
+    /** It is open with the 8 medals of the normal one */
+    HARD("hard", levelCap = 50),
+    ;
+
+    companion object {
+        fun of(id: String): GymDifficulty? = entries.firstOrNull { it.id == id }
+    }
 }
 
 /**
@@ -41,6 +52,10 @@ fun beatenLeaders(userId: Long, difficulty: GymDifficulty): Set<String> = GymWin
     .where { (GymWins.userId eq userId) and (GymWins.difficulty eq difficulty.id) }
     .map { it[GymWins.leader] }
     .toSet()
+
+/** Whether the user can play in that difficulty at all: the hard one asks for the medals of the normal one. Inside a transaction only. */
+fun isOpen(userId: Long, difficulty: GymDifficulty, all: GymLeagues): Boolean = difficulty == GymDifficulty.NORMAL ||
+    all[GymDifficulty.NORMAL].medals(beatenLeaders(userId, GymDifficulty.NORMAL)).size == MEDALS
 
 /**
  * Notes down that the user has beaten [leader] and tells what it gives, which the caller pays in the same
@@ -71,12 +86,12 @@ data class RunStanding(val run: LeagueRun, val team: List<PokemonCopy>, val batt
 data class GymStanding(val beaten: Set<String>, val times: Int, val run: RunStanding?)
 
 /** How far each user is in the gyms and the league. */
-class GymRepository(private val database: Database, private val gyms: Gyms) {
+class GymRepository(private val database: Database, private val gyms: GymLeagues) {
     suspend fun standing(userId: Long, difficulty: GymDifficulty): GymStanding = withContext(Dispatchers.IO) {
         transaction(database) {
-            val run = leagueRunOf(userId, difficulty, gyms.league)?.let { run ->
+            val run = leagueRunOf(userId, difficulty, gyms[difficulty].league)?.let { run ->
                 val owned = copiesWithIds(userId, run.copyIds)
-                val battle = battleWaits(userId, BattleMode.LEAGUE)
+                val battle = battleWaits(userId, BattleMode.LEAGUE, difficulty)
                 // The one halfway goes on with the team as it was when it started
                 val blocked = if (battle) null else teamProblem(run.copyIds, owned)
                 RunStanding(run, owned.sortedBy { run.copyIds.indexOf(it.id) }, battle, blocked)

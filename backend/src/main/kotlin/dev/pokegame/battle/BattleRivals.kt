@@ -6,6 +6,7 @@ import dev.pokegame.captures.WildPlace
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.captures.pick
 import dev.pokegame.captures.randomGender
+import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.Gyms
 import dev.pokegame.gyms.LEAGUE_BATTLES
@@ -153,17 +154,34 @@ fun zoneWild(
 }
 
 /** A gym [leader] with their own team, always the same but for whether each one is male or female */
-fun leaderRival(leader: GymLeader, random: Random): Rival = Rival(
+fun leaderRival(leader: GymLeader, random: Random, difficulty: GymDifficulty = GymDifficulty.NORMAL): Rival = Rival(
     ownTeam(leader.team, random),
-    BattleRules(OpponentKind.LEADER, Difficulty.BOSS, TrainerCategory.GYM_LEADER, leader = leader.id),
+    BattleRules(
+        OpponentKind.LEADER,
+        Difficulty.BOSS,
+        TrainerCategory.GYM_LEADER,
+        leader = leader.id,
+        gymDifficulty = difficulty,
+    ),
 )
 
 /** The same with the [rival] of the battle [number] of the league */
-fun leagueRival(rival: LeagueRival, number: Int, random: Random): Rival {
+fun leagueRival(
+    rival: LeagueRival,
+    number: Int,
+    random: Random,
+    difficulty: GymDifficulty = GymDifficulty.NORMAL,
+): Rival {
     val trainer = if (number == LEAGUE_BATTLES) TrainerCategory.CHAMPION else TrainerCategory.ELITE_FOUR
     return Rival(
         ownTeam(rival.team, random),
-        BattleRules(OpponentKind.LEADER, Difficulty.BOSS, trainer, league = LeagueMatch(rival.key, number)),
+        BattleRules(
+            OpponentKind.LEADER,
+            Difficulty.BOSS,
+            trainer,
+            league = LeagueMatch(rival.key, number),
+            gymDifficulty = difficulty,
+        ),
     )
 }
 

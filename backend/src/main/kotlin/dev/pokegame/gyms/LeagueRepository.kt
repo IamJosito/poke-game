@@ -190,10 +190,10 @@ fun timesChampion(userId: Long, difficulty: GymDifficulty): Int = HallOfFame.sel
     .count()
     .toInt()
 
-/** What the trainer card of the user tells, of any difficulty; null until the first time. Inside a transaction only. */
-fun hallOfFameOf(userId: Long): HallOfFameResponse? {
+/** What the trainer card of the user tells of that difficulty; null until the first time. Inside a transaction only. */
+fun hallOfFameOf(userId: Long, difficulty: GymDifficulty): HallOfFameResponse? {
     val entered = HallOfFame.select(HallOfFame.enteredAt)
-        .where { HallOfFame.userId eq userId }
+        .where { (HallOfFame.userId eq userId) and (HallOfFame.difficulty eq difficulty.id) }
         .orderBy(HallOfFame.id to SortOrder.ASC)
         .map { it[HallOfFame.enteredAt] }
     return entered.firstOrNull()?.let { HallOfFameResponse(it.toString(), entered.size) }

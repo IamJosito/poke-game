@@ -142,7 +142,7 @@ class LeagueRoutesTest {
             val won = turn(ash, battle).jsonObject()
             assertEquals(
                 """{"won":true,"number":${index + 1},"firstWin":true,"reward":{"money":$money,"reputation":0,"item":null},""" +
-                    """"champion":false,"hallOfFame":null,"nextRivals":null}""",
+                    """"champion":false,"hallOfFame":null,"nextRivals":null,"difficulty":"normal"}""",
                 won["league"].toString(),
             )
             paid += money

@@ -4,7 +4,7 @@ import dev.pokegame.battle.BattleMode
 import dev.pokegame.battle.battleWaits
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.gyms.GymDifficulty
-import dev.pokegame.gyms.Gyms
+import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.beatenLeaders
 import dev.pokegame.items.ChosenRare
 import dev.pokegame.items.giveMissingRare
@@ -133,18 +133,18 @@ data class TournamentStanding(
 /** How far each user is in the tournament. */
 class TournamentRepository(
     private val database: Database,
-    private val gyms: Gyms,
+    private val gyms: GymLeagues,
     private val tournament: Tournament,
 ) {
     suspend fun standing(userId: Long): TournamentStanding = withContext(Dispatchers.IO) {
         transaction(database) {
             TournamentStanding(
                 Users.select(Users.username).where { Users.id eq userId }.single()[Users.username],
-                gyms.medals(beatenLeaders(userId, GymDifficulty.NORMAL)).size,
+                gyms[GymDifficulty.NORMAL].medals(beatenLeaders(userId, GymDifficulty.NORMAL)).size,
                 tournament.rewards.win.reputation(first = timesWon(userId) == 0),
                 hasEveryRare(userId),
                 tournamentRunOf(userId),
-                battleWaits(userId, BattleMode.TOURNAMENT),
+                battleWaits(userId, BattleMode.TOURNAMENT, GymDifficulty.NORMAL),
             )
         }
     }

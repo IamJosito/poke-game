@@ -1,6 +1,9 @@
 import { PokemonCopy } from './capture.model';
 import { PokemonType } from './pokemon-detail.model';
 
+/** The two leagues, each one with its own medals; `hard` opens with the 8 medals of `normal` */
+export type GymDifficulty = 'normal' | 'hard';
+
 /** What beating a leader pays, apart from the experience */
 export type GymReward = {
   money: number;
@@ -16,7 +19,7 @@ export type GymLeader = {
   region: string;
   minLevel: number;
   maxLevel: number;
-  /** The level each Pokémon chosen must reach */
+  /** The level each Pokémon chosen must reach: 1 in hard, where any will do */
   requiredLevel: number;
   teamSize: number;
   beaten: boolean;
@@ -61,7 +64,7 @@ export type LeagueReward = GymReward & { battles: number[] };
 /** The Elite Four and the Champion, after the 8 medals */
 export type League = {
   open: boolean;
-  /** The level each Pokémon chosen must reach, one for the five battles */
+  /** The level each Pokémon chosen must reach, one for the five battles; 1 in hard */
   requiredLevel: number;
   /** How many times the player has beaten the Champion */
   beaten: number;
@@ -94,6 +97,7 @@ export type LeagueEnd = {
   hallOfFame: HallOfFameEntry | null;
   /** After losing, those of the new draw */
   nextRivals: LeagueRival[] | null;
+  difficulty: GymDifficulty;
 };
 
 /** What the trainer card tells of the Hall of Fame */
@@ -103,8 +107,11 @@ export type HallOfFame = {
   times: number;
 };
 
-/** `GET /api/gyms`: the medals won, every leader and what comes after them, by difficulty */
-export type Gyms = { normal: { medals: number[]; tiers: GymTier[]; league: League } };
+/** The medals won, every leader and what comes after them */
+export type GymLeague = { medals: number[]; tiers: GymTier[]; league: League };
+
+/** `GET /api/gyms`, by difficulty. While `hard` is not `open`, neither is any of its medals */
+export type Gyms = { normal: GymLeague; hard: GymLeague & { open: boolean } };
 
 /** What beating a leader gave, with the turn that ends the battle */
 export type GymWin = {
@@ -116,4 +123,6 @@ export type GymWin = {
   reward: GymReward;
   /** Only on the win that completes them */
   allMedals: boolean;
+  /** Whose medals they are */
+  difficulty: GymDifficulty;
 };

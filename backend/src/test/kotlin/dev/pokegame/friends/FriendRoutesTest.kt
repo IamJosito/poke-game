@@ -270,7 +270,7 @@ class FriendRoutesTest {
         exec(
             dataSource,
             "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) VALUES (2, 'normal', 'misty', now()), " +
-                "(2, 'normal', 'brock', now()), (2, 'normal', 'roark', now()), (1, 'normal', 'whitney', now())",
+                "(2, 'normal', 'brock', now()), (2, 'normal', 'roark', now()), (2, 'hard', 'brock', now()), (1, 'normal', 'whitney', now())",
         )
 
         val answer = card(ash, 2)
@@ -278,7 +278,7 @@ class FriendRoutesTest {
         assertEquals(HttpStatusCode.OK, answer.status)
         val card = answer.jsonObject()
         assertEquals(
-            setOf("id", "username", "createdAt", "trainerSprite", "cardStyle", "caught", "team", "medals", "reputation"),
+            setOf("id", "username", "createdAt", "trainerSprite", "cardStyle", "caught", "team", "medals", "reputation", "hardMedals"),
             card.keys,
         )
         assertEquals("brock", card.string("username"))
@@ -288,6 +288,7 @@ class FriendRoutesTest {
         assertEquals(8, card.int("caught"))
         assertEquals(listOf("1", "8", "7", "6", "5", "4"), card.getValue("team").jsonArray.map { it.jsonPrimitive.content })
         assertEquals("[1,2]", card.getValue("medals").toString())
+        assertEquals("[1]", card.getValue("hardMedals").toString())
         val reputation = card.getValue("reputation").jsonObject
         assertEquals(3, reputation.int("level"))
         assertEquals(47, reputation.int("points"))
@@ -299,7 +300,13 @@ class FriendRoutesTest {
                 "INSERT INTO hall_of_fame (user_id, difficulty, rivals, team, entered_at) VALUES (2, 'normal', '', '[]', '2026-12-${day}T10:00:00Z')",
             )
         }
-        assertEquals("""{"firstAt":"2026-12-09T10:00:00Z","times":2}""", card(ash, 2).jsonObject()["hallOfFame"].toString())
+        exec(
+            dataSource,
+            "INSERT INTO hall_of_fame (user_id, difficulty, rivals, team, entered_at) VALUES (2, 'hard', '', '[]', '2026-12-12T10:00:00Z')",
+        )
+        val champion = card(ash, 2).jsonObject()
+        assertEquals("""{"firstAt":"2026-12-09T10:00:00Z","times":2}""", champion["hallOfFame"].toString())
+        assertEquals("""{"firstAt":"2026-12-12T10:00:00Z","times":1}""", champion["hardHallOfFame"].toString())
 
         assertEquals(HttpStatusCode.NotFound, card(ash, 1).status)
         assertEquals(HttpStatusCode.NotFound, client.get("/api/friends/nope/card") { bearerAuth(ash) }.status)

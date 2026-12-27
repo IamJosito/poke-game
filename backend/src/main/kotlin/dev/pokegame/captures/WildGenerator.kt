@@ -55,7 +55,8 @@ fun wildLimits(reputationLevel: Int): WildLimits {
     return WildLimits(tier, minOf(MAX_WILD_LEVEL, cap))
 }
 
-private const val SHINY_CHANCE = 0.01
+/** How likely a wild Pokémon is to be shiny, and a starter too */
+const val SHINY_CHANCE = 0.01
 
 // The weights of the wild in `shared/Wallet/berries.json` of the frontend
 private const val BERRY_SHINY_CHANCE = 0.02

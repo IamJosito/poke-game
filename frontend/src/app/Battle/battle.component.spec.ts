@@ -17,8 +17,14 @@ import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
-import { BattleComponent, ONGOING_KEY } from './battle.component';
+import { BattleComponent } from './battle.component';
+import { STARTER_URL } from '../services/starter.service';
+import { StarterStore } from '../store/starter.store';
+import { starterChoice } from '../testing/starter';
+import { ONGOING_KEY } from './ongoing-battle';
 import { BattleDirector } from './battle-director';
+import { fakeImages } from '../testing/image';
+import { ImagePreloaderService } from '../services/image-preloader.service';
 
 describe('BattleComponent', () => {
   // The pauses of a battle add up to seconds: every timeout fires on the next tick instead
@@ -51,6 +57,7 @@ describe('BattleComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         { provide: CALM_MOTION, useValue: () => calm },
         { provide: NO_MOTION, useValue: () => calm },
         { provide: PHONE_SCREEN, useValue: () => phone },
@@ -850,6 +857,69 @@ describe('BattleComponent', () => {
     expect(messages).toMatchSnapshot();
   });
 
+  it('waits for the sprites of the two Pokémon before they come out, and of an evolution', async () => {
+    const screen = await setup();
+    const waits: { files: string[]; arrive: () => void }[] = [];
+    vi.spyOn(TestBed.inject(ImagePreloaderService), 'arrival').mockImplementation(
+      (urls) =>
+        new Promise((arrive) => {
+          waits.push({ files: urls.map((url) => url.split('/animated/')[1]), arrive });
+        }),
+    );
+    screen.http.expectOne(BATTLES_URL).flush(battleOf());
+    answerNames(screen.http);
+    const playing = play(screen.fixture, screen.director);
+    await vi.waitFor(() => expect(waits).toHaveLength(1));
+    const { player, rival } = battleOf();
+    expect(waits[0].files).toEqual([
+      `back/${player.members[player.active].pokemonId}.gif`,
+      `${rival.members[rival.active].pokemonId}.gif`,
+    ]);
+    for (let turn = 0; turn < 50; turn++) {
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    expect(screen.director.busy()).toBe(true);
+    // Every other one is there at once
+    vi.mocked(TestBed.inject(ImagePreloaderService).arrival).mockResolvedValue();
+    waits[0].arrive();
+    await playing;
+    expect(screen.director.menu()).toBe('main');
+
+    let show: () => void = () => undefined;
+    const arrival = vi
+      .mocked(TestBed.inject(ImagePreloaderService).arrival)
+      .mockClear()
+      .mockImplementation(() => new Promise((resolve) => (show = resolve)));
+    const over = battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' });
+    const told = finishAnimations(
+      screen.director.playTurn(
+        turnOf(
+          [
+            {
+              type: 'evolution',
+              index: 0,
+              from: 1,
+              to: 2,
+              before: statsOf(22),
+              after: statsOf(26),
+            },
+          ],
+          over,
+        ),
+      ),
+    );
+    await vi.waitFor(() => expect(arrival).toHaveBeenCalled());
+    expect(arrival.mock.calls[0][0].map((url) => url.split('/animated/')[1])).toEqual([
+      '1.gif',
+      '2.gif',
+      'back/2.gif',
+    ]);
+    expect(screen.director.evolution()).toBeNull();
+    show();
+    await told;
+    expect(screen.director.menu()).toBe('over');
+  });
+
   it('celebrates a win: experience, level, result and then the evolution', async () => {
     const { turn, messages, element, director } = await started();
     const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'WON', streak: 3 });
@@ -988,6 +1058,22 @@ describe('BattleComponent', () => {
     await play(fixture, director);
 
     expect(director.menu()).toBe('main');
+  });
+
+  it('starts no other battle until the starter is chosen', async () => {
+    const { turn, click, http } = await started();
+    const known = TestBed.inject(StarterStore).whenKnown();
+    http.expectOne(STARTER_URL).flush(starterChoice(false));
+    await known;
+    await turn(
+      [{ type: 'end', outcome: 'LOST' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST', streak: 0 }),
+    );
+
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await click('[data-again]');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/starter');
+    http.expectNone(BATTLES_URL);
   });
 
   it('asks before leaving a battle, and goes on when the player stays', async () => {

@@ -44,21 +44,21 @@ describe('LoadingStore', () => {
     return { ...fake, store, http, flushList, flushCaptures, ready, names };
   }
 
-  it('loads the list and the images a guest can see before opening the app', async () => {
-    const { store, flushList, ready, names, http } = setup();
+  it('loads the list and the images a guest needs before opening the app', async () => {
+    const { store, flushList, ready, urls, http } = setup();
     expect(store.active()).toBe(true);
 
     flushList();
     await ready();
 
     expect(store.progress()).toBe(100);
-    expect(names()).toMatchSnapshot();
+    expect(urls().map((url) => url.split('/').at(-1))).toMatchSnapshot();
     http.verify();
   });
 
-  it('loads the images of a logged in user but the artworks, each one once', async () => {
+  it('loads the images a logged in user needs, each one once', async () => {
     storeSession();
-    const { store, flushList, flushCaptures, ready, names, urls } = setup();
+    const { store, flushList, flushCaptures, ready, urls } = setup();
 
     flushList();
     TestBed.tick();
@@ -66,10 +66,21 @@ describe('LoadingStore', () => {
     flushCaptures(2);
     await ready();
 
-    expect(names()).toMatchSnapshot();
-    expect(new Set(names()).size).toBe(names().length);
-    expect(urls().filter((url) => url.includes('artwork'))).toEqual([]);
+    expect(urls().map((url) => url.split('/').at(-1))).toMatchSnapshot();
+    expect(new Set(urls()).size).toBe(urls().length);
     expect(store.progress()).toBe(100);
+  });
+
+  it('asks for no image of a species, with or without an account', async () => {
+    const { flushList, flushCaptures, ready, names } = setup();
+    flushList();
+    await ready();
+    TestBed.inject(SessionStorageService).save(ASH_SESSION);
+    TestBed.tick();
+    flushCaptures(1, 2);
+    await ready();
+
+    expect(names()).toEqual([]);
   });
 
   it('loads the landscapes and the type labels of the minigame', async () => {

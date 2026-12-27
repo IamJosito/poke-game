@@ -345,8 +345,12 @@ fun Route.captureRoutes(
     }
 }
 
-private suspend fun CaptureRepository.copyList(userId: Long) =
-    CopyListResponse(findCopies(userId).map { it.toResponse() }, BOX_SIZE, BOXES)
+private suspend fun CaptureRepository.copyList(userId: Long): CopyListResponse {
+    val copies = findCopies(userId)
+    // A starter chosen with the Boxes full is past the last one
+    val boxes = maxOf(BOXES, copies.maxOfOrNull { it.boxNumber ?: 0 } ?: 0)
+    return CopyListResponse(copies.map { it.toResponse() }, BOX_SIZE, boxes)
+}
 
 /** Why a training body cannot be valid whatever the copy, or null. */
 internal fun trainingError(request: TrainingRequest): String? {

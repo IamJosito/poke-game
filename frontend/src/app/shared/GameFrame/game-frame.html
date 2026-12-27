@@ -25,7 +25,9 @@
 <div [class]="phone() ? 'pg-gm' : 'pg-gd'" data-testid="game-frame">
   <div class="pg-gh">
     @if (phone()) {
-      <ng-container [ngTemplateOutlet]="backButtonTemplate" />
+      @if (!noBack()) {
+        <ng-container [ngTemplateOutlet]="backButtonTemplate" />
+      }
       <div class="min-w-0 flex-1">
         <h1 class="pg-title">{{ heading() }}</h1>
         @if (phoneSubtitle(); as text) {

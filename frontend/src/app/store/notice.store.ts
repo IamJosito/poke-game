@@ -22,6 +22,7 @@ import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
 import { LiveTradeStore } from './live-trade.store';
 import { PriceStore } from './price.store';
+import { StarterStore } from './starter.store';
 import { WalletStore } from './wallet.store';
 
 type NoticeState = {
@@ -65,6 +66,7 @@ export const NoticeStore = signalStore(
     _heldItems: inject(HeldItemStore),
     _captures: inject(CaptureStore),
     _prices: inject(PriceStore),
+    _starter: inject(StarterStore),
     _friends: inject(FriendStore),
     _live: inject(LiveTradeStore),
     _activity: inject(GameActivity),
@@ -140,6 +142,10 @@ export const NoticeStore = signalStore(
         patchState(store, { showing: null });
         await markRead(shown.notices.map(({ id }) => id));
         reloadAll();
+        if (shown.kind === 'RESET') {
+          // It took the starter away too
+          void store._starter.refresh();
+        }
       },
     };
   }),

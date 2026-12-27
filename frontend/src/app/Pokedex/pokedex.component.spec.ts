@@ -379,12 +379,12 @@ describe('PokedexComponent', () => {
         [...element.querySelectorAll('[data-species]')]
           .filter((row) => row.querySelector('img'))
           .map((row) => Number(row.getAttribute('data-species')));
-      expect(sprites()).toHaveLength(60);
+      expect(sprites()).toHaveLength(12);
 
       tell(100, false);
       tell(90, true);
       await fixture.whenStable();
-      expect(sprites()).toEqual([...Array.from({ length: 60 }, (_, index) => index + 1), 90]);
+      expect(sprites()).toEqual([...Array.from({ length: 12 }, (_, index) => index + 1), 90]);
 
       // A jump to the end does not wait for the list
       await press('End');

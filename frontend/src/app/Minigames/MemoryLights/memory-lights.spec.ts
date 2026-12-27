@@ -16,6 +16,7 @@ import { WildEncounter } from '../wild-encounter';
 import { MemoryLightsComponent, MISTAKE_MS } from './memory-lights';
 import { MEMORY_LEVELS, patternTiming } from './memory-rules';
 import { capturesOf, flushEncounter } from '../../testing/captures';
+import { fakeImages } from '../../testing/image';
 
 describe('MemoryLightsComponent', () => {
   afterEach(() => {
@@ -42,6 +43,7 @@ describe('MemoryLightsComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         WildEncounter,
         { provide: CONFETTI, useValue: confetti },
         { provide: NO_MOTION, useValue: () => reducedMotion },

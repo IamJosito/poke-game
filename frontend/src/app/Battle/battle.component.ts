@@ -51,6 +51,7 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
 import { InventoryStore } from '../store/inventory.store';
+import { STARTER_PAGE, StarterStore } from '../store/starter.store';
 import { BallPickerComponent } from './ball-picker';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleMenuComponent } from './battle-menu';
@@ -62,6 +63,7 @@ import { BattleThrow } from './battle-throw';
 import { likelyAbilities, likelyMoves, speciesOf } from './battle-view';
 import { HpBoxComponent } from './hp-box';
 import { LeaveDialogComponent } from './leave-dialog';
+import { modeOf, Ongoing, ONGOING_KEY, ongoingBattle } from './ongoing-battle';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
@@ -69,21 +71,8 @@ import { TeamDialogComponent } from './team-dialog';
 import { trainerText } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
 
-/**
- * Kept while a battle is being played. Leaving the screen removes it, so finding it means the page
- * was reloaded halfway
- */
-export const ONGOING_KEY = 'pokegame.battle';
-
-/** `zone` is the one of the address, so only the same address goes on with the battle */
-type Ongoing = { mode: BattleMode; zone?: string; gained: number };
-
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
-
-function modeOf(asked: string | null): BattleMode {
-  return asked === 'arcade' || asked === 'wild' ? asked : 'story';
-}
 
 /** The battle screen, reached by URL: `/battle?mode=story|arcade|wild`, the first and the last with `&zone=` */
 @Component({
@@ -145,6 +134,7 @@ export class BattleComponent implements CanLeave {
   /** With what only the species of a wild battle has */
   private readonly species = signal<PokedexCatalog | null>(null);
   private readonly inventory = inject(InventoryStore);
+  private readonly starter = inject(StarterStore);
 
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly mode: BattleMode = modeOf(this.query.get('mode'));
@@ -351,8 +341,13 @@ export class BattleComponent implements CanLeave {
   }
 
   protected async start(): Promise<void> {
-    this.director.shown.set(null);
     const ongoing = this.ongoing();
+    // A battle left halfway is finished without a starter, but no other one starts
+    if (!ongoing && this.starter.pending()) {
+      void this.router.navigateByUrl(STARTER_PAGE);
+      return;
+    }
+    this.director.shown.set(null);
     this.gained = ongoing?.gained ?? 0;
     const [battle, names] = await Promise.all([
       ongoing ? this.store.resume(this.mode) : this.store.start(this.mode, this.zone()),
@@ -458,10 +453,7 @@ export class BattleComponent implements CanLeave {
   }
 
   private ongoing(): Ongoing | null {
-    const stored = this.document.defaultView?.sessionStorage?.getItem(ONGOING_KEY);
-    const ongoing = stored ? (JSON.parse(stored) as Ongoing) : null;
-    const same = ongoing?.mode === this.mode && (ongoing.zone ?? null) === this.asked;
-    return same ? ongoing : null;
+    return ongoingBattle(this.mode, this.asked);
   }
 
   private remember(): void {

@@ -237,6 +237,9 @@ class MigrationTest {
                 set_icons.path character varying not null
                 set_icons.content_type character varying not null
                 set_icons.bytes bytea not null
+                starter_choices.user_id bigint not null
+                starter_choices.pokemon_id integer not null
+                starter_choices.chosen_at timestamp with time zone not null
                 starting_batch.id boolean not null
                 starting_batch.resources text not null
                 unlocked_recipes.user_id bigint not null

@@ -15,16 +15,18 @@ import { storeSession } from '../testing/session';
 import { CaughtItem } from '../models/capture.model';
 import { GameActivity } from './game-activity';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from './wild-encounter';
+import { fakeImages } from '../testing/image';
 
 describe('WildEncounter', () => {
   afterEach(() => localStorage.clear());
 
-  function setup(mode: EncounterMode, session = true) {
+  function setup(mode: EncounterMode, session = true, images = fakeImages({ cached: true })) {
     storeSession(session ? undefined : null);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        images.provider,
         WildEncounter,
         { provide: ENCOUNTER_MODE, useValue: mode },
       ],
@@ -87,6 +89,29 @@ describe('WildEncounter', () => {
       expect(arcade()).toBeNull();
       TestBed.resetTestingModule();
     }
+  });
+
+  it('brings no Pokémon before its artwork, which nothing has downloaded yet', async () => {
+    const images = fakeImages();
+    const { encounter, http } = setup('story', true, images);
+    TestBed.tick();
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
+    await settle();
+    encounter.search();
+    await flushEncounter(http, { pokemonId: 1 });
+    flushPokemonDetail(http, 1);
+    await settle();
+    expect(images.urls().map((url) => url.split('/pokemon/')[1])).toEqual([
+      'other/official-artwork/1.png',
+    ]);
+    expect(encounter.searching()).toBe(true);
+    expect(encounter.wild()).toBeNull();
+
+    images.images[0].load();
+    await settle();
+    expect(encounter.wild()!.id).toBe(1);
+    expect(encounter.searching()).toBe(false);
   });
 
   it('asks for the next Pokémon once a catch is answered, and brings it when told', async () => {

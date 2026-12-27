@@ -27,6 +27,7 @@ import { pokemonListResponse } from '../../testing/pokemon';
 import { storeSession } from '../../testing/session';
 import { BattleDirector } from '../battle-director';
 import { FriendBattleComponent } from './friend-battle';
+import { fakeImages } from '../../testing/image';
 
 const GROWTH: CopyGrowth = {
   copyId: 1,
@@ -64,6 +65,7 @@ describe('FriendBattleComponent', () => {
         provideRouter([{ path: '**', children: [] }]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         live.provider,
         { provide: CALM_MOTION, useValue: () => true },
         { provide: NO_MOTION, useValue: () => true },

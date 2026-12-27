@@ -148,14 +148,17 @@
             }
           </span>
           <span class="flex h-[180px] items-center justify-center">
-            <img
-              [src]="pokemon.spriteUrl"
-              [alt]="discovered ? pokemon.displayName : ('pokedex.unknownPokemon' | translate)"
-              width="192"
-              height="192"
-              class="pg-pixel h-48 w-48"
-              [class.pg-sil]="!discovered"
-            />
+            <!-- A new image per Pokémon, so the previous one never shows under the new name -->
+            @for (url of [pokemon.spriteUrl]; track url) {
+              <img
+                [src]="url"
+                [alt]="discovered ? pokemon.displayName : ('pokedex.unknownPokemon' | translate)"
+                width="192"
+                height="192"
+                class="pg-pixel h-48 w-48"
+                [class.pg-sil]="!discovered"
+              />
+            }
           </span>
           <div class="w-full min-w-0">
             <p class="pg-mut m-0 tabular-nums">

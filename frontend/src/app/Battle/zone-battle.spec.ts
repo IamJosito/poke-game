@@ -13,9 +13,11 @@ import { finishAnimations } from '../testing/game-speed';
 import { inventoryOf } from '../testing/inventory';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
-import { BattleComponent, ONGOING_KEY } from './battle.component';
+import { BattleComponent } from './battle.component';
+import { ONGOING_KEY } from './ongoing-battle';
 import { BattleDirector } from './battle-director';
 import { BattleThrow } from './battle-throw';
+import { fakeImages } from '../testing/image';
 
 const TURN = `${BATTLES_URL}/7/turn`;
 const COAST: Partial<Battle> = {
@@ -64,6 +66,7 @@ describe('BattleComponent in a zone', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },

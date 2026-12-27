@@ -133,16 +133,23 @@
             class="grid h-full grid-cols-[84px_minmax(0,1fr)] grid-rows-[auto_auto_1fr] gap-x-3 md:grid-cols-[110px_minmax(0,1fr)] md:grid-rows-[auto_auto_auto_1fr] md:content-between md:gap-x-3.5"
           >
             <div class="relative row-span-3 flex items-center justify-center md:row-span-1">
-              <img
-                [ngSrc]="
-                  shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : spriteUrl(shown.pokemon.id)
-                "
-                alt=""
-                width="96"
-                height="96"
-                class="pg-pixel h-[84px] w-[84px] object-contain md:h-[104px] md:w-[104px]"
-                data-testid="preview-sprite"
-              />
+              <!-- A new image per Pokémon, so the previous one never shows under the new name -->
+              @for (
+                url of [
+                  shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : spriteUrl(shown.pokemon.id),
+                ];
+                track url
+              ) {
+                <img
+                  [ngSrc]="url"
+                  loading="eager"
+                  alt=""
+                  width="96"
+                  height="96"
+                  class="pg-pixel h-[84px] w-[84px] object-contain md:h-[104px] md:w-[104px]"
+                  data-testid="preview-sprite"
+                />
+              }
               @if (shown.copy.working) {
                 <span class="absolute left-0 top-0" data-testid="preview-working">
                   <app-work-badge class="h-5 w-5" />

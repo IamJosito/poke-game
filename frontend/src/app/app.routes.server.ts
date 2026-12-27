@@ -25,6 +25,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'battles',
     renderMode: RenderMode.Client,
   },
+  // Only an account chooses a starter, which only the browser has
+  {
+    path: 'starter',
+    renderMode: RenderMode.Client,
+  },
   // Its guard asks for a session, which only the browser has
   {
     path: 'reputation',

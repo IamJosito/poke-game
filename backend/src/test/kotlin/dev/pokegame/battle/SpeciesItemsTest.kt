@@ -24,8 +24,8 @@ class SpeciesItemsTest : DuelTest() {
     fun `the 42 items of the family are all here or waiting for their Pokemon`() {
         val family = HeldItemCatalog.ITEMS.filter { it.family == "species" }.map { it.id }.toSet()
         assertEquals(42, family.size)
-        assertEquals(18, SPECIES_ITEMS.size)
-        assertEquals(24, AWAITING_THEIR_POKEMON.size)
+        assertEquals(22, SPECIES_ITEMS.size)
+        assertEquals(20, AWAITING_THEIR_POKEMON.size)
         assertEquals(family, SPECIES_ITEMS.keys + AWAITING_THEIR_POKEMON)
         assertTrue(SPECIES_ITEMS.values.all { !it.holders.isNullOrEmpty() })
     }
@@ -125,5 +125,14 @@ class SpeciesItemsTest : DuelTest() {
         assertEquals(listOf(1.0, 2.0), listOf(true, false).map { HELD_ITEMS.getValue("deep-sea-tooth").attack!!(it) })
         val holder = duel(plain(SNORLAX, "tackle")).player.current
         assertEquals(listOf(1.0, 2.0), listOf(true, false).map { HELD_ITEMS.getValue("deep-sea-scale").defense!!(holder, it) })
+    }
+
+    @Test
+    fun `each drive gives its type to the Techno Blast of Genesect`() {
+        val types = mapOf("douse-drive" to "water", "shock-drive" to "electric", "burn-drive" to "fire", "chill-drive" to "ice")
+        for ((drive, type) in types) {
+            val genesect = duel(plain(649, "techno-blast").holding(drive)).player.current
+            assertEquals(type, Pokedex.move("techno-blast").usedBy(genesect, genesect, Conditions()).type)
+        }
     }
 }

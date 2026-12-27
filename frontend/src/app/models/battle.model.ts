@@ -570,6 +570,8 @@ export type BattleEvent =
       to: number;
       before: StatValues;
       after: StatValues;
+      /** The species it left behind, already in the Boxes */
+      shed?: number;
     }
   /** The ball thrown at the wild one shook that many times, and may have caught it */
   | { type: 'ball'; ball: string; shakes: number; caught: boolean }

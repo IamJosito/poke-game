@@ -2490,6 +2490,9 @@ export class BattleDirector {
         .call(() => this.play('stamp'), [], 0.62),
     );
     await this.say('battle.evolved', { name: view.fromName, evolution: view.toName });
+    if (event.shed) {
+      await this.say('battle.shed', { name: this.species(event.shed).toLocaleUpperCase() });
+    }
     await this.showStats({
       kind: 'evolution',
       title: this.text('battle.nowIs', { name: view.fromName, evolution: view.toName }),

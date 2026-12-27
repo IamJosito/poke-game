@@ -94,17 +94,22 @@ class BattleRewardsTest {
         // Golbat into Crobat, Chansey into Blissey, and Pichu into the Pikachu that was there before
         assertEquals(setOf(169), evolutions(42, 31, 1..5))
         assertEquals(emptySet(), evolutions(42, 30, 1..5))
-        assertEquals(setOf(242), evolutions(113, 11, 1..5))
+        assertEquals(setOf(242), evolutions(113, 24, 1..5))
         assertEquals(setOf(25), evolutions(172, 11, 1..5))
+        assertEquals(emptySet(), evolutions(113, 23, 1..5))
         // Not while it holds an Everstone, nor into those that are not in the game
         assertEquals(emptySet(), evolutions(42, 31, 1..5, EVERSTONE))
         assertEquals(emptySet(), evolutions(83, 40, 1..5))
+        // Sneasel, Piloswine and Happiny, which ask for what is not in the game, and Nincada, only into Ninjask
+        assertEquals(listOf(setOf(461), setOf(473), setOf(113)), listOf(215 to 24, 221 to 42, 440 to 11).map { (id, level) -> evolutions(id, level, 1..5) })
+        assertEquals(setOf(291), evolutions(290, 19, 1..20))
     }
 
     @Test
     fun `who has several evolutions gets any of them`() {
         assertEquals(setOf(106, 107, 237), evolutions(236, 19, 1..60))
-        assertEquals(setOf(196, 197), evolutions(133, 11, 1..60))
+        assertEquals(setOf(196, 197, 470, 471), evolutions(133, 24, 1..60))
+        assertEquals(setOf(413, 414), evolutions(412, 19, 1..60))
         // Slowking only comes from a trade
         assertEquals(setOf(80), evolutions(79, 36, 1..10))
     }

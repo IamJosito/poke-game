@@ -20,7 +20,12 @@ data class StatBlock(
 @Serializable
 data class LocalizedText(val es: String?, val en: String?)
 
-/** How a species evolves from [from]: by `level` at [level], by `happiness`, by `trade` or in any `other` way. */
+/**
+ * How a species evolves from [from]: by `level` at [level], by `happiness`, by `trade`, by going up a level in
+ * a `condition` this game has not (a place, a move, an item, who is in the team...) or in any `other` way, such
+ * as with a stone. Murkrow, which asks for one, is with those of a condition. What
+ * comes by `shed`, Shedinja, is no evolution: it is left behind when [from] becomes something else.
+ */
 @Serializable
 data class Evolution(val from: Int, val trigger: String, val level: Int? = null)
 
@@ -28,6 +33,8 @@ data class Evolution(val from: Int, val trigger: String, val level: Int? = null)
 const val EVOLVES_BY_LEVEL = "level"
 const val EVOLVES_BY_HAPPINESS = "happiness"
 const val EVOLVES_BY_TRADE = "trade"
+const val EVOLVES_BY_CONDITION = "condition"
+const val LEFT_BY_SHEDDING = "shed"
 
 @Serializable
 data class SpeciesAbility(val id: String, val hidden: Boolean)
@@ -60,6 +67,8 @@ data class Species(
     val captureRate: Int,
     /** Legendary or mythical */
     val legendary: Boolean = false,
+    /** Those that hatch from an egg and evolve sooner than the rest */
+    val baby: Boolean = false,
     val baseExperience: Int,
     /** In hectograms */
     val weight: Int,
@@ -139,8 +148,11 @@ const val MIN_WILD_LEVEL = 2
 
 const val MAX_LEVEL = 100
 
-/** Levels an evolution by happiness needs on top of the lowest one of the species before */
+/** Levels an evolution by happiness, or by a condition, needs on top of the lowest one of the species before */
 private const val EVOLUTION_LEVELS = 10
+
+/** The lowest level of those evolutions, unless they are of a baby */
+private const val GROWN_EVOLUTION_MIN_LEVEL = 25
 
 /** The lowest level of a species evolving with a stone or a trade */
 private const val OTHER_EVOLUTION_MIN_LEVEL = 30
@@ -188,18 +200,27 @@ object Pokedex {
     fun evolutionsOf(id: Int): List<Species> = evolutions[id].orEmpty()
 
     /**
-     * Those that [id] evolves into on going up to [level]. The game keeps no happiness, so who evolves by it
-     * does so [EVOLUTION_LEVELS] above the lowest level of its species.
+     * Those that [id] evolves into on going up to [level]. The game keeps no happiness and has none
+     * of the other conditions, so who evolves by them does so at the level of [grownFrom].
      */
     fun evolutionsAt(id: Int, level: Int): List<Species> = evolutionsOf(id).filter {
         val evolution = checkNotNull(it.evolution)
         val needed = when (evolution.trigger) {
             EVOLVES_BY_LEVEL -> checkNotNull(evolution.level)
-            EVOLVES_BY_HAPPINESS -> minLevel(id) + EVOLUTION_LEVELS
+            EVOLVES_BY_HAPPINESS, EVOLVES_BY_CONDITION -> grownFrom(id)
             else -> return@filter false
         }
         level >= needed
     }
+
+    /** The level [id] evolves at by happiness or a condition: [EVOLUTION_LEVELS] above its lowest one, and only a baby before [GROWN_EVOLUTION_MIN_LEVEL] */
+    private fun grownFrom(id: Int): Int {
+        val level = minLevel(id) + EVOLUTION_LEVELS
+        return if (species(id).baby) level else maxOf(level, GROWN_EVOLUTION_MIN_LEVEL)
+    }
+
+    /** What [id] leaves behind when it evolves, as Nincada does with Shedinja, or null */
+    fun shedBy(id: Int): Species? = evolutionsOf(id).find { it.evolution?.trigger == LEFT_BY_SHEDDING }
 
     /**
      * The lowest level a species can be met or given at: the one its evolution needs, or
@@ -212,7 +233,7 @@ object Pokedex {
         val before = minLevel(evolution.from)
         return when (evolution.trigger) {
             EVOLVES_BY_LEVEL -> maxOf(before, checkNotNull(evolution.level))
-            EVOLVES_BY_HAPPINESS -> before + EVOLUTION_LEVELS
+            EVOLVES_BY_HAPPINESS, EVOLVES_BY_CONDITION -> grownFrom(evolution.from)
             else -> maxOf(before + EVOLUTION_LEVELS, OTHER_EVOLUTION_MIN_LEVEL)
         }
     }
@@ -278,7 +299,8 @@ object Pokedex {
             return (scaled(value) + 5 + given) * tenths / 10
         }
         return StatBlock(
-            hp = scaled(base.hp) + level + 10 + points.hp,
+            // Shedinja, the only one with 1, has a single HP whatever its level and its points
+            hp = if (base.hp == 1) 1 else scaled(base.hp) + level + 10 + points.hp,
             attack = other("attack", base.attack, points.attack),
             defense = other("defense", base.defense, points.defense),
             specialAttack = other("specialAttack", base.specialAttack, points.specialAttack),

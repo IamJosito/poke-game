@@ -15,7 +15,7 @@ import { toPokemonList } from '../transformer/pokemon.transformer';
 
 export const BATTLES_URL = '/api/battles';
 /** Every species, as a rival may be of any generation */
-export const ALL_POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon?limit=1025';
+export const ALL_POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon-species?limit=1025';
 
 /** The server plays the battle and saves what it gives; the browser only says what is chosen */
 @Injectable({ providedIn: 'root' })

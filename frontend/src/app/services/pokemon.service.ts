@@ -5,8 +5,8 @@ import { NamedApiResourceList } from '../models/pokeapi.model';
 import { Pokemon } from '../models/pokemon.model';
 import { toPokemonList } from '../transformer/pokemon.transformer';
 
-/** Every species of the game */
-export const POKEMON_LIST_URL = `https://pokeapi.co/api/v2/pokemon?limit=${SPECIES_COUNT}`;
+/** Every species of the game. Those of `pokemon` may bring their form in the name, as `deoxys-normal` */
+export const POKEMON_LIST_URL = `https://pokeapi.co/api/v2/pokemon-species?limit=${SPECIES_COUNT}`;
 
 @Injectable({ providedIn: 'root' })
 export class PokemonService {

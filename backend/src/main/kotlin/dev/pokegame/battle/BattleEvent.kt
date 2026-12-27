@@ -618,6 +618,8 @@ sealed interface BattleEvent {
         val before: StatBlock,
         val after: StatBlock,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val side: SideId = SideId.PLAYER,
+        /** The species it left behind, already in the Boxes of its owner. Only known once the battle is saved */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val shed: Int? = null,
     ) : BattleEvent
 
     /** The player has thrown a [ball] at the wild Pokémon, which shook [shakes] times */

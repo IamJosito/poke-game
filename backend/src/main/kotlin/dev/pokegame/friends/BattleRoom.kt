@@ -191,8 +191,13 @@ class BattleRoom(
                 ),
             ),
         )
+        val events = last.events.map { event ->
+            if (event !is BattleEvent.Evolved) return@map event
+            val owner = if (event.side == SideId.PLAYER) one else two
+            event.copy(shed = gains.getValue(owner.person.id).copies.find { it.copyId == owner.copyIds[event.index] }?.shed)
+        }
         advance(last.state)
-        end(players.associateWith { viewOf(last.state, it, last.events, forfeit, gains.getValue(it)) })
+        end(players.associateWith { viewOf(last.state, it, events, forfeit, gains.getValue(it)) })
     }
 
     /** What the battle gave the copies of [this], which are now as in [members]. Nothing in an even one. */

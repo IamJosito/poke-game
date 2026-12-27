@@ -949,6 +949,31 @@ describe('BattleComponent', () => {
     expect(element.querySelector<HTMLButtonElement>('[data-again]')!.disabled).toBe(false);
   });
 
+  it('tells what a Pokémon leaves behind on evolving, right after it', async () => {
+    const { turn, messages } = await started();
+    const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' });
+    const evolution = {
+      type: 'evolution' as const,
+      index: 0,
+      from: 1,
+      to: 2,
+      before: statsOf(22),
+      after: statsOf(26),
+    };
+
+    await turn(
+      [
+        { type: 'fainted', side: 'RIVAL' },
+        { ...evolution, shed: 1 },
+        { type: 'end', outcome: 'WON' },
+      ],
+      after,
+    );
+
+    const evolved = messages.findIndex((message) => message.includes('evolved into'));
+    expect(messages[evolved + 1]).toBe('And a BULBASAUR has appeared in your Box!');
+  });
+
   it('turns grey the ball of each Pokémon the trainer loses, and has none in the wild', async () => {
     const { turn, element } = await started();
     const lost = () =>

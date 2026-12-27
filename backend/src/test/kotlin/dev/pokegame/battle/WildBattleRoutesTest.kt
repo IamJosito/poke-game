@@ -125,6 +125,24 @@ class WildBattleRoutesTest {
     }
 
     @Test
+    fun `with room for one only, the one caught takes it and not the Shedinja of a Nincada`() {
+        for ((room, left) in listOf(1 to listOf(RATTATA), 2 to listOf(RATTATA, 292))) withApi { database ->
+            val (ash, battle) = ready(database, balls = 1, ball = "master-ball")
+            giveCopies(ash, List(BOXES * BOX_SIZE - room) { 25 })
+            database.rig { state ->
+                val nincada = pokemon(290, 19, "tackle", experience = Pokedex.experienceToNext(290, 19, 0) - 1)
+                state.copy(player = Team(listOf(combatant(nincada))), rival = Team(listOf(combatant(pokemon(RATTATA, 40, "splash")).copy(hp = 1))))
+            }
+            database.run("UPDATE pokemon_copies SET pokemon_id = 290, level = 19 WHERE team_slot = 0")
+
+            val evolution = turn(ash, battle, ball("master-ball", "normal")).jsonObject().events().single { it.string("type") == "evolution" }
+
+            assertEquals(room == 2, "shed" in evolution)
+            assertEquals(left + 291, copies(ash).map { it.int("pokemonId") }.filter { it != 25 }.sortedBy { if (it == 291) 999 else it })
+        }
+    }
+
+    @Test
     fun `a catch keeps the wild one that came out, with its item, the reputation and the money of a capture`() = withApi { database ->
         val (ash, battle) = ready(database, balls = 1, ball = "master-ball")
         database.rig { state ->

@@ -114,6 +114,20 @@ class FriendBattleRewardsTest {
     }
 
     @Test
+    fun `the Nincada of the winner also leaves a Shedinja, which the other one is not told of`() = battles {
+        teams(
+            listOf(member(1, 0, 290, 19, "compound-eyes", "scratch", almostNext(290, 19))),
+            listOf(member(2, 0, CATERPIE, 5, "shield-dust", "tackle")),
+        )
+        val (won, lost) = play()
+
+        assertEquals(292, won.events().single { it.string("type") == "evolution" }.int("shed"))
+        assertTrue(lost.events().none { it.string("type") == "evolution" })
+        assertEquals(listOf(291 to 20, 292 to 20), copies(ash).map { it.int("pokemonId") to it.int("level") }.sortedBy { it.first })
+        assertEquals(listOf(CATERPIE), copies(brock).map { it.int("pokemonId") })
+    }
+
+    @Test
     fun `an even battle pays the same and gives no experience`() = battles {
         val (mine, theirs) = saveTeam(ash) to saveTeam(brock, first = 143)
         val id = challenge(ash, 2, """{"mode":"even","teamId":$mine}""").jsonObject().string("id")

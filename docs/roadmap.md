@@ -34,7 +34,7 @@
 - [x] Task-38: Logging in is optional: without an account the Pokédex, minigames, Box and trainer look work with the progress kept in the browser, the login and sign up pages became a dialog over any page, the captures move to the account when logging in (`POST /api/captures/import`), and the arcade ranking asks for an account
 - [x] Task-39: Box tools: protect a copy (a padlock on its sprite; it cannot be released until the protection is taken off), select several copies to move them together, and a pixel art trash bin in the Box whose lid opens under the dragged Pokémon, releasing them after a warning without the captcha
 - [x] Task-32: Initial bundle back under 500 kB (531 kB to 464 kB): PrimeNG and its theme load only with the pages that use them
-- [ ] More Pokémon to catch (the first two generations for now; how many species there are is only in `scripts/species-limit.json`)
+- [ ] More Pokémon to catch (the first five generations for now; how many species there are is only in `scripts/species-limit.json`)
 - [ ] Market to buy and sell duplicate Pokémon and earn money (needs several captures of the same Pokémon)
 - [ ] Reputation system
 - [ ] Shiny Pokémon captures

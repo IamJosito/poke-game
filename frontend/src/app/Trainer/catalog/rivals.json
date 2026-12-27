@@ -752,8 +752,12 @@
         "es": "Joven",
         "en": "Youngster"
       },
-      "sprites": ["youngster"],
-      "boxes": [[21, 23, 40, 56]]
+      "sprites": [
+        "youngster"
+      ],
+      "boxes": [
+        [21, 23, 40, 56]
+      ]
     },
     {
       "id": "BUG_CATCHER",
@@ -761,8 +765,12 @@
         "es": "Cazabichos",
         "en": "Bug Catcher"
       },
-      "sprites": ["bugcatcher"],
-      "boxes": [[12, 4, 54, 71]]
+      "sprites": [
+        "bugcatcher"
+      ],
+      "boxes": [
+        [12, 4, 54, 71]
+      ]
     },
     {
       "id": "HIKER",
@@ -770,8 +778,12 @@
         "es": "Montañero",
         "en": "Hiker"
       },
-      "sprites": ["hiker"],
-      "boxes": [[12, 4, 57, 75]]
+      "sprites": [
+        "hiker"
+      ],
+      "boxes": [
+        [12, 4, 57, 75]
+      ]
     },
     {
       "id": "BLACK_BELT",
@@ -779,8 +791,12 @@
         "es": "Karateka",
         "en": "Black Belt"
       },
-      "sprites": ["blackbelt"],
-      "boxes": [[14, 9, 52, 70]]
+      "sprites": [
+        "blackbelt"
+      ],
+      "boxes": [
+        [14, 9, 52, 70]
+      ]
     },
     {
       "id": "EXPERT",
@@ -788,7 +804,10 @@
         "es": "Anciano/a",
         "en": "Expert"
       },
-      "sprites": ["expert-gen6", "expertf-gen6"],
+      "sprites": [
+        "expert-gen6",
+        "expertf-gen6"
+      ],
       "boxes": [
         [25, 6, 29, 74],
         [24, 27, 32, 53]
@@ -800,8 +819,12 @@
         "es": "Policía",
         "en": "Policeman"
       },
-      "sprites": ["policeman"],
-      "boxes": [[12, 2, 56, 78]]
+      "sprites": [
+        "policeman"
+      ],
+      "boxes": [
+        [12, 2, 56, 78]
+      ]
     },
     {
       "id": "ROUGHNECK",
@@ -809,8 +832,12 @@
         "es": "Macarra",
         "en": "Roughneck"
       },
-      "sprites": ["roughneck"],
-      "boxes": [[16, 27, 49, 52]]
+      "sprites": [
+        "roughneck"
+      ],
+      "boxes": [
+        [16, 27, 49, 52]
+      ]
     },
     {
       "id": "VETERAN",
@@ -818,8 +845,12 @@
         "es": "Veterano",
         "en": "Veteran"
       },
-      "sprites": ["veteran"],
-      "boxes": [[19, 2, 41, 78]]
+      "sprites": [
+        "veteran"
+      ],
+      "boxes": [
+        [19, 2, 41, 78]
+      ]
     },
     {
       "id": "RISING_STAR",
@@ -827,8 +858,12 @@
         "es": "Joven Promesa",
         "en": "Rising Star"
       },
-      "sprites": ["risingstar-gen6"],
-      "boxes": [[21, 15, 38, 65]]
+      "sprites": [
+        "risingstar-gen6"
+      ],
+      "boxes": [
+        [21, 15, 38, 65]
+      ]
     },
     {
       "id": "BURGLAR",
@@ -836,8 +871,12 @@
         "es": "Ladrón",
         "en": "Burglar"
       },
-      "sprites": ["burglar"],
-      "boxes": [[15, 6, 44, 73]]
+      "sprites": [
+        "burglar"
+      ],
+      "boxes": [
+        [15, 6, 44, 73]
+      ]
     }
   ]
 }

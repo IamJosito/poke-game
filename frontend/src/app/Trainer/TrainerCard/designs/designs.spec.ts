@@ -117,7 +117,7 @@ describe('trainer card designs', () => {
       'Pokédex 6 / 151',
       'Play time —',
       'Adventure started 12/01/2026',
-      'Hall of Fame —',
+      'Hall of Fame 01/02/2027 · ×2',
     ]);
   });
 

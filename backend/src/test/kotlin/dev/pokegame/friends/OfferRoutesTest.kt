@@ -1,6 +1,7 @@
 package dev.pokegame.friends
 
 import dev.pokegame.captures.saveBattleProgress
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
@@ -209,7 +210,7 @@ class OfferRoutesTest {
             assertEquals(HttpStatusCode.NotFound, gift(ash, free, friend).status)
             assertEquals(HttpStatusCode.NotFound, trade(ash, free, 25, friend).status)
         }
-        assertEquals(HttpStatusCode.BadRequest, trade(ash, free, 152).status)
+        assertEquals(HttpStatusCode.BadRequest, trade(ash, free, 999999).status)
         assertEquals(HttpStatusCode.BadRequest, trade(ash, free, 0).status)
         for (copyId in listOf(locked, working, team, foreign, 999)) {
             val answer = gift(ash, copyId)
@@ -449,10 +450,31 @@ class OfferRoutesTest {
     }
 
     @Test
-    fun `the four that evolve when traded, and no other`() {
-        val evolutions = (1..151).mapNotNull { from -> tradeEvolutionOf(from)?.let { from to it } }
-        assertEquals(listOf(64 to 65, 67 to 68, 75 to 76, 93 to 94), evolutions)
-        assertNull(tradeEvolutionOf(133))
+    fun `those that evolve when traded, also into one of another generation, and no other`() {
+        val firstGeneration = listOf(64 to 65, 67 to 68, 75 to 76, 93 to 94)
+        // Poliwhirl, Slowpoke, Onix, Seadra, Scyther and Porygon, which ask for an item in the official games
+        val secondGeneration = listOf(61 to 186, 79 to 199, 95 to 208, 117 to 230, 123 to 212, 137 to 233)
+        for ((from, to) in firstGeneration + secondGeneration) {
+            assertEquals(listOf(to), tradeEvolutionsOf(from), "$from")
+        }
+
+        val known = Pokedex.species.filter { it.evolution?.trigger == "trade" }.map { it.evolution!!.from }.toSet()
+        assertTrue(Pokedex.species.filter { it.id !in known }.all { tradeEvolutionsOf(it.id).isEmpty() })
+        assertEquals(emptyList(), tradeEvolutionsOf(133))
+    }
+
+    @Test
+    fun `a trade makes evolve into the second generation, whatever it holds`() = friends { db, ash, brock ->
+        val evolutions = listOf(61 to 186, 79 to 199, 95 to 208, 117 to 230, 123 to 212, 137 to 233)
+        evolutions.forEachIndexed { slot, (from, to) ->
+            val mine = giveCopy(db, 1, from, slot = slot)
+            val theirs = giveCopy(db, 2, 25, slot = slot)
+
+            val received = acceptTrade(brock, trade(ash, mine, 25).jsonObject().long("id"), theirs).jsonObject()
+
+            assertEquals(from, received.int("evolvedFrom"))
+            assertEquals(to, copy(brock, mine).int("pokemonId"))
+        }
     }
 
     /** A database where ash and brock are friends and have no Pokémon. */

@@ -150,7 +150,7 @@ class AdminBatchTest {
             """{"currency":"gold","quantity":1}""",
             """{"currency":"shinyTokens","quantity":1000}""",
             """{"currency":"pokedollars","quantity":1000000}""",
-            """{"pokemonId":152,"level":5,"quantity":1}""",
+            """{"pokemonId":999999,"level":5,"quantity":1}""",
             """{"pokemonId":1,"level":5,"quantity":1000}""",
             """{"quantity":1}""",
             """{"pokemonId":1,"quantity":1}""",

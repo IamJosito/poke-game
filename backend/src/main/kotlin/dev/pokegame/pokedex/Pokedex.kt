@@ -24,6 +24,11 @@ data class LocalizedText(val es: String?, val en: String?)
 @Serializable
 data class Evolution(val from: Int, val trigger: String, val level: Int? = null)
 
+/** What makes a Pokémon evolve in the game */
+const val EVOLVES_BY_LEVEL = "level"
+const val EVOLVES_BY_HAPPINESS = "happiness"
+const val EVOLVES_BY_TRADE = "trade"
+
 @Serializable
 data class SpeciesAbility(val id: String, val hidden: Boolean)
 
@@ -164,6 +169,7 @@ object Pokedex {
     val species: List<Species> = data.species
     val natures: List<Nature> = data.natures
     private val speciesById = data.species.associateBy { it.id }
+    private val evolutions = data.species.filter { it.evolution != null }.groupBy { it.evolution!!.from }
     private val moves = data.moves.associateBy { it.id }
     val moveIds: Set<String> = moves.keys
     private val abilities = data.abilities.associateBy { it.id }
@@ -178,16 +184,35 @@ object Pokedex {
 
     fun ability(id: String): Ability = abilities.getValue(id)
 
+    /** The species of the game that [id] evolves into, in any way: those not turned on yet are not here */
+    fun evolutionsOf(id: Int): List<Species> = evolutions[id].orEmpty()
+
+    /**
+     * Those that [id] evolves into on going up to [level]. The game keeps no happiness, so who evolves by it
+     * does so [EVOLUTION_LEVELS] above the lowest level of its species.
+     */
+    fun evolutionsAt(id: Int, level: Int): List<Species> = evolutionsOf(id).filter {
+        val evolution = checkNotNull(it.evolution)
+        val needed = when (evolution.trigger) {
+            EVOLVES_BY_LEVEL -> checkNotNull(evolution.level)
+            EVOLVES_BY_HAPPINESS -> minLevel(id) + EVOLUTION_LEVELS
+            else -> return@filter false
+        }
+        level >= needed
+    }
+
     /**
      * The lowest level a species can be met or given at: the one its evolution needs, or
-     * [MIN_WILD_LEVEL] for one that does not evolve from another of the game.
+     * [MIN_WILD_LEVEL] for one that does not evolve from another of the game. Neither does the evolution count
+     * when it is from a baby that came in a later generation, like that of Pichu into Pikachu: its number is
+     * then higher, and the species keeps the level it had before the baby.
      */
     fun minLevel(id: Int): Int {
-        val evolution = species(id).evolution ?: return MIN_WILD_LEVEL
+        val evolution = species(id).evolution?.takeIf { it.from < id } ?: return MIN_WILD_LEVEL
         val before = minLevel(evolution.from)
         return when (evolution.trigger) {
-            "level" -> maxOf(before, checkNotNull(evolution.level))
-            "happiness" -> before + EVOLUTION_LEVELS
+            EVOLVES_BY_LEVEL -> maxOf(before, checkNotNull(evolution.level))
+            EVOLVES_BY_HAPPINESS -> before + EVOLUTION_LEVELS
             else -> maxOf(before + EVOLUTION_LEVELS, OTHER_EVOLUTION_MIN_LEVEL)
         }
     }

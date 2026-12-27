@@ -3,7 +3,7 @@
 // each species can be taught, learnable-moves.json. Run it with `node scripts/pokedex-data.mjs` and,
 // after it, `node scripts/pokedex-catalog.mjs` for the frontend. How many species there are, the first
 // ones of the National Pokédex, is only written in species-limit.json: to turn on more, change it there
-// and run these two and `node scripts/held-items.mjs`.
+// and run these two, `node scripts/held-items.mjs` and `node scripts/sprite-boxes.mjs`.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +60,13 @@ const MOVE_EFFECTS = JSON.parse(
 // Hidden Power with every individual value at its most, and who some moves reach
 const MOVE_NUMBERS = JSON.parse(
   await readFile(new URL('./move-numbers.json', import.meta.url), 'utf8'),
+);
+// Smeargle only learns Sketch, which keeps for good any move it has seen, and that move is disabled here. So
+// it is taught any move but those Sketch can never keep, or that only work for another species, and the wild
+// ones know, by level, a few chosen by hand
+const SKETCH = 'sketch';
+const SKETCHED = JSON.parse(
+  await readFile(new URL('./sketch-moves.json', import.meta.url), 'utf8'),
 );
 // Text PokeAPI repeats for the moves a game left out, which describes nothing. That of a move that
 // cannot be used twice in a row is a real one
@@ -219,6 +226,12 @@ async function learnsetOf(pokemon) {
     .get(game)
     .sort((a, b) => a.level - b.level || a.order - b.order || a.id.localeCompare(b.id))
     .map(({ id, level }) => ({ id, level }));
+  if (moves.every(({ id }) => id === SKETCH)) {
+    return {
+      learnsetGame: game,
+      moves: Object.entries(SKETCHED.level).map(([id, level]) => ({ id, level })),
+    };
+  }
   return { learnsetGame: game, moves };
 }
 
@@ -369,6 +382,12 @@ if (moveIds.length !== MOVES) {
   throw new Error(`${moveIds.length} moves instead of ${MOVES}`);
 }
 const known = new Set(moveIds);
+for (const { level } of learnable.filter(({ level }) => SKETCH in level)) {
+  delete level[SKETCH];
+  for (const id of moveIds.filter((move) => !SKETCHED.never.includes(move))) {
+    level[id] = 1;
+  }
+}
 for (const { id, level, machine, tutor, egg } of learnable) {
   const unknown = [...Object.keys(level), ...machine, ...tutor, ...egg].find(
     (move) => !known.has(move),

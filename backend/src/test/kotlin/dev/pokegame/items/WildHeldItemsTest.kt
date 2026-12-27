@@ -37,7 +37,12 @@ class WildHeldItemsTest {
     fun `every item is in the catalog and the chances of a species fit in a roll`() {
         val species = Pokedex.species.map { it.id }.toSet()
 
-        assertEquals(70, WildHeldItems.BY_SPECIES.size)
+        // Those of each generation: a new one only adds its own
+        assertEquals(70, WildHeldItems.BY_SPECIES.keys.count { it <= 151 })
+        assertEquals(35, WildHeldItems.BY_SPECIES.keys.count { it in 152..251 })
+        assertEquals(listOf(WildHeldItem("never-melt-ice", 100)), WildHeldItems.BY_SPECIES[225])
+        assertEquals(listOf(WildHeldItem("lucky-egg", 5)), WildHeldItems.BY_SPECIES[242])
+        assertEquals(listOf(WildHeldItem("metal-coat", 5)), WildHeldItems.BY_SPECIES[208])
         for ((pokemonId, items) in WildHeldItems.BY_SPECIES) {
             assertTrue(pokemonId in species, "$pokemonId")
             assertTrue(items.isNotEmpty() && items.all { it.chance in 1..100 }, "$pokemonId")

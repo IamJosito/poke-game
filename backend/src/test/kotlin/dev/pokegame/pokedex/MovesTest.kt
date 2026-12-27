@@ -18,7 +18,7 @@ private const val VAPOREON = 134
 private const val MEW = 151
 
 class MovesTest {
-    /** They do nothing one against one, but for Sketch, which nobody has until Smeargle comes */
+    /** They do nothing one against one, but for Sketch: Smeargle is taught what it would copy with it */
     private val disabled = setOf(
         "after-you", "ally-switch", "aromatic-mist", "coaching", "dragon-cheer", "follow-me", "helping-hand", "hold-hands",
         "quash", "rage-powder", "sketch", "spotlight",
@@ -73,7 +73,7 @@ class MovesTest {
     fun `a species learns the egg moves of what it evolves from`() {
         assertTrue("petal-dance" in Pokedex.learnableMoves(IVYSAUR, Pokedex.minLevel(IVYSAUR)))
         assertTrue(Pokedex.learnableMoves(VENUSAUR, Pokedex.minLevel(VENUSAUR)).containsAll(listOf("petal-dance", "sludge")))
-        // From Pichu, Tyrogue and Eevee; the first two are not in the game
+        // From Pichu, Tyrogue and Eevee
         assertTrue(Pokedex.learnableMoves(PIKACHU, 5).containsAll(listOf("fake-out", "flail", "tickle")))
         assertTrue(Pokedex.learnableMoves(RAICHU, 5).containsAll(listOf("flail", "tickle")))
         for (hitmon in listOf(HITMONLEE, HITMONCHAN)) {

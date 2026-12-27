@@ -5,6 +5,7 @@ import dev.pokegame.ErrorResponse
 import dev.pokegame.captures.CaughtItemResponse
 import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.KeptCatch
+import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.toResponse
 import dev.pokegame.gyms.GymRewardResponse
 import dev.pokegame.gyms.Gyms
@@ -22,6 +23,8 @@ import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
+import dev.pokegame.tournament.TournamentEndResponse
+import dev.pokegame.tournament.toResponse
 import dev.pokegame.wallet.EarningsResponse
 import dev.pokegame.wallet.WalletResponse
 import dev.pokegame.wallet.toResponse
@@ -39,7 +42,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
- * [zone] is where to fight; the arcade, the gyms and the league have none. Against a gym, who the [leader] is and the
+ * [zone] is where to fight; only the modes with zones have any. Against a gym, who the [leader] is and the
  * [team], the ids of the copies that fight, in their order
  */
 @Serializable
@@ -208,7 +211,17 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val medal: Int? = null,
     /** Only in the league */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueBattleResponse? = null,
+    /** Only in the tournament */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentBattleResponse? = null,
 )
+
+/** Who a battle of the tournament is against, by their [index] in it; [woman] as in `/api/tournament` */
+@Serializable
+data class TournamentRivalResponse(val index: Int, val name: String, val category: TrainerCategory, val woman: Boolean)
+
+/** Which [round] of the tournament a battle is, from 1 to 4 */
+@Serializable
+data class TournamentBattleResponse(val round: Int, val rival: TournamentRivalResponse)
 
 /** Who a battle of the league is against, as `rival` is already their team, and which of the five it is */
 @Serializable
@@ -274,12 +287,13 @@ data class ChosenBattleRareResponse(
     val wallet: WalletResponse,
 )
 
-/** What giving up a battle leaves; [league], only if it was one of its own, is as when losing it */
+/** What giving up a battle leaves; [league] and [tournament], only if it was one of theirs, are as when losing it */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class AbandonResponse(
     val berries: List<EatenBerryResponse>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentEndResponse? = null,
 )
 
 /**
@@ -326,7 +340,7 @@ data class LeagueEndResponse(
     val nextRivals: List<LeagueRivalResponse>?,
 )
 
-/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare], [caught], [gym] and [league] only come with the one that ends the battle */
+/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare], [caught], [gym], [league] and [tournament] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -340,9 +354,10 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val caught: CaughtResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gym: GymWinResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentEndResponse? = null,
 )
 
-private const val NO_MODE = "mode must be story, arcade, wild, gym or league"
+private const val NO_MODE = "mode must be story, arcade, wild, gym, league or tournament"
 
 /** The modes that can be played in a zone */
 private val ZONE_MODES = setOf(BattleMode.STORY, BattleMode.WILD)
@@ -372,6 +387,7 @@ fun Route.battleRoutes(
                     battles.startGym(userId, leader, request.team)
                 }
                 BattleMode.LEAGUE -> battles.startLeague(userId)
+                BattleMode.TOURNAMENT -> battles.startTournament(userId)
                 else -> battles.start(userId, mode, zone)
             }
             call.respondStart(result)
@@ -415,7 +431,13 @@ fun Route.battleRoutes(
             val userId = call.requireUserId(sessions) ?: return@delete
             val id = call.parameters["id"]?.toLongOrNull() ?: return@delete call.respondNotFound()
             val left = battles.abandon(userId, id) ?: return@delete call.respondNotFound()
-            call.respond(AbandonResponse(left.berries.map { it.toResponse() }, left.league?.toResponse(gyms.league)))
+            call.respond(
+                AbandonResponse(
+                    left.berries.map { it.toResponse() },
+                    left.league?.toResponse(gyms.league),
+                    left.tournament?.toResponse(),
+                ),
+            )
         }
 
         post("/{id}/turn") {
@@ -481,8 +503,16 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
         StartResult.LeagueRunning ->
             respondCoded(HttpStatusCode.Conflict, "You are already in the league", "LEAGUE_RUNNING")
         StartResult.NoRun -> respondNoRun()
+        StartResult.TournamentClosed ->
+            respondCoded(HttpStatusCode.Conflict, "Win the 8 medals first", "TOURNAMENT_CLOSED")
+        StartResult.TournamentRunning ->
+            respondCoded(HttpStatusCode.Conflict, "You are already in a tournament", "TOURNAMENT_RUNNING")
+        StartResult.NoTournament -> respondNoTournament()
     }
 }
+
+internal suspend fun ApplicationCall.respondNoTournament() =
+    respondCoded(HttpStatusCode.Conflict, "You are not in a tournament", "NO_TOURNAMENT")
 
 internal suspend fun ApplicationCall.respondNoRun() =
     respondCoded(HttpStatusCode.Conflict, "You are not in the league", "NO_RUN")
@@ -508,6 +538,7 @@ private fun PlayResult.Played.toResponse(all: League) =
         caught?.toResponse(),
         gym?.toResponse(),
         league?.toResponse(all),
+        tournament?.toResponse(),
     )
 
 private fun LeagueResult.toResponse(league: League) = LeagueEndResponse(
@@ -570,7 +601,17 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     league = leagueRival?.let {
         LeagueBattleResponse(it.id, it.region, it.type, checkNotNull(number), number == LEAGUE_BATTLES)
     },
+    tournament = tournament?.let {
+        val category = checkNotNull(state.rules.trainer)
+        TournamentBattleResponse(it.round, TournamentRivalResponse(it.rival, it.name, category, it.woman))
+    },
 )
+
+/** The Pokémon lent for the tournament, as they start each battle */
+internal fun lentTeamResponse(pokemon: List<NewPokemon>): List<CombatantResponse> {
+    val team = Team(pokemon.map(::combatant))
+    return team.toResponse(BattleState(team, team, BattleRules(OpponentKind.TRAINER)), SideId.PLAYER).members
+}
 
 internal fun Team.toResponse(state: BattleState, side: SideId): SideResponse =
     if (side == SideId.PLAYER) told(state, side) else seen().told(state, side)

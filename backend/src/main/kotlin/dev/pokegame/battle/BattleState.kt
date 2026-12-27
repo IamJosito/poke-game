@@ -461,6 +461,10 @@ data class ExperienceMultipliers(
 @Serializable
 data class LeagueMatch(val rival: String, val number: Int)
 
+/** The battle of a [round] of the tournament, from 1 to 4: the [rival] by their index in the bracket, and who they are */
+@Serializable
+data class TournamentMatch(val round: Int, val rival: Int, val name: String, val woman: Boolean)
+
 @Serializable
 data class BattleRules(
     val opponent: OpponentKind,
@@ -481,6 +485,8 @@ data class BattleRules(
     val leader: String? = null,
     /** Which of the five battles of the league it is, if any; nor does it */
     val league: LeagueMatch? = null,
+    /** Which battle of the tournament it is, if any. The Pokémon of the player are lent, so nothing of them is saved */
+    val tournament: TournamentMatch? = null,
 ) {
     /** Both sides are played by people, so nothing is decided for the rival */
     val versus: Boolean get() = opponent == OpponentKind.FRIEND

@@ -316,8 +316,11 @@ class AdminResourcesTest {
 
         exec(dataSource, "INSERT INTO league_runs (user_id, difficulty, rivals, copy_ids, started_at) VALUES (2, 'normal', '', '1', now())")
 
+        exec(dataSource, "INSERT INTO tournament_runs (user_id, state, started_at) VALUES (2, '{}', now())")
+
         assertEquals("204", post(ash, "/api/admin/users/2/reset"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM league_runs"))
+        assertEquals(0, count(dataSource, "SELECT count(*) FROM tournament_runs"))
         assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
         assertEquals(0, count(dataSource, "SELECT count(*) FROM pokemon_copies WHERE user_id = 2"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM inventory_items WHERE user_id = 2"))

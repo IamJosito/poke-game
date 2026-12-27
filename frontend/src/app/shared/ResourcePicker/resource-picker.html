@@ -42,7 +42,7 @@
       (chosen)="chooseCategory($event)"
     />
 
-    <div class="min-h-0 flex-1 overflow-y-auto p-[3px]">
+    <div appSpriteList class="min-h-0 flex-1 overflow-y-auto p-[3px]">
       @if (showsPokemon()) {
         <div class="pg-well mb-2.5 flex items-center justify-between gap-2.5">
           <span class="flex min-w-0 flex-col">
@@ -76,7 +76,7 @@
       <ul class="grid list-none grid-cols-3 gap-2.5 p-0 md:grid-cols-7">
         @for (tile of visible(); track tile.category + tile.label) {
           @let on = isChosen(tile);
-          <li class="flex min-w-0">
+          <li appSpritePlace #place="spritePlace" class="flex min-w-0">
             <button
               type="button"
               class="pg-slot min-h-[92px] w-full text-center disabled:cursor-not-allowed"
@@ -87,15 +87,18 @@
               [attr.data-tile]="tile.key"
             >
               @if (tile.sprite) {
-                <img
-                  [src]="tile.sprite"
-                  alt=""
-                  width="48"
-                  height="48"
-                  loading="lazy"
-                  class="h-12 w-12 object-contain [image-rendering:pixelated]"
-                  [style.opacity]="tile.taken ? 0.42 : null"
-                />
+                <span class="h-12 w-12 shrink-0">
+                  @if (place.near()) {
+                    <img
+                      [src]="tile.sprite"
+                      alt=""
+                      width="48"
+                      height="48"
+                      class="h-12 w-12 object-contain [image-rendering:pixelated]"
+                      [style.opacity]="tile.taken ? 0.42 : null"
+                    />
+                  }
+                </span>
               } @else {
                 <span class="flex h-12 items-center text-3xl" aria-hidden="true">{{
                   tile.symbol

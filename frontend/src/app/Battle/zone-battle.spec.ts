@@ -16,6 +16,7 @@ import { ASH_SESSION, storeSession } from '../testing/session';
 import { BattleComponent, ONGOING_KEY } from './battle.component';
 import { BattleDirector } from './battle-director';
 import { BattleThrow } from './battle-throw';
+import { fakeImages } from '../testing/image';
 
 const TURN = `${BATTLES_URL}/7/turn`;
 const COAST: Partial<Battle> = {
@@ -64,6 +65,7 @@ describe('BattleComponent in a zone', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },

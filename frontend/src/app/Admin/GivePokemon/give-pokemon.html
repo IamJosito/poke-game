@@ -43,14 +43,18 @@
     >
       <div class="flex h-[112px] items-center justify-center min-[1180px]:flex-1">
         @if (sprite(); as src) {
-          <img
-            [ngSrc]="src"
-            [alt]="speciesName()"
-            width="96"
-            height="96"
-            class="h-28 w-28 object-contain [image-rendering:pixelated]"
-            data-sprite
-          />
+          <!-- A new image per Pokémon, so the previous one never shows under the new name -->
+          @for (url of [src]; track url) {
+            <img
+              [ngSrc]="url"
+              loading="eager"
+              [alt]="speciesName()"
+              width="96"
+              height="96"
+              class="pg-pixel h-28 w-28 object-contain"
+              data-sprite
+            />
+          }
         } @else {
           <app-poke-ball class="h-16 w-16 opacity-50" />
         }

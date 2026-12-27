@@ -25,7 +25,7 @@
 />
 <ul class="grid list-none grid-cols-4 gap-2.5 p-[3px] md:grid-cols-7">
   @for (option of icons(); track option.icon) {
-    <li class="flex">
+    <li appSpritePlace #place="spritePlace" class="flex">
       <button
         type="button"
         class="pg-slot min-h-16 w-full"
@@ -36,14 +36,17 @@
         (click)="chosen.emit(option.icon)"
         [attr.data-icon]="option.icon"
       >
-        <img
-          [src]="iconSrc(option.icon)"
-          alt=""
-          width="48"
-          height="48"
-          loading="lazy"
-          class="h-12 w-12 object-contain [image-rendering:pixelated]"
-        />
+        <span class="h-12 w-12 shrink-0">
+          @if (place.near()) {
+            <img
+              [src]="iconSrc(option.icon)"
+              alt=""
+              width="48"
+              height="48"
+              class="h-12 w-12 object-contain [image-rendering:pixelated]"
+            />
+          }
+        </span>
       </button>
     </li>
   } @empty {

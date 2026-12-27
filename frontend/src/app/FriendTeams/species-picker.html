@@ -60,10 +60,11 @@
     </div>
     @if (rows().length) {
       <ul
+        appSpriteList
         class="m-0 grid min-h-0 flex-1 list-none auto-rows-[92px] grid-cols-4 gap-2.5 overflow-y-auto p-[3px] md:grid-cols-7"
       >
         @for (row of rows(); track row.id) {
-          <li class="flex min-w-0">
+          <li appSpritePlace #place="spritePlace" class="flex min-w-0">
             <button
               type="button"
               class="pg-slot w-full !px-0.5 !py-1 disabled:cursor-not-allowed"
@@ -73,14 +74,19 @@
               (click)="chosenId.set(row.id)"
               [attr.data-species]="row.id"
             >
-              <img
-                [ngSrc]="row.sprite"
-                alt=""
-                width="96"
-                height="96"
-                class="pg-pixel -my-2 h-16 w-16 shrink-0 max-w-none object-contain"
-                [class.opacity-50]="row.takenKey !== null"
-              />
+              <span class="-my-2 h-16 w-16 shrink-0">
+                @if (place.near()) {
+                  <img
+                    [ngSrc]="row.sprite"
+                    alt=""
+                    width="96"
+                    height="96"
+                    loading="eager"
+                    class="pg-pixel h-16 w-16 max-w-none object-contain"
+                    [class.opacity-50]="row.takenKey !== null"
+                  />
+                }
+              </span>
               <span class="max-w-full shrink-0 truncate">{{ row.name }}</span>
               <small class="shrink-0 tabular-nums">{{
                 row.takenKey ? (row.takenKey | translate) : row.number

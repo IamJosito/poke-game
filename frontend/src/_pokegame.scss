@@ -393,6 +393,10 @@
   .pg-pixel {
     image-rendering: pixelated;
   }
+  // Some browsers write the name of an image in its place while it arrives
+  img.pg-pixel {
+    color: transparent;
+  }
   .pg-btn,
   .pg-icb,
   .pg-lnk,

@@ -25,6 +25,7 @@ import { storeSession } from '../testing/session';
 import { ArcadeComponent } from './arcade.component';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FADE_OUT_MS } from './Ranking/arcade-ranking';
+import { fakeImages } from '../testing/image';
 
 const place = (position: number, username: string, bestStreak: number) => ({
   position,
@@ -69,6 +70,7 @@ describe('ArcadeComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         { provide: CONFETTI, useValue: { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() } },
       ],
     });
@@ -281,7 +283,12 @@ describe('ArcadeComponent', () => {
     TestBed.resetTestingModule();
     storeSession(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
+      ],
     });
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const fixture = TestBed.createComponent(ArcadeComponent);

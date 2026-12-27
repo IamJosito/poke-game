@@ -21,6 +21,7 @@ import { ScreenComponent } from '../shared/Screen/screen.component';
 import { SelectOption } from '../shared/SearchSelect/search-select';
 import { SelectMenuComponent } from '../shared/SelectMenu/select-menu';
 import { SpeciesNumberPipe } from '../shared/SpeciesNumberPipe/species-number.pipe';
+import { SPRITES_AHEAD } from '../shared/SpriteList/sprite-list';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { SoundService } from '../sound/sound.service';
@@ -35,10 +36,8 @@ const COLUMNS = 6;
 const PAGE_ROWS = 3;
 /** Option of the whole National Pokédex; the others are the numbers of the generations */
 const NATIONAL = 'national';
-/** Entries from the top with their sprite from the start: more than any screen shows at once */
-const FIRST_SPRITES = 60;
-/** How far from what is on screen the sprites are asked for, in heights of the list */
-const SPRITES_AHEAD = '150% 0px';
+/** Entries from the top with their sprite from the start, as every screen shows them at least */
+const FIRST_SPRITES = 12;
 
 @Component({
   selector: 'app-pokedex',

@@ -128,6 +128,6 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
 /** That [money] with the Pay Days, and what doubles both */
 private fun BattleState.paid(money: Int) = (money + coins) * (if (prizeDoubled) 2 else 1) * (if (happyHour) 2 else 1)
 
-/** What beating a gym leader pays by its own table, in the place of the formula of [rewards] */
+/** What beating a gym leader, or a rival of the league, pays by its own table, in the place of the formula of [rewards] */
 fun leaderRewards(state: BattleState, reward: GymReward): BattleEvent.Rewards =
     BattleEvent.Rewards(reward.reputation, state.paid(reward.money))

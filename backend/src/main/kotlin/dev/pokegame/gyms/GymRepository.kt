@@ -1,5 +1,8 @@
 package dev.pokegame.gyms
 
+import dev.pokegame.battle.leagueBattleWaits
+import dev.pokegame.captures.PokemonCopy
+import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.database.InstantColumnType
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -60,9 +63,24 @@ fun winGym(userId: Long, difficulty: GymDifficulty, gyms: Gyms, leader: GymLeade
     )
 }
 
-/** The leaders each user has beaten. */
-class GymRepository(private val database: Database) {
-    suspend fun beaten(userId: Long, difficulty: GymDifficulty): Set<String> = withContext(Dispatchers.IO) {
-        transaction(database) { beatenLeaders(userId, difficulty) }
+/** The run a user is in the middle of: the [team] still theirs, whether a battle waits halfway and what stops the next one */
+data class RunStanding(val run: LeagueRun, val team: List<PokemonCopy>, val battle: Boolean, val blocked: TeamProblem?)
+
+/** The leaders a user has beaten, how many [times] the Champion and the [run] they are in, if any */
+data class GymStanding(val beaten: Set<String>, val times: Int, val run: RunStanding?)
+
+/** How far each user is in the gyms and the league. */
+class GymRepository(private val database: Database, private val gyms: Gyms) {
+    suspend fun standing(userId: Long, difficulty: GymDifficulty): GymStanding = withContext(Dispatchers.IO) {
+        transaction(database) {
+            val run = leagueRunOf(userId, difficulty, gyms.league)?.let { run ->
+                val owned = copiesWithIds(userId, run.copyIds)
+                val battle = leagueBattleWaits(userId)
+                // The one halfway goes on with the team as it was when it started
+                val blocked = if (battle) null else teamProblem(run.copyIds, owned)
+                RunStanding(run, owned.sortedBy { run.copyIds.indexOf(it.id) }, battle, blocked)
+            }
+            GymStanding(beatenLeaders(userId, difficulty), timesChampion(userId, difficulty), run)
+        }
     }
 }

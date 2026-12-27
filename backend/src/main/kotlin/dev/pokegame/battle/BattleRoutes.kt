@@ -8,6 +8,10 @@ import dev.pokegame.captures.KeptCatch
 import dev.pokegame.captures.toResponse
 import dev.pokegame.gyms.GymRewardResponse
 import dev.pokegame.gyms.Gyms
+import dev.pokegame.gyms.HallEntryResponse
+import dev.pokegame.gyms.LEAGUE_BATTLES
+import dev.pokegame.gyms.League
+import dev.pokegame.gyms.LeagueRivalResponse
 import dev.pokegame.gyms.toResponse
 import dev.pokegame.items.ItemGain
 import dev.pokegame.items.REPEATED_RARE_PAY
@@ -35,7 +39,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
- * [zone] is where to fight; the arcade and the gyms have none. Against a gym, who the [leader] is and the
+ * [zone] is where to fight; the arcade, the gyms and the league have none. Against a gym, who the [leader] is and the
  * [team], the ids of the copies that fight, in their order
  */
 @Serializable
@@ -202,6 +206,18 @@ data class BattleResponse(
     /** The id of the gym leader it is fought against and the medal they give, only in that mode */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val leader: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val medal: Int? = null,
+    /** Only in the league */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueBattleResponse? = null,
+)
+
+/** Who a battle of the league is against, as `rival` is already their team, and which of the five it is */
+@Serializable
+data class LeagueBattleResponse(
+    val rival: String,
+    val region: String,
+    val type: String?,
+    val number: Int,
+    val champion: Boolean,
 )
 
 /**
@@ -258,9 +274,13 @@ data class ChosenBattleRareResponse(
     val wallet: WalletResponse,
 )
 
-/** What giving up a battle leaves */
+/** What giving up a battle leaves; [league], only if it was one of its own, is as when losing it */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class AbandonResponse(val berries: List<EatenBerryResponse>)
+data class AbandonResponse(
+    val berries: List<EatenBerryResponse>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
+)
 
 /**
  * The wild Pokémon caught: its [copy], null when it was not kept, how many of its species there are, the
@@ -290,7 +310,23 @@ data class GymWinResponse(
     val allMedals: Boolean,
 )
 
-/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare], [caught] and [gym] only come with the one that ends the battle */
+/**
+ * How a battle of the league ended. [reward], what was paid, and [firstWin], whether it is the first time that
+ * [number] is ever won, are of a win; [champion] tells that it was the last one, with the [hallOfFame] entry it
+ * left. After losing, [nextRivals] are those of the new draw.
+ */
+@Serializable
+data class LeagueEndResponse(
+    val won: Boolean,
+    val number: Int,
+    val firstWin: Boolean,
+    val reward: GymRewardResponse?,
+    val champion: Boolean,
+    val hallOfFame: HallEntryResponse?,
+    val nextRivals: List<LeagueRivalResponse>?,
+)
+
+/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare], [caught], [gym] and [league] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -303,7 +339,13 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rare: RareResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val caught: CaughtResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gym: GymWinResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
 )
+
+private const val NO_MODE = "mode must be story, arcade, wild, gym or league"
+
+/** The modes that can be played in a zone */
+private val ZONE_MODES = setOf(BattleMode.STORY, BattleMode.WILD)
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
 fun Route.battleRoutes(
@@ -318,55 +360,27 @@ fun Route.battleRoutes(
             val userId = call.requireUserId(sessions) ?: return@post
             val request = runCatching { call.receive<StartBattleRequest>() }.getOrNull()
             val mode = request?.mode?.let(BattleMode::of)
-                ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade, wild or gym"))
+                ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse(NO_MODE))
             val zone = request.zone?.let(zones::zone)
-            if (request.zone != null && (zone == null || mode == BattleMode.ARCADE || mode == BattleMode.GYM)) {
+            if (request.zone != null && (zone == null || mode !in ZONE_MODES)) {
                 return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such zone in that mode", "NO_ZONE")
             }
-            val result = if (mode == BattleMode.GYM) {
-                val leader = request.leader?.let(gyms::leader)
-                    ?: return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such leader", "NO_LEADER")
-                battles.startGym(userId, leader, request.team)
-            } else {
-                battles.start(userId, mode, zone)
-            }
-            when (result) {
-                is StartResult.Started -> {
-                    val events = result.battle.events.asSeen()
-                    call.respond(HttpStatusCode.Created, result.battle.toResponse().copy(events = events))
+            val result = when (mode) {
+                BattleMode.GYM -> {
+                    val leader = request.leader?.let(gyms::leader)
+                        ?: return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such leader", "NO_LEADER")
+                    battles.startGym(userId, leader, request.team)
                 }
-                StartResult.NoTeam ->
-                    call.respondCoded(HttpStatusCode.Conflict, "You need a team to battle", "NO_TEAM")
-                StartResult.ZoneClosed ->
-                    call.respondCoded(HttpStatusCode.Conflict, "That zone is not open yet", "ZONE_CLOSED")
-                StartResult.BadTeam -> call.respondCoded(
-                    HttpStatusCode.BadRequest,
-                    "Choose from 1 to ${BattleConfig.TEAM_SIZE} different Pokémon of yours",
-                    "BAD_TEAM",
-                )
-                StartResult.MedalClosed ->
-                    call.respondCoded(HttpStatusCode.Conflict, "Beat a leader of the medal before first", "MEDAL_CLOSED")
-                StartResult.LevelTooLow ->
-                    call.respondCoded(HttpStatusCode.Conflict, "A Pokémon does not reach the level needed", "LEVEL_TOO_LOW")
-                StartResult.CopyWorking ->
-                    call.respondCoded(HttpStatusCode.Conflict, "A Pokémon is working on the farm", "COPY_WORKING")
-                StartResult.CopyReserved -> call.respondCoded(
-                    HttpStatusCode.Conflict,
-                    "That Pokémon waits for the answer of a friend or fights one",
-                    "COPY_RESERVED",
-                )
-                StartResult.ItemRepeated -> call.respondCoded(
-                    HttpStatusCode.Conflict,
-                    "Two Pokémon of the team cannot hold the same item",
-                    "ITEM_REPEATED",
-                )
+                BattleMode.LEAGUE -> battles.startLeague(userId)
+                else -> battles.start(userId, mode, zone)
             }
+            call.respondStart(result)
         }
 
         get("/current") {
             val userId = call.requireUserId(sessions) ?: return@get
             val mode = call.request.queryParameters["mode"]?.let(BattleMode::of)
-                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade, wild or gym"))
+                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse(NO_MODE))
             val battle = battles.current(userId, mode) ?: return@get call.respondNotFound()
             call.respond(battle.toResponse())
         }
@@ -400,8 +414,8 @@ fun Route.battleRoutes(
         delete("/{id}") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val id = call.parameters["id"]?.toLongOrNull() ?: return@delete call.respondNotFound()
-            val berries = battles.abandon(userId, id) ?: return@delete call.respondNotFound()
-            call.respond(AbandonResponse(berries.map { it.toResponse() }))
+            val left = battles.abandon(userId, id) ?: return@delete call.respondNotFound()
+            call.respond(AbandonResponse(left.berries.map { it.toResponse() }, left.league?.toResponse(gyms.league)))
         }
 
         post("/{id}/turn") {
@@ -410,7 +424,7 @@ fun Route.battleRoutes(
             val request = runCatching { call.receive<TurnRequest>() }.getOrNull()
                 ?: return@post call.respondInvalidAction()
             when (val result = battles.play(userId, id, request.version, request.action, prices.current())) {
-                is PlayResult.Played -> call.respond(result.toResponse())
+                is PlayResult.Played -> call.respond(result.toResponse(gyms.league))
                 PlayResult.NotFound -> call.respondNotFound()
                 PlayResult.Ended ->
                     call.respondCoded(HttpStatusCode.Conflict, "That battle is over", "BATTLE_ENDED")
@@ -424,7 +438,56 @@ fun Route.battleRoutes(
     }
 }
 
-private suspend fun ApplicationCall.respondCoded(status: HttpStatusCode, error: String, code: String) =
+/** The battle that has just started, or why there is none */
+private suspend fun ApplicationCall.respondStart(result: StartResult) = when (result) {
+    is StartResult.Started ->
+        respond(HttpStatusCode.Created, result.battle.toResponse().copy(events = result.battle.events.asSeen()))
+    else -> respondRefused(result)
+}
+
+/** Why a battle, or a league, was not started */
+internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
+    when (result) {
+        is StartResult.Started -> error("Nothing was refused")
+        StartResult.NoTeam ->
+            respondCoded(HttpStatusCode.Conflict, "You need a team to battle", "NO_TEAM")
+        StartResult.ZoneClosed ->
+            respondCoded(HttpStatusCode.Conflict, "That zone is not open yet", "ZONE_CLOSED")
+        StartResult.BadTeam -> respondCoded(
+            HttpStatusCode.BadRequest,
+            "Choose from 1 to ${BattleConfig.TEAM_SIZE} different Pokémon of yours",
+            "BAD_TEAM",
+        )
+        StartResult.MedalClosed ->
+            respondCoded(HttpStatusCode.Conflict, "Beat a leader of the medal before first", "MEDAL_CLOSED")
+        StartResult.LevelTooLow ->
+            respondCoded(HttpStatusCode.Conflict, "A Pokémon does not reach the level needed", "LEVEL_TOO_LOW")
+        StartResult.CopyWorking ->
+            respondCoded(HttpStatusCode.Conflict, "A Pokémon is working on the farm", "COPY_WORKING")
+        StartResult.CopyReserved -> respondCoded(
+            HttpStatusCode.Conflict,
+            "That Pokémon waits for the answer of a friend or fights one",
+            "COPY_RESERVED",
+        )
+        StartResult.ItemRepeated -> respondCoded(
+            HttpStatusCode.Conflict,
+            "Two Pokémon of the team cannot hold the same item",
+            "ITEM_REPEATED",
+        )
+        StartResult.CopyGone ->
+            respondCoded(HttpStatusCode.Conflict, "A Pokémon of the team is no longer yours", "COPY_GONE")
+        StartResult.LeagueClosed ->
+            respondCoded(HttpStatusCode.Conflict, "Win the 8 medals first", "LEAGUE_CLOSED")
+        StartResult.LeagueRunning ->
+            respondCoded(HttpStatusCode.Conflict, "You are already in the league", "LEAGUE_RUNNING")
+        StartResult.NoRun -> respondNoRun()
+    }
+}
+
+internal suspend fun ApplicationCall.respondNoRun() =
+    respondCoded(HttpStatusCode.Conflict, "You are not in the league", "NO_RUN")
+
+internal suspend fun ApplicationCall.respondCoded(status: HttpStatusCode, error: String, code: String) =
     respond(status, CodedErrorResponse(error, code))
 
 private suspend fun ApplicationCall.respondNotFound() =
@@ -433,7 +496,7 @@ private suspend fun ApplicationCall.respondNotFound() =
 private suspend fun ApplicationCall.respondInvalidAction() =
     respondCoded(HttpStatusCode.BadRequest, "That action is not allowed", "INVALID_ACTION")
 
-private fun PlayResult.Played.toResponse() =
+private fun PlayResult.Played.toResponse(all: League) =
     TurnResponse(
         events.asSeen(),
         battle.toResponse(),
@@ -444,7 +507,18 @@ private fun PlayResult.Played.toResponse() =
         rare?.let { it.standing.toResponse(it.won) },
         caught?.toResponse(),
         gym?.toResponse(),
+        league?.toResponse(all),
     )
+
+private fun LeagueResult.toResponse(league: League) = LeagueEndResponse(
+    end.won,
+    end.number,
+    end.firstWin,
+    end.reward?.copy(money = checkNotNull(money))?.toResponse(item?.money),
+    champion = end.entry != null,
+    end.entry?.toResponse(league),
+    end.nextRivals?.map { it.toResponse(league) },
+)
 
 private fun LeaderWin.toResponse() = GymWinResponse(
     win.firstWin,
@@ -469,7 +543,7 @@ private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
     options?.let { PendingRareResponse(it, REPEATED_RARE_PAY.takeIf { _ -> it.isEmpty() }) },
 )
 
-private fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
+internal fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
 
 private fun Battle.toResponse(): BattleResponse = BattleResponse(
     id,
@@ -493,6 +567,9 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     state.rooms,
     leader = leader?.id,
     medal = leader?.medal,
+    league = leagueRival?.let {
+        LeagueBattleResponse(it.id, it.region, it.type, checkNotNull(number), number == LEAGUE_BATTLES)
+    },
 )
 
 internal fun Team.toResponse(state: BattleState, side: SideId): SideResponse =

@@ -22,6 +22,28 @@ private const val LAST_SPECIES = 649
 /** What a leader had in their games though it is of another type */
 private val CLASSICS = setOf("whitney" to "clefairy", "clair" to "gyarados")
 
+/** Whether each one of the [team] of [who] can be as it is and know what it knows, and no item is repeated, as in any other team */
+internal fun assertAllowed(who: String, team: List<LeaderPokemon>) {
+    val natures = Pokedex.natures.map { it.id }
+    for (pokemon in team) {
+        val name = "$who: ${pokemon.species}"
+        val species = Gyms.speciesOf(pokemon)
+        assertTrue(species.id <= LAST_SPECIES && !species.legendary, name)
+        assertTrue(pokemon.level >= Pokedex.minLevel(species.id), name)
+        assertTrue(pokemon.ability in species.abilities.map { it.id }, name)
+        assertTrue(pokemon.nature in natures, name)
+        assertTrue(pokemon.heldItem?.let(HeldItemCatalog::item) != null || pokemon.heldItem == null, name)
+        assertEquals(4, pokemon.moves.toSet().size, name)
+        assertEquals(emptySet(), pokemon.moves.toSet() - Pokedex.learnableMoves(species.id, pokemon.level), name)
+        assertTrue(pokemon.moves.any { Pokedex.move(it).damageClass != "status" }, name)
+    }
+    val held = team.mapNotNull { it.heldItem }
+    assertEquals(held.toSet().size, held.size, who)
+}
+
+/** A table of the league that is well made */
+internal val LEAGUE_REWARDS = LeagueRewards(listOf(1, 2, 3, 4), listOf(1, 1, 1, 1), ChampionReward(9, 9, "leftovers", 2))
+
 class GymsTest {
     private val gyms = Gyms.load()
 
@@ -55,23 +77,7 @@ class GymsTest {
 
     @Test
     fun `nobody is below the level its species can have, and what each one is and knows is allowed`() {
-        val natures = Pokedex.natures.map { it.id }
-        for (leader in gyms.leaders) {
-            for (pokemon in leader.team) {
-                val name = "${leader.id}: ${pokemon.species}"
-                val species = Gyms.speciesOf(pokemon)
-                assertTrue(pokemon.level >= Pokedex.minLevel(species.id), name)
-                assertTrue(pokemon.ability in species.abilities.map { it.id }, name)
-                assertTrue(pokemon.nature in natures, name)
-                assertTrue(pokemon.heldItem?.let(HeldItemCatalog::item) != null || pokemon.heldItem == null, name)
-                assertEquals(4, pokemon.moves.toSet().size, name)
-                assertEquals(emptySet(), pokemon.moves.toSet() - Pokedex.learnableMoves(species.id, pokemon.level), name)
-                assertTrue(pokemon.moves.any { Pokedex.move(it).damageClass != "status" }, name)
-            }
-            // As in any other team
-            val held = leader.team.mapNotNull { it.heldItem }
-            assertEquals(held.toSet().size, held.size, leader.id)
-        }
+        for (leader in gyms.leaders) assertAllowed(leader.id, leader.team)
     }
 
     @Test
@@ -121,9 +127,10 @@ class GymsTest {
 
     @Test
     fun `a table with something missing is not loaded`() {
-        val rewards = GymRewards((1..MEDALS).map { MedalReward(it, 10, 10, 1) }, gyms.leaders.associate { it.id to "hard-stone" })
+        val rewards = GymRewards((1..MEDALS).map { MedalReward(it, 10, 10, 1) }, gyms.leaders.associate { it.id to "hard-stone" }, LEAGUE_REWARDS)
+        val rivals = LeagueRivals(gyms.league.eliteFour, gyms.league.champions)
         fun refused(leaders: List<GymLeader> = gyms.leaders, table: GymRewards = rewards) =
-            assertFailsWith<IllegalArgumentException> { Gyms(leaders, table) }.message
+            assertFailsWith<IllegalArgumentException> { Gyms(leaders, table, rivals) }.message
 
         assertEquals("two leaders have the same id", refused(gyms.leaders + gyms.leaders.last()))
         assertEquals("the leaders must go by medal", refused(gyms.leaders.reversed()))

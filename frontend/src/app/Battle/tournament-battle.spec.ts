@@ -92,7 +92,13 @@ describe('BattleComponent in the tournament', () => {
     fixture.detectChanges();
   }
 
-  async function open({ phone = false, resumed = false, refused = '', battle = battleIn(1) } = {}) {
+  async function open({
+    phone = false,
+    resumed = false,
+    refused = '',
+    battle = battleIn(1),
+    known = true,
+  } = {}) {
     storeSession(ASH_SESSION);
     if (resumed) {
       sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'tournament', gained: 0 }));
@@ -117,11 +123,13 @@ describe('BattleComponent in the tournament', () => {
     });
     const store = TestBed.inject(TournamentStore);
     const http = TestBed.inject(HttpTestingController);
-    const loading = store.load();
-    http
-      .expectOne(TOURNAMENT_URL)
-      .flush(tournamentOf(tournamentRunOf((battle.tournament?.round ?? 1) - 1)));
-    await loading;
+    if (known) {
+      const loading = store.load();
+      http
+        .expectOne(TOURNAMENT_URL)
+        .flush(tournamentOf(tournamentRunOf((battle.tournament?.round ?? 1) - 1)));
+      await loading;
+    }
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(BattleComponent);
     const element = fixture.nativeElement as HTMLElement;
@@ -195,6 +203,14 @@ describe('BattleComponent in the tournament', () => {
     expect(find('app-trainer-intro')).toBeNull();
     // Nobody gains experience
     expect(find('.mebox [data-exp]')!.classList).toContain('invisible');
+  });
+
+  it('asks for the tournament when the battle is opened by its address', async () => {
+    const { fixture, http, director, store } = await open({ known: false });
+    await until(fixture, () => director.waiting());
+    http.expectOne(TOURNAMENT_URL).flush(tournamentOf(tournamentRunOf(0, { battle: true })));
+    await until(fixture, () => store.run() !== null);
+    expect(store.run()!.battle).toBe(true);
   });
 
   it('leaves the battle as it is, without giving it up', async () => {

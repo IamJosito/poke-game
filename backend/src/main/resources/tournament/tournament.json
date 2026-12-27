@@ -1,0 +1,14 @@
+{
+  "rewards": {
+    "rounds": [100, 140, 190],
+    "win": { "money": 370, "reputation": 150, "repeatReputation": 25, "moneyWithoutRares": 200 }
+  },
+  "trainers": [
+    "YOUNGSTER", "BUG_CATCHER", "HIKER", "BLACK_BELT", "EXPERT", "POLICEMAN", "ROUGHNECK", "VETERAN", "RISING_STAR", "BURGLAR"
+  ],
+  "men": [
+    "Iván", "Ramón", "Nico", "Pedro", "Leo", "Marcos", "Julio", "Raúl", "Tomás", "Hugo", "Adrián", "Andrés",
+    "Carlos", "Dani", "Diego", "Javier", "Jorge", "Manuel", "Martín", "Óscar", "Pablo", "Rubén", "Sergio", "Víctor"
+  ],
+  "women": ["Marta", "Alba", "Inés", "Eva", "Carmen", "Elena", "Pilar", "Teresa"]
+}

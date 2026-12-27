@@ -4,6 +4,7 @@ import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
 import { GymWin, LeagueBattle, LeagueEnd } from './gym.model';
 import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
+import type { TournamentBattle, TournamentEnd } from './tournament.model';
 import { Earnings, Wallet } from './wallet.model';
 
 export type WeatherId =
@@ -35,7 +36,7 @@ export type RoomId =
   | 'water-sport'
   | 'fairy-lock';
 
-export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league';
+export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament';
 /** The one against a friend is played apart, over the live connection */
 export type PlayedMode = BattleMode | 'friend';
 export type SideId = 'PLAYER' | 'RIVAL';
@@ -230,6 +231,8 @@ export type Battle = {
   medal?: number;
   /** Which battle of the league it is; only in `league` */
   league?: LeagueBattle;
+  /** Which battle of the tournament it is; only in `tournament` */
+  tournament?: TournamentBattle;
   player: BattleTeam;
   rival: BattleTeam;
   weather?: FieldState<WeatherId> | null;
@@ -633,6 +636,8 @@ export type TurnResponse = {
   gym?: GymWin;
   /** Only when a battle of the league ends, won or lost */
   league?: LeagueEnd;
+  /** Only when a battle of the tournament ends, won or lost */
+  tournament?: TournamentEnd;
 };
 
 /** What giving up a battle leaves; `league`, only if it was one of its own */

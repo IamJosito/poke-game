@@ -14,6 +14,8 @@ import dev.pokegame.gyms.LeagueRival
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.MIN_WILD_LEVEL
 import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.tournament.ROUNDS
+import dev.pokegame.tournament.TournamentRun
 import dev.pokegame.wallet.Rarity
 import dev.pokegame.wallet.rarityOf
 import kotlin.random.Random
@@ -94,7 +96,7 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
         }
 
         BattleMode.WILD -> error("It is met, not made up")
-        BattleMode.GYM, BattleMode.LEAGUE -> error("They have their own team")
+        BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT -> error("They have their own team")
     }
 }
 
@@ -162,6 +164,22 @@ fun leagueRival(rival: LeagueRival, number: Int, random: Random): Rival {
     return Rival(
         ownTeam(rival.team, random),
         BattleRules(OpponentKind.LEADER, Difficulty.BOSS, trainer, league = LeagueMatch(rival.key, number)),
+    )
+}
+
+/** Who the player fights now in the tournament, with the Pokémon they were lent. The one of the final plays as a leader. */
+fun tournamentRival(run: TournamentRun): Rival {
+    val rival = run.entrants[run.rival]
+    val difficulty = if (run.round == ROUNDS) Difficulty.BOSS else Difficulty.VERY_HARD
+    return Rival(
+        rival.team,
+        BattleRules(
+            OpponentKind.TRAINER,
+            difficulty,
+            rival.category,
+            givesExperience = false,
+            tournament = TournamentMatch(run.round, run.rival, checkNotNull(rival.name), rival.woman),
+        ),
     )
 }
 

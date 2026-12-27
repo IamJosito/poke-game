@@ -38,5 +38,14 @@ internal fun giveChosenRare(userId: Long, itemId: String?, prices: PriceList): C
         gainItem(userId, itemId, prices).let { ChosenRare(it.itemId, it.money) }
     }
 
+/** Whether there is no rare item left to give to the user. Inside a transaction only. */
+internal fun hasEveryRare(userId: Long): Boolean = ownedObjectsOf(userId).containsAll(HeldItemCatalog.RARE_IDS)
+
+/** Gives a rare item the user does not have or, when they have them all, [money] in its place. Inside a transaction only. */
+internal fun giveMissingRare(userId: Long, money: Long, random: Random): ChosenRare {
+    val itemId = rareOptions(userId, null, random).firstOrNull()?.takeIf { giveObject(userId, it) }
+    return ChosenRare(itemId, if (itemId != null) null else changeWallet(userId, Currency.POKEDOLLARS, money, true).applied)
+}
+
 /** The rare item given, or none as the user had them all, and the [money] paid instead */
 data class ChosenRare(val itemId: String?, val money: Long?)

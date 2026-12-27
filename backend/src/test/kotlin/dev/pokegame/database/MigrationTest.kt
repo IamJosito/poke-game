@@ -258,6 +258,11 @@ class MigrationTest {
                 starter_choices.chosen_at timestamp with time zone not null
                 starting_batch.id boolean not null
                 starting_batch.resources text not null
+                tournament_runs.user_id bigint not null
+                tournament_runs.state text not null
+                tournament_runs.started_at timestamp with time zone not null
+                tournament_wins.user_id bigint not null
+                tournament_wins.times integer not null
                 unlocked_recipes.user_id bigint not null
                 unlocked_recipes.ball_id character varying not null
                 user_notices.id bigint not null

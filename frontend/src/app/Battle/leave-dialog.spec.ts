@@ -28,4 +28,17 @@ describe('LeaveDialogComponent', () => {
 
     expect(said).toEqual(['stayed', 'stayed', 'stayed', 'left']);
   });
+
+  it('tells apart leaving a battle that waits and giving it up', () => {
+    const fixture = TestBed.createComponent(LeaveDialogComponent);
+    fixture.componentRef.setInput('waits', true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const paused = vi.fn();
+    fixture.componentInstance.paused.subscribe(paused);
+
+    expect(element.querySelector('[data-leave]')!.textContent).toContain('Give up');
+    element.querySelector<HTMLElement>('[data-pause]')!.click();
+    expect(paused).toHaveBeenCalledOnce();
+  });
 });

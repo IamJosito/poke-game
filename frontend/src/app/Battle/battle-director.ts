@@ -2149,7 +2149,12 @@ export class BattleDirector {
     } else {
       if (outcome === 'LOST') {
         this.play('defeat');
-        await this.showResult(answer, null);
+        if (battle.league) {
+          // Its page tells the rest
+          await this.say('battleOver.LOST');
+        } else {
+          await this.showResult(answer, null);
+        }
       }
       this.settle(answer);
     }
@@ -2193,7 +2198,8 @@ export class BattleDirector {
       answer.berries?.length ||
       answer.items?.length ||
       caught?.heldItem ||
-      answer.gym?.reward.item
+      answer.gym?.reward.item ||
+      answer.league?.reward?.item
     ) {
       // Their names are in it
       await this.hold(loadHeldItems().catch(() => []));
@@ -2223,6 +2229,9 @@ export class BattleDirector {
       ...(lines.length ? { berries: lines } : {}),
       ...(battle.mode === 'wild' && (won || caught) ? { wild: this.wildView(battle, caught) } : {}),
       ...(battle.leader ? { gym: gymView(battle, answer.gym) } : {}),
+      ...(battle.league && answer.league
+        ? { league: { ...battle.league, end: answer.league } }
+        : {}),
     };
     this.result.set(view);
     this.render();
@@ -2242,7 +2251,7 @@ export class BattleDirector {
       this.settle(answer);
     } else if (won) {
       await this.pay(answer, card, view.money);
-      if (battle.leader) {
+      if (battle.leader || battle.league) {
         this.play('record');
       } else if (trainer) {
         this.result.set({
@@ -2941,8 +2950,8 @@ function ownItem(
   );
 }
 
-function musicOf({ friend, leader, trainer }: Battle): Music {
-  return friend ? 'friend' : leader ? 'leader' : trainer ? 'trainer' : 'wild';
+function musicOf({ friend, leader, league, trainer }: Battle): Music {
+  return friend ? 'friend' : leader || league ? 'leader' : trainer ? 'trainer' : 'wild';
 }
 
 function gymView({ leader, medal, rival }: Battle, win?: GymWin): GymView {

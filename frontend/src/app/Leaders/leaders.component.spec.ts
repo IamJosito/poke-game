@@ -6,7 +6,7 @@ import { Gyms } from '../models/gym.model';
 import { GYMS_URL } from '../services/gym.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { GymStore } from '../store/gym.store';
-import { gymsOf, gymWinOf, LEADERS_BY_MEDAL } from '../testing/gyms';
+import { championsOf, gymsOf, gymWinOf, LEADERS_BY_MEDAL, runOf } from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -112,7 +112,7 @@ describe('LeadersComponent', () => {
     const context = await setup({ gyms: gymsOf(...LEADERS_BY_MEDAL) });
     const { fixture, element, find, text } = context;
     expect(find('[data-all-medals]')).toBeNull();
-    expect(text('[data-league]')).toContain('Coming soon');
+    expect(text('[data-league]')).toContain('Five battles in a row');
 
     TestBed.inject(GymStore).won(
       'giovanni',
@@ -122,12 +122,46 @@ describe('LeadersComponent', () => {
     expect(
       [...element.querySelectorAll('[data-opens]')].map((item) => item.getAttribute('data-opens')),
     ).toEqual(['league', 'hard', 'tournament']);
-    expect(find('[data-opens] a, [data-opens] button')).toBeNull();
+    expect(text('[data-opens="league"]')).not.toContain('Coming soon');
+    expect(text('[data-opens="tournament"]')).toContain('Coming soon');
     expect(snapshotHtml(find('[data-all-medals]')!)).toMatchSnapshot();
 
     find('[data-go-on]')!.click();
     await fixture.whenStable();
     expect(find('[data-all-medals]')).toBeNull();
+    // On to what they open
+    expect(find('[data-league]')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('starts with the league once it is open, and goes back to a leader', async () => {
+    const { find, text, choose } = await setup({ gyms: championsOf() });
+    expect(find('[data-league]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(find('[data-leader][aria-pressed=true]')).toBeNull();
+    expect(text('[data-league]')).toContain('Open!');
+    expect(text('[data-league-card]')).toContain('Minimum level50');
+    expect(find('[data-enter-league]')!.getAttribute('href')).toBe('/leaders/league/team');
+    expect(snapshotHtml(find('[data-league-card]')!)).toMatchSnapshot();
+
+    await choose('brock');
+    expect(find('[data-league-card]')).toBeNull();
+    expect(text('[data-leader-card] h2')).toBe('Brock');
+    find('[data-league]')!.click();
+    TestBed.tick();
+    expect(find('[data-league-card]')).not.toBeNull();
+  });
+
+  it.each([false, true])('goes on with a league left halfway (phone: %s)', async (phone) => {
+    const { find, text } = await setup({ gyms: championsOf(runOf({ wins: 2 })), phone });
+    expect(text('[data-league]')).toContain('2 of 5 beaten');
+    expect(text('[data-league]')).toContain('Halfway');
+    expect(text('[data-league-card]')).toContain('Your progress is saved');
+    expect(text('[data-enter-league]')).toBe('Continue');
+    expect(find('[data-enter-league]')!.getAttribute('href')).toBe('/leaders/league');
+  });
+
+  it('tells what repeating the league gives', async () => {
+    const { text } = await setup({ gyms: championsOf(null, 1) });
+    expect(text('[data-league-card]')).toContain('Winning again gives experience');
   });
 
   it('asks a visitor to log in', async () => {

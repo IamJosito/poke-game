@@ -1,0 +1,63 @@
+@if (phone()) {
+  <div class="pg-card flex h-[212px] items-stretch !p-0">
+    <div class="picture pg-liga relative w-28 shrink-0 overflow-hidden">
+      <app-leader-sprite
+        class="absolute bottom-4 left-1/2 -translate-x-1/2"
+        [leader]="face()"
+        [scale]="1.6"
+      />
+    </div>
+    <div class="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2.5" aria-live="polite">
+      <h2 class="m-0 !text-[19px]">{{ 'gyms.league' | translate }}</h2>
+      <div class="text-[13px]"><ng-container [ngTemplateOutlet]="facts" /></div>
+      <p class="pg-mut m-0 text-[12px] leading-[1.2]" data-text>{{ text() }}</p>
+      <ng-container [ngTemplateOutlet]="action" />
+    </div>
+  </div>
+} @else {
+  <div class="pg-card pg-ghost flex h-full flex-col gap-2.5">
+    <div class="pg-scene picture pg-liga relative h-[228px] shrink-0">
+      <app-leader-sprite
+        class="absolute bottom-[22px] left-1/2 -translate-x-1/2"
+        [leader]="face()"
+        [scale]="2.5"
+      />
+    </div>
+    <div aria-live="polite">
+      <h2 class="m-0 !text-[22px]">{{ 'gyms.league' | translate }}</h2>
+      <p class="pg-mut m-0">{{ 'league.anyRegion' | translate }}</p>
+    </div>
+    <div><ng-container [ngTemplateOutlet]="facts" /></div>
+    <span class="flex-1"></span>
+    <p class="pg-mut m-0 min-h-[34px] text-[13px]" data-text>{{ text() }}</p>
+    <ng-container [ngTemplateOutlet]="action" />
+  </div>
+}
+<ng-template #facts>
+  <div class="pg-kv">
+    <span>{{ 'league.battles' | translate }}</span>
+    <b>{{ 'league.inARow' | translate }}</b>
+  </div>
+  <div class="pg-kv">
+    <span>{{ 'league.yourTeam' | translate }}</span>
+    <b>{{ 'league.sameTeam' | translate }}</b>
+  </div>
+  @if (league().run; as run) {
+    <div class="pg-kv" data-progress>
+      <span>{{ 'league.progress' | translate }}</span>
+      <b>{{ 'league.beatenOf' | translate: { count: run.wins } }}</b>
+    </div>
+  } @else {
+    <div class="pg-kv">
+      <span>{{ 'gyms.minimum' | translate }}</span>
+      <b>{{ league().requiredLevel }}</b>
+    </div>
+    @if (!phone()) {
+      <div class="pg-kv">
+        <span>{{ 'league.ifLost' | translate }}</span>
+        <b>{{ 'league.fromZero' | translate }}</b>
+      </div>
+    }
+  }
+</ng-template>
+<ng-template #action><ng-content /></ng-template>

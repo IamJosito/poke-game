@@ -27,6 +27,7 @@
     "trainers": "Trainers | PokeGame",
     "battles": "Pokémon Battles | PokeGame",
     "leaders": "Gym Leaders | PokeGame",
+    "league": "Elite Four and Champion | PokeGame",
     "chooseTeam": "Choose your team | PokeGame"
   },
   "loading": {

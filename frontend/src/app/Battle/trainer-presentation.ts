@@ -1,13 +1,16 @@
 import { TranslationKey } from '../i18n/translations';
 import { Battle } from '../models/battle.model';
+import { LeagueBattle } from '../models/gym.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import type { LanguageService } from '../services/language.service';
-import { findGymLeader, findNpc, rivalSpriteUrl } from '../Trainer/catalog/rivals';
+import { findGymLeader, findNpc, leagueFace, rivalSpriteUrl } from '../Trainer/catalog/rivals';
 
 /** Where a battle is when nothing says otherwise: a class of `GameFrame/_scene.scss` */
 export const BATTLE_SCENE = 'pg-com';
 /** Where the leaders fight */
 export const GYM_SCENE = 'pg-gimnasio';
+/** Where the Elite Four and the Champion do */
+export const LEAGUE_SCENE = 'pg-liga';
 
 /**
  * Who comes out alone before a battle and what is told of them. It is all data, so whoever is
@@ -48,8 +51,21 @@ const WOMEN: ReadonlySet<string> = new Set(['expertf-gen6']);
 /** The leaders that are two people */
 const PAIRS: ReadonlySet<string> = new Set(['tate-liza']);
 
+/** Who a battle of the league is against */
+export function faceOf({ rival, ...battle }: LeagueBattle) {
+  return leagueFace({ id: rival, ...battle });
+}
+
+/** What someone of the league is: of the Elite Four or a Champion, who may be a woman */
+export function leagueTitle(champion: boolean, woman = false) {
+  return champion ? (woman ? 'league.championF' : 'league.champion') : 'league.elite';
+}
+
 /** The sprite of the trainer that is fought, always the same one in a battle; null without any */
-function spriteOf({ id, trainer, leader }: Battle): string | null {
+function spriteOf({ id, trainer, leader, league }: Battle): string | null {
+  if (league) {
+    return faceOf(league).sprite;
+  }
   if (leader) {
     return findGymLeader(leader)?.sprite ?? null;
   }
@@ -71,6 +87,13 @@ export function trainerText<T extends TrainerText>(battle: Battle | null, key: T
   if (battle?.leader) {
     return leaderText(battle.leader, key);
   }
+  if (battle?.league) {
+    return !battle.league.champion
+      ? (`battleElite.${key}` as const)
+      : faceOf(battle.league).woman
+        ? (`battleChampionF.${key}` as const)
+        : (`battleChampion.${key}` as const);
+  }
   const sprite = battle && spriteOf(battle);
   return sprite && WOMEN.has(sprite) ? (`battleWoman.${key}` as const) : (`battle.${key}` as const);
 }
@@ -84,6 +107,9 @@ export function leaderName(leader: string, language: LanguageService): string {
 export function npcName(battle: Battle, language: LanguageService): string | null {
   if (battle.leader) {
     return leaderName(battle.leader, language).toLocaleUpperCase();
+  }
+  if (battle.league) {
+    return faceOf(battle.league).name[language.language()].toLocaleUpperCase();
   }
   const name =
     NAMES[spriteOf(battle) ?? ''] ?? (battle.trainer && findNpc(battle.trainer)?.name) ?? null;
@@ -100,8 +126,8 @@ export function presentationOf(
   if (!sprite || !name) {
     return null;
   }
-  const { difficulty, zone, zoneLevels, leader, medal } = battle;
-  const face = leader && findGymLeader(leader);
+  const { difficulty, zone, zoneLevels, leader, medal, league } = battle;
+  const face = league ? faceOf(league) : leader && findGymLeader(leader);
   if (face) {
     const [, top, , height] = face.box;
     const levels = battle.rival.members.map(({ level }) => level);
@@ -109,15 +135,18 @@ export function presentationOf(
       name,
       sprite: rivalSpriteUrl(sprite),
       under: SPRITE_SIDE - top - height,
-      detail: language.translate('gyms.leaderOf', { number: medal ?? '' }),
+      detail: league
+        ? language.translate(leagueTitle(league.champion, face.woman))
+        : language.translate('gyms.leaderOf', { number: medal ?? '' }),
       pokemon: levels.length,
       levels: { min: Math.min(...levels), max: Math.max(...levels) },
-      type: face.type,
+      // Without it, their team is of several
+      ...(face.type ? { type: face.type } : {}),
       phrase: language.translate(trainerText(battle, 'challenge'), {
-        trainer: leaderName(leader, language),
+        trainer: leader ? leaderName(leader, language) : name,
       }),
       action: 'battle.toBattle',
-      scene: GYM_SCENE,
+      scene: league ? LEAGUE_SCENE : GYM_SCENE,
     };
   }
   return {

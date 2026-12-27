@@ -11,7 +11,7 @@ import { MedalComponent } from '../shared/Medal/medal';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
-/** The eight medals are won: what comes after them, which cannot be played yet */
+/** The eight medals are won: what comes after them. The league can be entered; the rest cannot be played yet */
 @Component({
   selector: 'app-all-medals',
   templateUrl: './all-medals.html',
@@ -24,13 +24,20 @@ export class AllMedalsComponent {
 
   protected readonly medals = Array.from({ length: MEDAL_COUNT }, (_, index) => index + 1);
   protected readonly opened = [
-    { id: 'league', scene: 'pg-liga', title: 'gyms.league', text: 'gyms.leagueText' },
-    { id: 'hard', scene: 'pg-gimnasio', title: 'gyms.hardTitle', text: 'gyms.hardText' },
+    { id: 'league', scene: 'pg-liga', title: 'gyms.league', text: 'gyms.leagueText', soon: false },
+    {
+      id: 'hard',
+      scene: 'pg-gimnasio',
+      title: 'gyms.hardTitle',
+      text: 'gyms.hardText',
+      soon: true,
+    },
     {
       id: 'tournament',
       scene: 'pg-torneo',
       title: 'battles.tournament',
       text: 'gyms.tournamentText',
+      soon: true,
     },
   ] as const;
 

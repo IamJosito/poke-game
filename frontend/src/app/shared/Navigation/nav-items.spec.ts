@@ -17,6 +17,7 @@ describe('navigation', () => {
     ['/battle?zone=costa&mode=arcade', 'nav.arcade'],
     ['/battle?mode=arcade#top', 'nav.arcade'],
     ['/battle?mode=gym&leader=misty', 'nav.leaders'],
+    ['/battle?mode=league', 'nav.leaders'],
     ['/leaders', 'nav.leaders'],
     ['/leaders/misty/team', 'nav.leaders'],
     ['/minigames', 'nav.battles'],

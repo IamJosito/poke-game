@@ -2,12 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
+  AbandonedBattle,
   Battle,
   BattleAction,
   BattleMode,
   BattleRare,
   ChosenRare,
-  EatenBerry,
   TurnResponse,
 } from '../models/battle.model';
 import { NamedApiResourceList } from '../models/pokeapi.model';
@@ -39,6 +39,15 @@ export class BattleService {
     return this.http.post<Battle>(BATTLES_URL, { mode: 'gym', leader, team });
   }
 
+  /**
+   * The next battle of the league, with the team it was entered with, or the one there is halfway as it
+   * is. 409 `NO_RUN` out of the league, and `COPY_GONE`, `COPY_WORKING`, `COPY_RESERVED` and
+   * `ITEM_REPEATED` for the team
+   */
+  startLeague(): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, { mode: 'league' });
+  }
+
   turn(id: Battle['id'], version: number, action: BattleAction): Observable<TurnResponse> {
     return this.http.post<TurnResponse>(`${BATTLES_URL}/${id}/turn`, { version, action });
   }
@@ -48,11 +57,9 @@ export class BattleService {
     return this.http.get<Battle>(`${BATTLES_URL}/current`, { params: { mode } });
   }
 
-  /** Gives it up, and tells how the berries eaten in it were left */
-  abandon(id: Battle['id']): Observable<EatenBerry[]> {
-    return this.http
-      .delete<{ berries: EatenBerry[] }>(`${BATTLES_URL}/${id}`)
-      .pipe(map(({ berries }) => berries));
+  /** Gives it up, and tells how the berries eaten in it were left; one of the league is lost */
+  abandon(id: Battle['id']): Observable<AbandonedBattle> {
+    return this.http.delete<AbandonedBattle>(`${BATTLES_URL}/${id}`);
   }
 
   /** The rare item pending to choose, if any, and how far the next one is */

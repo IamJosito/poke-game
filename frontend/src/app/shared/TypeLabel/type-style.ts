@@ -36,3 +36,8 @@ export function typeIconUrl(type: PokemonType): string {
 export function typeColor(type: PokemonType): string {
   return TYPE_STYLES[type].color;
 }
+
+/** The colour of a rival by the type of their team: with several, that of the league */
+export function rivalColor(type: PokemonType | null): string {
+  return type ? typeColor(type) : 'var(--vio)';
+}

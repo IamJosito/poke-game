@@ -98,33 +98,55 @@
       <app-pg-icon name="repeat" [size]="18" />{{ 'battle.tryAgain' | translate }}
     </button>
   }
-  <a
-    routerLink="/leaders"
-    class="pg-btn"
-    [class]="
-      (phone() ? 'text-[15px]' : '') + (ending() === 'lost' ? ' pg-lt' : phone() ? ' order-2' : '')
-    "
-    [class.pg-zz]="!ready()"
-    [style.min-height.px]="tight() ? 44 : 48"
-    style="padding: 0 8px"
-    data-leaders
-    >{{ 'gyms.seeLeaders' | translate }}</a
-  >
-  @if (ending() !== 'lost') {
+  @if (ending() === 'next') {
+    <a
+      routerLink="/leaders/league"
+      class="pg-btn"
+      [class]="phone() ? 'col-span-2 text-[15px]' : ''"
+      [class.pg-zz]="!ready()"
+      [style.min-height.px]="tight() ? 44 : 48"
+      style="padding: 0 8px"
+      data-next
+      >{{ 'gyms.goOn' | translate }}<app-pg-icon name="arrow" [size]="18"
+    /></a>
+  } @else {
+    <a
+      routerLink="/leaders"
+      class="pg-btn"
+      [class]="
+        (phone() ? 'text-[15px]' : '') +
+        (ending() === 'lost' ? ' pg-lt' : phone() ? ' order-2' : '')
+      "
+      [class.pg-zz]="!ready()"
+      [style.min-height.px]="tight() ? 44 : 48"
+      style="padding: 0 8px"
+      data-leaders
+      >{{ 'gyms.seeLeaders' | translate }}</a
+    >
+  }
+  @if (ending() !== 'lost' && ending() !== 'next') {
     <a
       class="pg-btn pg-lt"
       [class.text-[15px]]="phone()"
       [class.pg-zz]="!ready()"
       [style.min-height.px]="tight() ? 44 : 48"
       style="padding: 0 8px"
-      [routerLink]="ending() === 'first' ? '/card' : teamLink()"
+      [routerLink]="ending() === 'again' ? teamLink() : '/card'"
       [attr.data-medals]="ending() === 'first' ? '' : null"
-      [attr.data-repeat]="ending() === 'first' ? null : ''"
+      [attr.data-repeat]="ending() === 'again' ? '' : null"
+      [attr.data-card]="ending() === 'champion' ? '' : null"
     >
       @if (ending() === 'again') {
         <app-pg-icon name="repeat" [size]="18" />
       }
-      {{ (ending() === 'first' ? 'gyms.seeMedals' : 'gyms.again') | translate }}
+      {{
+        (ending() === 'first'
+          ? 'gyms.seeMedals'
+          : ending() === 'champion'
+            ? 'league.seeCard'
+            : 'gyms.again'
+        ) | translate
+      }}
     </a>
   }
 </div>

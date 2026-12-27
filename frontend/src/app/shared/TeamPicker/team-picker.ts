@@ -66,6 +66,10 @@ export class TeamPickerComponent {
   readonly last = input<readonly number[]>([]);
   /** What is told over the button while nothing is wrong */
   readonly rule = input('');
+  /** What the button says */
+  readonly action = input<TranslationKey>('teamPicker.fight');
+  /** What was chosen is on its way, so it cannot be chosen again */
+  readonly pending = input(false);
   /** The copies chosen, in the order they fight */
   readonly fight = output<number[]>();
 

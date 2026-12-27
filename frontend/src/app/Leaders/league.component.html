@@ -1,0 +1,279 @@
+<app-screen
+  [heading]="(phone() ? 'league.elite' : 'gyms.league') | translate"
+  [backLink]="view() === 'lost' ? null : '/leaders'"
+  [titled]="true"
+>
+  <p screenSubtitle class="pg-mut m-0 max-md:text-[13px]" aria-live="polite" data-subtitle>
+    {{ subtitle() }}
+  </p>
+  @if (view() === 'progress') {
+    <button
+      screenTitle
+      type="button"
+      class="pg-btn pg-sec pg-s max-md:min-h-11"
+      (click)="asking.set(true)"
+      data-leave-league
+    >
+      {{ 'league.abandon' | translate }}
+    </button>
+  }
+
+  <div
+    class="flex h-full flex-col gap-3 p-3 text-[15px] font-medium leading-[1.3] md:min-h-[520px] md:gap-3.5 md:px-6 md:pb-5 md:pt-3.5"
+  >
+    @if (!authStore.isLoggedIn()) {
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'gyms.guest' | translate }}</p>
+        <button type="button" class="pg-btn" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (view(); as view) {
+      @if (phone()) {
+        <ol class="m-0 flex list-none flex-col gap-[7px] p-0" data-rivals>
+          @for (card of cards(); track card.number) {
+            <li
+              class="flex h-[62px] items-center gap-3 !px-3 !py-1.5"
+              [class]="card.drawn ? 'pg-card' : 'pg-panel'"
+              [class.pg-sel]="card.current"
+              [class.out]="view === 'draw' && card.drawn"
+              [attr.data-rival]="card.number"
+              [attr.data-drawn]="card.drawn"
+            >
+              @if (card.drawn) {
+                <app-leader-avatar [leader]="card.face" [size]="46" />
+              } @else {
+                <span class="pg-ava !items-center" style="width: 46px; height: 46px">
+                  <b class="unknown text-[26px]" [class.drawing]="card.drawing">?</b>
+                </span>
+              }
+              <div class="min-w-0 flex-1">
+                <p class="pg-mut m-0 text-[12px] font-bold">
+                  {{ card.drawn || !card.champion ? card.title : ('league.final' | translate) }}
+                </p>
+                <h2 class="m-0 truncate !text-[19px]">
+                  {{
+                    card.drawn
+                      ? card.name
+                      : card.drawing
+                        ? ('league.drawing' | translate)
+                        : card.champion
+                          ? card.title
+                          : ('league.toDraw' | translate)
+                  }}
+                </h2>
+              </div>
+              @if (card.drawn) {
+                <div class="flex flex-col items-end gap-[3px]">
+                  @if (card.type; as type) {
+                    <app-type-label [type]="type" />
+                  } @else {
+                    <span class="pg-tag">{{ 'league.severalTypes' | translate }}</span>
+                  }
+                  @if (card.tag; as tag) {
+                    <span class="pg-tag" [class]="tag.look" data-tag>{{
+                      tag.label | translate
+                    }}</span>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <div class="pg-scene picture pg-liga min-h-0 flex-1 px-6 py-[26px]">
+          <div class="shade"></div>
+          <ol
+            class="relative m-0 grid h-full list-none grid-cols-5 grid-rows-[minmax(0,1fr)] gap-4 p-0 text-center"
+            data-rivals
+          >
+            @for (card of cards(); track card.number) {
+              @if (card.drawn) {
+                <li
+                  class="pg-card flex min-w-0 flex-col !p-0"
+                  [class.pg-sel]="card.current"
+                  [class.out]="view === 'draw'"
+                  [attr.data-rival]="card.number"
+                  data-drawn="true"
+                >
+                  <div class="portrait" [style.background]="card.color">
+                    <app-leader-sprite
+                      class="absolute bottom-3 left-1/2 -translate-x-1/2"
+                      [class.gone]="card.beaten"
+                      [leader]="card.face"
+                      [scale]="2.5"
+                    />
+                    @if (card.tag; as tag) {
+                      <span class="absolute inset-x-0 top-3">
+                        <span class="pg-tag" [class]="tag.look" data-tag>{{
+                          tag.label | translate
+                        }}</span>
+                      </span>
+                    }
+                  </div>
+                  <div class="flex flex-col items-center gap-[5px] px-2 pb-3.5 pt-3">
+                    <p class="pg-over m-0">{{ card.title }}</p>
+                    <h2 class="m-0 max-w-full truncate">{{ card.name }}</h2>
+                    <span class="flex items-center gap-1.5">
+                      @if (card.type; as type) {
+                        <app-type-label [type]="type" />
+                      } @else {
+                        <span class="pg-tag">{{ 'league.severalTypes' | translate }}</span>
+                      }
+                      <span class="pg-mut text-[13px]">{{ card.region | translate }}</span>
+                    </span>
+                  </div>
+                </li>
+              } @else {
+                <li
+                  class="pg-panel waiting flex min-w-0 flex-col items-center justify-center gap-3 !p-3"
+                  [attr.data-rival]="card.number"
+                  data-drawn="false"
+                >
+                  <span class="unknown text-[72px] leading-none" [class.drawing]="card.drawing"
+                    >?</span
+                  >
+                  <b class="text-[17px]">{{
+                    card.drawing ? ('league.drawing' | translate) : card.title
+                  }}</b>
+                  <span class="pg-mut text-[13px]">{{
+                    card.drawing ? card.title : ('league.toDraw' | translate)
+                  }}</span>
+                </li>
+              }
+            }
+          </ol>
+        </div>
+      }
+
+      <div
+        class="pg-panel flex shrink-0 flex-col gap-2.5 !p-3 md:min-h-[84px] md:flex-row md:items-center md:gap-5 md:!px-[18px] md:!py-3.5"
+        data-foot
+      >
+        @switch (view) {
+          @case ('draw') {
+            <div class="min-w-0 flex-1">
+              <h3 class="m-0">{{ 'league.fiveBattles' | translate }}</h3>
+              <p class="pg-mut m-0">{{ 'league.lostRule' | translate }}</p>
+            </div>
+            <button
+              type="button"
+              class="pg-btn pg-sec max-md:min-h-11 max-md:w-full"
+              (click)="skip()"
+              data-skip
+            >
+              {{ 'league.skip' | translate }}<app-pg-icon name="arrow" [size]="18" />
+            </button>
+          }
+          @case ('lost') {
+            <div class="min-w-0 flex-1">
+              <h3 class="m-0">{{ 'battle.lost' | translate }}</h3>
+              <p class="pg-mut m-0">{{ 'league.lostText' | translate }}</p>
+            </div>
+            <div class="flex gap-2.5">
+              <a
+                routerLink="/leaders"
+                class="pg-btn pg-sec max-md:min-h-[46px] max-md:flex-1"
+                (click)="store.drawAgain()"
+                data-leaders
+                >{{ 'gyms.seeLeaders' | translate }}</a
+              >
+              <button
+                type="button"
+                class="pg-btn max-md:min-h-[46px] max-md:flex-1 max-md:!px-2"
+                (click)="store.drawAgain()"
+                data-redraw
+              >
+                <app-pg-icon name="repeat" [size]="18" />{{ 'league.redraw' | translate }}
+              </button>
+            </div>
+          }
+          @default {
+            <div class="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center md:gap-4">
+              <span class="flex gap-1 md:gap-2" aria-hidden="true" data-team>
+                @for (copy of run()!.team; track copy.id) {
+                  <span
+                    class="pg-slot h-[46px] w-[50px] shrink !p-0.5 md:h-[52px] md:w-[58px] md:shrink-0"
+                  >
+                    <app-mini-sprite
+                      [pokemonId]="copy.pokemonId"
+                      [shiny]="!!copy.shiny"
+                      [size]="phone() ? 38 : 42"
+                    />
+                  </span>
+                }
+              </span>
+              @if (problem(); as problem) {
+                <p class="problem m-0 font-semibold" role="alert" data-problem>
+                  {{ problem.text }}
+                </p>
+              } @else {
+                <p class="note m-0 font-semibold" [class.waits]="run()!.battle" data-note>
+                  {{ note() }}
+                </p>
+              }
+            </div>
+            @if (problem(); as problem) {
+              @if (problem.link; as link) {
+                <a
+                  class="pg-btn shrink-0 max-md:min-h-[46px] max-md:w-full"
+                  [routerLink]="link"
+                  data-fix
+                >
+                  {{ problem.linkLabel! | translate }}<app-pg-icon name="arrow" [size]="18" />
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="pg-btn shrink-0 max-md:min-h-[46px] max-md:w-full"
+                  disabled
+                  data-blocked
+                >
+                  <app-pg-icon name="lock" [size]="18" />{{ 'league.nextBattle' | translate }}
+                </button>
+              }
+            } @else {
+              <a
+                class="pg-btn shrink-0 max-md:min-h-[46px] max-md:w-full"
+                routerLink="/battle"
+                [queryParams]="{ mode: 'league' }"
+                data-battle
+              >
+                <app-pg-icon name="fight" [size]="18" />{{
+                  (run()!.battle ? 'league.goOnBattle' : 'league.nextBattle') | translate
+                }}
+              </a>
+            }
+          }
+        }
+      </div>
+    } @else if (store.failed()) {
+      <app-empty-state
+        [heading]="'gyms.loadFailed' | translate"
+        [message]="'errors.unknown' | translate"
+        data-failed
+      >
+        <app-pg-icon emptyIcon name="warning" [size]="40" />
+        <button emptyAction type="button" class="pg-btn" (click)="store.load()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
+      </app-empty-state>
+    } @else {
+      <p class="pg-panel mx-auto w-fit text-xl font-bold" role="status">
+        {{ 'gyms.loading' | translate }}
+      </p>
+    }
+  </div>
+</app-screen>
+@if (asking()) {
+  <app-confirm-dialog
+    [heading]="'league.leaveRunHeading' | translate"
+    [message]="leaveText()"
+    [confirmLabel]="'league.abandon' | translate"
+    [danger]="true"
+    [warning]="false"
+    [stretched]="true"
+    (confirmed)="leave()"
+    (cancelled)="asking.set(false)"
+  />
+}

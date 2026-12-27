@@ -10,6 +10,7 @@ import {
   findGymLeader,
   findNpc,
   GYM_LEADERS,
+  leagueFace,
   NPC_RIVALS,
   RIVAL_SPRITES,
   rivalSpriteUrl,
@@ -81,6 +82,26 @@ describe('rivals', () => {
     expect(findChampion('sinnoh')!.name).toEqual({ es: 'Cintia', en: 'Cynthia' });
     expect(findNpc('BUG_CATCHER')!.sprites).toEqual(['bugcatcher']);
     expect(findNpc('missingno')).toBeUndefined();
+  });
+
+  it('are drawn with the place they have in their sprite and the type the server says', () => {
+    for (const { id, region, box, sprite } of [...ELITE_FOUR, ...CHAMPIONS]) {
+      const [left, top, width, height] = box;
+      expect(left + width, `${region} ${id}`).toBeLessThanOrEqual(80);
+      expect(top + height, `${region} ${id}`).toBeLessThanOrEqual(80);
+      expect(width * height, sprite).toBeGreaterThan(0);
+    }
+    const bruno = leagueFace({ id: 'bruno', region: 'johto', type: 'fighting', champion: false });
+    expect(bruno).toEqual({
+      name: { es: 'Bruno', en: 'Bruno' },
+      sprite: 'bruno',
+      box: [5, 7, 65, 68],
+      type: 'fighting',
+    });
+    const cynthia = { id: 'cynthia', region: 'sinnoh', type: null, champion: true };
+    expect(leagueFace(cynthia)).toMatchObject({ sprite: 'cynthia', type: null, woman: true });
+    // Someone a newer server has
+    expect(leagueFace({ ...cynthia, champion: false }).name.en).toBe('cynthia');
   });
 
   it('reuse the sprites of the players and keep the rest in their own folder', () => {

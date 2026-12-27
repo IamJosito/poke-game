@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { GymLeader } from '../../models/trainer.model';
+import { RivalFace } from '../../models/trainer.model';
 import { rivalSpriteUrl } from '../../Trainer/catalog/rivals';
 
 const SPRITE_SIDE = 80;
 
-/** A gym leader, `scale` times as big as their sprite and without the empty margin around them */
+/** A gym leader or someone of the league, `scale` times as big as their sprite and without the empty margin around them */
 @Component({
   selector: 'app-leader-sprite',
   template: `
@@ -27,7 +27,7 @@ const SPRITE_SIDE = 80;
   },
 })
 export class LeaderSpriteComponent {
-  readonly leader = input.required<GymLeader>();
+  readonly leader = input.required<RivalFace>();
   readonly scale = input(1);
 
   protected readonly url = computed(() => rivalSpriteUrl(this.leader().sprite));

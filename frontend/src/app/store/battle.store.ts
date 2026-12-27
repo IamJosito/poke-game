@@ -13,6 +13,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { isHeldBerry } from '../catalog/held-items';
 import {
+  AbandonedBattle,
   Battle,
   BattleAction,
   BattleMode,
@@ -33,7 +34,7 @@ import { WalletStore } from './wallet.store';
 /**
  * `noTeam`: nobody to fight with; `zoneClosed` and `noZone`: the zone asked for is not open yet, or
  * there is none like that; `medalClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
- * Pokémon chosen cannot fight them; `noBall`: none of the ball to throw; `gone`: this battle is over for the
+ * Pokémon chosen cannot fight them; `noRun`: the player is not in the league, or its team cannot go on; `noBall`: none of the ball to throw; `gone`: this battle is over for the
  * server; `failed`: retry
  */
 export type BattleError =
@@ -43,6 +44,7 @@ export type BattleError =
   | 'medalClosed'
   | 'noLeader'
   | 'badTeam'
+  | 'noRun'
   | 'noBall'
   | 'gone'
   | 'failed';
@@ -89,6 +91,8 @@ const CODES: Partial<Record<string, BattleError>> = {
   COPY_WORKING: 'badTeam',
   COPY_RESERVED: 'badTeam',
   ITEM_REPEATED: 'badTeam',
+  NO_RUN: 'noRun',
+  COPY_GONE: 'noRun',
   NO_BALL: 'noBall',
 };
 
@@ -205,6 +209,16 @@ export const BattleStore = signalStore(
         patchState(store, { battle });
         return battle;
       },
+      /** The next battle of the league, or the one of it that was left halfway */
+      async startLeague(): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() => firstValueFrom(store._service.startLeague()));
+        patchState(store, { battle, ...(store.error() === 'badTeam' ? { error: 'noRun' } : {}) });
+        if (battle) {
+          store._gyms.leagueFighting();
+        }
+        return battle;
+      },
       /** The unfinished battle the server keeps; null when there is none to go on with */
       async resume(mode: BattleMode): Promise<Battle | null> {
         patchState(store, { battle: null });
@@ -221,11 +235,15 @@ export const BattleStore = signalStore(
         if (!battle) {
           return [];
         }
-        let berries: EatenBerry[];
+        let left: AbandonedBattle;
         try {
-          berries = await firstValueFrom(store._service.abandon(battle.id));
+          left = await firstValueFrom(store._service.abandon(battle.id));
         } catch {
           return null;
+        }
+        const { berries, league } = left;
+        if (league) {
+          store._gyms.leagueEnded(league);
         }
         patchState(store, { battle: null, error: null });
         if (berries.length) {
@@ -272,7 +290,14 @@ export const BattleStore = signalStore(
           if (answer.gym) {
             store._gyms.won(battle.leader!, answer.gym);
           }
-          const prize = answer.gym?.reward.item;
+          if (answer.league) {
+            store._gyms.leagueEnded(answer.league);
+          }
+          if (answer.league?.champion) {
+            // The trainer card tells of it
+            void store._auth.refresh();
+          }
+          const prize = (answer.gym ?? answer.league)?.reward?.item;
           if (
             (answer.rare?.won && answer.rare.won.money === undefined) ||
             (prize && prize.money === null)

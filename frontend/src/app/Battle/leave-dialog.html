@@ -8,7 +8,9 @@
   (cancel)="cancel($event)"
 >
   <header>
-    <h2 id="leave-battle-title" class="min-w-0 flex-1">{{ 'battle.leaveHeading' | translate }}</h2>
+    <h2 id="leave-battle-title" class="min-w-0 flex-1">
+      {{ (waits() ? 'league.leaveHeading' : 'battle.leaveHeading') | translate }}
+    </h2>
     <button
       type="button"
       class="pg-icb"
@@ -24,10 +26,21 @@
       {{ text() ?? ('battle.leaveText' | translate) }}
     </p>
   </div>
-  <footer class="max-md:[&>*]:flex-1">
-    <button type="button" class="pg-btn pg-dan" (click)="left.emit()" data-leave>
-      {{ 'battle.leave' | translate }}
+  <footer [class]="waits() ? 'max-md:!flex-col max-md:!items-stretch' : 'max-md:[&>*]:flex-1'">
+    <button
+      type="button"
+      class="pg-btn pg-dan"
+      [class.max-md:min-h-11]="waits()"
+      (click)="left.emit()"
+      data-leave
+    >
+      {{ (waits() ? 'league.surrender' : 'battle.leave') | translate }}
     </button>
+    @if (waits()) {
+      <button type="button" class="pg-btn pg-lt max-md:min-h-11" (click)="paused.emit()" data-pause>
+        {{ 'league.leaveForNow' | translate }}
+      </button>
+    }
     <button type="button" class="pg-btn" (click)="stayed.emit()" data-stay>
       {{ 'battle.keepBattling' | translate }}
     </button>

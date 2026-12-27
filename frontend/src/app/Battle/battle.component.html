@@ -13,13 +13,13 @@
     >
       <!-- Each block has a single node, or it would not reach its place in the header -->
       @if (phone) {
-        <app-speed-selector frameEnd [class.hidden]="!!caught() || medal() !== null" />
+        <app-speed-selector frameEnd [class.hidden]="!!caught() || crowned()" />
       } @else if (!wild) {
         <button
           type="button"
           frameEnd
           class="pg-btn pg-sec pg-s"
-          [class.hidden]="medal() !== null"
+          [class.hidden]="crowned()"
           data-abandon
           (click)="exit()"
         >
@@ -67,6 +67,9 @@
           }
           @if (medal(); as number) {
             <app-gym-medal [number]="number" [scene]="scene()" [phone]="phone" />
+          }
+          @if (champion(); as entry) {
+            <app-league-victory [team]="entry.team" [phone]="phone" />
           }
         } @else if (authStore.isLoggedIn() && !store.error()) {
           <div class="bt-wait" data-loading>
@@ -128,10 +131,11 @@
               [phone]="phone"
               (again)="start()"
             />
-          } @else if (!director.evolution() && result.gym) {
+          } @else if (!director.evolution() && (result.gym || result.league)) {
             <app-gym-result
               [result]="result"
-              [gym]="result.gym"
+              [gym]="result.gym ?? null"
+              [league]="result.league ?? null"
               [teamLink]="teamLink"
               [ready]="director.menu() === 'over'"
               [phone]="phone"
@@ -295,7 +299,13 @@
       <app-battle-rares [won]="wonRare()" (closed)="raresShown.set(false)" />
     }
     @if (leaving()) {
-      <app-leave-dialog [text]="leaveText()" (left)="abandon()" (stayed)="stay()" />
+      <app-leave-dialog
+        [text]="leaveText()"
+        [waits]="league"
+        (left)="abandon()"
+        (paused)="pause()"
+        (stayed)="stay()"
+      />
     }
   </div>
 </ng-template>

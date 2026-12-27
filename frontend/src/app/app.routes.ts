@@ -162,6 +162,17 @@ export const routes: Routes = withStarter([
     loadComponent: () => import('./Leaders/leaders.component').then((m) => m.LeadersComponent),
   },
   {
+    path: 'leaders/league',
+    title: 'titles.league',
+    loadComponent: () => import('./Leaders/league.component').then((m) => m.LeagueComponent),
+  },
+  {
+    path: 'leaders/league/team',
+    title: 'titles.chooseTeam',
+    loadComponent: () =>
+      import('./Leaders/league-team.component').then((m) => m.LeagueTeamComponent),
+  },
+  {
     path: 'leaders/:leader/team',
     title: 'titles.chooseTeam',
     loadComponent: () =>

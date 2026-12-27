@@ -166,11 +166,11 @@
     <button
       type="button"
       class="pg-btn pg-full max-md:!min-h-[46px] md:!min-h-12 md:!text-[18px]"
-      [disabled]="!ready() || !!blocked()"
+      [disabled]="!ready() || !!blocked() || pending()"
       (click)="go()"
       data-fight
     >
-      <app-pg-icon name="fight" [size]="18" />{{ 'teamPicker.fight' | translate }}
+      <app-pg-icon name="fight" [size]="18" />{{ action() | translate }}
     </button>
   </aside>
 </div>

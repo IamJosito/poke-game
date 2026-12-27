@@ -19,14 +19,15 @@ import { formatAmount } from '../shared/Reputation/format-amount';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { GymStore } from '../store/gym.store';
 import { findGymLeader } from '../Trainer/catalog/rivals';
-import { GymView, ResultView } from './battle-view';
-import { leaderName, leaderText } from './trainer-presentation';
+import { GymView, LeagueView, ResultView } from './battle-view';
+import { faceOf, leaderText } from './trainer-presentation';
 
 type Cell = { key: string; label: TranslationKey; number?: number; value: string };
 
 /**
  * What came of the battle against a gym leader, in the block under the scene: the first win with its
- * big prize, any other one, or a defeat
+ * big prize, any other one, or a defeat. And that of one of the league that was won, which goes on to
+ * the next one or, after the Champion, to the trainer card
  */
 @Component({
   selector: 'app-gym-result',
@@ -49,7 +50,9 @@ export class GymResultComponent {
   private readonly medals = inject(GymStore).medals;
 
   readonly result = input.required<ResultView>();
-  readonly gym = input.required<GymView>();
+  /** One of the two */
+  readonly gym = input<GymView | null>(null);
+  readonly league = input<LeagueView | null>(null);
   /** Where the team against that leader is chosen */
   readonly teamLink = input.required<string>();
   /** The buttons wait, dimmed, until everything has been told */
@@ -58,22 +61,35 @@ export class GymResultComponent {
   /** Once more, with the same team */
   readonly again = output<void>();
 
-  protected readonly ending = computed((): 'first' | 'again' | 'lost' => {
-    const { win } = this.gym();
+  protected readonly ending = computed((): 'first' | 'again' | 'lost' | 'next' | 'champion' => {
+    const league = this.league();
+    if (league) {
+      return league.champion ? 'champion' : 'next';
+    }
+    const { win } = this.gym()!;
     return win ? (win.firstWin ? 'first' : 'again') : 'lost';
   });
-  protected readonly face = computed(() => findGymLeader(this.gym().leader));
+  protected readonly face = computed(() => {
+    const league = this.league();
+    return league ? faceOf(league) : findGymLeader(this.gym()!.leader);
+  });
 
   protected readonly title = computed(() => {
     const ending = this.ending();
     return this.language.translate(
-      ending === 'first' ? 'gyms.beaten' : ending === 'again' ? 'battle.won' : 'battle.lost',
+      ending === 'again' ? 'battle.won' : ending === 'lost' ? 'battle.lost' : 'gyms.beaten',
       { name: this.name() },
     );
   });
   protected readonly text = computed(() => {
-    const { leader, medal, win } = this.gym();
     const text = this.language.translate.bind(this.language);
+    const league = this.league();
+    if (league) {
+      return league.champion
+        ? text('league.enters')
+        : text('league.beatenCount', { count: league.number });
+    }
+    const { leader, medal, win } = this.gym()!;
     if (!win) {
       return text(leaderText(leader, 'lostTo'), { name: this.name() });
     }
@@ -90,9 +106,10 @@ export class GymResultComponent {
   });
 
   protected readonly cells = computed((): Cell[] => {
-    const { beaten, all, medal, win } = this.gym();
     const { experience, reputation, money } = this.result();
-    if (!win) {
+    const gym = this.gym();
+    if (gym && !gym.win) {
+      const { beaten, all, medal } = gym;
       return [
         {
           key: 'rivals',
@@ -112,10 +129,10 @@ export class GymResultComponent {
             ]),
       ];
     }
-    const { item } = win.reward;
+    const { item = null } = (this.league()?.end ?? gym?.win)?.reward ?? {};
     return [
       { key: 'experience', label: 'battle.experience', value: `+${this.amount(experience)}` },
-      ...(win.firstWin
+      ...((this.league() ? reputation > 0 : gym?.win?.firstWin)
         ? [{ key: 'reputation', label: 'battle.reputation' as const, value: `+${reputation}` }]
         : []),
       { key: 'money', label: 'battle.money', value: `+₽${this.amount(money)}` },
@@ -137,7 +154,7 @@ export class GymResultComponent {
   protected readonly tight = computed(() => this.phone() && !!this.result().berries);
 
   private name(): string {
-    return leaderName(this.gym().leader, this.language).toLocaleUpperCase();
+    return (this.face()?.name[this.language.language()] ?? '').toLocaleUpperCase();
   }
 
   private amount(value: number): string {

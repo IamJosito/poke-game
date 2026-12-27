@@ -2,9 +2,11 @@ import {
   GymLeader,
   LeagueRival,
   NpcRival,
+  RivalFace,
   RivalRegion,
   RivalSprite,
 } from '../../models/trainer.model';
+import { LeagueRival as DrawnRival } from '../../models/gym.model';
 import { TRAINER_SPRITES_URL, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import rivalSprites from './rival-sprites.json';
 import rivals from './rivals.json';
@@ -17,8 +19,8 @@ export const RIVAL_SPRITES: readonly RivalSprite[] = rivalSprites.sprites as Riv
 /** The 40 gym leaders: by region, and by badge in each one */
 export const GYM_LEADERS: readonly GymLeader[] = rivals.leaders as unknown as GymLeader[];
 /** The four of each region, in the order they are fought in the games */
-export const ELITE_FOUR: readonly LeagueRival[] = rivals.eliteFour as LeagueRival[];
-export const CHAMPIONS: readonly LeagueRival[] = rivals.champions as LeagueRival[];
+export const ELITE_FOUR: readonly LeagueRival[] = rivals.eliteFour as unknown as LeagueRival[];
+export const CHAMPIONS: readonly LeagueRival[] = rivals.champions as unknown as LeagueRival[];
 /** The classes of nameless trainers, with the names of `TrainerCategory` in the API */
 export const NPC_RIVALS: readonly NpcRival[] = rivals.npcs;
 
@@ -40,6 +42,20 @@ export function findEliteFour(region: RivalRegion, id: string): LeagueRival | un
 
 export function findChampion(region: RivalRegion): LeagueRival | undefined {
   return CHAMPIONS.find((champion) => champion.region === region);
+}
+
+/** Who the server names as a rival of the league, with the type it says their team is of */
+export function leagueFace({ id, region, type, champion }: DrawnRival): RivalFace {
+  const where = region as RivalRegion;
+  const found = champion ? findChampion(where) : findEliteFour(where, id);
+  // One this version does not know yet still has a name and a silhouette
+  const {
+    name = { es: id, en: id },
+    sprite = 'red',
+    box = [0, 0, 80, 80] as const,
+    woman,
+  } = found ?? {};
+  return { name, sprite, box, type, ...(woman ? { woman } : {}) };
 }
 
 export function findNpc(id: string): NpcRival | undefined {

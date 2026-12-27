@@ -126,7 +126,7 @@
     </p>
     <p class="fame">
       {{ 'cardLeaguePass.hallOfFame' | translate }}<br />
-      <strong>—</strong>
+      <strong data-hall>{{ data().hall ?? '—' }}</strong>
     </p>
     <div class="barcode" aria-hidden="true"></div>
   </aside>

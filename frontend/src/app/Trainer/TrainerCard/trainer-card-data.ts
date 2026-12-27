@@ -1,6 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { SPECIES_COUNT } from '../../catalog/species';
 import { FriendCard } from '../../models/friend.model';
+import { HallOfFame } from '../../models/gym.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { CaptureStore } from '../../store/capture.store';
@@ -67,6 +68,7 @@ export class TrainerCardDataService {
       sprite: this.sprite(this.trainerStore.spriteId()),
       team: this.team(),
       medals: this.gyms.medals(),
+      hall: this.hall(user?.hallOfFame),
       reputation: this.user() ? this.reputation.reputation() : null,
     };
   });
@@ -92,6 +94,7 @@ export class TrainerCardDataService {
       sprite: this.sprite(card.trainerSprite ?? DEFAULT_SPRITE_ID),
       team: this.members(card.team),
       medals: card.medals,
+      hall: this.hall(card.hallOfFame),
       reputation: card.reputation,
     };
   }
@@ -111,6 +114,16 @@ export class TrainerCardDataService {
   private sprite(id: string): TrainerCardData['sprite'] {
     const { artist } = findSprite(id);
     return { url: trainerSpriteUrl(id), name: trainerSpriteName(id), artist };
+  }
+
+  private hall(entered: HallOfFame | undefined): string | null {
+    if (!entered) {
+      return null;
+    }
+    const date = this.formatDate(entered.firstAt);
+    return entered.times > 1
+      ? this.languageService.translate('trainer.hallTimes', { date, times: entered.times })
+      : date;
   }
 
   private formatDate(iso: string): string {

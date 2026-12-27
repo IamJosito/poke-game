@@ -97,7 +97,11 @@ export function isCurrent(url: string, { path }: NavItem): boolean {
 function menuPageOf(url: string): string {
   if (isInside(url, '/battle')) {
     const mode = /[?&]mode=([^&#]*)/.exec(url)?.[1];
-    return mode === 'arcade' ? '/arcade' : mode === 'gym' ? LEADERS_ITEM.path : '/battles';
+    return mode === 'arcade'
+      ? '/arcade'
+      : mode === 'gym' || mode === 'league'
+        ? LEADERS_ITEM.path
+        : '/battles';
   }
   if (isInside(url, '/minigames')) {
     return '/battles';

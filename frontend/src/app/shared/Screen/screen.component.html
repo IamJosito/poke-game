@@ -97,7 +97,7 @@
         }
       </nav>
     }
-    @if (backLink() || backAction()) {
+    @if (backLink() || backAction() || titled()) {
       <div class="pg-ph pg-page px-3 pb-0 pt-3 md:px-6 md:pt-[18px]">
         @if (backLink(); as link) {
           <a
@@ -109,7 +109,7 @@
           >
             <app-pg-icon name="back" [size]="20" />
           </a>
-        } @else {
+        } @else if (backAction()) {
           <button
             type="button"
             class="pg-icb"

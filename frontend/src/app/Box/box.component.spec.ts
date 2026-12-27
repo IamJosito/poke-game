@@ -124,6 +124,25 @@ describe('BoxComponent', () => {
     http.expectNone(`${COPIES_URL}/1`);
   });
 
+  it('does not release the last Pokémon of an account, from the menu or from the bin', async () => {
+    const { element, load, choose, click } = setup();
+    await load([copy(1, 1, 1, 0)]);
+
+    await choose(0);
+    const release = element.querySelector<HTMLButtonElement>('[data-release]')!;
+    expect(release.disabled).toBe(true);
+    expect(release.title).toBe('You cannot be left with no Pokémon.');
+
+    await click('Select several');
+    element.querySelector<HTMLElement>('[data-trash]')!.click();
+    await vi.waitFor(() =>
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+        'You cannot be left with no Pokémon.',
+      ),
+    );
+    expect(element.querySelector('app-confirm-dialog')).toBeNull();
+  });
+
   it('shows the pokemon in their slot of the first box', async () => {
     const { element, load, boxName, filled } = setup();
     expect(element.querySelector('[role="status"]')).not.toBeNull();

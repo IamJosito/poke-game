@@ -80,10 +80,29 @@ class StarterRoutesTest {
 
         assertEquals(alreadyChosen, choose(ash, 1).describe())
         assertEquals(alreadyChosen, choose(ash, 4).describe())
+        giveCopies(ash, listOf(25))
         postJson("/api/captures/copies/release", """{"copyIds":[${copy.long("id")}]}""", ash)
 
         assertEquals(alreadyChosen, choose(ash, 4).describe())
-        assertEquals("""200 {"captures":[]}""", get("/api/captures", ash))
+        assertEquals("""200 {"captures":[{"pokemonId":25,"quantity":1}]}""", get("/api/captures", ash))
+    }
+
+    @Test
+    fun `the last Pokémon is not released, in the team or in the Boxes, not even with two requests at once`() = withApi {
+        val last = """409 {"error":"An account cannot be left with no Pokémon","code":"LAST_POKEMON"}"""
+        val ash = registerAndGetToken("ash")
+        val starter = (choose(ash, 1).jsonObject()["copy"] as JsonObject).long("id")
+        assertEquals(last, release(ash, starter).describe())
+
+        val other = giveCopies(ash, listOf(25)).copies().single { it.int("pokemonId") == 25 }.long("id")
+        assertEquals(last, release(ash, starter, other).describe())
+        assertEquals(2, copiesOf(ash).copies().size)
+
+        val statuses = coroutineScope {
+            listOf(starter, other).map { async { release(ash, it).status.value } }.awaitAll()
+        }
+        assertEquals(listOf(200, 409), statuses.sorted())
+        assertEquals(1, copiesOf(ash).copies().size)
     }
 
     @Test
@@ -221,6 +240,9 @@ class StarterRoutesTest {
 
     private suspend fun ApplicationTestBuilder.choose(token: String, pokemonId: Int) =
         postJson("/api/starter", """{"pokemonId":$pokemonId}""", token)
+
+    private suspend fun ApplicationTestBuilder.release(token: String, vararg ids: Long) =
+        postJson("/api/captures/copies/release", """{"copyIds":${ids.toList()}}""", token)
 
     private suspend fun ApplicationTestBuilder.get(path: String, token: String) =
         client.get(path) { bearerAuth(token) }.let { "${it.status.value} ${it.bodyAsText()}" }

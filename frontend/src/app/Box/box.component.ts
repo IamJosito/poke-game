@@ -147,8 +147,8 @@ export class BoxComponent {
 
   /** The pointer is on the bin, dragging copies or not */
   protected readonly overTrash = signal(false);
-  /** Protected copies were dropped in the bin, which did not take them */
-  protected readonly trashRefused = signal(false);
+  /** Why the bin did not take what was dropped in it: protected copies, or every one there is */
+  protected readonly trashRefused = signal<TranslationKey | null>(null);
 
   /** The bin opens for what is dragged over it, or when the pointer is on it with copies selected */
   protected readonly trashOpen = computed(() => {
@@ -320,15 +320,21 @@ export class BoxComponent {
     }
   }
 
-  /** Asks before releasing what was dropped in the bin; protected copies never go in */
+  /** Asks before releasing what was dropped in the bin; protected copies never go in, nor the last one */
   private dropInTrash(copies: PokemonCopy[]): void {
-    if (copies.every(isLocked)) {
+    const taken = copies.filter((copy) => !isLocked(copy) && !copy.working);
+    const refused = copies.every(isLocked)
+      ? 'box.trashProtected'
+      : this.captureStore.leavesNone(taken)
+        ? 'box.releaseLast'
+        : null;
+    if (refused) {
       this.sound.play('wrong');
-      this.trashRefused.set(true);
+      this.trashRefused.set(refused);
       return;
     }
     this.sound.play('open');
-    this.trashRefused.set(false);
+    this.trashRefused.set(null);
     this.trashCandidates.set(copies);
   }
 
@@ -359,7 +365,7 @@ export class BoxComponent {
       return;
     }
     this.selectedId.set(copy.id);
-    this.trashRefused.set(false);
+    this.trashRefused.set(null);
     if (this.selecting()) {
       // One that works cannot be picked, but one picked before it started can be let go
       const ids = new Set(this.selectedIds());
@@ -382,7 +388,7 @@ export class BoxComponent {
       return;
     }
     this.selectedId.set(copy.id);
-    this.trashRefused.set(false);
+    this.trashRefused.set(null);
     if (!this.selecting()) {
       this.toggleMenu(copy, true, event.currentTarget as HTMLElement);
     }
@@ -623,7 +629,7 @@ export class BoxComponent {
     }
     if (!drag.active) {
       this.menu.set(null);
-      this.trashRefused.set(false);
+      this.trashRefused.set(null);
     }
     this.drag.set({ ...drag, x, y, active: true });
 

@@ -5,6 +5,7 @@ import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.captures.evolveCopy
 import dev.pokegame.captures.giveCopy
+import dev.pokegame.captures.leavesNone
 import dev.pokegame.captures.swapCopies
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.notices.NoticeKind
@@ -68,6 +69,9 @@ sealed interface SendResult {
     data class Sent(val offer: FriendOffer) : SendResult
     data object NotFriends : SendResult
     data object CopyNotAvailable : SendResult
+
+    /** A gift that would leave the sender with no Pokémon. */
+    data object LastPokemon : SendResult
 }
 
 /** [evolvedFrom] is the species [Accepted.copy] was until it arrived, when the trade made it evolve. */
@@ -76,6 +80,9 @@ sealed interface AcceptOfferResult {
     data object NotFound : AcceptOfferResult
     data object CopyNotAvailable : AcceptOfferResult
     data object BoxesFull : AcceptOfferResult
+
+    /** The gift would leave its sender with no Pokémon. */
+    data object LastPokemon : AcceptOfferResult
 }
 
 /** What someone got in a live trade. [evolvedFrom] is what [copy] was until it arrived, if it evolved. */
@@ -100,6 +107,12 @@ fun reservedCopiesOf(userId: Long): Set<Long> = offeredCopiesOf(userId) + fighti
 fun offeredCopiesOf(userId: Long): Set<Long> = FriendOffers
     .select(FriendOffers.copyId)
     .where { FriendOffers.senderId eq userId }
+    .mapTo(mutableSetOf()) { it[FriendOffers.copyId] }
+
+/** The copies of the user given to a friend who has not answered. Inside a transaction only. */
+internal fun giftedCopiesOf(userId: Long): Set<Long> = FriendOffers
+    .select(FriendOffers.copyId)
+    .where { (FriendOffers.senderId eq userId) and FriendOffers.wantedPokemonId.isNull() }
     .mapTo(mutableSetOf()) { it[FriendOffers.copyId] }
 
 /** Drops what two users had sent each other. Inside a transaction that holds both only. */
@@ -148,6 +161,8 @@ class OfferRepository(private val database: Database, private val clock: Clock =
         lockUsers(userId, friendId)
         if (!areFriends(userId, friendId)) return@query SendResult.NotFriends
         sendableCopy(userId, copyId) ?: return@query SendResult.CopyNotAvailable
+        // A trade always leaves another one in its place
+        if (wantedPokemonId == null && leavesNone(userId, setOf(copyId))) return@query SendResult.LastPokemon
         val id = FriendOffers.insert {
             it[senderId] = userId
             it[receiverId] = friendId
@@ -203,10 +218,12 @@ class OfferRepository(private val database: Database, private val clock: Clock =
     suspend fun acceptGift(userId: Long, offerId: Long): AcceptOfferResult = query {
         val offer = holdReceived(userId, offerId, OfferKind.GIFT) ?: return@query AcceptOfferResult.NotFound
         val copyId = offer[FriendOffers.copyId]
+        val senderId = offer[FriendOffers.senderId]
+        // The ones the sender kept may be gone since then, if an admin took them
+        if (leavesNone(senderId, setOf(copyId))) return@query AcceptOfferResult.LastPokemon
         if (!giveCopy(copyId, userId)) return@query AcceptOfferResult.BoxesFull
         FriendOffers.deleteWhere { id eq offerId }
         val copy = copiesWithIds(userId, listOf(copyId)).single()
-        val senderId = offer[FriendOffers.senderId]
         answer(NoticeKind.GIFT_ACCEPTED, senderId, userId, copy.pokemonId)
         AcceptOfferResult.Accepted(senderId, copy, null)
     }

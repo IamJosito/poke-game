@@ -20,7 +20,7 @@ const SECTION_MUSIC: Record<string, Music> = {
   shop: 'shop',
   workshop: 'workshop',
   arcade: 'arcade',
-  // The story is the minigame of the throws, from the tall grass on
+  // Without an account Pokémon are caught with the throws, from the tall grass on
   minigames: 'throw',
   training: 'training',
   idle: 'idle',

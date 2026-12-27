@@ -24,13 +24,14 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     val lock = active(side).lock
     if (lock?.kind == LockKind.RECHARGE) {
         update(side) { it.copy(lock = null) }
+        rested(side)
         message(MessageKey.RECHARGING, side)
         return
     }
     // Doing anything else, or nothing at all, starts the count again
     guardStreaks[side] = active(side).guardStreak
     if (active(side).bonded) bonds += side
-    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING - Volatile.EXPOSED - Volatile.GRUDGING) }
+    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING - Volatile.EXPOSED - Volatile.GRUDGING - Volatile.EAGER) }
     val firstTurn = !active(side).acted
     val repeated = active(side).repeating?.move?.takeIf { chosen != BattleConfig.STRUGGLE }
     val id = lock?.move ?: repeated ?: chosen
@@ -73,6 +74,7 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     val move = wield(side, id)
     announcePinch(side, move)
     emit(MoveUsed(side, id))
+    if (lock == null) hurry(side, chosen)
     if (id in CALLING_MOVES) {
         callAnother(side, move, before, firstTurn)
     } else {
@@ -111,7 +113,8 @@ private fun BattleTurn.callAnother(side: SideId, caller: Move, before: String?, 
         return
     }
     if (startCharging(side, id, called = true)) return
-    val move = wield(side, id)
+    // It goes with the priority of the one that has called it, when it is a Prankster that has raised it
+    val move = wield(side, id).let { if (Volatile.EAGER in active(side).volatiles) it.copy(priority = caller.priority) else it }
     announcePinch(side, move)
     emit(MoveUsed(side, id, called = true))
     if (caller.id == ME_FIRST) update(side) { it.copy(volatiles = it.volatiles + Volatile.HASTENED) }
@@ -136,7 +139,7 @@ private fun BattleTurn.absorbed(side: SideId, move: Move): Boolean {
     val ability = defender.abilityAgainst(active(side))
     if (move.id == THOUSAND_ARROWS && ability == "levitate") return false
     val rules = ABILITIES[ability] ?: return false
-    if (rules.immuneTo?.invoke(move, defender) != true) return false
+    if (!rules.takes(move, active(side), defender, conditions.weather)) return false
     announce(target)
     rules.absorbed(this, target)
     return true
@@ -179,6 +182,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
         message(MessageKey.FAILED, side)
         return false
     }
+    if (!taken && move.id !in FORESEEN && !hopeless(side, move)) takeTypeOf(side, move)
     if (!taken && snatched(side, move)) return false
     if (move.id in FORESEEN) {
         return foresee(side, move)
@@ -234,6 +238,11 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
         if (reached && shieldsEyes(targetSide, move)) {
             return false
         }
+        if (reached && !taken && seesThrough(targetSide, side)) {
+            learn(side)
+            message(MessageKey.NO_EFFECT, targetSide)
+            return false
+        }
         if (reached && unaffected(move, active(side), active(targetSide))) {
             message(MessageKey.NO_EFFECT, targetSide)
             return false
@@ -248,6 +257,10 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
         if (!move.knocksOut) update(side) { it.copy(aiming = false) }
         if (!reached || (accuracy != null && !chance(accuracy))) {
             emit(Missed(side))
+            // It is harder to hit than it should
+            if (reached && hitChance(move, active(side), active(targetSide).unread(), conditions, late = hasActed(targetSide)) != accuracy) {
+                learn(targetSide)
+            }
             if (reached) insure(side, move)
             crash(side, move)
             return false
@@ -263,6 +276,14 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
             unwrap()?.let { attack(side, move.copy(power = it)) } ?: healWithPresent(side, targetSide, move)
         else -> attack(side, move)
     }
+}
+
+/** Whether [move] has nobody to be used on, or the weather does not even let it begin */
+private fun BattleTurn.hopeless(side: SideId, move: Move): Boolean {
+    if (!move.aimed || targetsSelf(move, active(side))) return false
+    val target = active(side.other)
+    // Psychic Terrain only looks after its target
+    return target.fainted || conditions.stops(move.copy(priority = 0), target)
 }
 
 /** Struggle is not in the Pokédex; nothing but Protect looks at it as a move */
@@ -342,7 +363,7 @@ private fun BattleTurn.endured(side: SideId, target: SideId, hit: Int): Int {
 
 private fun multiplierByType(move: Move, target: Combatant) = effectiveness(move.type, target.typesAgainst(move.type))
 
-private fun statusOf(move: Move): Status? =
+internal fun statusOf(move: Move): Status? =
     if (move.id in BattleConfig.BADLY_POISONING) Status.BAD_POISON else AILMENTS[move.effect.ailment]
 
 /** False when it did nothing */
@@ -352,7 +373,7 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
         BattleConfig.TELEPORT -> return teleport(side)
         "stockpile" -> if (!stockpiled(side)) return false
         in BattleConfig.DRIVING_OUT -> {
-            if (staysRooted(targetSide)) return false
+            if (staysPut(targetSide, active(side))) return false
             return driveOut(side).also { if (!it) message(MessageKey.FAILED, side) }
         }
         DEFOG -> return defog(side)
@@ -455,11 +476,20 @@ private fun BattleTurn.hits(side: SideId, move: Move): Int {
     return loadDice(side, rolled)
 }
 
+/** How effective [move] would be on who the target of [side] looks like, which with no Illusion is itself */
+private fun BattleTurn.guessedMultiplier(side: SideId, move: Move): Double {
+    val team = state.team(side.other)
+    val target = team.current.guise?.let { team.current.lookingLike(team.members[it]) } ?: team.current
+    return multiplierOf(move, active(side), target, conditions.weather)
+}
+
 /** False when the target is immune */
 private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
     val target = side.other
     val multiplier = multiplierOf(move, active(side), active(target), conditions.weather)
+    if (multiplier != guessedMultiplier(side, move)) update(target) { it.copy(volatiles = it.volatiles + Volatile.SUSPECTED) }
     if (multiplier == 0.0) {
+        if (active(side).ability == NORMALIZE && normalizes(move.id)) learn(side)
         if (savedByBalloon(move, active(side), active(target))) {
             activateItem(target, spent = false)
         } else {
@@ -524,7 +554,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
     val target = side.other
     val multiplier = blow.multiplier
     val rate = move.effect.critRate + (if (active(side).focused) FOCUS_ENERGY_RATE else 0) +
-        (active(side).itemRules?.critRate ?: 0)
+        (active(side).itemRules?.critRate ?: 0) + (active(side).rules?.critRate ?: 0)
     val odds = BattleConfig.CRITICAL_ODDS[minOf(rate, BattleConfig.CRITICAL_ODDS.lastIndex)]
     val certain = move.id in BattleConfig.ALWAYS_CRITICAL || active(side).laserTurns > 0
     val powers = powersOf(side, move, boost) { hits(side, move) }
@@ -549,14 +579,15 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
         val strike = Strike(active(side), active(target), move.type, physical, multiplier, conditions.weather)
         val softened = if (covered) 1.0 else softenedByItem(target, strike)
         val byItem = softened * insistence(active(side)) * itemHit(active(side), multiplier)
-        val amount = damage(
-            active(side),
-            active(target),
+        val roll = damageRoll(random)
+        fun between(attacker: Combatant, defender: Combatant) = damage(
+            attacker,
+            defender,
             power,
             move.type,
             physical,
             critical,
-            damageRoll(random),
+            roll,
             conditions,
             multiplier,
             hitsDefense = physical || move.id in BattleConfig.HITS_DEFENSE,
@@ -564,6 +595,11 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
             byItem = byItem,
             move = move.id,
         )
+        val amount = between(active(side), active(target))
+        // It hurts more, or less, than it should
+        if (between(active(side).unread(), active(target)) != amount) learn(side)
+        if (between(active(side), active(target).unread()) != amount) learn(target)
+        if (critical && (active(side).rules?.critRate ?: 0) > 0) learn(side)
         if (covered) {
             absorbed += hitSubstitute(target, amount)
             if (critical) emit(Critical(target))
@@ -620,8 +656,12 @@ private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed, blo
     // Whoever is dragged out has had the time to eat
     val drags = direct && move.id in THROWING_OUT
     if (!drags) specialEffect(side, move, landed.total, direct)
-    val dragged = drags && !active(target).rooted && state.team(target).bench.isNotEmpty()
+    val dragged = drags && !active(target).staysPut(user) && state.team(target).bench.isNotEmpty()
     if (direct) answer(target, blow.copy(drags = dragged), Answer.AFTER_MOVE)
+    if (direct && !sheer && !dragged) {
+        pickPocket(target, move)
+        blendIn(target, move.type)
+    }
     if (!sheer) {
         ringBell(side, landed.dealt)
         // Whoever gives itself up is already gone

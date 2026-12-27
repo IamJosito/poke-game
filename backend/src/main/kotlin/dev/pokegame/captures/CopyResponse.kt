@@ -2,8 +2,6 @@ package dev.pokegame.captures
 
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
-import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -42,9 +40,8 @@ data class MoveSlotResponse(val id: String, val pp: Int)
 /**
  * One copy and its place: a slot of a Box, where [box] starts at 1 and [slot] at 0, counting rows
  * from the top left, or else [teamSlot] in the team, from 0 to 5.
- * [experience] is the one gained inside its level. Only a visitor's copies have a [seal].
+ * [experience] is the one gained inside its level.
  */
-@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CopyResponse(
     val id: Long,
@@ -74,14 +71,13 @@ data class CopyResponse(
     val currentTrainer: String?,
     /** The id of the item it holds, or null */
     val heldItem: String?,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val seal: String? = null,
 )
 
 private fun StatBlock.toPoints() = StatPointsResponse(hp, attack, defense, specialAttack, specialDefense, speed)
 
 private fun StatBlock.toStats() = StatsResponse(hp, attack, defense, specialAttack, specialDefense, speed, total)
 
-fun PokemonCopy.toResponse(seal: String? = null) = CopyResponse(
+fun PokemonCopy.toResponse() = CopyResponse(
     id,
     pokemonId,
     capturedAt.toString(),
@@ -107,5 +103,4 @@ fun PokemonCopy.toResponse(seal: String? = null) = CopyResponse(
     fromAdmin,
     currentTrainer,
     heldItem,
-    seal,
 )

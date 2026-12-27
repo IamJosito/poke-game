@@ -4,8 +4,11 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { PokemonCopy } from '../models/capture.model';
+import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
+import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { SoundService } from '../sound/sound.service';
 import { loadHeldItems } from '../catalog/held-items';
@@ -41,9 +44,10 @@ describe('BoxComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const load = async (copies: PokemonCopy[] = COPIES) => {
+      http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
       http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+      http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
       await fixture.whenStable();
     };
     const button = (label: string) =>
@@ -118,6 +122,25 @@ describe('BoxComponent', () => {
 
     await TestBed.inject(CaptureStore).releaseCopy({ ...COPIES[0], reserved: true });
     http.expectNone(`${COPIES_URL}/1`);
+  });
+
+  it('does not release the last Pokémon of an account, from the menu or from the bin', async () => {
+    const { element, load, choose, click } = setup();
+    await load([copy(1, 1, 1, 0)]);
+
+    await choose(0);
+    const release = element.querySelector<HTMLButtonElement>('[data-release]')!;
+    expect(release.disabled).toBe(true);
+    expect(release.title).toBe('You cannot be left with no Pokémon.');
+
+    await click('Select several');
+    element.querySelector<HTMLElement>('[data-trash]')!.click();
+    await vi.waitFor(() =>
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+        'You cannot be left with no Pokémon.',
+      ),
+    );
+    expect(element.querySelector('app-confirm-dialog')).toBeNull();
   });
 
   it('shows the pokemon in their slot of the first box', async () => {
@@ -479,7 +502,7 @@ describe('BoxComponent', () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
     http.expectOne(COPIES_URL).flush('boom', { status: 500, statusText: 'Error' });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
@@ -498,13 +521,13 @@ describe('BoxComponent', () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
     http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
     button('Retry')!.click();
     TestBed.tick();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
     expect(element.querySelectorAll('[data-testid="slots"] button')).toHaveLength(3);
@@ -1217,5 +1240,34 @@ describe('BoxComponent', () => {
         expect(element.querySelector('[data-testid="team-member"]')).toBeNull();
       });
     });
+  });
+
+  it('lets a visitor see, sort and release, but asks them to log in for a team', async () => {
+    localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify({ copies: COPIES, trainer: {} }));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(BoxComponent);
+    TestBed.tick();
+    TestBed.inject(HttpTestingController)
+      .expectOne(POKEMON_LIST_URL)
+      .flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const team = element.querySelector('[data-testid="team"]')!;
+    expect(team.textContent).toContain('Log in to make your team.');
+    expect(team.querySelector('[data-team-slot]')).toBeNull();
+    const logIn = vi
+      .spyOn(TestBed.inject(AuthStore), 'openLogin')
+      .mockImplementation(() => undefined);
+    team.querySelector('button')!.click();
+    expect(logIn).toHaveBeenCalled();
+
+    element.querySelector<HTMLButtonElement>('[data-slot="0"] button')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[data-testid="menu-join-team"]')).toBeNull();
+    expect(element.querySelector('[data-testid="menu-protect"]')).not.toBeNull();
+    expect(element.querySelector('[data-release]')).not.toBeNull();
   });
 });

@@ -118,13 +118,21 @@ internal val HELD_ITEMS: Map<String, ItemRules> = buildMap {
 }
 
 /**
- * The item it holds, when it can do something: neither an Embargo nor a Magic Room let it. Everything
+ * The item it holds, when it can do something: neither an Embargo, a Magic Room nor its own Klutz let it. Everything
  * an item does goes through here, by [itemRules] or by [carries], but for what still counts then: what
  * a battle gives, evolving and what only needs there to be one, which look at [Combatant.heldItem].
  */
 internal val Combatant.workingItem: String? get() = heldItem?.takeUnless { itemStopped }
 
-internal val Combatant.itemStopped: Boolean get() = embargo > 0 || Volatile.SPELLBOUND in volatiles
+internal val Combatant.itemStopped: Boolean
+    get() = embargo > 0 || Volatile.SPELLBOUND in volatiles || (ability == KLUTZ && heldItem !in KLUTZ_PROOF)
+
+internal const val KLUTZ = "klutz"
+
+/** What a Klutz gets right all the same: what only slows it down, and what looks after its ability */
+private val KLUTZ_PROOF = setOf(
+    "ability-shield", "macho-brace", "power-weight", "power-bracer", "power-belt", "power-lens", "power-band", "power-anklet",
+)
 
 /** Whether it holds [item] and it can do something */
 internal fun Combatant.carries(item: String): Boolean = workingItem == item
@@ -152,7 +160,7 @@ internal fun BattleTurn.activateItem(side: SideId, spent: Boolean) {
     } else {
         update(side) { it.copy(itemSeen = true) }
     }
-    emit(BattleEvent.Item(side, holder.pokemon.pokemonId, item, spent))
+    emit(BattleEvent.Item(side, seenSpecies(side), item, spent))
 }
 
 /** What the item of [side] multiplies the power of [move] by, without being spent */

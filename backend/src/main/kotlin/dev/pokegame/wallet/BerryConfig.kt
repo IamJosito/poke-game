@@ -10,7 +10,7 @@ enum class BerryEffect(val id: String) {
     /** Rarer Pokémon show up more often */
     HIGHER_RARITY("higher-rarity"),
 
-    /** Each story capture pays more, see [BerryConfig.MONEY_BONUS_PERCENT] */
+    /** Each capture but those of the arcade pays more, see [BerryConfig.MONEY_BONUS_PERCENT] */
     MORE_MONEY("more-money"),
 
     /** Shiny Pokémon show up more often */

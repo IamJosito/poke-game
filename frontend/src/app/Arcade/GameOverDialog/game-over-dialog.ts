@@ -29,7 +29,7 @@ export class GameOverDialogComponent {
   readonly game = input.required<Minigame>();
   /** The Pokémon that got away */
   readonly pokemonName = input.required<string>();
-  /** A visitor has no record nor place, and is told how to get them */
+  /** A visitor has no pay, record nor place, and is told how to get them */
   readonly loggedIn = input.required<boolean>();
   readonly rankingRequested = output<void>();
   readonly playAgain = output<void>();

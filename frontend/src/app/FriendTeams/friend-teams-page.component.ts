@@ -1,7 +1,8 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { loadSpeciesTypes, SpeciesTypes } from '../catalog/pokedex-catalog';
+import { SPECIES_COUNT } from '../catalog/species';
 import { FRIEND_TEAM_SIZE } from '../models/friend-team.model';
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
@@ -39,6 +40,7 @@ import { teamNames } from './team-draft';
 export class FriendTeamsPageComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly store = inject(FriendTeamStore);
+  protected readonly speciesCount = SPECIES_COUNT;
   private readonly battles = inject(FriendBattleStore);
   private readonly router = inject(Router);
   private readonly pokemonStore = inject(PokemonStore);
@@ -48,18 +50,18 @@ export class FriendTeamsPageComponent {
   private readonly itemNames = inject(HeldItemNames);
 
   protected readonly size = FRIEND_TEAM_SIZE;
-  private readonly catalog = signal<PokedexCatalog | null>(null);
+  private readonly types = signal<SpeciesTypes | null>(null);
 
   protected readonly teams = computed(() => {
-    const catalog = this.catalog();
+    const types = this.types();
     const teams = this.store.teams();
-    if (!catalog) {
+    if (!types) {
       return [];
     }
     const species = new Map(this.pokemonStore.pokemons().map((pokemon) => [pokemon.id, pokemon]));
     const names = teamNames(
       teams.map(({ pokemon }) => pokemon[0].pokemonId),
-      catalog,
+      types,
       this.language,
     );
     return teams.map(({ id, pokemon }, index) => ({
@@ -78,7 +80,7 @@ export class FriendTeamsPageComponent {
     }));
   });
   protected readonly loading = computed(
-    () => this.store.status() === 'loading' || this.catalog() === null,
+    () => this.store.status() === 'loading' || this.types() === null,
   );
   protected readonly vacant = computed(() =>
     Array.from({ length: Math.max(0, this.store.limit() - this.store.teams().length) }),
@@ -91,7 +93,7 @@ export class FriendTeamsPageComponent {
 
   constructor() {
     void this.store.load();
-    void loadCatalog().then((loaded) => this.catalog.set(loaded));
+    void loadSpeciesTypes().then((loaded) => this.types.set(loaded));
   }
 
   /** To the page where a challenge waits for its team, or to the start */

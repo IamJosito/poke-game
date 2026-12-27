@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Notice } from '../../../models/notice.model';
-import { FIRST_GENERATION_URL } from '../../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../../services/pokemon.service';
 import { snapshotHtml } from '../../../testing/html';
 import { pokemonListResponse } from '../../../testing/pokemon';
 import { GiftNoticeComponent } from './gift-notice';
@@ -30,7 +30,7 @@ describe('GiftNoticeComponent', () => {
     fixture.componentRef.setInput('notices', notices);
     TestBed.tick();
     TestBed.inject(HttpTestingController)
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
     const closed = vi.fn();

@@ -29,6 +29,8 @@ const VETERAN: TrainerCardData = {
   startedAt: '12/01/2026',
   sprite: { url: '/assets/trainers/brendan.png', name: 'Brendan', artist: 'hyo-oppa' },
   team: TEAM,
+  medals: [1, 2, 3],
+  hall: '01/02/2027 · ×2',
 };
 
 const NEWCOMER: TrainerCardData = {
@@ -40,6 +42,8 @@ const NEWCOMER: TrainerCardData = {
   startedAt: null,
   sprite: { url: '/assets/trainers/red.png', name: 'Red', artist: null },
   team: [],
+  medals: [],
+  hall: null,
 };
 
 const DESIGNS: [string, Type<CardDesign>][] = [
@@ -54,7 +58,7 @@ const DESIGNS: [string, Type<CardDesign>][] = [
 
 function render(design: Type<CardDesign>, data: TrainerCardData) {
   TestBed.configureTestingModule({
-    providers: [provideRouter([{ path: 'minigames', children: [] }])],
+    providers: [provideRouter([{ path: 'battles', children: [] }])],
   });
   const fixture = TestBed.createComponent(design);
   fixture.componentRef.setInput('data', data);
@@ -113,7 +117,7 @@ describe('trainer card designs', () => {
       'Pokédex 6 / 151',
       'Play time —',
       'Adventure started 12/01/2026',
-      'Hall of Fame —',
+      'Hall of Fame 01/02/2027 · ×2',
     ]);
   });
 
@@ -141,8 +145,15 @@ describe('trainer card designs', () => {
       expect(element.textContent).toContain('Sprite by hyo-oppa');
       expect(element.querySelectorAll('[data-testid="team"] img')).toHaveLength(6);
       expect(element.querySelector('[data-testid="team-empty"]')).toBeNull();
-      // Medals are not won yet: all eight are locked
-      expect(element.querySelectorAll('[aria-label^="Medal"]')).toHaveLength(8);
+      const medals = [...element.querySelectorAll('li[aria-label^="Medal"]')].map((medal) => [
+        medal.getAttribute('aria-label'),
+        medal.classList.contains('won'),
+      ]);
+      expect(medals).toHaveLength(8);
+      expect(medals.slice(2, 4)).toEqual([
+        ['Medal 3', true],
+        ['Medal 4, not earned yet', false],
+      ]);
       expect(snapshotHtml(element)).toMatchSnapshot();
     });
 
@@ -177,7 +188,7 @@ describe('trainer card designs', () => {
       line.textContent!.trim(),
     );
 
-    expect(lines).toEqual(['P<POKASH'.padEnd(30, '<'), '000042<1POK006<<0MED'.padEnd(30, '<')]);
+    expect(lines).toEqual(['P<POKASH'.padEnd(30, '<'), '000042<1POK006<<3MED'.padEnd(30, '<')]);
   });
 
   it('fills the ring of the hologram and the bar of the pixel card with the Pokédex', () => {

@@ -1,5 +1,6 @@
 import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { MedalComponent } from '../../../shared/Medal/medal';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
 import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
@@ -10,6 +11,12 @@ import { ReputationBarComponent } from '../../../shared/Reputation/reputation-ba
   templateUrl: './pixel-card.html',
   styleUrl: './pixel-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, NgTemplateOutlet, TranslatePipe, ReputationBarComponent],
+  imports: [
+    MedalComponent,
+    NgOptimizedImage,
+    NgTemplateOutlet,
+    TranslatePipe,
+    ReputationBarComponent,
+  ],
 })
 export class PixelCardComponent extends CardDesign {}

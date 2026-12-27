@@ -1,11 +1,16 @@
+import { SPECIES_COUNT } from '../catalog/species';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { REPUTATION_URL, REWARDS_URL } from '../services/reputation.service';
+import { ZONES_URL } from '../services/battle-zone.service';
+import { MEDALS_WON } from '../services/medals';
+import { battleZones } from '../testing/battle-zones';
 import { capturesOf, copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -29,7 +34,7 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
     // The list of the Pokédex is asked for as soon as the page opens
     http
-      .match(FIRST_GENERATION_URL)
+      .match(POKEMON_LIST_URL)
       .forEach((request) => request.flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur')));
     // The page shows its content once the browser has rendered it
     fixture.detectChanges();
@@ -39,7 +44,9 @@ describe('HomeComponent', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.querySelector('app-sidebar nav')).not.toBeNull();
-      expect(element.querySelector('app-wallet button')).not.toBeNull();
+      if (TestBed.inject(AuthStore).isLoggedIn()) {
+        expect(element.querySelector('app-wallet button')).not.toBeNull();
+      }
       expect(element.querySelector('app-reputation')).not.toBeNull();
     });
     const links = () => [...element.querySelectorAll('main a')].map((a) => a.getAttribute('href'));
@@ -67,6 +74,7 @@ describe('HomeComponent', () => {
       expect(rewards).toHaveLength(1);
     });
     rewards[0].flush({ pending: 2, rewards: [] });
+    http.expectOne(ZONES_URL).flush(battleZones(22, ['costa']));
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -74,7 +82,7 @@ describe('HomeComponent', () => {
   it('invites a visitor to log in or sign up and keeps the cards of the sections', async () => {
     const { element, links, router } = await setup();
 
-    expect(links()).toEqual(['/minigames', '/arcade', '/idle', '/training']);
+    expect(links()).toEqual(['/leaders', '/battles', '/arcade', '/idle', '/training']);
     expect(element.querySelector('[data-testid="progress"]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
 
@@ -95,7 +103,7 @@ describe('HomeComponent', () => {
     ]);
     const { element, links } = setupResult;
 
-    expect(element.textContent).toContain('2 / 151');
+    expect(element.textContent).toContain(`2 / ${SPECIES_COUNT}`);
     expect(element.textContent).toContain('47 / 120');
     expect(element.querySelector('[data-testid="pending-rewards"] .pg-dot')?.textContent).toBe('2');
     // The latest registered is Venusaur: Bulbasaur was first caught before, whatever came after
@@ -103,7 +111,40 @@ describe('HomeComponent', () => {
     // And the partner is the first of the team
     expect(element.querySelector('img[alt="Bulbasaur"]')).not.toBeNull();
     expect(links()).toContain('/reputation');
-    expect(snapshotHtml(element)).toMatchSnapshot();
+    // It only tells how many zones there are: seeing them is for their own screen
+    expect(element.querySelector('[data-testid="open-zones"]')?.textContent).toBe(
+      '3 of 8 zones open',
+    );
+    setupResult.http.expectNone(`${ZONES_URL}/seen`);
+    // The part of the Pokédex depends on how many species there are, so it is not in the snapshot
+    const percent = Math.round((2 / SPECIES_COUNT) * 100);
+    const progress = element.querySelector('[data-testid="progress"]')!;
+    expect(progress.querySelector<HTMLElement>('.pg-bar i')?.style.width).toBe(`${percent}%`);
+    expect(progress.querySelector('p b')?.textContent).toBe(`${percent} %`);
+    expect(
+      snapshotHtml(element)
+        .replace(`width: ${percent}%`, 'width: {percent}%')
+        .replace(`${percent} %`, '{percent} %'),
+    ).toMatchSnapshot();
+  });
+
+  it('leads to the gym leaders, with no medals yet', async () => {
+    const { element } = await setup();
+    const card = element.querySelector('[data-mode="leaders"]')!;
+
+    const link = card.querySelector('[data-testid="play-leaders"]')!;
+    expect(link.getAttribute('href')).toBe('/leaders');
+    expect(link.textContent?.trim()).toBe('See leaders');
+    expect(card.querySelector('[data-testid="medals"]')!.getAttribute('aria-label')).toBe(
+      '0 of 8 badges',
+    );
+    expect(card.querySelectorAll('.medal-missing')).toHaveLength(8);
+  });
+
+  it('colours the medals won', async () => {
+    TestBed.overrideProvider(MEDALS_WON, { useValue: signal(3) });
+    const { element } = await setup();
+    expect(element.querySelectorAll('.medal-missing')).toHaveLength(5);
   });
 
   it.each([
@@ -126,12 +167,12 @@ describe('HomeComponent', () => {
     await answerAccount(setupResult, []);
     const { element } = setupResult;
 
-    expect(element.textContent).toContain('0 / 151');
+    expect(element.textContent).toContain(`0 / ${SPECIES_COUNT}`);
     expect(element.textContent).toContain(
       TestBed.inject(LanguageService).translate('cardCollector.empty'),
     );
     expect(element.querySelector('.pg-flota')).toBeNull();
-    expect(element.querySelector('.md\\:flex.h-\\[134px\\]')).not.toBeNull();
+    expect(element.querySelector('.md\\:flex.h-\\[122px\\]')).not.toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 });

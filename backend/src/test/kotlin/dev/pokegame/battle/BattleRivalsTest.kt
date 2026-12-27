@@ -73,6 +73,9 @@ class BattleRivalsTest {
 
     private fun Rival.items() = team.mapNotNull { it.heldItem }
 
+    /** Those whose Klutz makes any item useless, so they hold none */
+    private val Rival.clumsy get() = team.count { it.ability == KLUTZ }
+
     @Test
     fun `an easy rival holds nothing`() {
         val story = rivals(BattleMode.STORY, 5)
@@ -95,7 +98,8 @@ class BattleRivalsTest {
         for ((size, holders) in listOf(4 to 2, 3 to 2, 2 to 1, 1 to 1)) {
             val rivals = rivals(BattleMode.STORY, 25, size)
             assertEquals(setOf(Difficulty.HARD), rivals.map { it.rules.difficulty }.toSet())
-            assertEquals(setOf(holders), rivals.map { it.items().size }.toSet())
+            assertEquals(setOf(holders), rivals.filter { it.clumsy == 0 }.map { it.items().size }.toSet())
+            assertTrue(rivals.all { it.items().size in holders - it.clumsy..holders })
             assertTrue(rivals.flatMap { it.items() }.none { it in HeldItemCatalog.RARE_IDS })
         }
     }
@@ -104,11 +108,11 @@ class BattleRivalsTest {
     fun `a whole very hard team holds something, also the rare ones`() {
         val rivals = rivals(BattleMode.STORY, 40) + rivals(BattleMode.STORY, 90)
         assertEquals(setOf(Difficulty.VERY_HARD), rivals.map { it.rules.difficulty }.toSet())
-        assertTrue(rivals.all { it.items().size == 6 })
+        assertTrue(rivals.all { it.items().size == 6 - it.clumsy })
         assertTrue(rivals.flatMap { it.items() }.any { it in HeldItemCatalog.RARE_IDS })
 
         val boss = equipped(rivals.first().team.map { it.copy(heldItem = null) }, Difficulty.BOSS, wild = false, random)
-        assertTrue(boss.all { it.heldItem != null })
+        assertTrue(boss.all { it.heldItem != null || it.ability == KLUTZ })
     }
 
     @Test
@@ -131,12 +135,11 @@ class BattleRivalsTest {
             assertEquals(setOf(difficulty), rivals.map { it.rules.difficulty }.toSet())
             val items = rivals.flatMap { it.items() }
             assertTrue(items.all { HeldItemCatalog.isBerry(it) || HeldItemCatalog.item(it)?.rarity == ItemRarity.COMMON })
+            assertTrue(difficulty == Difficulty.NORMAL || items.size == 150 - rivals.sumOf { it.clumsy })
             difficulty to items
         }
         assertTrue(chances.getValue(Difficulty.NORMAL).size in 1..<150)
         assertTrue(chances.getValue(Difficulty.NORMAL).all(HeldItemCatalog::isBerry))
-        assertEquals(150, chances.getValue(Difficulty.HARD).size)
-        assertEquals(150, chances.getValue(Difficulty.VERY_HARD).size)
         // Not only berries
         assertFalse(chances.getValue(Difficulty.VERY_HARD).all(HeldItemCatalog::isBerry))
     }
@@ -158,7 +161,8 @@ class BattleRivalsTest {
             check(ASSAULT_VEST, "status" !in classes)
             check("eviolite", species.id in STILL_EVOLVING)
             check("black-sludge", "poison" in species.types)
-            check("flame-orb", ability.id == "guts" && "fire" !in species.types)
+            check("flame-orb", ability.id in setOf("guts", "flare-boost") && "fire" !in species.types)
+            check("toxic-orb", ability.id in setOf("poison-heal", "toxic-boost") && "poison" !in species.types)
             check(AIR_BALLOON, effectiveness("ground", species.types) > 1 && ability.id != "levitate")
             check("light-clay", moves.any { it.id == "reflect" || it.id == "light-screen" })
             BOOSTERS.forEach { (type, boosters) ->
@@ -166,7 +170,7 @@ class BattleRivalsTest {
             }
             TYPE_BERRIES.forEach { (type, berry) -> check(berry, effectiveness(type, species.types) > 1) }
             // Even without the rare ones there is always enough for a whole team
-            assertTrue(items.keys.count { it !in HeldItemCatalog.RARE_IDS } >= BattleConfig.TEAM_SIZE)
+            assertTrue(ability.id == KLUTZ || items.keys.count { it !in HeldItemCatalog.RARE_IDS } >= BattleConfig.TEAM_SIZE, "$pokemon")
         }
     }
 

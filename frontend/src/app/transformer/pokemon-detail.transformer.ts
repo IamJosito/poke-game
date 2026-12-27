@@ -1,3 +1,4 @@
+import { SPECIES_COUNT } from '../catalog/species';
 import { TranslationKey } from '../i18n/translations';
 import {
   ApiAbility,
@@ -17,8 +18,6 @@ import {
   StatName,
 } from '../models/pokemon-detail.model';
 import { toId } from './pokemon.transformer';
-
-const FIRST_GENERATION_SIZE = 151;
 
 type SpriteSource = {
   game: TranslationKey;
@@ -119,19 +118,34 @@ function cleanText(text: string): string {
   return text.replace(/­\s*/g, '').replace(/\s+/g, ' ').trim();
 }
 
-export function toEvolutionStages({ chain }: ApiEvolutionChain): number[][] {
+/** Whether there is a way to evolve into it: PokeAPI has Manaphy after Phione, which only hatches from it */
+const isEvolution = (link: ApiChainLink) => link.evolution_details.length > 0;
+
+/** The links the line of [id] may start at: the first one and those that nobody evolves into */
+function startsOf(link: ApiChainLink): ApiChainLink[] {
+  const after = link.evolves_to.flatMap((next) =>
+    isEvolution(next) ? startsOf(next).slice(1) : startsOf(next),
+  );
+  return [link, ...after];
+}
+
+function lineFrom(start: ApiChainLink): number[][] {
   const stages: number[][] = [];
-  let links: ApiChainLink[] = [chain];
+  let links: ApiChainLink[] = [start];
   while (links.length) {
-    const ids = links
-      .map((link) => toId(link.species.url))
-      .filter((id) => id <= FIRST_GENERATION_SIZE);
+    const ids = links.map((link) => toId(link.species.url)).filter((id) => id <= SPECIES_COUNT);
     if (ids.length) {
       stages.push(ids);
     }
-    links = links.flatMap((link) => link.evolves_to);
+    links = links.flatMap((link) => link.evolves_to.filter(isEvolution));
   }
   return stages;
+}
+
+/** The species of the line of [id], by stages */
+export function toEvolutionStages({ chain }: ApiEvolutionChain, id: number): number[][] {
+  const lines = startsOf(chain).map(lineFrom);
+  return lines.find((stages) => stages.some((ids) => ids.includes(id))) ?? lines[0];
 }
 
 export function toPokemonDetail(
@@ -159,7 +173,7 @@ export function toPokemonDetail(
     })),
     femaleRatio: species.gender_rate < 0 ? null : species.gender_rate / 8,
     captureRate: species.capture_rate,
-    evolutionStages: toEvolutionStages(evolution),
+    evolutionStages: toEvolutionStages(evolution, pokemon.id),
     sprites: toSpriteSets(pokemon.sprites),
   };
 }

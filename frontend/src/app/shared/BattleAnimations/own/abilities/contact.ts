@@ -1,10 +1,10 @@
 import type { OwnMove } from '../frame';
 import { TAU, mix } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 
 /** What passes from the one with the ability to the other one, by contact or as it faints */
 export default {
-  static: ofPieces(
+  static: ofAbility(
     1.3,
     460,
     [
@@ -18,7 +18,7 @@ export default {
       K.crackle(0.45, 1.2, { n: 5 });
     },
   ),
-  'flame-body': ofPieces(
+  'flame-body': ofAbility(
     1.4,
     721,
     [
@@ -32,7 +32,7 @@ export default {
       K.flames(D.x, D.foot, 80, 80, 20, 11, K.env(0.65, 1.3), 5);
     },
   ),
-  'poison-point': ofPieces(1.3, 920, [[0.02, 'typePoison']], () => {
+  'poison-point': ofAbility(1.3, 920, [[0.02, 'typePoison']], () => {
     K.dk(0.25);
     for (let i = 0; i < 8; i++) {
       const [x, y] = K.pos('A'),
@@ -43,7 +43,7 @@ export default {
     K.shots('aguja', 'veneno', { w: 'A', n: 4, t0: 0.3, gap: 0.03, fl: 0.22, r: 11, arc: 0 });
     K.rise('burbuja', 'veneno', { w: 'D', t0: 0.55, t1: 1.25, n: 9, life: 0.45 });
   }),
-  'poison-touch': ofPieces(
+  'poison-touch': ofAbility(
     1.3,
     1057,
     [
@@ -58,7 +58,7 @@ export default {
       K.rain('gota', 'veneno', { t0: 0.4, t1: 0.8, n: 7, r: 6, h: 0, W: 60, slant: 0 });
     },
   ),
-  'effect-spore': ofPieces(1.5, 1194, [[0.02, 'typeGrass']], () => {
+  'effect-spore': ofAbility(1.5, 1194, [[0.02, 'typeGrass']], () => {
     K.dk(0.2);
     for (const [k, q] of [
       ['planta', 0],
@@ -68,7 +68,7 @@ export default {
       K.clouds(k, { from: 'A', t0: 0.05 + q, t1: 1.4, n: 5, r: 9, W: 110, H: 60 });
     K.rain('bola', 'planta', { t0: 0.4, t1: 1, n: 14, r: 4, fl: 0.5, slant: 0, h: 40, pop: 0 });
   }),
-  'cute-charm': ofPieces(1.4, 1269, [[0.02, 'love']], () => {
+  'cute-charm': ofAbility(1.4, 1269, [[0.02, 'love']], () => {
     K.icon('brillo', 'luz', 0.03, 0.4, { w: 'A', r: 14, dx: 26, dy: -60 });
     K.shots('corazon', 'hada', {
       w: 'A',
@@ -83,7 +83,7 @@ export default {
     });
     K.icon('corazon', 'rojo', 0.75, 1.35, { r: 18, dy: -40, mode: 'beat' });
   }),
-  'cursed-body': ofPieces(
+  'cursed-body': ofAbility(
     1.5,
     1437,
     [
@@ -97,7 +97,7 @@ export default {
       K.icon('candado', 'sombra', 0.75, 1.45, { r: 20, mode: 'shake' });
     },
   ),
-  aftermath: ofPieces(
+  aftermath: ofAbility(
     1.5,
     1512,
     [
@@ -115,12 +115,12 @@ export default {
       K.clouds('oscuro', { w: 'A', t0: 0.6, t1: 1.45, n: 8, r: 15, W: 130 });
     },
   ),
-  stench: ofPieces(1.4, 1556, [[0.02, 'typePoison']], () => {
+  stench: ofAbility(1.4, 1556, [[0.02, 'typePoison']], () => {
     K.clouds('acido', { from: 'A', t0: 0.05, t1: 1.35, n: 11, r: 12, W: 120, H: 70 });
     K.lean(0.6, 1.2, 0.24, 'D');
     K.icon('aviso', 'luz', 0.7, 1.25, { r: 13, dy: -58, mode: 'shake' });
   }),
-  synchronize: ofPieces(1.5, 1848, [[0.02, 'typePsychic']], (t, _s, A, D) => {
+  synchronize: ofAbility(1.5, 1848, [[0.02, 'typePsychic']], (t, _s, A, D) => {
     K.dk(0.4);
     for (const w of ['A', 'D'] as const)
       K.rings('psi', { w, t0: 0.05, n: 3, gap: 0.2, R0: 70, R1: 24, len: 0.5 });
@@ -136,7 +136,7 @@ export default {
       );
     K.tint('D', 'psi', 0.45, 0.8, 1.4);
   }),
-  'liquid-ooze': ofPieces(
+  'liquid-ooze': ofAbility(
     1.4,
     1985,
     [

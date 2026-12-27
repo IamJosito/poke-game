@@ -45,7 +45,7 @@ class BattleRaresTest {
     fun `only trainers at very hard or above give rare items`() {
         val trainer = OpponentKind.TRAINER
         assertTrue(BattleRules(trainer, Difficulty.VERY_HARD, TrainerCategory.VETERAN).givesRares)
-        assertTrue(BattleRules(OpponentKind.LEADER, Difficulty.BOSS, TrainerCategory.GYM_LEADER).givesRares)
+        assertFalse(BattleRules(OpponentKind.LEADER, Difficulty.BOSS, TrainerCategory.GYM_LEADER).givesRares)
         assertFalse(BattleRules(trainer, Difficulty.HARD, TrainerCategory.HIKER).givesRares)
         assertFalse(BattleRules(OpponentKind.WILD, Difficulty.VERY_HARD).givesRares)
         assertFalse(BattleRules(OpponentKind.FRIEND, Difficulty.VERY_HARD).givesRares)

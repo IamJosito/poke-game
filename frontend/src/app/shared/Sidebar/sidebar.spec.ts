@@ -56,7 +56,8 @@ describe('SidebarComponent', () => {
     ).toEqual(['Adventure', 'Pokémon', 'Resources', 'System']);
     expect(links()).toEqual([
       ['Home', '/'],
-      ['Story mode', '/minigames'],
+      ['Gym Leaders', '/leaders'],
+      ['Pokémon Battles', '/battles'],
       ['Arcade mode', '/arcade'],
       ['Gathering', '/idle'],
       ['Training', '/training'],
@@ -68,7 +69,7 @@ describe('SidebarComponent', () => {
       ['Bag', '/bag'],
       ['Settings', '/settings'],
     ]);
-    expect(element.querySelectorAll('a.pg-ni svg')).toHaveLength(12);
+    expect(element.querySelectorAll('a.pg-ni svg')).toHaveLength(13);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -107,6 +108,21 @@ describe('SidebarComponent', () => {
     await fixture.whenStable();
 
     expect(current()).toEqual(['/idle']);
+  });
+
+  it.each([
+    ['/battles/wild', '/battles'],
+    ['/battle?mode=wild', '/battles'],
+    ['/battle?mode=arcade', '/arcade'],
+    ['/battle?mode=gym&leader=misty', '/leaders'],
+    ['/battle?mode=league', '/leaders'],
+    ['/leaders/misty/team', '/leaders'],
+    ['/minigames', '/battles'],
+  ])('at %s marks %s', async (url, marked) => {
+    const { element } = await setup(null, true, ASH_SESSION, url);
+    expect(
+      [...element.querySelectorAll('[aria-current]')].map((link) => link.getAttribute('href')),
+    ).toEqual([marked]);
   });
 
   it('logs out', async () => {

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { loadCatalog } from '../../../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../../../testing/catalog';
 import { Challenge } from '../../../models/friend-battle.model';
 import { FriendTeam } from '../../../models/friend-team.model';
 import { COPIES_URL } from '../../../services/capture.service';
@@ -50,7 +50,7 @@ describe('Challenges between friends', () => {
         live.provider,
       ],
     });
-    await loadCatalog();
+    await loadWholeCatalog();
     const http = TestBed.inject(HttpTestingController);
     const store = TestBed.inject(FriendBattleStore);
     const settle = async () => {

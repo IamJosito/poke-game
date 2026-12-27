@@ -44,4 +44,7 @@ fun BattleState.withPlayer(change: (Combatant) -> Combatant) = copy(player = pla
 
 fun BattleState.withRival(change: (Combatant) -> Combatant) = copy(rival = rival.with(change(rival.current)))
 
+/** The rival has already seen the ability of the Pokémon of the player that is out */
+fun BattleState.read() = withPlayer { it.copy(seenAbilities = it.seenAbilities + it.baseAbility) }
+
 inline fun <reified T : BattleEvent> TurnResult.all(): List<T> = events.filterIsInstance<T>()

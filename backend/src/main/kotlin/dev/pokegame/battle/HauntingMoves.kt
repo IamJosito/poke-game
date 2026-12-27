@@ -101,7 +101,7 @@ private fun BattleTurn.tar(side: SideId, move: Move): Boolean {
     val slowed = active(target).stage(Stat.SPEED)
     changeStats(target, move, side)
     val covered = mark(target, Volatile.TARRED, MessageKey.TARRED)
-    return covered || active(target).stage(Stat.SPEED) < slowed
+    return covered || active(target).stage(Stat.SPEED) != slowed
 }
 
 /** It cannot lift who has been brought down by a move */
@@ -167,7 +167,7 @@ internal fun pointlessToHaunt(state: BattleState, move: Move): Boolean {
     return outOfReach(move, self, foe) || when (move.id) {
         ATTRACT -> foe.infatuated || foe.abilityAgainst(self) == "oblivious"
         // It has to get ahead of the foe
-        ELECTRIFY -> !state.outspeeds(SideId.RIVAL)
+        ELECTRIFY -> !state.getsAhead(move)
         in IDENTIFYING, MIRACLE_EYE -> foe.seenThrough || (foe.stage(Stat.EVASION) <= 0 && !self.gainsAgainst(foe, move))
         GRUDGE -> false
         HEAL_BLOCK -> foe.healBlock > 0
@@ -190,7 +190,7 @@ internal fun worthwhileToHaunt(state: BattleState, move: Move): Boolean {
     val shaky = self.moves.map { Pokedex.move(it.id) }.any { !it.knocksOut && it.power != null && (it.accuracy ?: 100) <= 70 }
     return when (move.id) {
         ATTRACT, NIGHTMARE, OCTOLOCK, TORMENT, in IDENTIFYING, MIRACLE_EYE -> true
-        ELECTRIFY -> effectiveness("electric", self.types) == 0.0 || self.ability in setOf("volt-absorb", "lightning-rod")
+        ELECTRIFY -> effectiveness("electric", self.types) == 0.0 || self.ability in setOf("volt-absorb", "lightning-rod", "motor-drive")
         HEAL_BLOCK -> foe.moves.any { MoveFlags.has(it.id, "heal") } || foe.seeds(self)
         POWDER -> last?.type == "fire"
         SPIDER_WEB -> foe.wearsOut || foe.perish > 0

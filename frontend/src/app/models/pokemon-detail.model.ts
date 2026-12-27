@@ -39,7 +39,7 @@ export type PokemonDetail = {
   /** Chance of being female, from 0 to 1; `null` for genderless Pokémon */
   femaleRatio: number | null;
   captureRate: number;
-  /** Pokédex numbers of the first generation family, one list per evolution stage */
+  /** Pokédex numbers of the family, without those not in the game, one list per evolution stage */
   evolutionStages: number[][];
   sprites: SpriteSet[];
 };

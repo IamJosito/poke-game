@@ -32,6 +32,7 @@ import { MoneyEffectsService } from '../../shared/Wallet/money-effects.service';
 import { REWARDS } from '../../shared/Wallet/rewards';
 import { SoundService } from '../../sound/sound.service';
 import { ArcadeStore } from '../../store/arcade.store';
+import { AuthStore } from '../../store/auth.store';
 import { CaptureStore } from '../../store/capture.store';
 import { Rarity, rarityKey } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
@@ -107,6 +108,8 @@ export class RoundEndComponent {
   protected readonly won = this.encounter.closing() === 'won';
   protected readonly arcadeMode = this.encounter.mode === 'arcade';
   protected readonly cap = REWARDS.arcadeMax;
+  /** A visitor plays for nothing */
+  protected readonly paid = inject(AuthStore).isLoggedIn;
   protected readonly berryPercent = MONEY_BONUS_PERCENT;
   protected readonly rarityKey = computed(() => rarityKey(this.rarity()));
   /** The item the Pokémon held, once it can be told: neither before the Pokémon shows up */

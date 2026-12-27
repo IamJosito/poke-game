@@ -1,13 +1,18 @@
-// Downloads from PokeAPI what the backend needs to know about the first generation, with every move
-// of the main games, and writes it to backend/src/main/resources/pokedex/: pokedex.json and, what
+// Downloads from PokeAPI what the backend needs to know about the species of the game, with every
+// move of the main games, and writes it to backend/src/main/resources/pokedex/: pokedex.json and, what
 // each species can be taught, learnable-moves.json. Run it with `node scripts/pokedex-data.mjs` and,
-// after it, `node scripts/pokedex-catalog.mjs` for the frontend.
+// after it, `node scripts/pokedex-catalog.mjs` for the frontend. How many species there are, the first
+// ones of the National Pokédex, is only written in species-limit.json: to turn on more, change it there
+// and run these two, `node scripts/held-items.mjs` and `node scripts/sprite-boxes.mjs`.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const API = 'https://pokeapi.co/api/v2';
-const SPECIES = 151;
+/** The species of the game, from the first one of the National Pokédex */
+const { species: SPECIES } = JSON.parse(
+  await readFile(new URL('./species-limit.json', import.meta.url), 'utf8'),
+);
 const NATURES = 25;
 const GROWTH_RATES = 6;
 const PARALLEL = 8;
@@ -56,10 +61,21 @@ const MOVE_EFFECTS = JSON.parse(
 const MOVE_NUMBERS = JSON.parse(
   await readFile(new URL('./move-numbers.json', import.meta.url), 'utf8'),
 );
+// Smeargle only learns Sketch, which keeps for good any move it has seen, and that move is disabled here. So
+// it is taught any move but those Sketch can never keep, or that only work for another species, and the wild
+// ones know, by level, a few chosen by hand
+const SKETCH = 'sketch';
+const SKETCHED = JSON.parse(
+  await readFile(new URL('./sketch-moves.json', import.meta.url), 'utf8'),
+);
 // Text PokeAPI repeats for the moves a game left out, which describes nothing. That of a move that
 // cannot be used twice in a row is a real one
 const MISSING_TEXT =
   /can.?t be used(?! twice)|no se puede (usar|utilizar)|no puede usarse(?! dos veces)/i;
+
+// Stones do nothing in this game, but Murkrow does become Honchkrow, as if its stone were one more of the
+// conditions the game has not
+const HONCHKROW = 430;
 
 const cache = new Map();
 
@@ -124,7 +140,8 @@ function descriptions(entries) {
 
 /**
  * What the ability does, in both languages, one paragraph per line. What it does outside battle is
- * left out, and the only table PokeAPI has (Forewarn) becomes one line per row.
+ * left out, and the only table PokeAPI has (Forewarn) becomes one line per row. An ability without
+ * its text is told at the end, and a test of the backend fails until it has it.
  */
 function effects(entries, id) {
   const en = entries
@@ -134,14 +151,10 @@ function effects(entries, id) {
     .filter((line) => line && !/^(overworld:|power \||-+:)/i.test(line))
     .map((line) => line.replace(/^(\d+) \| /, '$1: '))
     .join('\n');
-  const es = SPANISH_EFFECTS[id];
-  if (!en || !es) {
-    throw new Error(`No effect for the ability ${id}`);
-  }
-  return { es, en };
+  return { es: SPANISH_EFFECTS[id] ?? null, en: en || null };
 }
 
-/** How the species evolves from another one of the first generation, or null */
+/** How the species evolves from another one of the game, or null */
 function evolutionOf(chain, id) {
   const find = (link, from) => {
     if (idOf(link.species) === id) {
@@ -156,7 +169,8 @@ function evolutionOf(chain, id) {
     return null;
   };
   const found = find(chain, null);
-  if (!found?.from || found.from > SPECIES) {
+  // Manaphy hatches Phione, which PokeAPI has as an evolution with no way of evolving
+  if (!found?.from || found.from > SPECIES || !found.details.length) {
     return null;
   }
   const byLevel = found.details.find(
@@ -167,8 +181,34 @@ function evolutionOf(chain, id) {
   }
   const byHappiness = found.details.some((detail) => detail.min_happiness);
   const byTrade = found.details.some((detail) => detail.trigger.name === 'trade');
-  const trigger = byHappiness ? 'happiness' : byTrade ? 'trade' : 'other';
+  // On going up a level with something this game has not: a place, a move, an item, the time of the day...
+  const byCondition =
+    id === HONCHKROW || found.details.some((detail) => detail.trigger.name === 'level-up');
+  // What Nincada leaves behind when it evolves
+  const byShedding = found.details.some((detail) => detail.trigger.name === 'shed');
+  const ways = [
+    ['happiness', byHappiness],
+    ['trade', byTrade],
+    ['condition', byCondition],
+    ['shed', byShedding],
+  ];
+  const trigger = ways.find(([, applies]) => applies)?.[0] ?? 'other';
   return { from: found.from, trigger, level: null };
+}
+
+/**
+ * Whether the species evolves in some official game, also into one that is not in this one. The
+ * evolutions that ask for another form, as those of the Mr. Mime and the Farfetch'd of Galar, are
+ * not of the species.
+ */
+function evolves(chain, id) {
+  if (idOf(chain.species) !== id) {
+    return chain.evolves_to.some((next) => evolves(next, id));
+  }
+  return chain.evolves_to.some(({ evolution_details: details }) =>
+    // The number of the usual form is that of the species
+    details.some(({ required_pokemon_form: form }) => !form || idOf(form) === id),
+  );
 }
 
 /**
@@ -202,6 +242,12 @@ async function learnsetOf(pokemon) {
     .get(game)
     .sort((a, b) => a.level - b.level || a.order - b.order || a.id.localeCompare(b.id))
     .map(({ id, level }) => ({ id, level }));
+  if (moves.every(({ id }) => id === SKETCH)) {
+    return {
+      learnsetGame: game,
+      moves: Object.entries(SKETCHED.level).map(([id, level]) => ({ id, level })),
+    };
+  }
   return { learnsetGame: game, moves };
 }
 
@@ -295,18 +341,24 @@ const species = await each(range(SPECIES), async (id) => {
   const { chain } = await get(info.evolution_chain.url);
   return {
     id,
-    name: pokemon.name,
+    // That of the species, as the one of the Pokémon may bring its form, like that of deoxys-normal
+    name: info.name,
     types: pokemon.types.sort((a, b) => a.slot - b.slot).map(({ type }) => type.name),
     baseStats: Object.fromEntries(
       pokemon.stats.map(({ stat, base_stat: value }) => [camel(stat.name), value]),
     ),
     captureRate: info.capture_rate,
+    // Only those that are, legendary or mythical
+    ...((info.is_legendary || info.is_mythical) && { legendary: true }),
+    // Only the babies, which hatch and evolve sooner than the rest
+    ...(info.is_baby && { baby: true }),
     baseExperience: pokemon.base_experience,
     // In hectograms
     weight: pokemon.weight,
     genderRate: info.gender_rate,
     growthRate: info.growth_rate.name,
     evolution: evolutionOf(chain, id),
+    ...(evolves(chain, id) && { evolves: true }),
     abilities: pokemon.abilities
       .sort((a, b) => a.slot - b.slot)
       .map(({ ability, is_hidden: hidden }) => ({ id: ability.name, hidden })),
@@ -349,6 +401,12 @@ if (moveIds.length !== MOVES) {
   throw new Error(`${moveIds.length} moves instead of ${MOVES}`);
 }
 const known = new Set(moveIds);
+for (const { level } of learnable.filter(({ level }) => SKETCH in level)) {
+  delete level[SKETCH];
+  for (const id of moveIds.filter((move) => !SKETCHED.never.includes(move))) {
+    level[id] = 1;
+  }
+}
 for (const { id, level, machine, tutor, egg } of learnable) {
   const unknown = [...Object.keys(level), ...machine, ...tutor, ...egg].find(
     (move) => !known.has(move),
@@ -394,6 +452,10 @@ const abilities = await each(abilityIds, async (id) => {
   };
 });
 console.log(`${abilities.length} abilities`);
+const untold = abilities.filter(({ effect }) => !effect.es || !effect.en).map(({ id }) => id);
+if (untold.length) {
+  console.warn(`Without effect in some language, for ability-effects.es.json: ${untold.join(', ')}`);
+}
 
 const natures = await each(range(NATURES), async (number) => {
   const nature = await get(`nature/${number}`);

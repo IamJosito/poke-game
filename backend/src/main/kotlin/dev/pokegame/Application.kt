@@ -18,7 +18,10 @@ import dev.pokegame.auth.VerificationCodes
 import dev.pokegame.auth.accountRoutes
 import dev.pokegame.auth.authRoutes
 import dev.pokegame.battle.BattleRepository
+import dev.pokegame.battle.BattleZones
+import dev.pokegame.battle.ZoneRepository
 import dev.pokegame.battle.battleRoutes
+import dev.pokegame.battle.zoneRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
 import dev.pokegame.captures.EncounterRepository
@@ -52,6 +55,9 @@ import dev.pokegame.friends.liveOriginsOf
 import dev.pokegame.friends.liveRoutes
 import dev.pokegame.friends.offerRoutes
 import dev.pokegame.friends.tellFriendsOfPresence
+import dev.pokegame.gyms.GymLeagues
+import dev.pokegame.gyms.GymRepository
+import dev.pokegame.gyms.gymRoutes
 import dev.pokegame.health.healthRoutes
 import dev.pokegame.idle.Farm
 import dev.pokegame.idle.FarmRepository
@@ -73,9 +79,13 @@ import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
 import dev.pokegame.keepalive.keepAlive
+import dev.pokegame.starter.StarterRepository
+import dev.pokegame.starter.starterRoutes
+import dev.pokegame.tournament.Tournament
+import dev.pokegame.tournament.TournamentRepository
+import dev.pokegame.tournament.tournamentRoutes
 import dev.pokegame.users.UserRepository
 import dev.pokegame.users.trainerRoutes
-import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.WalletRepository
 import dev.pokegame.wallet.walletRoutes
 import dev.pokegame.workshop.WorkshopRepository
@@ -107,7 +117,6 @@ fun Application.module() {
     configureApi(
         dataSource,
         emails,
-        GuestWalletSigner(key),
         emailSender,
         VerificationCodes(key),
         liveOrigins = origins,
@@ -128,7 +137,6 @@ fun Application.module() {
 fun Application.configureApi(
     dataSource: DataSource,
     emails: EmailHasher,
-    guestWallets: GuestWalletSigner,
     emailSender: EmailSender,
     codes: VerificationCodes,
     clock: Clock = Clock.systemUTC(),
@@ -162,11 +170,15 @@ fun Application.configureApi(
     tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
     val sessions = SessionRepository(database, noticeHub, liveSessions)
     val users = UserRepository(database)
-    val wallets = WalletRepository(database, clock)
+    val wallets = WalletRepository(database)
     val inventories = InventoryRepository(database, clock)
     val heldItems = HeldItemRepository(database)
     val admins = AdminRepository(database, clock, noticeHub)
     val prices = PriceRepository(database, clock, noticeHub)
+    val zones = BattleZones.load()
+    val gyms = GymLeagues.load()
+    val tournament = Tournament.load()
+    val battles = BattleRepository(database, zones, gyms, tournament, random, clock)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -176,8 +188,9 @@ fun Application.configureApi(
     )
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database), sessions, wallets, guestWallets, prices)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, guestWallets, prices, clock)
+        captureRoutes(CaptureRepository(database), sessions, wallets, prices)
+        encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
+        starterRoutes(StarterRepository(database, random), sessions)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
@@ -188,20 +201,23 @@ fun Application.configureApi(
             sessions,
             prices,
         )
-        battleRoutes(BattleRepository(database, random), sessions, prices)
+        battleRoutes(battles, zones, gyms, sessions, prices)
+        zoneRoutes(ZoneRepository(database, zones), zones, sessions)
+        gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
+        tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
-        walletRoutes(wallets, sessions, guestWallets)
+        walletRoutes(wallets, sessions)
         heldItemRoutes(heldItems, sessions)
-        shopRoutes(inventories, sessions, guestWallets, prices, clock)
+        shopRoutes(inventories, sessions, prices, clock)
         priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)
         effectRoutes(SeenEffectRepository(database), sessions)
         adminRoutes(users, sessions, AdminAccess(admins, heldItems, LoginLimiter(clock), clock))
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
-        friendRoutes(friends, friendGroups, offers, sessions, noticeHub, liveTrades, liveBattles)
+        friendRoutes(friends, friendGroups, offers, sessions, noticeHub, liveTrades, liveBattles, gyms)
         friendGroupRoutes(friendGroups, sessions, noticeHub)
         challengeRoutes(liveBattles, sessions)
         friendBattleRoutes(friendBattles, sessions)

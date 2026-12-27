@@ -11,10 +11,13 @@ const steady = Symbol.for('pokegame.steadyFrames');
 if (!(steady in window)) {
   const { setTimeout, clearTimeout, performance } = globalThis;
   const now = performance.now.bind(performance);
+  // The real clock goes on when the page is taken away after its tests, and whoever asked for the
+  // pending frame, like GSAP, would look for what is no longer there
+  const stillThere = () => 'cancelAnimationFrame' in globalThis;
   Object.assign(window, {
     [steady]: true,
     requestAnimationFrame: (callback: FrameRequestCallback) =>
-      Number(setTimeout(() => callback(now()), FRAME)),
+      Number(setTimeout(() => stillThere() && callback(now()), FRAME)),
     cancelAnimationFrame: (frame: number) => clearTimeout(frame),
   });
 }

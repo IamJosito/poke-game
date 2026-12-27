@@ -238,7 +238,7 @@ internal fun BattleTurn.spite(target: SideId, amount: Int = SPITE_PP): Boolean {
 
 /** Null when an Ability Shield keeps it off */
 internal fun BattleTurn.dissolveAbility(target: SideId): Boolean? {
-    if (active(target).abilityGone) return false
+    if (active(target).abilityGone || active(target).baseAbility in PERMANENT) return false
     if (shieldsAbility(target)) return null
     loseAbility(target, Message(MessageKey.ABILITY_GONE, target)) { it.copy(abilityGone = true) }
     return true
@@ -246,9 +246,11 @@ internal fun BattleTurn.dissolveAbility(target: SideId): Boolean? {
 
 /** Its ability becomes Insomnia, which also wakes it up; null when an Ability Shield keeps it off */
 private fun BattleTurn.worry(target: SideId): Boolean? {
-    if (active(target).baseAbility == "insomnia") return false
+    val before = active(target).baseAbility
+    if (before == "insomnia" || before == TRUANT || before in PERMANENT) return false
     if (shieldsAbility(target)) return null
     loseAbility(target, Message(MessageKey.WORRIED, target)) { it.copy(abilityOverride = "insomnia") }
+    learn(target, "insomnia")
     if (active(target).status == Status.SLEEP) cure(target)
     return true
 }
@@ -256,13 +258,20 @@ private fun BattleTurn.worry(target: SideId): Boolean? {
 /** The ability of [side] stops working, and with it what only lasted while it did */
 internal fun BattleTurn.loseAbility(side: SideId, told: Message, change: (Combatant) -> Combatant) {
     val lost = active(side).ability
+    unmask(side)
     update(side) {
         change(it).run {
-            copy(flashFired = false, entryPending = false, volatiles = volatiles - Volatile.UNBURDENED)
+            copy(
+                flashFired = false,
+                entryPending = false,
+                slowTurns = 0,
+                volatiles = volatiles - Volatile.UNBURDENED - Volatile.LOAFING - Volatile.RECOLOURED,
+            )
         }
     }
     emit(told)
     settleWeather()
+    settleForms()
     if (lost == "neutralizing-gas" && active(side.other).suppressed) {
         update(side.other) { it.copy(suppressed = false) }
         message(MessageKey.GAS_ENDED, side)
@@ -271,7 +280,7 @@ internal fun BattleTurn.loseAbility(side: SideId, told: Message, change: (Combat
 }
 
 private fun BattleTurn.soak(target: SideId): Boolean {
-    if (active(target).types == listOf("water")) return false
+    if (active(target).types == listOf("water") || active(target).setInItsTypes) return false
     update(target) { it.retyped(listOf("water")) }
     message(MessageKey.SOAKED, target)
     return true
@@ -431,11 +440,10 @@ internal fun pointlessOnFoe(state: BattleState, move: Move): Boolean {
         "disable" -> foe.disabled != null || last == null
         "encore" -> foe.encored != null || last == null || last.id in UNREPEATABLE
         "spite" -> last == null
-        "gastro-acid" -> foe.shieldedAbility || foe.abilityGone || foe.ability in WITHOUT_EFFECT || foe.ability !in ABILITIES
+        "gastro-acid" -> foe.abilityGone || !foe.worthSpoiling
         // An ability with no effect is no loss either
-        "worry-seed" -> foe.shieldedAbility || foe.ability in WITHOUT_EFFECT || foe.ability !in ABILITIES ||
-            foe.ability == "insomnia"
-        "soak" -> foe.types == listOf("water")
+        "worry-seed" -> !foe.worthSpoiling || foe.ability == "insomnia"
+        "soak" -> foe.types == listOf("water") || foe.setInItsTypes
         "block", "mean-look" -> state.trapped(SideId.PLAYER) || "ghost" in foe.types || foe.carries(SHED_SHELL) ||
             (state.player.bench.isEmpty() && !state.rules.canFlee)
         CURSE -> if ("ghost" in self.types) {

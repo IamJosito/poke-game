@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { MoveClass, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { MoveClass, CommonCatalog } from '../catalog/pokedex-catalog';
 import { Language, TranslationKey } from '../i18n/translations';
 import { BattleMoveSlot } from '../models/battle.model';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -24,7 +24,7 @@ const CLASS_KEYS: Record<MoveClass, TranslationKey> = {
 export class MoveCardComponent {
   readonly move = input.required<string>();
   readonly moves = input.required<BattleMoveSlot[]>();
-  readonly catalog = input.required<PokedexCatalog | null>();
+  readonly catalog = input.required<CommonCatalog | null>();
   readonly language = input.required<Language>();
   readonly phone = input(false);
 

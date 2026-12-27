@@ -8,7 +8,7 @@ import { SOUND_SETTINGS_KEY, SoundService } from '../sound/sound.service';
 import { TRAINER_URL } from '../services/trainer.service';
 import { ToastService } from '../shared/Toast/toast.service';
 import { MotionStore } from '../store/motion.store';
-import { artistCredits } from '../Trainer/catalog/catalog';
+import { artistCredits } from '../Trainer/catalog/artist-credits';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
 import { storeSession } from '../testing/session';

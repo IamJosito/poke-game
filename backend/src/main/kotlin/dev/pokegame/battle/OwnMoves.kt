@@ -118,7 +118,7 @@ private fun BattleTurn.drum(side: SideId): Boolean {
 }
 
 private val Combatant.canDrum: Boolean
-    get() = hp * 2 > stats.hp && stage(Stat.ATTACK) < BattleConfig.MAX_STAGE
+    get() = stats.hp > 1 && hp * 2 > stats.hp && stage(Stat.ATTACK) < BattleConfig.MAX_STAGE
 
 /** Roots also bring down whoever was in the air */
 private fun BattleTurn.root(side: SideId): Boolean =
@@ -197,10 +197,19 @@ internal fun BattleTurn.spendStockpile(side: SideId) {
     boost(side, user.stockpileRaises.map { (stat, raised) -> stat to -raised }, side)
 }
 
-/** Whether its roots keep a move from sending [side] out, which is told */
-internal fun BattleTurn.staysRooted(side: SideId): Boolean {
-    if (!active(side).rooted || active(side).fainted) return false
-    message(MessageKey.ROOTED, side)
+/** Whether its roots, or its ability, keep what [by] does from sending this one out */
+internal fun Combatant.staysPut(by: Combatant): Boolean = rooted || rulesAgainst(by)?.anchored == true
+
+/** [staysPut], which is told */
+internal fun BattleTurn.staysPut(side: SideId, by: Combatant): Boolean {
+    val target = active(side)
+    if (target.fainted || !target.staysPut(by)) return false
+    if (target.rulesAgainst(by)?.anchored == true) {
+        announce(side)
+        message(MessageKey.ANCHORED, side)
+    } else {
+        message(MessageKey.ROOTED, side)
+    }
     return true
 }
 
@@ -253,11 +262,11 @@ internal fun pointlessForItself(state: BattleState, move: Move): Boolean {
     val foe = state.player.current
     val full = self.hp == self.stats.hp
     return when (move.id) {
-        "acupressure" -> Stat.entries.all { self.stage(it) >= BattleConfig.MAX_STAGE }
+        "acupressure" -> Stat.entries.none(self::gains)
         "aqua-ring" -> self.aquaRing
         "aromatherapy" -> state.rival.members.none { it.ailing }
         HEAL_BELL -> state.rival.curable(bell = true).isEmpty()
-        "belly-drum" -> !self.canDrum
+        "belly-drum" -> !self.canDrum || !self.gains(Stat.ATTACK)
         "focus-energy" -> self.focused
         "ingrain" -> self.rooted
         "laser-focus" -> self.laserTurns > 0

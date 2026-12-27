@@ -12,7 +12,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
-import { learnableMoves, loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
+import { catalogOf, learnableMoves } from '../../catalog/pokedex-catalog';
 import { TranslationKey } from '../../i18n/translations';
 import {
   AdminResource,
@@ -177,8 +177,12 @@ export class GivePokemonComponent {
   });
 
   // The Pokémon
-  protected readonly catalog = signal<PokedexCatalog | null>(null);
   protected readonly pokemonId = signal<number | null>(null);
+  /** With what the species chosen can have and learn, once it arrives */
+  protected readonly catalog = catalogOf(() => {
+    const id = this.pokemonId();
+    return id === null ? [] : [id];
+  });
   protected readonly shiny = signal(false);
   protected readonly level = signal(PICKED_LEVEL);
   protected readonly experience = signal(0);
@@ -367,7 +371,6 @@ export class GivePokemonComponent {
         }
       });
     });
-    void loadCatalog().then((loaded) => this.catalog.set(loaded));
     void this.loadAccounts();
   }
 

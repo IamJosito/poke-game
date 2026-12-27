@@ -1,5 +1,6 @@
 package dev.pokegame.admin
 
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.catchWild
 import dev.pokegame.support.TEST_PASSWORD
@@ -207,7 +208,10 @@ class AdminResourcesTest {
         assertEquals(moneyError, money(ash, 2, "shinyTokens", 1000, "give"))
         assertEquals(moneyError, money(ash, 2, "gold", 1, "give"))
         assertEquals("""400 {"error":"operation must be give or remove"}""", money(ash, 2, "pokedollars", 1, "x"))
-        assertEquals("""400 {"error":"pokemonId must be between 1 and 151"}""", pokemon(ash, 2, 152, false))
+        val last = Pokedex.species.size
+        listOf(0, last + 1).forEach {
+            assertEquals("""400 {"error":"pokemonId must be between 1 and $last"}""", pokemon(ash, 2, it, false))
+        }
         val levelError = """400 {"error":"level must be between 2 and 100"}"""
         assertEquals(levelError, pokemon(ash, 2, 25, false, level = null))
         assertEquals(levelError, pokemon(ash, 2, 25, false, level = 1))
@@ -275,6 +279,8 @@ class AdminResourcesTest {
         val given = copies["copies"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf(1, 2), given.map { it["id"]!!.jsonPrimitive.int })
         assertEquals(listOf(25, 150), given.map { it["pokemonId"]!!.jsonPrimitive.int })
+        // What the index that keeps the legendary ones unique looks at
+        assertEquals("false, true", query(dataSource, "SELECT legendary::text FROM pokemon_copies ORDER BY pokemon_id"))
         assertEquals(listOf(5, 70), given.map { it["level"]!!.jsonPrimitive.int })
         assertEquals(listOf(true, false), given.map { it["shiny"]!!.jsonPrimitive.boolean })
         assertEquals(listOf(0, 1), given.map { it["slot"]!!.jsonPrimitive.int })
@@ -308,7 +314,21 @@ class AdminResourcesTest {
         exec(dataSource, "INSERT INTO owned_cosmetics (user_id, cosmetic_id) VALUES (2, 'theme:forest'), (2, 'soundStyle:calma')")
         exec(dataSource, "UPDATE users SET theme = 'forest', sound_style = 'calma', card_style = 'classic', language = 'es', starter_pack_given = true WHERE id = 2")
 
+        exec(dataSource, "INSERT INTO league_runs (user_id, difficulty, rivals, copy_ids, started_at) VALUES (2, 'normal', '', '1', now()), (2, 'hard', '', '1', now())")
+        exec(
+            dataSource,
+            "INSERT INTO battles (user_id, mode, difficulty, copy_ids, state) VALUES (2, 'gym', 'normal', '1', '{}'), (2, 'gym', 'hard', '1', '{}')",
+        )
+        exec(dataSource, "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) VALUES (2, 'normal', 'brock', now()), (2, 'hard', 'brock', now())")
+
+        exec(dataSource, "INSERT INTO tournament_runs (user_id, state, started_at) VALUES (2, '{}', now())")
+
         assertEquals("204", post(ash, "/api/admin/users/2/reset"))
+        assertEquals(0, count(dataSource, "SELECT count(*) FROM league_runs"))
+        assertEquals(0, count(dataSource, "SELECT count(*) FROM battles"))
+        // The medals are kept, those of the hard mode too
+        assertEquals(2, count(dataSource, "SELECT count(*) FROM gym_wins"))
+        assertEquals(0, count(dataSource, "SELECT count(*) FROM tournament_runs"))
         assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
         assertEquals(0, count(dataSource, "SELECT count(*) FROM pokemon_copies WHERE user_id = 2"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM inventory_items WHERE user_id = 2"))

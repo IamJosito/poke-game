@@ -100,6 +100,22 @@
   gap: 3px;
   overflow: hidden;
 }
+// The balls of a trainer, also when introduced: one per Pokémon, in grey the ones that have fainted
+.pg-pips {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.pg-pips i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1d1a30;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e0485c 0 42%, #1d1a30 42% 58%, #fff 58%);
+}
+.pg-pips i.pg-ko {
+  background: #8b98bd;
+}
 .pg-stg {
   display: inline-flex;
   align-items: center;
@@ -249,6 +265,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+// Next to the five cells of a catch, where three of two lines still fit
+.pg-eaten.pg-snug {
+  flex-basis: 268px;
+  gap: 4px;
+  padding: 5px 10px;
 }
 // Centred while they fit, and from the first one when they do not
 .pg-eaten li:first-child {

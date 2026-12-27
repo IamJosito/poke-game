@@ -2,9 +2,11 @@ package dev.pokegame.battle
 
 import dev.pokegame.battle.BattleEvent.ItemMoved
 import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.pokedex.Move
 
 private const val HARVEST_CHANCE = 50
 internal const val STICKY_HOLD = "sticky-hold"
+internal const val PICKPOCKET = "pickpocket"
 
 internal val String?.isBerry: Boolean get() = this != null && HeldItemCatalog.isBerry(this)
 
@@ -77,7 +79,7 @@ internal fun BattleTurn.useUp(side: SideId) {
 
 /** Tells what has happened to an [item], [emptied] being who has none now because of it */
 private fun BattleTurn.tellMoved(side: SideId, item: String, fate: ItemFate, emptied: SideId? = null) =
-    emit(ItemMoved(side, active(side).pokemon.pokemonId, item, fate, emptied))
+    emit(ItemMoved(side, seenSpecies(side), item, fate, emptied))
 
 /** Whether its Sticky Hold does not let the other side take what this one holds. That of a fainted one lets go */
 internal fun Combatant.clings(taker: Combatant): Boolean =
@@ -94,7 +96,7 @@ internal fun BattleTurn.holdsOn(side: SideId): Boolean {
 /** What [side] holds is gone for the rest of the battle because of the other one, and cannot be had back */
 internal fun BattleTurn.discard(side: SideId, fate: ItemFate) {
     val item = active(side).heldItem ?: return
-    if (holdsOn(side)) return
+    if (melded(side) || holdsOn(side)) return
     emptyHands(side)
     tellMoved(side, item, fate, emptied = side)
 }
@@ -102,9 +104,22 @@ internal fun BattleTurn.discard(side: SideId, fate: ItemFate) {
 /** [side] takes for itself what the other one holds, with its hands empty */
 internal fun BattleTurn.steal(side: SideId) {
     val item = active(side.other).heldItem ?: return
-    if (active(side).fainted || active(side).heldItem != null || holdsOn(side.other)) return
+    if (active(side).fainted || active(side).heldItem != null || melded(side.other) || holdsOn(side.other)) return
     pass(side.other, side)
     tellMoved(side, item, ItemFate.STOLEN, emptied = side.other)
+}
+
+/**
+ * The Pickpocket of [side], with its hands empty, takes what who has touched it with [move] holds, unless
+ * one of the two is on its way out. Protective Pads are of no use against it, as they do not stop it in the games
+ */
+internal fun BattleTurn.pickPocket(side: SideId, move: Move) {
+    val victim = side.other
+    val holder = active(side)
+    if (holder.ability != PICKPOCKET || holder.fainted || holder.heldItem != null || active(victim).heldItem == null) return
+    if (!makesContact(active(victim), move.id) || ejected == side || expelled == victim || melded(victim) || holdsOn(victim)) return
+    announce(side)
+    steal(side)
 }
 
 /** [side] eats at once the berry the other one holds */
@@ -121,6 +136,7 @@ internal fun BattleTurn.stealBite(side: SideId) {
 /** False when it holds something or has nothing to give */
 internal fun BattleTurn.give(side: SideId): Boolean {
     val item = active(side).heldItem ?: return false
+    if (melded(side)) return false
     if (active(side.other).heldItem != null) return false
     pass(side, side.other)
     tellMoved(side.other, item, ItemFate.GIVEN, emptied = side)
@@ -133,6 +149,7 @@ internal fun BattleTurn.exchange(side: SideId): Boolean {
     val own = active(side).heldItem
     val theirs = active(other).heldItem
     if (own == null && theirs == null) return false
+    if (melded(side) || melded(other)) return false
     if (own == null || theirs == null) {
         val giver = if (own == null) other else side
         pass(giver, giver.other)

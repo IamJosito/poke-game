@@ -5,7 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject } from 'rxjs';
 import { FriendCard } from '../models/friend.model';
 import { FRIENDS_URL } from '../services/friend.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { BROCK_CARD, settleFriends } from '../testing/friends';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -17,13 +17,14 @@ describe('FriendCardPageComponent', () => {
 
   async function setup() {
     storeSession();
+    const query = new BehaviorSubject(convertToParamMap({}));
     const params = new BehaviorSubject(convertToParamMap({ id: '2' }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { paramMap: params } },
+        { provide: ActivatedRoute, useValue: { paramMap: params, queryParamMap: query } },
       ],
     });
     const fixture = TestBed.createComponent(FriendCardPageComponent);
@@ -40,13 +41,13 @@ describe('FriendCardPageComponent', () => {
       http.expectOne(`${FRIENDS_URL}/${card.id}/card`).flush(card);
       await settle();
       http
-        .match(FIRST_GENERATION_URL)
+        .match(POKEMON_LIST_URL)
         .forEach((request) =>
           request.flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur')),
         );
       await settle();
     };
-    return { find, element, http, params, settle, answer };
+    return { find, element, http, params, query, settle, answer };
   }
 
   it('shows the card of the friend in their design, with nothing to change', async () => {
@@ -109,5 +110,25 @@ describe('FriendCardPageComponent', () => {
     TestBed.tick();
     await answer(BROCK_CARD);
     expect(find('[data-card]')).not.toBeNull();
+  });
+
+  it('changes between the medals of the two leagues, each with its Hall of Fame', async () => {
+    const { element, find, query, settle, answer } = await setup();
+    await answer({
+      ...BROCK_CARD,
+      cardStyle: null,
+      medals: [1, 2, 3],
+      hallOfFame: { firstAt: '2026-11-05T10:00:00Z', times: 1 },
+      hardMedals: [1],
+      hardHallOfFame: undefined,
+    });
+    const won = () => element.querySelectorAll('[data-card] li.won').length;
+    expect(won()).toBe(3);
+    expect(find('[data-card]')!.textContent).toContain('11/05/2026');
+    query.next(convertToParamMap({ difficulty: 'hard' }));
+    await settle();
+    expect(won()).toBe(1);
+    expect(find('[data-card]')!.textContent).not.toContain('11/05/2026');
+    expect(find('[data-hard]')!.getAttribute('aria-pressed')).toBe('true');
   });
 });

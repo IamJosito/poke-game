@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog, loadCommonCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { PokemonCopy } from '../models/capture.model';
 import { LanguageService } from '../services/language.service';
@@ -61,7 +61,7 @@ export class LiveTradeComponent {
   protected readonly phone = inject(PHONE_SCREEN)();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly catalog = signal<PokedexCatalog | null>(null);
+  private readonly catalog = signal<CommonCatalog | null>(null);
 
   /** The last one stays under the animation */
   protected readonly table = linkedSignal<
@@ -122,7 +122,7 @@ export class LiveTradeComponent {
   );
 
   constructor() {
-    void loadCatalog().then((catalog) => this.catalog.set(catalog));
+    void loadCommonCatalog().then((catalog) => this.catalog.set(catalog));
     overPage(this.dialog, () => {
       this.leave();
       return true;

@@ -24,12 +24,13 @@ object BattleEngine {
             "Each side needs from 1 to ${BattleConfig.TEAM_SIZE} Pokémon"
         }
         val state = BattleState(
-            Team(player.map(::combatant)),
+            Team(player.map { combatant(it, rules.levelCap) }),
             Team(rival.map(::combatant)),
             rules,
             eatenBerries = emptySet(),
         )
         val turn = BattleTurn(state, random)
+        SideId.entries.forEach(turn::disguise)
         turn.enterAll()
         turn.eatBerries()
         turn.settleItems()
@@ -63,7 +64,7 @@ object BattleEngine {
     }
 
     private fun singleTurn(state: BattleState, player: Action, rival: Action, random: Random): TurnResult {
-        val turn = BattleTurn(state.copy(turn = state.turn + 1), random)
+        val turn = BattleTurn(state.copy(turn = state.turn + 1, arrived = emptySet()), random)
         turn.countCoin()
         SideId.entries.forEach { side -> turn.update(side) { it.copy(volatiles = it.volatiles - Volatile.LOWERED - Volatile.RAISED) } }
         if (player == Action.Flee && state.player.current.lock == null) {
@@ -166,6 +167,11 @@ object BattleEngine {
 
     private fun check(state: BattleState, side: SideId, action: Action) {
         val team = state.team(side)
+        // Before the lock, as one that changes nothing must not cost a ball
+        if (action is Action.ThrowBall) {
+            require(side == SideId.PLAYER && !state.rules.versus && state.allows(action)) { "No ball can be thrown" }
+            return
+        }
         if (team.current.lock != null) return
         when (action) {
             is Action.Switch -> require(action.index in team.bench && !state.trapped(side)) {
@@ -176,6 +182,7 @@ object BattleEngine {
             ) {
                 "Nobody can flee"
             }
+            is Action.ThrowBall -> error("Already checked")
             is Action.UseMove -> {
                 val moves = state.usableMoves(side)
                 require(moves.isEmpty() || moves.any { it.id == action.move }) { "That move cannot be used" }
@@ -193,7 +200,7 @@ object BattleEngine {
         // Who has come out may have made somebody else leave
         val left = state.pending - dragged
         if (state.phase == Phase.REPLACING) {
-            state = state.copy(pending = left, turnOver = !halfway)
+            state = state.copy(pending = left, turnOver = !halfway, arrived = state.arrived + arrived)
             return
         }
         if (!halfway) {
@@ -204,7 +211,8 @@ object BattleEngine {
         flinched += state.flinched intersect left.keys
         struck += state.struck.filterKeys { it in left }
         hit += struck.keys
-        state = state.copy(pending = emptyMap(), flinched = emptySet(), struck = emptyMap())
+        arrived += state.arrived
+        state = state.copy(pending = emptyMap(), flinched = emptySet(), struck = emptyMap(), arrived = emptySet())
         done += SideId.entries - actions.keys
         play(actions.keys.toList())
     }
@@ -222,6 +230,8 @@ object BattleEngine {
                     settleFaints(side)
                     settleItems()
                 }
+            } else if (action is Action.ThrowBall) {
+                throwBall(action)
             } else if (action is Action.UseMove && !active(side).fainted) {
                 useMove(side, action.move)
                 standDown(side)
@@ -239,6 +249,7 @@ object BattleEngine {
                     pending = left.associateWith(actions::getValue),
                     flinched = flinched intersect left.toSet(),
                     struck = struck.filterKeys { it in left },
+                    arrived = arrived.toSet(),
                 )
             }
             return
@@ -356,6 +367,11 @@ object BattleEngine {
             if (ended) return
         }
         countTerrain()
+        for (side in abilityTurnEnds()) {
+            active(side).rules?.turnEnd?.invoke(this, side)
+            settleFaints(side)
+            if (ended) return
+        }
         gatherItems()
         for (side in itemTurnEnds()) {
             itemTurnEnd(side)
@@ -377,7 +393,7 @@ object BattleEngine {
     }
 
     /**
-     * Switching goes before any move; moves go by their priority, by what the items held do, which
+     * Switching and throwing a ball go before any move; moves go by their priority, by what the items held do, which
      * may be eaten for it, and then by speed. The Teleport of a person goes last, as the turn then
      * waits for them to choose who comes out.
      */
@@ -394,20 +410,23 @@ object BattleEngine {
         }
         val speeds = bySpeed()
         val moving = speeds.filter { actions.getValue(it) is Action.UseMove }
+        // Nothing makes a Stall go even later, so it does not matter what it holds
+        fun stalls(side: SideId) = active(side).ability == STALL
         val rushing = rushing(moving)
         // The sort is stable, so sides of the same priority stay in the order of their speed
         fun place(side: SideId) = when (side) {
             in rushing -> 1
-            in moving -> itemOrder(side)
+            in moving -> if (stalls(side)) -1 else itemOrder(side)
             else -> 0
         }
         fun sorted(place: (SideId) -> Int) =
             speeds.sortedWith(compareByDescending(::priority).thenByDescending(place))
         val order = sorted(::place)
         // Seen only when it would have gone before without it
-        moving.filter { itemOrder(it) < 0 && active(it).lock?.kind != LockKind.RECHARGE }
+        moving.filter { place(it) < 0 && active(it).lock?.kind != LockKind.RECHARGE }
             .filter { slowed -> sorted { if (it == slowed) 0 else place(it) } != order }
-            .forEach { activateItem(it, spent = false) }
+            .forEach { if (stalls(it)) learn(it) else activateItem(it, spent = false) }
+        if (moving.size == 2 && priority(moving.first()) == priority(moving.last())) noticeSpeed(moving.first())
         return order
     }
 
@@ -450,6 +469,7 @@ object BattleEngine {
      * the battle stops until they choose who comes out; the AI does it at once.
      */
     private fun BattleTurn.settleItems() {
+        settleForms()
         while (!ended && state.phase == Phase.CHOOSING && state.replacing.isEmpty()) {
             copyRaises()
             val side = leaver() ?: return

@@ -1,11 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
-import { PokemonCopy } from '../models/capture.model';
 import { EMPTY_INVENTORY, Inventory, Item } from '../models/inventory.model';
-import { EMPTY_WALLET } from '../models/wallet.model';
 import { INVENTORY_URL } from '../services/inventory.service';
-import { GUEST_WALLET_URL } from '../services/wallet.service';
-
-export const GUEST_INVENTORY_URL = `${GUEST_WALLET_URL}/inventory`;
 
 /** Plenty of the balls the tests throw */
 export const PLENTY_OF_BALLS: Item[] = [
@@ -33,19 +28,5 @@ export async function flushInventory(
 ): Promise<void> {
   await settle();
   http.expectOne(INVENTORY_URL).flush(inventoryOf(changes));
-  await settle();
-}
-
-/** Answers the request for the inventory of a visitor, with their new signed wallet */
-export async function flushGuestInventory(
-  http: HttpTestingController,
-  changes: Partial<Inventory> = {},
-  token = 'guest-wallet',
-  copies: PokemonCopy[] = [],
-): Promise<void> {
-  await settle();
-  http
-    .expectOne(GUEST_INVENTORY_URL)
-    .flush({ wallet: EMPTY_WALLET, inventory: inventoryOf(changes), token, copies });
   await settle();
 }

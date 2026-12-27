@@ -19,7 +19,7 @@ import { AmountPipe } from '../../AmountPipe/amount.pipe';
   host: { class: 'block' },
 })
 export class EarningsReceiptComponent {
-  /** What the capture paid; a story one carries the rarity it was paid for */
+  /** What the capture paid; one out of the Arcade carries the rarity it was paid for */
   readonly earnings = input.required<Earnings>();
   readonly closed = output<void>();
 
@@ -32,7 +32,8 @@ export class EarningsReceiptComponent {
     () =>
       this.earnings().pokedollars -
       this.earnings().firstCaptureBonus -
-      (this.earnings().berryBonus ?? 0),
+      (this.earnings().berryBonus ?? 0) -
+      (this.earnings().effectBonus ?? 0),
   );
   protected readonly berryPercent = MONEY_BONUS_PERCENT;
 }

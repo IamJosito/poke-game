@@ -25,8 +25,7 @@ class TrainerRequest(
     val showLastSeen: Boolean? = null,
 )
 
-// The catalogs live in the frontend, so only the shape of the identifiers is checked here
-private val spritePattern = Regex("[a-z0-9-]{1,64}")
+// The card styles live in the frontend, so only the shape of their identifiers is checked here
 private val stylePattern = Regex("[a-z0-9-]{1,32}")
 
 /** The languages the app is translated to. */
@@ -47,7 +46,9 @@ fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inve
         }
         // What costs something can only be worn once bought in the shop
         val owned = inventories.cosmetics(userId)
-        val unpaid = (request.trainerSprite?.let { !Shop.canWear(ItemKind.TRAINER_SPRITE, it, owned) } ?: false) ||
+        val unpaid = (request.trainerSprite?.let {
+            !canWear(ItemKind.TRAINER_SPRITE, CosmeticCatalog.TRAINER_SPRITES, it, owned)
+        } ?: false) ||
             (request.cardStyle?.let { !Shop.canWear(ItemKind.CARD_STYLE, it, owned) } ?: false) ||
             (request.theme?.let { !canWear(ItemKind.THEME, CosmeticCatalog.THEMES, it, owned) } ?: false) ||
             (request.soundStyle?.let {
@@ -80,7 +81,7 @@ private fun validate(request: TrainerRequest): String? = when {
         request.soundStyle,
         request.showLastSeen,
     ).isEmpty() -> "trainerSprite, cardStyle, language, theme, soundStyle or showLastSeen is required"
-    request.trainerSprite?.let { spritePattern.matches(it) } == false -> "trainerSprite is not valid"
+    request.trainerSprite?.let { it in CosmeticCatalog.TRAINER_SPRITES } == false -> "trainerSprite is not valid"
     request.cardStyle?.let { stylePattern.matches(it) } == false -> "cardStyle is not valid"
     request.language?.let { it in LANGUAGES } == false -> "language must be one of ${LANGUAGES.joinToString()}"
     request.theme?.let { it in CosmeticCatalog.THEMES } == false ->
@@ -91,8 +92,8 @@ private fun validate(request: TrainerRequest): String? = when {
 }
 
 /**
- * Only the themes and sound styles of [catalog] exist, unlike the sprites and styles the frontend may
- * add: one with no price is the free one, never one [Shop.canWear] would take as free for being unknown.
+ * Only the characters, themes and sound styles of [catalog] exist, unlike the card styles the frontend
+ * may add: one with no price is the free one, never one [Shop.canWear] would take as free for being unknown.
  */
 private fun canWear(kind: ItemKind, catalog: Map<String, Long>, id: String, owned: Set<String>): Boolean {
     val price = catalog[id] ?: return false

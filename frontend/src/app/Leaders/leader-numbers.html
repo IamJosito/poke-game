@@ -1,0 +1,25 @@
+<div class="pg-kv">
+  <span>{{ 'gyms.team' | translate }}</span>
+  <b>{{
+    (hard() ? 'gyms.teamItems' : 'gyms.teamCount') | translate: { count: leader().teamSize }
+  }}</b>
+</div>
+@if (hard()) {
+  <div class="pg-kv">
+    <span>{{ 'gyms.rivalLevel' | translate }}</span>
+    <b>{{ leader().maxLevel }}</b>
+  </div>
+  <div class="pg-kv">
+    <span>{{ 'league.yourTeam' | translate }}</span>
+    <b>{{ 'gyms.upTo' | translate: { level: cap } }}</b>
+  </div>
+} @else {
+  <div class="pg-kv">
+    <span>{{ 'gyms.levelsRow' | translate }}</span>
+    <b>{{ 'gyms.range' | translate: { min: leader().minLevel, max: leader().maxLevel } }}</b>
+  </div>
+  <div class="pg-kv">
+    <span>{{ 'gyms.minimum' | translate }}</span>
+    <b>{{ leader().requiredLevel }}</b>
+  </div>
+}

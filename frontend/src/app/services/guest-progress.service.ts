@@ -1,27 +1,32 @@
 import { isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { PokemonCopy } from '../models/capture.model';
 import { asSoundStyleId, asThemeId, TrainerChanges } from '../models/trainer.model';
-import { GuestWallet } from '../models/wallet.model';
+import { teamToBoxes } from './guest-box';
 
 export const GUEST_PROGRESS_KEY = 'pokegame.guest';
 
 type GuestProgress = {
   copies: PokemonCopy[];
   trainer: TrainerChanges;
-  /** The money earned so far, signed by the server */
-  wallet: GuestWallet | null;
+  /** What tells their encounters from those of others on the server; null until the first one */
+  guestId: string | null;
 };
 
-const EMPTY: GuestProgress = { copies: [], trainer: {}, wallet: null };
+const EMPTY: GuestProgress = { copies: [], trainer: {}, guestId: null };
 
-function isWallet(value: unknown): value is GuestWallet {
-  const wallet = value as Partial<GuestWallet> | null;
-  return (
-    typeof wallet?.token === 'string' &&
-    typeof wallet.pokedollars === 'number' &&
-    typeof wallet.shinyTokens === 'number'
-  );
+/**
+ * What a visitor bought when they still could, as `theme:forest`. It is in the wallet the server
+ * signed, which is no longer kept.
+ */
+function boughtIn(wallet: unknown): string[] {
+  try {
+    const [payload] = (wallet as { token: string }).token.split('.');
+    const { cosmetics } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return Array.isArray(cosmetics) ? cosmetics : [];
+  } catch {
+    return [];
+  }
 }
 
 function isCopy(value: unknown): value is PokemonCopy {
@@ -33,9 +38,8 @@ function isCopy(value: unknown): value is PokemonCopy {
     // In the Boxes or in the team
     ((typeof copy.box === 'number' && typeof copy.slot === 'number') ||
       typeof copy.teamSlot === 'number') &&
-    // Copies kept before they had stats, and the seal that moves them to an account, are dropped
-    typeof copy.level === 'number' &&
-    typeof copy.seal === 'string'
+    // Copies kept before they had stats are dropped
+    typeof copy.level === 'number'
   );
 }
 
@@ -54,9 +58,9 @@ function withProtection(copy: PokemonCopy): PokemonCopy {
 }
 
 /**
- * What a trainer without an account has done: their copies, how they look and their money, kept in
- * localStorage of this browser until they log in, which moves it to their account. On the
- * server there is no localStorage, so nothing is kept there.
+ * What a trainer without an account has done: their copies and how they look, kept in localStorage
+ * of this browser. Their copies are gone once they log in, and how they look goes to a new account.
+ * On the server there is no localStorage, so nothing is kept there.
  */
 @Injectable({ providedIn: 'root' })
 export class GuestProgressService {
@@ -65,7 +69,20 @@ export class GuestProgressService {
 
   readonly copies = () => this.progress().copies;
   readonly trainer = () => this.progress().trainer;
-  readonly wallet = () => this.progress().wallet;
+  readonly guestId = () => this.progress().guestId;
+
+  constructor() {
+    if (this.isBrowser) {
+      // Another tab logged in, or caught something: what this one knew would bring it back
+      const follow = (event: StorageEvent) => {
+        if (event.key === GUEST_PROGRESS_KEY) {
+          this.progress.set(this.read());
+        }
+      };
+      window.addEventListener('storage', follow);
+      inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', follow));
+    }
+  }
 
   setCopies(copies: PokemonCopy[]): void {
     this.write({ ...this.progress(), copies });
@@ -75,20 +92,17 @@ export class GuestProgressService {
     this.write({ ...this.progress(), trainer: { ...this.progress().trainer, ...changes } });
   }
 
-  clearCopies(): void {
-    this.write({ ...this.progress(), copies: [] });
+  /** Everything but how they look */
+  clearCaught(): void {
+    this.write({ ...this.progress(), copies: [], guestId: null });
   }
 
   clearTrainer(): void {
     this.write({ ...this.progress(), trainer: {} });
   }
 
-  setWallet(wallet: GuestWallet): void {
-    this.write({ ...this.progress(), wallet });
-  }
-
-  clearWallet(): void {
-    this.write({ ...this.progress(), wallet: null });
+  setGuestId(guestId: string): void {
+    this.write({ ...this.progress(), guestId });
   }
 
   private write(progress: GuestProgress): void {
@@ -97,7 +111,7 @@ export class GuestProgressService {
       return;
     }
     try {
-      if (progress.copies.length || Object.keys(progress.trainer).length || progress.wallet) {
+      if (progress.copies.length || Object.keys(progress.trainer).length || progress.guestId) {
         localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(progress));
       } else {
         localStorage.removeItem(GUEST_PROGRESS_KEY);
@@ -131,18 +145,27 @@ export class GuestProgressService {
       if (soundStyle) {
         trainer.soundStyle = soundStyle;
       }
+      // What was bought is gone with the money it cost, and an account would not take it
+      const bought = boughtIn(stored?.wallet);
+      if (bought.includes(`trainer-sprite:${trainer.trainerSprite}`)) {
+        delete trainer.trainerSprite;
+      }
+      if (bought.includes(`card-style:${trainer.cardStyle}`)) {
+        delete trainer.cardStyle;
+      }
+      if (bought.includes(`theme:${trainer.theme}`)) {
+        delete trainer.theme;
+      }
+      if (bought.includes(`soundStyle:${trainer.soundStyle}`)) {
+        delete trainer.soundStyle;
+      }
+      const copies: PokemonCopy[] = Array.isArray(stored?.copies)
+        ? stored.copies.filter(isCopy).map(withProtection)
+        : [];
       return {
-        copies: Array.isArray(stored?.copies)
-          ? stored.copies.filter(isCopy).map(withProtection)
-          : [],
+        copies: teamToBoxes(copies),
         trainer,
-        wallet: isWallet(stored?.wallet)
-          ? {
-              token: stored.wallet.token,
-              pokedollars: stored.wallet.pokedollars,
-              shinyTokens: stored.wallet.shinyTokens,
-            }
-          : null,
+        guestId: typeof stored?.guestId === 'string' ? stored.guestId : null,
       };
     } catch {
       return EMPTY;

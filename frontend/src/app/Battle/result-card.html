@@ -19,7 +19,17 @@
   <div class="min-w-0">
     <h2
       class="m-0 font-extrabold leading-tight"
-      [class]="phone() && !tight() ? 'text-[24px]' : tight() ? 'text-[22px]' : 'text-[23px]'"
+      [class]="
+        inZone()
+          ? phone()
+            ? 'text-[20px]'
+            : 'text-[22px]'
+          : phone() && !tight()
+            ? 'text-[24px]'
+            : tight()
+              ? 'text-[22px]'
+              : 'text-[23px]'
+      "
     >
       {{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}
     </h2>
@@ -43,19 +53,34 @@
       class="pg-well"
       [class]="phone() ? 'pg-well flex items-center justify-between' : 'pg-well text-center'"
       [style.padding]="
-        phone() ? (view.berries ? '3px 9px' : '7px 10px') : view.berries ? '3px 6px' : '10px 6px'
+        phone()
+          ? view.berries
+            ? '3px 9px'
+            : inZone()
+              ? '4px 9px'
+              : '7px 10px'
+          : view.berries
+            ? '3px 6px'
+            : '10px 6px'
       "
       [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
       [attr.data-money]="cell.key === 'money' ? '' : null"
       [attr.data-rare]="cell.key === 'rare' ? '' : null"
       [attr.data-run]="cell.key === 'run' ? '' : null"
     >
-      <span class="pg-mut text-[13px]" [class.block]="!phone()">{{ cell.label | translate }}</span>
+      <span
+        class="pg-mut text-[13px]"
+        [class.block]="!phone()"
+        [class.whitespace-nowrap]="inZone()"
+        >{{ cell.label | translate: { count: cell.count ?? 0 } }}</span
+      >
       <b
         class="whitespace-nowrap tabular-nums"
         [class.block]="!phone()"
-        [class.text-[20px]]="!phone() && cell.key !== 'rare'"
-        [class.text-[17px]]="phone() || cell.key === 'rare'"
+        [class.text-[20px]]="!phone() && !inZone() && cell.key !== 'rare'"
+        [class.text-[19px]]="!phone() && inZone()"
+        [class.text-[17px]]="!inZone() && (phone() || cell.key === 'rare')"
+        [class.text-[15px]]="phone() && inZone()"
         [attr.data-bt]="cell.key === 'streak' || cell.key === 'rare' ? 'racha' : null"
         >{{ cell.value }}</b
       >
@@ -83,10 +108,12 @@
     <a
       class="pg-btn pg-lt"
       [style.min-height.px]="height()"
-      routerLink="/minigames"
+      [class.text-[15px]]="inZone()"
+      [style.padding]="inZone() ? '0 8px' : null"
+      [routerLink]="exitLink()"
       [class.pg-zz]="!ready()"
       data-story
-      >{{ 'common.back' | translate }}</a
+      >{{ exitKey() | translate }}</a
     >
   }
   @if (ending() === 'arcade') {
@@ -108,18 +135,19 @@
       class="pg-btn"
       [style.min-height.px]="height()"
       style="padding: 0 10px"
+      [class.text-[15px]]="phone() && inZone()"
       [class.pg-zz]="!ready()"
       [disabled]="!ready()"
       data-again
       (click)="again.emit()"
     >
-      <app-pg-icon name="fight" [size]="24" />
-      {{ (ending() === 'next' ? 'battle.next' : 'battle.again') | translate }}
+      <app-pg-icon name="fight" [size]="inZone() ? 18 : 24" />
+      {{ againKey() | translate }}
     </button>
   }
   @if (!phone() && ending() !== 'arcade' && story()) {
-    <a class="pg-btn pg-lt" routerLink="/minigames" [class.pg-zz]="!ready()" data-story>{{
-      'battle.backToStory' | translate
+    <a class="pg-btn pg-lt" [routerLink]="exitLink()" [class.pg-zz]="!ready()" data-story>{{
+      exitKey() | translate
     }}</a>
   }
 </div>

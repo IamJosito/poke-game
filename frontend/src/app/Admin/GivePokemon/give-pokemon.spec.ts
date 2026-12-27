@@ -4,14 +4,14 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { loadHeldItems } from '../../catalog/held-items';
-import { loadCatalog } from '../../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../../testing/catalog';
 import { AdminUser } from '../../models/admin.model';
 import { PokemonDetail } from '../../models/pokemon-detail.model';
 import { ADMIN_URL } from '../../services/admin.service';
 import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL } from '../../services/capture.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
@@ -56,7 +56,7 @@ describe('GivePokemonComponent', () => {
       ],
     });
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     await loadHeldItems();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(GivePokemonComponent);
@@ -68,9 +68,7 @@ describe('GivePokemonComponent', () => {
       await fixture.whenStable();
     };
     TestBed.tick();
-    http
-      .expectOne(FIRST_GENERATION_URL)
-      .flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur'));
     http.expectOne((request) => request.url === USERS_URL).flush({ users: [OAK, BROCK], total: 2 });
     TestBed.tick();
     http.match(`${AUTH_URL}/me`).forEach((request) => request.flush(OAK_ADMIN_SESSION.user));

@@ -9,7 +9,6 @@ import {
   effect,
   ElementRef,
   inject,
-  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -267,11 +266,16 @@ export class ShopComponent {
         untracked(() => this.heldItems.show());
       }
     });
-    // What only an account can have leaves the cart with the session, and an item once it is owned
+    // The cart is lost with the session
     effect(() => {
-      const visitor = !this.auth.isLoggedIn();
+      if (!this.auth.isLoggedIn()) {
+        untracked(() => this.cart.clear());
+      }
+    });
+    // An item leaves the cart once it is owned
+    effect(() => {
       for (const { kind, id } of this.cart.lines()) {
-        if (isAccountOnly(kind, id) && (visitor || this.ownsItem(kind, id))) {
+        if (this.ownsItem(kind, id)) {
           untracked(() => this.cart.remove(kind, id));
         }
       }
@@ -304,11 +308,6 @@ export class ShopComponent {
   /** An item to hold the trainer has, also when a Pokémon holds it */
   private ownsItem(kind: ItemKind, id: string): boolean {
     return kind === 'held-item' && this.heldItems.owned().has(id);
-  }
-
-  /** A visitor sees what only an account can have, but cannot buy it */
-  protected isLocked({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
-    return !this.auth.isLoggedIn() && isAccountOnly(kind, id);
   }
 
   protected isOwned({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {

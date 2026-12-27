@@ -87,7 +87,13 @@ internal val Combatant.fullWeight: Int
 /** [fullWeight] as a move that [other] uses or takes finds it */
 internal fun Combatant.weightFor(other: Combatant): Int {
     val weight = fullWeight
-    return lightened(if (abilityAgainst(other) == "light-metal") maxOf(weight / 2, 1) else weight)
+    return lightened(
+        when (abilityAgainst(other)) {
+            "light-metal" -> maxOf(weight / 2, 1)
+            "heavy-metal" -> weight * 2
+            else -> weight
+        },
+    )
 }
 
 /** The fewer HP it has left, the stronger */

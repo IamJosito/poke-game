@@ -7,7 +7,6 @@ import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../sound/sound.service';
-import { AuthStore } from '../../store/auth.store';
 import { MineStore } from '../../store/mine.store';
 import { WalletStore } from '../../store/wallet.store';
 import { WorkshopStore } from '../../store/workshop.store';
@@ -34,7 +33,6 @@ const FAILURES = {
 })
 export class PickaxeShelfComponent {
   protected readonly mine = inject(MineStore);
-  protected readonly authStore = inject(AuthStore);
   private readonly wallet = inject(WalletStore);
   private readonly workshop = inject(WorkshopStore);
   private readonly toasts = inject(ToastService);

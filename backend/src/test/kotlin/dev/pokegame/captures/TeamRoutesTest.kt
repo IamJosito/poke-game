@@ -4,16 +4,14 @@ import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.string
-import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.withApi
-import dev.pokegame.wallet.SealedCopy
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -25,8 +23,6 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.time.Instant
-import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -169,11 +165,12 @@ class TeamRoutesTest {
     @Test
     fun `with every box full a copy only leaves the team by swapping`() = withApi {
         val ash = registerAndGetToken("ash")
-        val body = bodyOf(List(BOXES * BOX_SIZE) { Sent() } + Sent(teamSlot = 0))
-        val imported = postJson("/api/captures/import", body, ash).jsonObject()
-        assertEquals(0, imported.int("notStored"))
+        // The last one goes to the team before the Boxes fill up
+        import(ash, List(BOXES * BOX_SIZE) { 25 })
+        assertTrue(team(ash, "[${BOXES * BOX_SIZE}]").startsWith("200 "))
+        import(ash, listOf(25))
 
-        val teamId = (BOXES * BOX_SIZE + 1).toString()
+        val teamId = (BOXES * BOX_SIZE).toString()
         assertEquals(noRoom, team(ash, "[]"))
         assertEquals(noRoom, team(ash, "[]", """{"box":1,"slot":0}"""))
         assertTrue(places(ash).startsWith("$teamId=T0 1=1:0"))
@@ -183,32 +180,6 @@ class TeamRoutesTest {
         assertTrue(places(ash).startsWith("5=T0 1=1:0"))
         assertTrue("$teamId=1:4" in places(ash))
         assertEquals(noRoom, team(ash, "[6]", """{"box":2,"slot":0}"""))
-    }
-
-    @Test
-    fun `an imported team joins only an account without one`() = withApi {
-        val ash = registerAndGetToken("ash")
-        postJson("/api/captures/import", bodyOf(listOf(Sent(), Sent(teamSlot = 3, nickname = "  Sparky "), Sent(teamSlot = 1))), ash)
-        assertEquals("3=T0 2=T1 1=1:0", places(ash))
-        assertEquals("Sparky", copy(ash, 2).string("nickname"))
-
-        postJson("/api/captures/import", bodyOf(listOf(Sent(teamSlot = 0, nickname = "  "))), ash)
-        assertEquals("3=T0 2=T1 1=1:0 4=1:1", places(ash))
-        assertEquals(JsonNull, copy(ash, 4)["nickname"])
-    }
-
-    @Test
-    fun `an import with a bad nickname or team slot stores nothing`() = withApi {
-        val ash = registerAndGetToken("ash")
-        val nickname = postJson("/api/captures/import", bodyOf(listOf(Sent(), Sent(nickname = "a".repeat(21)))), ash)
-        val slot = postJson("/api/captures/import", bodyOf(listOf(Sent(teamSlot = 6))), ash)
-
-        assertEquals(
-            """400 {"error":"nickname must be at most 20 characters, none of them control ones"}""",
-            nickname.describe(),
-        )
-        assertEquals("""400 {"error":"teamSlot must be between 0 and 5"}""", slot.describe())
-        assertEquals("", places(ash))
     }
 
     @Test
@@ -241,19 +212,8 @@ class TeamRoutesTest {
         }
     }
 
-    private data class Sent(val teamSlot: Int? = null, val nickname: String? = null)
-
-    private val sealedAt = AtomicLong()
-
-    private fun bodyOf(copies: List<Sent>) = copies.joinToString(",", """{"copies":[""", "]}") { sent ->
-        val copy = SealedCopy.of(newPokemon(25, false, 5), Instant.ofEpochMilli(sealedAt.incrementAndGet()), false)
-        val nickname = sent.nickname?.let { ""","nickname":"$it"""" }.orEmpty()
-        val teamSlot = sent.teamSlot?.let { ""","teamSlot":$it""" }.orEmpty()
-        """{"seal":"${testGuestWallets.seal(copy)}"$nickname$teamSlot}"""
-    }
-
     private suspend fun ApplicationTestBuilder.import(token: String, pokemonIds: List<Int>) {
-        postJson("/api/captures/import", importBody(pokemonIds), token)
+        giveCopies(token, pokemonIds)
     }
 
     private suspend fun ApplicationTestBuilder.put(token: String, path: String, body: String) =

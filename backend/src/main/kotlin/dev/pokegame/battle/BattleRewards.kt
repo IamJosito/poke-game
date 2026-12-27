@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.gyms.GymReward
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import kotlin.math.pow
@@ -27,6 +28,14 @@ private fun Combatant.restated(): Combatant {
     val fighting = stats.copy(hp = own.hp)
     return when {
         transformed != null -> copy(stats = fighting, hp = left, transformed = transformed.copy(stats = own))
+        // What a form has of its own grows too, unless something has altered it
+        formless != null -> copy(
+            stats = form?.baseStats?.takeIf { naturalStats == null }
+                ?.let { Pokedex.stats(it, pokemon.level, pokemon.nature, pokemon.points).copy(hp = own.hp) } ?: fighting,
+            hp = left,
+            formless = own,
+            naturalStats = naturalStats?.copy(hp = own.hp),
+        )
         naturalStats != null -> copy(stats = fighting, hp = left, naturalStats = own)
         else -> copy(stats = own, hp = left)
     }
@@ -43,37 +52,45 @@ internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
     return (slots.getOrNull(index) ?: slots.firstOrNull() ?: after.first()).id
 }
 
-/** Gives the Pokémon fighting for [side] the experience of the one in front, which has just fainted */
+/**
+ * Gives the Pokémon fighting for [side] the experience of the one in front, which has just fainted. One that fights
+ * at a lower level gets that of its own, where it goes up while the one it fights at stays.
+ */
 internal fun BattleTurn.awardExperience(side: SideId) {
     val index = state.team(side).active
     val member = active(side)
     val pokemon = member.pokemon
-    if (member.fainted || pokemon.level >= MAX_LEVEL) {
+    val before = member.progress
+    if (member.fainted || before.level >= MAX_LEVEL) {
         return
     }
     val beaten = active(side.other).pokemon
     val amount = experienceFor(
         Pokedex.species(beaten.pokemonId).baseExperience,
         beaten.level,
-        pokemon.level,
+        before.level,
         state.rules.experience.with(member),
     )
-    val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, pokemon.level, pokemon.experience, amount)
-    val grown = member.copy(pokemon = pokemon.copy(level = level, experience = experience)).restated()
+    val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, before.level, before.experience, amount)
+    val grown = member.at(level, experience, state.rules.levelCap).restated()
     update(side) { grown }
     emit(BattleEvent.Experience(index, amount, level, experience, side))
-    if (level > pokemon.level) {
+    if (level > before.level) {
         val levelledUp = state.levelledUp(side) + index
         state = if (side == SideId.PLAYER) {
             state.copy(levelledUp = levelledUp)
         } else {
             state.copy(rivalLevelledUp = levelledUp)
         }
-        emit(BattleEvent.LevelUp(index, level, member.ownStats, grown.ownStats, side))
+        emit(BattleEvent.LevelUp(index, level, member.realStats, grown.realStats, side))
     }
 }
 
-/** Those of [side] that went up a level and have reached the one of their evolution, one step per battle */
+/**
+ * Those of [side] that went up a level and have reached the one of their evolution, one step per battle.
+ * Who has several, as Tyrogue or Eevee, gets any of them: what tells them apart in the official games, like
+ * the time of the day, is not in this one.
+ */
 internal fun BattleTurn.evolve(side: SideId) {
     for (index in state.levelledUp(side).sorted()) {
         val team = state.team(side)
@@ -81,22 +98,23 @@ internal fun BattleTurn.evolve(side: SideId) {
         // Without the stone it will do it the next time it goes up a level
         if (member.heldItem == EVERSTONE) continue
         val from = member.pokemon.pokemonId
-        val to = Pokedex.species.firstOrNull {
-            val evolution = it.evolution
-            evolution?.from == from && evolution.trigger == "level" &&
-                checkNotNull(evolution.level) <= member.pokemon.level
-        } ?: continue
+        val options = Pokedex.evolutionsAt(from, member.progress.level)
+        if (options.isEmpty()) continue
+        val to = options.singleOrNull() ?: options.random(random)
         val ability = evolvedAbility(member.pokemon.ability, from, to.id)
-        val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability)).restated()
+        val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability), forms = BattleForms.of(to.id)).restated()
         val members = team.members.mapIndexed { i, other -> if (i == index) evolved else other }
         setTeam(side, team.copy(members = members))
-        emit(BattleEvent.Evolved(index, from, to.id, member.ownStats, evolved.ownStats, side))
+        emit(BattleEvent.Evolved(index, from, to.id, member.realStats, evolved.realStats, side))
     }
 }
 
 /**
+ * Fighting a wild Pokémon that can be caught pays no money, not even what a move finds: only its capture
+ * does, apart from this.
  * Reputation, ceil((8 + 0.15 · N) · D), and money, ceil((B + 0.5 · N) · D), with N the average level
- * of the rival. An Amulet Coin doubles the money, with that of the Pay Days, and so does a Happy Hour. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
+ * of the rival. The extra of the streak goes on the money of the trainer, before it is rounded up, but not on the
+ * Pay Days. An Amulet Coin doubles the money, with that extra and the Pay Days, and so does a Happy Hour. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
  */
 fun rewards(state: BattleState): BattleEvent.Rewards {
     val levels = state.rival.members.sumOf { it.pokemon.level }
@@ -104,8 +122,16 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor
     val reputation = ceil((800 * count + 15 * levels) * state.rules.opponent.reputation, 1000 * count)
     val money = state.rules.trainer?.let {
-        ceil((2 * it.money * count + levels) * state.rules.difficulty.money, 200 * count)
+        val exact = (2 * it.money * count + levels) * state.rules.difficulty.money
+        ceil(exact * (100 + state.rules.moneyBonus), 200 * count * 100)
     }
-    val times = (if (state.prizeDoubled) 2 else 1) * (if (state.happyHour) 2 else 1)
-    return BattleEvent.Rewards(reputation, ((money ?: 0) + state.coins) * times)
+    if (state.rules.catching != null) return BattleEvent.Rewards(reputation, 0)
+    return BattleEvent.Rewards(reputation, state.paid(money ?: 0))
 }
+
+/** That [money] with the Pay Days, and what doubles both */
+private fun BattleState.paid(money: Int) = (money + coins) * (if (prizeDoubled) 2 else 1) * (if (happyHour) 2 else 1)
+
+/** What beating a gym leader, or a rival of the league, pays by its own table, in the place of the formula of [rewards] */
+fun leaderRewards(state: BattleState, reward: GymReward): BattleEvent.Rewards =
+    BattleEvent.Rewards(reward.reputation, state.paid(reward.money))

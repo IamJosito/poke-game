@@ -6,9 +6,6 @@ import dev.pokegame.support.TestClock
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
-import dev.pokegame.support.jsonObject
-import dev.pokegame.support.string
-import kotlinx.serialization.json.JsonObject
 import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
@@ -220,24 +217,6 @@ class BatchSetRoutesTest {
             starting(ash, many),
         )
         assertEquals("""200 {"resources":[]}""", get("/api/admin/starting-batch", ash))
-    }
-
-    @Test
-    fun `the items to hold of the starting batch wait for a visitor to have an account`() = withApi(clock) { dataSource ->
-        val ash = adminToken(dataSource)
-        starting(ash, """[{"itemId":"leftovers","quantity":1},{"itemId":"iron","quantity":3}]""")
-
-        val visitor = postJson("/api/guest-wallet/inventory", "{}").jsonObject()
-        val inventory = visitor["inventory"] as JsonObject
-        assertEquals("""[{"itemId":"iron","quantity":3}]""", inventory["starterBatch"].toString())
-
-        val brock = registerAndGetToken("brock")
-        postJson("/api/wallet/import", """{"token":"${visitor.string("token")}"}""", brock)
-        assertEquals(
-            """200 {"items":[{"id":"leftovers","quantity":1,"copyIds":[]}]}""",
-            client.get("/api/held-items") { bearerAuth(brock) }.describe(),
-        )
-        assertEquals("iron 3", query(dataSource, "SELECT item_id || ' ' || quantity FROM inventory_items WHERE user_id = 2"))
     }
 
     private suspend fun ApplicationTestBuilder.adminToken(dataSource: DataSource): String {

@@ -1,0 +1,348 @@
+// The stage: a picture drawn with the colours of each type, not of the theme
+@use 'sass:list';
+
+.starter-title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.stage {
+  isolation: isolate;
+  image-rendering: auto;
+}
+.stage-colour {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+// Light, middle, dark and floor of each one
+$colours: (
+  none: (
+    #ffffff,
+    #d9d3cb,
+    #8d867b,
+    #a39c91,
+  ),
+  grass: (
+    #c4ffdd,
+    #5be39a,
+    #1ea562,
+    #0f7a47,
+  ),
+  fire: (
+    #fff0b0,
+    #ffc04a,
+    #ef8a1c,
+    #c96408,
+  ),
+  water: (
+    #d2f2ff,
+    #6cc4ff,
+    #3587e6,
+    #1f63bd,
+  ),
+);
+@each $type, $list in $colours {
+  $light: list.nth($list, 1);
+  $middle: list.nth($list, 2);
+  $dark: list.nth($list, 3);
+  .stage-of-#{$type} {
+    background:
+      radial-gradient(ellipse 34% 9% at 50% 74%, #fff 0 35%, $light 60%, transparent 100%),
+      radial-gradient(ellipse 60% 22% at 50% 74%, $middle 0 99%, transparent 100%),
+      radial-gradient(
+        ellipse 92% 38% at 50% 76%,
+        color-mix(in srgb, $middle 65%, $dark) 0 99.5%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse 80% 16% at 50% 0%,
+        color-mix(in srgb, $middle 60%, $dark) 0 99%,
+        transparent 100%
+      ),
+      linear-gradient(180deg, $dark, $dark 45%, list.nth($list, 4));
+  }
+  .stage-#{$type} {
+    --light: #{$light};
+    .stage-of-#{$type} {
+      opacity: 1;
+    }
+  }
+}
+
+.spotlight {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  bottom: 24%;
+  width: 170px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--light) 85%, transparent),
+    color-mix(in srgb, var(--light) 25%, transparent)
+  );
+  clip-path: polygon(32% 0, 68% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  transition: opacity 0.35s ease 0.15s;
+}
+.stage-lit .spotlight {
+  opacity: 0.85;
+}
+
+// The three wait as silhouettes at the back, at half their size, and the chosen one comes forward
+.starter {
+  --aside: 118px;
+  --back: -128px;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 104px;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1),
+    filter 0.4s ease;
+}
+.starter-left {
+  transform: translate(calc(-50% - var(--aside)), var(--back)) scale(0.5);
+}
+.starter-middle {
+  transform: translate(-50%, var(--back)) scale(0.5);
+}
+.starter-right {
+  transform: translate(calc(-50% + var(--aside)), var(--back)) scale(0.5);
+}
+.starter-left,
+.starter-middle,
+.starter-right {
+  filter: brightness(0) opacity(0.82);
+  &:hover {
+    filter: brightness(0.45) opacity(0.95);
+  }
+}
+.starter-front {
+  z-index: 3;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.caption {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.25;
+  background: rgba(12, 20, 40, 0.62);
+  color: #fff;
+  b {
+    font-size: 23px;
+    font-weight: 800;
+  }
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.7s ease-out;
+}
+.flash-held {
+  opacity: 1;
+  animation: none;
+}
+@keyframes flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .starter-title {
+    font-size: 28px;
+  }
+  .spotlight {
+    width: 330px;
+  }
+  .starter {
+    --aside: 310px;
+    --back: -196px;
+    bottom: 118px;
+  }
+  .caption {
+    height: 92px;
+    font-size: 20px;
+    b {
+      font-size: 27px;
+    }
+  }
+}
+
+// The Poké Ball, over the forest at night
+.night {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(60, 90, 200, 0.35),
+    rgba(8, 12, 34, 0.86) 70%
+  );
+}
+.middle {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 380px;
+  height: 380px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.glow {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0, rgba(255, 236, 160, 0.85) 35%, transparent 70%);
+}
+.ball {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  max-width: none;
+}
+.middle-phone {
+  width: 300px;
+  height: 300px;
+  .glow {
+    width: 168px;
+    height: 168px;
+  }
+  .ball {
+    width: 84px;
+    height: 84px;
+  }
+}
+// The same 2.3 seconds as `OPENS`: two shakes, and it swells until it bursts
+.ball-opens {
+  animation: ball-opens 2.3s ease-in-out both;
+}
+@keyframes ball-opens {
+  0%,
+  28%,
+  44%,
+  58%,
+  74% {
+    transform: rotate(0) scale(1);
+  }
+  32%,
+  62% {
+    transform: rotate(-16deg) scale(1);
+  }
+  38%,
+  68% {
+    transform: rotate(16deg) scale(1);
+  }
+  92% {
+    transform: scale(0.86);
+    filter: brightness(1.2);
+  }
+  100% {
+    transform: scale(1.35);
+    filter: brightness(3);
+  }
+}
+.comes-out {
+  animation: comes-out 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes comes-out {
+  0% {
+    transform: scale(0.15);
+    filter: brightness(0) invert(1);
+  }
+  55% {
+    transform: scale(1);
+    filter: brightness(0) invert(1);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1) invert(0);
+  }
+}
+.star {
+  position: absolute;
+  color: #ffe79a;
+  filter: drop-shadow(0 0 6px #fff);
+}
+.stamp {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 5px 20px;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #8a5a05;
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  .pg-well {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 9px;
+  }
+  dt {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  dd {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 768px) {
+  .cells {
+    flex: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    .pg-well {
+      display: block;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    dd {
+      font-size: 19px;
+    }
+  }
+}

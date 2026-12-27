@@ -4,18 +4,13 @@ import dev.pokegame.support.catchWild
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
-import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.withApi
-import dev.pokegame.wallet.GuestWallet
 import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addCapped
 import dev.pokegame.wallet.plusCapped
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
-import io.ktor.client.request.put
-import io.ktor.client.statement.bodyAsText
-import java.util.UUID
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,40 +50,12 @@ class LimitsTest {
     }
 
     @Test
-    fun `a visitor's purchase that does not fit is refused too`() = withApi {
-        val token = testGuestWallets.sign(
-            GuestWallet(UUID.randomUUID(), Money(10_000), emptySet(), mapOf("poke-ball" to 995)),
-        )
-
-        assertEquals(
-            """409 {"error":"An item of the cart would go past 999","code":"ITEM_LIMIT"}""",
-            postJson("/api/guest-wallet/checkout", """{"items":[{"kind":"ball","id":"poke-ball","quantity":5}],"token":"$token"}""").describe(),
-        )
-    }
-
-    @Test
-    fun `earnings and a visitor's wallet only add what fits`() = withApi { dataSource ->
+    fun `earnings only add what fits`() = withApi { dataSource ->
         val ash = registerAndGetToken("ash")
         exec(dataSource, "INSERT INTO wallets (user_id, pokedollars, shiny_tokens) VALUES (1, 999990, 999)")
-        exec(dataSource, "INSERT INTO inventory_items (user_id, item_id, quantity) VALUES (1, 'poke-ball', 990)")
 
         val capture = catchWild(ash, dataSource).substringAfter(" ")
         assertTrue(capture.contains(""""wallet":{"pokedollars":999999,"shinyTokens":999}"""), capture)
-
-        exec(dataSource, "UPDATE wallets SET pokedollars = 999000, shiny_tokens = 0")
-        val wallet = testGuestWallets.sign(
-            GuestWallet(UUID.randomUUID(), Money(5_000, 3), emptySet(), mapOf("poke-ball" to 20, "oran-berry" to 2)),
-        )
-        assertEquals(
-            """200 {"earned":{"pokedollars":999,"shinyTokens":3,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":999999,"shinyTokens":3}}""",
-            postJson("/api/wallet/import", """{"token":"$wallet"}""", ash).describe(),
-        )
-        assertEquals("oran-berry 2, poke-ball 999", query(dataSource, "SELECT item_id || ' ' || quantity FROM inventory_items ORDER BY item_id"))
-
-        // A visitor's earnings stop at the limit as well
-        val rich = testGuestWallets.sign(GuestWallet(UUID.randomUUID(), Money(999_999), emptySet()))
-        val guest = postJson("/api/guest-wallet/arcade", """{"captures":1,"token":"$rich"}""").bodyAsText()
-        assertTrue(guest.contains(""""wallet":{"pokedollars":999999,"shinyTokens":0}"""), guest)
     }
 
     private suspend fun io.ktor.server.testing.ApplicationTestBuilder.checkout(token: String, items: String) =

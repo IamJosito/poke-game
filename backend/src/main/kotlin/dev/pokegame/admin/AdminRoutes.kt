@@ -10,6 +10,7 @@ import dev.pokegame.captures.errorCode
 import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.items.HeldItemRepository
 import dev.pokegame.pokedex.MAX_LEVEL
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.sessions.ADMIN_CONFIRMATION
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireAdmin
@@ -185,13 +186,13 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
             call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, currency.max)) }
         }
 
-        // Adds a first generation Pokémon at a level in the first free slot, without paying anything;
+        // Adds a Pokémon of the game at a level in the first free slot, without paying anything;
         // 409 when it is unique and already owned, the Boxes are full or the item it holds is already owned
         post("/users/{id}/pokemon") {
             val admin = call.requireAdmin(sessions, clock) ?: return@post
             val request = call.receive<PokemonRequest>()
-            if (request.pokemonId !in 1..MAX_ADMIN_POKEMON_ID) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId must be between 1 and $MAX_ADMIN_POKEMON_ID"))
+            if (!Pokedex.has(request.pokemonId)) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId must be between 1 and ${Pokedex.species.size}"))
                 return@post
             }
             val level = request.level
@@ -382,7 +383,7 @@ internal fun BatchResourceRequest.toResource(giving: Boolean = true): BatchResou
             val details = PokemonDetails(experience, gender, nickname, nature, ability, moves, points, heldItem)
                 .takeIf { giving } ?: PokemonDetails()
             BatchResource.Pokemon(pokemonId!!, shiny, level.takeIf { giving }, quantity, details).takeIf {
-                pokemonId in 1..MAX_ADMIN_POKEMON_ID && quantity in 1..Limits.MAX_ITEMS &&
+                Pokedex.has(pokemonId) && quantity in 1..Limits.MAX_ITEMS &&
                     (!giving || level in MIN_ADMIN_LEVEL..MAX_LEVEL && details.errorCode(pokemonId, level!!, quantity) == null)
             }
         }
@@ -421,9 +422,6 @@ data class HistoryResponse(val entries: List<JsonObject>, val nextBefore: Long?)
 const val MAX_HISTORY_PAGE = 50
 
 private const val DEFAULT_HISTORY_PAGE = 20
-
-/** The admin panel adds first generation Pokémon only. */
-private const val MAX_ADMIN_POKEMON_ID = 151
 
 /** The lowest level an admin may give */
 private const val MIN_ADMIN_LEVEL = 2

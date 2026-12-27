@@ -10,6 +10,12 @@ type Shape =
 export const PG_ICONS = {
   home: [{ path: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' }],
   story: [{ path: 'M9 4L3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.500zM9 4v13M15 6.500v13' }],
+  medal: [
+    { path: 'M8 3l4 6 4-6M6 3h12' },
+    { circle: [12, 15, 6] },
+    { path: 'M12 12.500v5M10 14h2' },
+  ],
+  battles: [{ path: 'M14.500 17.500L3 6V3h3l11.500 11.500M13 19l6-6M16 16l4 4M19 21l2-2' }],
   arcade: [
     {
       path: 'M7 7h10a5 5 0 0 1 5 5.500c0 3-1 5.500-3 5.500s-2.500-3-4-3H9c-1.500 0-2 3-4 3s-3-2.500-3-5.500A5 5 0 0 1 7 7zM7.500 10v3M6 11.500h3M16 10.500h.01M18 12.500h.01',
@@ -75,6 +81,7 @@ export const PG_ICONS = {
   search: [{ circle: [11, 11, 6.5] }, { path: 'M20 20l-4.300-4.300' }],
   eye: [{ path: 'M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z' }, { circle: [12, 12, 3] }],
   back: [{ path: 'M20 12H5M11 6l-6 6 6 6' }],
+  ball: [{ circle: [12, 12, 9] }, { path: 'M3 12h6M15 12h6' }, { circle: [12, 12, 3] }],
   fight: [{ path: 'M14.500 17.500L3 6V3h3l11.500 11.500M13 19l6-6M16 16l4 4' }],
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],
@@ -100,6 +107,7 @@ export const PG_ICONS = {
   unfold: [{ path: 'M6 9l6 6 6-6' }],
   fold: [{ path: 'M6 15l6-6 6 6' }],
   previous: [{ path: 'M15 5l-7 7 7 7' }],
+  repeat: [{ path: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6' }],
   clock: [{ circle: [12, 12, 8.5] }, { path: 'M12 7v5l3.500 2' }],
 } satisfies Record<string, Shape[]>;
 

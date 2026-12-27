@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { BatchSetDraft } from '../../models/admin.model';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { DEFAULT_SET_ICON } from '../IconPicker/icon-source';
@@ -26,7 +26,7 @@ describe('SetModalComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     TestBed.tick();
     TestBed.inject(HttpTestingController)
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
     const find = <T extends HTMLElement = HTMLElement>(selector: string) =>

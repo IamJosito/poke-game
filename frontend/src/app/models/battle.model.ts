@@ -1,7 +1,11 @@
-import { StatValues } from './capture.model';
+import type { ThrowQuality } from '../Minigames/CircleCatch/capture-rules';
+import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
+import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
+import { GymDifficulty, GymWin, LeagueBattle, LeagueEnd } from './gym.model';
 import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
-import { Wallet } from './wallet.model';
+import type { TournamentBattle, TournamentEnd } from './tournament.model';
+import { Earnings, Wallet } from './wallet.model';
 
 export type WeatherId =
   'rain' | 'sun' | 'sandstorm' | 'snow' | 'hail' | 'heavyRain' | 'extremeSun' | 'strongWinds';
@@ -32,12 +36,12 @@ export type RoomId =
   | 'water-sport'
   | 'fairy-lock';
 
-export type BattleMode = 'story' | 'arcade';
+export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament';
 /** The one against a friend is played apart, over the live connection */
 export type PlayedMode = BattleMode | 'friend';
 export type SideId = 'PLAYER' | 'RIVAL';
 export type BattlePhase = 'CHOOSING' | 'REPLACING' | 'ENDED';
-export type BattleOutcome = 'WON' | 'LOST' | 'FLED';
+export type BattleOutcome = 'WON' | 'LOST' | 'FLED' | 'CAUGHT';
 export type StatusId =
   'BURN' | 'PARALYSIS' | 'SLEEP' | 'POISON' | 'BAD_POISON' | 'FREEZE' | 'CONFUSION';
 export type BattleStat =
@@ -45,8 +49,14 @@ export type BattleStat =
 export type TrainerCategory =
   | 'YOUNGSTER'
   | 'BUG_CATCHER'
+  | 'BLACK_BELT'
+  | 'EXPERT'
   | 'HIKER'
+  | 'POLICEMAN'
+  | 'ROUGHNECK'
+  | 'BURGLAR'
   | 'VETERAN'
+  | 'RISING_STAR'
   | 'RIVAL'
   | 'GYM_LEADER'
   | 'ELITE_FOUR'
@@ -124,6 +134,15 @@ export type BattleMoveSlot = {
   block?: MoveBlock;
 };
 
+/** Who a Pokémon of the player looks like with its Illusion, which the rival does not know is not that one */
+export type Disguise = {
+  pokemonId: number;
+  shiny: boolean;
+  nickname?: string | null;
+  gender?: 'male' | 'female' | null;
+  sprite?: string;
+};
+
 export type BattleMember = {
   pokemonId: number;
   shiny: boolean;
@@ -139,7 +158,16 @@ export type BattleMember = {
   /** It cannot be changed, though Teleport still works */
   trapped: boolean;
   /** Who it has turned into with Transform; only the sprite changes */
-  transformedInto?: { pokemonId: number; shiny: boolean } | null;
+  transformedInto?: { pokemonId: number; shiny: boolean; sprite?: string } | null;
+  /** The sprite of the form it is in, when it is not its own */
+  sprite?: string;
+  /** Only in the active one of the player */
+  disguise?: Disguise;
+  /**
+   * Only in one of the player that fights at a lower `level` than its own, in hard: the one it really has. Its
+   * experience is of that level, and so are the events `experience`, `levelUp` and `evolution`
+   */
+  realLevel?: number;
   /** Only those that are not 0, from -6 to 6 */
   stages?: Partial<Record<BattleStat, number>>;
   /** What it holds now; that of the rival is only told once it has been seen */
@@ -185,6 +213,8 @@ export type Battle = {
   phase: BattlePhase;
   outcome?: BattleOutcome | null;
   canFlee: boolean;
+  /** How hard the rival plays; not told in a battle against a friend */
+  difficulty?: ZoneDifficulty | 'BOSS';
   trainer?: TrainerCategory | null;
   /** The friend fought, only in a battle against one */
   friend?: string;
@@ -195,6 +225,21 @@ export type Battle = {
   streak: number;
   /** Arcade battles won in a row in the series; 0 in the story */
   runWins: number;
+  /** Where it is fought; null, or not there, out of the zones */
+  zone?: ZoneId | null;
+  /** The levels of the Pokémon of the zone */
+  zoneLevels?: { min: number; max: number };
+  /** The percentage of extra money `streak` gives in the zones; once it is won, in the next battle */
+  streakBonus?: number;
+  /** The gym leader it is fought against and the medal they give; only in `gym` */
+  leader?: string;
+  medal?: number;
+  /** Which battle of the league it is; only in `league` */
+  league?: LeagueBattle;
+  /** Only in `gym` and `league` */
+  gymDifficulty?: GymDifficulty;
+  /** Which battle of the tournament it is; only in `tournament` */
+  tournament?: TournamentBattle;
   player: BattleTeam;
   rival: BattleTeam;
   weather?: FieldState<WeatherId> | null;
@@ -206,7 +251,13 @@ export type Battle = {
 };
 
 export type BattleAction =
-  { type: 'move'; move: string } | { type: 'switch'; index: number } | { type: 'flee' };
+  | { type: 'move'; move: string }
+  | { type: 'switch'; index: number }
+  | { type: 'flee' }
+  | { type: 'ball'; ball: string; throw: ThrowName };
+
+/** How a ball was thrown at a wild Pokémon */
+export type ThrowName = 'missed' | ThrowQuality['name'];
 
 export type MessageKey =
   | 'ASLEEP'
@@ -286,6 +337,7 @@ export type MessageKey =
   | 'AQUA_RING'
   | 'INGRAINED'
   | 'ROOTED'
+  | 'ANCHORED'
   | 'MAGNET_RISE'
   | 'MAGNET_RISE_ENDED'
   | 'PUMPED'
@@ -394,7 +446,12 @@ export type MessageKey =
   | 'COURTS_CHANGED'
   | 'HAPPY_HOUR'
   | 'CELEBRATED'
-  | 'INSTRUCTED';
+  | 'INSTRUCTED'
+  | 'BURSTING_AURA'
+  | 'BLAZING_AURA'
+  | 'LOAFING'
+  | 'SLOW_START'
+  | 'SLOW_START_ENDED';
 
 export type DamageSource =
   | 'MOVE'
@@ -474,7 +531,29 @@ export type BattleEvent =
   | { type: 'stages'; side: SideId; stages: Partial<Record<BattleStat, number>> }
   | { type: 'statChange'; side: SideId; stat: BattleStat; change: number; stage: number }
   | { type: 'fainted'; side: SideId; cause?: 'self-destruct' | 'explosion' | null }
-  | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean }
+  | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean; sprite?: string }
+  /** It is in another form now, or in its own one without `sprite`; `ability` is what has done it, if it has no banner */
+  | {
+      type: 'form';
+      side: SideId;
+      form?: string;
+      sprite?: string;
+      types: PokemonType[];
+      ability?: string;
+    }
+  /** Its Illusion is over: it really is the member at `index`, and this is how it is */
+  | {
+      type: 'unmasked';
+      side: SideId;
+      index: number;
+      pokemonId: number;
+      shiny: boolean;
+      nickname?: string;
+      gender?: 'male' | 'female';
+      types: PokemonType[];
+      hp: number;
+      maxHp: number;
+    }
   | {
       type: 'switch';
       side: SideId;
@@ -485,6 +564,14 @@ export type BattleEvent =
       confused?: boolean;
       /** It comes out behind the Substitute of the one it replaces */
       substitute?: boolean;
+      /** How that of the rival is as it comes out */
+      hp?: number;
+      maxHp?: number;
+      status?: StatusId;
+      /** The one of the form it comes out in */
+      sprite?: string;
+      /** Only of the player */
+      disguise?: Disguise;
     }
   /** Something happens to the Substitute in front of the Pokémon of a side */
   | { type: 'substitute'; side: SideId; phase: 'start' | 'hit' | 'broken' }
@@ -499,7 +586,11 @@ export type BattleEvent =
       to: number;
       before: StatValues;
       after: StatValues;
+      /** The species it left behind, already in the Boxes */
+      shed?: number;
     }
+  /** The ball thrown at the wild one shook that many times, and may have caught it */
+  | { type: 'ball'; ball: string; shakes: number; caught: boolean }
   | { type: 'rewards'; reputation: number; money: number }
   | { type: 'end'; outcome: BattleOutcome };
 
@@ -546,4 +637,31 @@ export type TurnResponse = {
   items?: WonItem[];
   /** Only when a story one is won at very hard */
   rare?: BattleRare;
+  /** Only when the wild one is caught */
+  caught?: BattleCatch;
+  /** Only when a gym leader is beaten */
+  gym?: GymWin;
+  /** Only when a battle of the league ends, won or lost */
+  league?: LeagueEnd;
+  /** Only when a battle of the tournament ends, won or lost */
+  tournament?: TournamentEnd;
+};
+
+/** What giving up a battle leaves; `league` and `tournament`, only if it was one of theirs */
+export type AbandonedBattle = {
+  berries: EatenBerry[];
+  league?: LeagueEnd;
+  tournament?: TournamentEnd;
+};
+
+/** The wild Pokémon caught; without `copy` it was not kept, as the Boxes were full */
+export type BattleCatch = {
+  copy: PokemonCopy | null;
+  /** How many of its species there are now */
+  quantity: number;
+  reputationGained: number;
+  /** What it held, which is in the Bag or paid */
+  heldItem: CaughtItem | null;
+  /** What the capture paid, without what was paid for the item */
+  earned: Earnings;
 };

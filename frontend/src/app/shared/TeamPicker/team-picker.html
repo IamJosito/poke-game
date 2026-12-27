@@ -1,0 +1,192 @@
+<div
+  class="flex min-h-full flex-col gap-3 md:grid md:h-full md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[minmax(0,1fr)] md:gap-4"
+>
+  <div class="flex min-h-0 flex-col gap-3 max-md:flex-1 max-md:px-3 md:gap-3.5">
+    <section class="pg-panel shrink-0 !p-2.5 md:!p-3" aria-labelledby="picker-team" data-chosen>
+      <div class="mb-2 flex items-center justify-between gap-2.5">
+        <h3 id="picker-team" class="m-0">{{ 'teamPicker.yourTeam' | translate }}</h3>
+        <b class="pg-mut tabular-nums" data-count>{{ chosen().length }} / {{ size }}</b>
+      </div>
+      <div class="grid grid-cols-6 gap-1.5 md:gap-2.5">
+        @for (copy of chosen(); track copy.id) {
+          <button
+            type="button"
+            class="pg-slot h-[78px] !px-px !py-[3px] md:h-[104px] md:!gap-0.5 md:!px-1 md:!py-1.5"
+            [attr.aria-label]="
+              'teamPicker.remove' | translate: { name: nameOf(copy), level: copy.level }
+            "
+            (click)="remove(copy)"
+            [attr.data-remove]="copy.id"
+          >
+            <span class="pg-tr leading-[0] text-[var(--ink2)] max-md:hidden">
+              <app-pg-icon name="close" [size]="16" />
+            </span>
+            <app-mini-sprite
+              [pokemonId]="copy.pokemonId"
+              [shiny]="!!copy.shiny"
+              [size]="phone() ? 40 : 52"
+            />
+            <span class="max-w-full truncate max-md:hidden">{{ nameOf(copy) }}</span>
+            <small class="whitespace-nowrap tabular-nums max-md:!text-[11px]">
+              <ng-container
+                [ngTemplateOutlet]="level"
+                [ngTemplateOutletContext]="{ $implicit: copy }"
+              />
+            </small>
+          </button>
+        }
+        @for (place of free(); track place) {
+          <div class="pg-slot pg-vac h-[78px] md:h-[104px]">
+            @if ($first) {
+              <app-pg-icon name="plus" [size]="20" />
+              <span class="max-md:hidden">{{ 'teamPicker.add' | translate }}</span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <section
+      class="pg-panel flex min-h-[260px] flex-1 flex-col !p-2.5 max-md:gap-[9px] md:min-h-0 md:gap-2.5 md:!p-3"
+      aria-labelledby="picker-box"
+      data-box
+    >
+      <div class="flex shrink-0 items-center justify-between">
+        <button
+          type="button"
+          class="pg-icb max-md:!h-11 max-md:!w-11"
+          [attr.aria-label]="'teamPicker.previous' | translate"
+          (click)="turn(-1)"
+          data-previous
+        >
+          <app-pg-icon name="back" [size]="20" />
+        </button>
+        <h3 id="picker-box" class="m-0" aria-live="polite" data-page>{{ pageName() }}</h3>
+        <button
+          type="button"
+          class="pg-icb max-md:!h-11 max-md:!w-11"
+          [attr.aria-label]="'teamPicker.next' | translate"
+          (click)="turn(1)"
+          data-next
+        >
+          <app-pg-icon name="back" class="-scale-x-100" [size]="20" />
+        </button>
+      </div>
+      <div
+        appSpriteList
+        class="-m-1 min-h-0 flex-1 overflow-auto p-1"
+        role="group"
+        [attr.aria-label]="pageName()"
+      >
+        @if (captures.copiesError(); as error) {
+          <div class="flex h-full flex-col items-center justify-center gap-3 text-center">
+            <p role="alert" class="m-0">{{ error | translate }}</p>
+            <button type="button" class="pg-btn pg-s" (click)="captures.reloadCopies()" data-retry>
+              {{ 'common.retry' | translate }}
+            </button>
+          </div>
+        } @else {
+          <div class="grid grid-cols-6 gap-[7px] md:gap-2.5">
+            @for (one of shown(); track one.copy.id) {
+              <button
+                appSpritePlace
+                #place="spritePlace"
+                type="button"
+                class="pg-slot h-[76px] !gap-px !px-px !py-1 md:h-[124px] md:!gap-1 md:!px-1 md:!py-1.5"
+                [class.pg-dark]="one.refusal"
+                [class.pg-sel]="one.chosen"
+                [attr.aria-pressed]="one.chosen"
+                [attr.aria-disabled]="one.refusal ? 'true' : null"
+                [attr.aria-label]="
+                  one.label | translate: { name: nameOf(one.copy), level: one.copy.level }
+                "
+                (click)="toggle(one.copy, one.refusal)"
+                [attr.data-copy]="one.copy.id"
+              >
+                @if (one.refusal === 'isWorking' || one.refusal === 'isReserved') {
+                  <span class="mark" [attr.data-mark]="one.refusal">
+                    <app-pg-icon
+                      [name]="one.refusal === 'isWorking' ? 'workshop' : 'lock'"
+                      [size]="12"
+                    />
+                  </span>
+                }
+                <span
+                  class="flex h-[38px] shrink-0 items-center justify-center md:h-16"
+                  [class.gone]="one.refusal"
+                >
+                  @if (place.near()) {
+                    <app-mini-sprite
+                      [pokemonId]="one.copy.pokemonId"
+                      [shiny]="!!one.copy.shiny"
+                      [size]="phone() ? 38 : 64"
+                    />
+                  }
+                </span>
+                <span class="max-w-full truncate max-md:hidden">{{ nameOf(one.copy) }}</span>
+                <small
+                  class="max-w-full truncate whitespace-nowrap tabular-nums"
+                  [class.low]="one.refusal === 'tooLow'"
+                >
+                  @if (!phone() && one.refusal === 'isWorking') {
+                    {{ 'teamPicker.working' | translate }}
+                  } @else if (!phone() && one.refusal === 'isReserved') {
+                    {{ 'teamPicker.reserved' | translate }}
+                  } @else {
+                    <ng-container
+                      [ngTemplateOutlet]="level"
+                      [ngTemplateOutletContext]="{ $implicit: one.copy }"
+                    />
+                  }
+                </small>
+              </button>
+            }
+          </div>
+          @if (!shown().length) {
+            <p class="pg-mut m-0 p-6 text-center" role="status" data-empty>
+              {{ (ready() ? 'teamPicker.empty' : 'teamPicker.loading') | translate }}
+            </p>
+          }
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- A card next to the Boxes on wide screens; on phones, only the foot, always in sight -->
+  <aside
+    class="foot flex flex-col gap-2 max-md:sticky max-md:bottom-0 max-md:z-[5] max-md:px-3 max-md:py-2.5 md:min-h-0 md:gap-2.5"
+    [class]="phone() ? '' : 'pg-card pg-ghost'"
+  >
+    @if (!phone()) {
+      <ng-content />
+      <span class="flex-1"></span>
+    }
+    <p
+      class="m-0 max-md:min-h-[30px] max-md:text-[12px] max-md:leading-tight md:text-[13px]"
+      [class.pg-mut]="!problem()"
+      [class.problem]="problem()"
+      role="status"
+      data-note
+    >
+      {{ problem() ?? rule() }}
+    </p>
+    <button
+      type="button"
+      class="pg-btn pg-full max-md:!min-h-[46px] md:!min-h-12 md:!text-[18px]"
+      [disabled]="!ready() || !!blocked() || pending()"
+      (click)="go()"
+      data-fight
+    >
+      <app-pg-icon name="fight" [size]="18" />{{ action() | translate }}
+    </button>
+  </aside>
+</div>
+
+<!-- Its own level or, above the cap, that one and the one it will fight at -->
+<ng-template #level let-copy>
+  @if (capped(copy)) {
+    <span class="line-through opacity-75">{{ copy.level }}</span> → {{ cap() }}
+  } @else {
+    {{ 'battle.level' | translate: { level: copy.level } }}
+  }
+</ng-template>

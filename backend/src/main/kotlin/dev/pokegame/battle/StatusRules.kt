@@ -7,6 +7,9 @@ import dev.pokegame.battle.BattleEvent.StatusCured
 /** Those Synchronize gives back */
 private val SYNCHRONIZED = setOf(Status.BURN, Status.PARALYSIS, Status.POISON, Status.BAD_POISON)
 
+/** Those that take HP at the end of each turn */
+private val WEARING = setOf(Status.BURN, Status.POISON, Status.BAD_POISON)
+
 /** The types a status does not affect */
 private val IMMUNE = mapOf(
     Status.BURN to setOf("fire"),
@@ -126,6 +129,7 @@ internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
         }
         else -> {}
     }
+    if (loafs(side)) return false
     if (side in flinched) {
         message(MessageKey.FLINCHED, side)
         if (active(side).ability == "steadfast") trigger(side, Stat.SPEED, 1)
@@ -190,11 +194,12 @@ internal fun BattleTurn.endOfTurn(side: SideId) {
         return
     }
     if (target.ability == "magic-guard") {
+        if (status in WEARING) learn(side)
         return
     }
     val max = target.stats.hp
     val (amount, source) = when (status) {
-        Status.BURN -> max / 16 to DamageSource.BURN
+        Status.BURN -> (if (target.ability == "heatproof") max / 32 else max / 16) to DamageSource.BURN
         Status.POISON -> max / 8 to DamageSource.POISON
         Status.BAD_POISON -> {
             update(side) { it.copy(statusTurns = it.statusTurns + 1) }
@@ -202,6 +207,8 @@ internal fun BattleTurn.endOfTurn(side: SideId) {
         }
         else -> return
     }
+    if (source == DamageSource.POISON && healByPoison(side)) return
+    if (source == DamageSource.BURN && target.ability == "heatproof") learn(side)
     emit(StatusActive(side, status))
     hurt(side, maxOf(amount, 1), source)
 }

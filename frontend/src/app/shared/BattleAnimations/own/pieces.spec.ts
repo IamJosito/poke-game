@@ -87,7 +87,7 @@ describe('the pieces of the animations', () => {
   });
 
   it('are all here', () => {
-    const helpers = ['env', 'pos', 'foot', 'ang'];
+    const helpers = ['env', 'pos', 'foot', 'ang', 'lower'];
     expect(Object.keys(K).filter((name) => !(name in PIECES))).toEqual(helpers);
     expect(show(() => expect(K.ang()).toBeLessThan(0))).toBeDefined();
   });

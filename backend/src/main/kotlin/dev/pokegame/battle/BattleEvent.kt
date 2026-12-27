@@ -111,6 +111,9 @@ enum class MessageKey {
     INGRAINED,
     /** Its roots do not let a move send it out */
     ROOTED,
+
+    /** Its ability keeps it from being dragged out */
+    ANCHORED,
     MAGNET_RISE,
     MAGNET_RISE_ENDED,
     PUMPED,
@@ -266,6 +269,13 @@ enum class MessageKey {
     CELEBRATED,
     /** With the move it is told to use again */
     INSTRUCTED,
+    /** Air around it, for Teravolt and for Turboblaze */
+    BURSTING_AURA,
+    BLAZING_AURA,
+    /** Truant makes it lose its turn */
+    LOAFING,
+    SLOW_START,
+    SLOW_START_ENDED,
 }
 
 @Serializable
@@ -387,7 +397,14 @@ sealed interface BattleEvent {
 
     @Serializable
     @SerialName("damage")
-    data class Damage(val side: SideId, val amount: Int, val hp: Int, val source: DamageSource) : BattleEvent
+    data class Damage(
+        val side: SideId,
+        val amount: Int,
+        val hp: Int,
+        val source: DamageSource,
+        /** The same as the other side is told of it, when an Illusion hides whose they are */
+        @Transient val seen: SeenChange? = null,
+    ) : BattleEvent
 
     @Serializable
     @SerialName("heal")
@@ -396,6 +413,8 @@ sealed interface BattleEvent {
         val amount: Int,
         val hp: Int,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val source: HealSource? = null,
+        /** As in [Damage] */
+        @Transient val seen: SeenChange? = null,
     ) : BattleEvent
 
     /** [turns] are those left, none for the extreme weathers nor when it ends */
@@ -493,7 +512,40 @@ sealed interface BattleEvent {
     /** [side] now looks and fights like a Pokémon of [pokemonId] */
     @Serializable
     @SerialName("transform")
-    data class Transformed(val side: SideId, val pokemonId: Int, val shiny: Boolean) : BattleEvent
+    data class Transformed(
+        val side: SideId,
+        val pokemonId: Int,
+        val shiny: Boolean,
+        /** That of the form the other one was in, if it was in any */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val sprite: String? = null,
+    ) : BattleEvent
+
+    /** [side] is now in another [form], which looks like [sprite], or in its own one when there is none */
+    @Serializable
+    @SerialName("form")
+    data class FormChanged(
+        val side: SideId,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val form: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val sprite: String? = null,
+        val types: List<String>,
+        /** What has changed it, when it has not been announced */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val ability: String? = null,
+    ) : BattleEvent
+
+    /** The one of [side] was in disguise, and really is the member of its team at [index] */
+    @Serializable
+    @SerialName("unmasked")
+    data class Unmasked(
+        val side: SideId,
+        val index: Int,
+        val pokemonId: Int,
+        val shiny: Boolean,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val nickname: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val gender: String? = null,
+        val types: List<String>,
+        val hp: Int,
+        val maxHp: Int,
+    ) : BattleEvent
 
     @Serializable
     @SerialName("switch")
@@ -506,7 +558,19 @@ sealed interface BattleEvent {
         @EncodeDefault(EncodeDefault.Mode.NEVER) val confused: Boolean = false,
         /** It comes out behind the Substitute of the one it replaces */
         @EncodeDefault(EncodeDefault.Mode.NEVER) val substitute: Boolean = false,
-    ) : BattleEvent
+        /** How it is as it comes out, only told of the rival: it may not be who the player thinks */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val hp: Int? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val maxHp: Int? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val status: Status? = null,
+        /** That of the form it comes out in, if it is not its own */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val sprite: String? = null,
+        /** Who its Illusion makes it look like, only told of the player */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val disguise: Disguise? = null,
+    ) : BattleEvent {
+        /** What the other side is told of it. It is not a part of what happened, so it does not make two of them different */
+        @Transient
+        var arrival: SeenArrival? = null
+    }
 
     /** Something happens to the Substitute in front of the Pokémon of [side] */
     @Serializable
@@ -516,7 +580,13 @@ sealed interface BattleEvent {
     /** The member of [side] at [index], who had fainted, has [hp] again */
     @Serializable
     @SerialName("revived")
-    data class Revived(val side: SideId, val index: Int, val hp: Int) : BattleEvent
+    data class Revived(
+        val side: SideId,
+        val index: Int,
+        val hp: Int,
+        /** As in [Damage] */
+        @Transient val seen: SeenPlace? = null,
+    ) : BattleEvent
 
     /** [experience] is what it has inside [level] afterwards. [side] is only told when it is the rival. */
     @Serializable
@@ -548,7 +618,14 @@ sealed interface BattleEvent {
         val before: StatBlock,
         val after: StatBlock,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val side: SideId = SideId.PLAYER,
+        /** The species it left behind, already in the Boxes of its owner. Only known once the battle is saved */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val shed: Int? = null,
     ) : BattleEvent
+
+    /** The player has thrown a [ball] at the wild Pokémon, which shook [shakes] times */
+    @Serializable
+    @SerialName("ball")
+    data class BallThrown(val ball: String, val shakes: Int, val caught: Boolean) : BattleEvent
 
     @Serializable
     @SerialName("rewards")

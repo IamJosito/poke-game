@@ -6,11 +6,10 @@ import { TranslationKey } from '../../i18n/translations';
 import { LanguageService } from '../../services/language.service';
 import { ThrowPreviewComponent } from '../../shared/ThrowPreview/throw-preview';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { AuthStore } from '../../store/auth.store';
 import { EffectStore } from '../../store/effect.store';
 import { PriceStore } from '../../store/price.store';
 import { CartStore } from '../cart.store';
-import { EFFECT_LEVELS, EFFECTS, ThrowEffect } from '../effect-catalog';
+import { EFFECTS, ThrowEffect } from '../effect-catalog';
 import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** What the button of an effect does: into the cart, out of it, nothing because it is the account's */
@@ -25,7 +24,6 @@ export type EffectState = 'add' | 'get' | 'inCart' | 'owned' | 'inUse';
   host: { class: 'flex min-w-0 flex-col gap-3' },
 })
 export class EffectShelfComponent {
-  protected readonly auth = inject(AuthStore);
   protected readonly effects = inject(EffectStore);
   protected readonly cart = inject(CartStore);
   private readonly prices = inject(PriceStore);

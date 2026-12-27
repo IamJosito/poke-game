@@ -33,6 +33,7 @@ import {
   ResourceView,
 } from '../resources/resource-view';
 import { PgIconComponent } from '../PgIcon/pg-icon';
+import { SpriteListDirective, SpritePlaceDirective } from '../SpriteList/sprite-list';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { BERRIES, berryOf } from '../Wallet/berries';
 
@@ -71,7 +72,13 @@ type Tile = ResourceView & {
   selector: 'app-resource-picker',
   templateUrl: './resource-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, FilterChipsComponent, PgIconComponent],
+  imports: [
+    TranslatePipe,
+    FilterChipsComponent,
+    PgIconComponent,
+    SpriteListDirective,
+    SpritePlaceDirective,
+  ],
 })
 export class ResourcePickerComponent {
   private readonly languageService = inject(LanguageService);

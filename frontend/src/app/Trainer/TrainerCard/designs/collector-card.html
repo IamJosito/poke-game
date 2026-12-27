@@ -76,15 +76,30 @@
           <dt>{{ 'cardCollector.since' | translate }}</dt>
           <dd>{{ data().startedAt ?? '—' }}</dd>
         </div>
+        <!-- This design had no place for it, so it is only there once there is something to tell -->
+        @if (data().hall; as hall) {
+          <div>
+            <dt>{{ 'trainer.hallShort' | translate }}</dt>
+            <dd>{{ hall }}</dd>
+          </div>
+        }
       </dl>
 
       <section>
         <h3 class="label">
-          {{ 'cardCollector.medals' | translate: { earned: medalsEarned, total: medalCount } }}
+          {{ 'cardCollector.medals' | translate: { earned: medalsEarned(), total: medalCount } }}
         </h3>
         <ul class="medals">
-          @for (slot of medals; track slot) {
-            <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"></li>
+          @for (slot of medals(); track slot.number) {
+            <li
+              role="img"
+              [class.won]="slot.won"
+              [attr.aria-label]="slot.label | translate: { number: slot.number }"
+            >
+              @if (slot.won) {
+                <app-medal [number]="slot.number" [size]="32" />
+              }
+            </li>
           }
         </ul>
       </section>

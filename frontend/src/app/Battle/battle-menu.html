@@ -73,21 +73,53 @@
     <button
       type="button"
       class="pg-btn"
-      [class.pg-w2]="!canFlee()"
+      [class.pg-w2]="!canFlee() && !balls()"
       [class.pg-zz]="locked()"
       data-fight
-      [disabled]="locked()"
-      (click)="fight.emit()"
+      [disabled]="!balls() && locked()"
+      [attr.aria-disabled]="balls() && locked() ? 'true' : null"
+      (click)="locked() || fight.emit()"
     >
       <app-pg-icon name="fight" [size]="24" />{{ 'battle.fight' | translate }}
     </button>
+    @if (balls(); as bag) {
+      <button
+        type="button"
+        class="pg-btn pg-sec bt-balls"
+        [class.pg-zz]="locked() || !bag.count || bag.hidden"
+        data-balls
+        [attr.aria-disabled]="locked() || !bag.count || bag.hidden ? 'true' : null"
+        (click)="locked() || !bag.count || bag.hidden || throwBall.emit()"
+      >
+        @if (bag.count) {
+          <img [src]="ball" alt="" width="34" height="34" class="pg-pixel" />
+        } @else {
+          <app-pg-icon name="ball" [size]="24" />
+        }
+        <span class="text-left leading-[1.1]">
+          {{ 'battle.balls' | translate }}<br />
+          <span class="text-[13px] font-semibold tabular-nums text-[var(--mut)]" data-ball-count>
+            @if (bag.hidden) {
+              {{ 'battle.outOfSight' | translate }}
+            } @else if (bag.count) {
+              ×{{ bag.count }}
+            } @else if (bag.count === 0) {
+              {{ 'battle.noBalls' | translate }}
+            } @else {
+              …
+            }
+          </span>
+        </span>
+      </button>
+    }
     <button
       type="button"
       class="pg-btn pg-sec"
       [class.pg-zz]="locked() || trapped()"
       data-party
-      [disabled]="locked() || trapped()"
-      (click)="party.emit()"
+      [disabled]="!balls() && (locked() || trapped())"
+      [attr.aria-disabled]="balls() && (locked() || trapped()) ? 'true' : null"
+      (click)="locked() || trapped() || party.emit()"
     >
       <app-pg-icon name="box" [size]="24" />{{ 'battle.pokemon' | translate }}
     </button>
@@ -96,12 +128,13 @@
       class="pg-btn pg-sec"
       [class.pg-zz]="locked()"
       data-stats
-      [disabled]="locked()"
-      (click)="stats.emit()"
+      [disabled]="!balls() && locked()"
+      [attr.aria-disabled]="balls() && locked() ? 'true' : null"
+      (click)="locked() || stats.emit()"
     >
       <app-pg-icon name="stats" [size]="24" />{{ 'battle.stats' | translate }}
     </button>
-    @if (canFlee()) {
+    @if (canFlee() && !balls()) {
       <button
         type="button"
         class="pg-btn pg-lt"

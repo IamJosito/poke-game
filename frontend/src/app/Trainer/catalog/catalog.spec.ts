@@ -4,7 +4,6 @@ import { CARD_LAYOUTS } from '../../models/trainer.model';
 import { DEFAULT_SPRITE_ID, trainerSpriteName } from '../../transformer/trainer.transformer';
 import trainerSprites from './trainer-sprites.json';
 import {
-  artistCredits,
   CARD_STYLES,
   findCardStyle,
   findSoundStyle,
@@ -29,6 +28,23 @@ describe('trainer catalogs', () => {
     expect(TRAINER_SPRITES).toHaveLength(40);
     expect(TRAINER_SPRITES.filter(({ price }) => price === 0)).toHaveLength(20);
     expect(TRAINER_SPRITES.filter(({ artist }) => artist)).toHaveLength(24);
+  });
+
+  it('tell the leaders from the main characters', () => {
+    const leaders = TRAINER_SPRITES.filter(({ category }) => category === 'leader');
+
+    expect(leaders.map(({ id }) => id)).toEqual([
+      'acerola',
+      'brock',
+      'cynthia',
+      'diantha',
+      'giovanni',
+      'lance',
+      'leon',
+      'misty',
+      'raihan',
+    ]);
+    expect(TRAINER_SPRITES.filter(({ category }) => category === 'main')).toHaveLength(31);
   });
 
   it('have a bundled PNG for every sprite and no PNG without a sprite', () => {
@@ -71,14 +87,6 @@ describe('trainer catalogs', () => {
     }
     expect(findCardStyle('missingno').id).toBe('classic');
     expect(findCardStyle(null).id).toBe('classic');
-  });
-
-  it('credit every artist with all their sprites', () => {
-    const credits = artistCredits();
-    const credited = TRAINER_SPRITES.filter(({ artist }) => artist);
-
-    expect(credits.reduce((sum, { sprites }) => sum + sprites.length, 0)).toBe(credited.length);
-    expect(credits.map(({ artist, sprites }) => `${artist}: ${sprites.length}`)).toMatchSnapshot();
   });
 
   it('name sprites after their file', () => {

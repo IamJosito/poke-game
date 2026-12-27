@@ -1,10 +1,11 @@
+import { SPECIES_COUNT } from '../catalog/species';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { loadHeldItems } from '../catalog/held-items';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { FriendTeam } from '../models/friend-team.model';
 import { FRIEND_TEAMS_URL } from '../services/friend-team.service';
 import { canLeaveGuard } from '../shared/can-leave.guard';
@@ -34,7 +35,7 @@ describe('TeamEditorPageComponent', () => {
         provideHttpClientTesting(),
       ],
     });
-    await Promise.all([loadCatalog(), loadHeldItems()]);
+    await Promise.all([loadWholeCatalog(), loadHeldItems()]);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(`/friends/teams/${teamId}`);
     const http = TestBed.inject(HttpTestingController);
@@ -92,12 +93,12 @@ describe('TeamEditorPageComponent', () => {
     const { http, element, find, text, click, heading, pick, canSave, toasts, router, stable } =
       await setup('new', [FIRE_TEAM]);
     expect(heading()).toBe('New team · 0/3');
-    expect(text('[data-none]')).toBe('Choose one of the 151 Pokémon to start.');
+    expect(text('[data-none]')).toBe(`Choose one of the ${SPECIES_COUNT} Pokémon to start.`);
     expect(canSave()).toBe(false);
     expect(snapshotHtml(element.querySelector('main')!)).toMatchSnapshot();
 
     await click('[data-choose]');
-    expect(text('[data-message]')).toContain('Any of the 151 will do');
+    expect(text('[data-message]')).toContain(`Any of the ${SPECIES_COUNT} will do`);
     await pick(4);
     // There is a Fire team already
     expect(heading()).toBe('Fire team 2 · 1/3');
@@ -209,7 +210,7 @@ describe('TeamEditorPageComponent', () => {
 
     await click('[data-choose]');
     expect(text('[data-message]')).toBe(
-      'Takes the place of Charizard in the Fire team. Any of the 151 will do, even if you do not have it; none can be repeated.',
+      `Takes the place of Charizard in the Fire team. Any of the ${SPECIES_COUNT} will do, even if you do not have it; none can be repeated.`,
     );
     expect(text('[data-species="6"] small')).toBe('Current');
     await click('[data-cancel]');

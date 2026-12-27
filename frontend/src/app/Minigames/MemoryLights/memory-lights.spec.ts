@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CAPTURES_URL } from '../../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { SoundService } from '../../sound/sound.service';
 import { settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
@@ -16,6 +16,7 @@ import { WildEncounter } from '../wild-encounter';
 import { MemoryLightsComponent, MISTAKE_MS } from './memory-lights';
 import { MEMORY_LEVELS, patternTiming } from './memory-rules';
 import { capturesOf, flushEncounter } from '../../testing/captures';
+import { fakeImages } from '../../testing/image';
 
 describe('MemoryLightsComponent', () => {
   afterEach(() => {
@@ -42,6 +43,7 @@ describe('MemoryLightsComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         WildEncounter,
         { provide: CONFETTI, useValue: confetti },
         { provide: NO_MOTION, useValue: () => reducedMotion },
@@ -51,7 +53,7 @@ describe('MemoryLightsComponent', () => {
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;

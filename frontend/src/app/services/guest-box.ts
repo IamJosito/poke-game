@@ -1,12 +1,10 @@
+import { LEGENDARIES } from '../catalog/species';
 import { PokemonCopy } from '../models/capture.model';
 
 /** How many slots a Box has, the same as in the API */
 export const BOX_SIZE = 30;
 /** How many Boxes there are, the same as in the API */
 export const BOX_COUNT = 40;
-
-/** First generation legendary and mythical Pokémon: only one of each can be kept */
-const UNIQUE_POKEMON = [144, 145, 146, 150, 151];
 
 /** Place of a copy in the Boxes counting from the first slot of the first one; -1 in the team */
 export function boxPosition({ box, slot }: Pick<PokemonCopy, 'box' | 'slot'>): number {
@@ -20,12 +18,18 @@ export function inBoxOrder(copies: PokemonCopy[]): PokemonCopy[] {
   );
 }
 
-/** The first free slot of the Boxes from [taken] on, or null when every Box is full */
-export function firstFree(taken: ReadonlySet<number>): number | null {
+/** The first slot of the Boxes not in [taken] */
+function firstOutOf(taken: ReadonlySet<number>): number {
   let position = 0;
   while (taken.has(position)) {
     position++;
   }
+  return position;
+}
+
+/** The first free slot of the Boxes, or null when every Box is full */
+export function firstFree(taken: ReadonlySet<number>): number | null {
+  const position = firstOutOf(taken);
   return position < BOX_SIZE * BOX_COUNT ? position : null;
 }
 
@@ -42,7 +46,7 @@ export function takenPositions(copies: PokemonCopy[]): Set<number> {
  */
 export function addCopy(copies: PokemonCopy[], made: PokemonCopy): PokemonCopy[] | null {
   const { pokemonId } = made;
-  if (UNIQUE_POKEMON.includes(pokemonId) && copies.some((copy) => copy.pokemonId === pokemonId)) {
+  if (LEGENDARIES.includes(pokemonId) && copies.some((copy) => copy.pokemonId === pokemonId)) {
     return copies;
   }
   const position = firstFree(takenPositions(copies));
@@ -64,12 +68,37 @@ export function removeCopy(copies: PokemonCopy[], copyId: number): PokemonCopy[]
   return removeCopies(copies, [copyId]);
 }
 
-/** Protected copies stay; the team closes the gaps they leave */
+/** Protected copies stay */
 export function removeCopies(copies: PokemonCopy[], copyIds: number[]): PokemonCopy[] {
-  let teamSlot = 0;
-  return inBoxOrder(copies)
-    .filter(({ id, protected: kept }) => kept || !copyIds.includes(id))
-    .map((copy) => (copy.teamSlot === null ? copy : { ...copy, teamSlot: teamSlot++ }));
+  return copies.filter(({ id, protected: kept }) => kept || !copyIds.includes(id));
+}
+
+/**
+ * Visitors had a team once: its copies go to the first free slots, and to a Box more than there are
+ * when every one is full, so none is lost.
+ */
+export function teamToBoxes(copies: PokemonCopy[]): PokemonCopy[] {
+  const taken = takenPositions(copies);
+  return inBoxOrder(
+    inBoxOrder(copies).map((copy) => {
+      if (copy.teamSlot === null) {
+        return copy;
+      }
+      const position = firstOutOf(taken);
+      taken.add(position);
+      return {
+        ...copy,
+        box: Math.floor(position / BOX_SIZE) + 1,
+        slot: position % BOX_SIZE,
+        teamSlot: null,
+      };
+    }),
+  );
+}
+
+/** How many Boxes a visitor has: one more while it keeps what came from their old team */
+export function boxesOf(copies: PokemonCopy[]): number {
+  return copies.reduce((most, { box }) => Math.max(most, box ?? 0), BOX_COUNT);
 }
 
 export function protectCopy(

@@ -1,0 +1,270 @@
+<app-screen [heading]="heading | translate" backLink="/battles">
+  <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'zones.intro' | translate }}</p>
+
+  <div
+    class="flex min-h-full flex-col gap-3 p-3 text-[15px] font-medium leading-[1.3] md:px-6 md:pb-5 md:pt-3.5"
+  >
+    @if (!authStore.isLoggedIn()) {
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'zones.guest' | translate }}</p>
+        <button type="button" class="pg-btn" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (store.failed()) {
+      <app-empty-state
+        [heading]="'zones.loadFailed' | translate"
+        [message]="'errors.unknown' | translate"
+        data-failed
+      >
+        <app-pg-icon emptyIcon name="warning" [size]="40" />
+        <button emptyAction type="button" class="pg-btn" (click)="store.load()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
+      </app-empty-state>
+    } @else {
+      @if (zone(); as zone) {
+        <div
+          class="flex flex-col gap-3 md:grid md:flex-1 md:grid-cols-[minmax(0,1fr)_310px] md:gap-4"
+        >
+          <ul
+            class="m-0 flex list-none flex-col gap-2.5 p-0 md:grid md:grid-cols-2 md:grid-rows-[repeat(4,minmax(112px,1fr))] md:gap-3"
+            [attr.aria-label]="'zones.list' | translate"
+          >
+            @for (item of zones(); track item.id) {
+              <li class="flex min-w-0">
+                <button
+                  type="button"
+                  class="pg-slot w-full min-w-0 !flex-row !items-stretch !justify-start overflow-hidden !p-0 text-left !text-[15px] max-md:h-16"
+                  [class.pg-sel]="item.id === zone.id"
+                  [attr.aria-pressed]="item.id === zone.id"
+                  [attr.aria-label]="
+                    item.label
+                      | translate
+                        : {
+                            number: item.number,
+                            name: item.name,
+                            min: item.minLevel,
+                            max: item.maxLevel,
+                            level: item.reputation,
+                          }
+                  "
+                  (click)="choose(item)"
+                  [attr.data-zone]="item.id"
+                >
+                  <span class="relative w-[84px] shrink-0 overflow-hidden md:w-28">
+                    <span
+                      class="zone-picture absolute inset-0"
+                      [class]="'pg-' + item.id"
+                      [class.zone-locked]="!item.open"
+                    ></span>
+                    @if (!item.open) {
+                      <span class="absolute inset-0 flex items-center justify-center text-white">
+                        <app-pg-icon class="md:hidden" name="lock" [size]="24" />
+                        <app-pg-icon class="max-md:hidden" name="lock" [size]="30" />
+                      </span>
+                    }
+                  </span>
+                  <!-- The tag goes with the name on phones and with the levels on wide screens -->
+                  <span
+                    class="grid min-w-0 flex-1 grid-cols-[1fr_auto] content-center items-center gap-x-2 gap-y-[3px] px-2.5 py-[7px] md:grid-rows-[24px_26px_1fr] md:gap-y-0 md:px-3.5 md:py-2.5"
+                  >
+                    <b class="truncate text-[16px] md:col-span-2 md:text-[19px]">{{
+                      'zones.name' | translate: { number: item.number, name: item.name }
+                    }}</b>
+                    <span
+                      class="font-semibold tabular-nums text-[var(--ink2)] max-md:row-start-2 max-md:text-[14px] md:text-[16px]"
+                    >
+                      <span class="md:hidden">{{
+                        'zones.levelsShort' | translate: { min: item.minLevel, max: item.maxLevel }
+                      }}</span>
+                      <span class="max-md:hidden">{{
+                        'zones.levels' | translate: { min: item.minLevel, max: item.maxLevel }
+                      }}</span>
+                    </span>
+                    @if (!item.open) {
+                      <span class="pg-tag pg-dk justify-self-end">{{
+                        'zones.asks' | translate: { level: item.reputation }
+                      }}</span>
+                    } @else if (item.isNew) {
+                      <span class="pg-tag pg-gr justify-self-end" data-new>{{
+                        'zones.isNew' | translate
+                      }}</span>
+                    }
+                    <span class="flex gap-[3px] justify-self-end max-md:row-start-2 md:hidden">
+                      @for (type of item.types; track type) {
+                        <app-type-label [type]="type" [short]="true" />
+                      }
+                    </span>
+                    <span class="col-span-2 flex gap-[5px] self-end max-md:hidden">
+                      @for (type of item.types; track type) {
+                        <app-type-label [type]="type" />
+                      }
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+
+          <!-- Over the list on phones. Its parts keep their size, so nothing moves between zones -->
+          <section
+            class="zone-card pg-card pg-ghost flex flex-col max-md:order-first max-md:!p-0 md:gap-3"
+            aria-labelledby="zone-name"
+            aria-live="polite"
+            data-zone-card
+          >
+            <div
+              class="zone-picture zone-scene shrink-0 max-md:h-[84px]"
+              [class]="'pg-' + zone.id + (mode === 'wild' ? ' md:h-[236px]' : ' md:h-[178px]')"
+              [class.zone-scene-locked]="!zone.open"
+            ></div>
+            <div
+              class="flex flex-1 flex-col max-md:gap-2 max-md:px-3 max-md:pb-3 max-md:pt-2.5 md:gap-3"
+            >
+              <div class="flex items-center justify-between gap-2.5">
+                <h2 id="zone-name" class="m-0 md:!text-[24px]">
+                  {{ 'zones.name' | translate: { number: zone.number, name: zone.name } }}
+                </h2>
+                <b class="text-[14px] tabular-nums md:hidden">{{
+                  'zones.levels' | translate: { min: zone.minLevel, max: zone.maxLevel }
+                }}</b>
+              </div>
+
+              <div class="max-md:hidden">
+                <div class="pg-kv">
+                  <span>{{ 'zones.levelsRow' | translate }}</span>
+                  <b>{{ 'zones.range' | translate: { min: zone.minLevel, max: zone.maxLevel } }}</b>
+                </div>
+                @if (mode === 'wild') {
+                  <div class="pg-kv" data-legendaries>
+                    <span>{{ 'zones.legendaries' | translate }}</span>
+                    <b>{{
+                      zone.legendaries
+                        ? ('zones.legendariesHere' | translate)
+                        : ('zones.legendariesFrom' | translate: { number: legendariesFrom() ?? '' })
+                    }}</b>
+                  </div>
+                } @else {
+                  <div class="pg-kv">
+                    <span>{{ 'zones.difficulty' | translate }}</span>
+                    <b>{{ zone.hardness | translate }}</b>
+                  </div>
+                  <div class="pg-kv">
+                    <span>{{ 'zones.rivalTeam' | translate }}</span>
+                    <b>{{ 'zones.upTo' | translate: { count: zone.maxPokemon } }}</b>
+                  </div>
+                }
+              </div>
+
+              @if (mode === 'trainers') {
+                <div>
+                  <p class="pg-over m-0 mb-[3px]">{{ 'zones.trainers' | translate }}</p>
+                  <p class="m-0 font-semibold leading-tight" data-trainers>{{ trainers() }}</p>
+                </div>
+                <p class="m-0 text-[14px] md:hidden">
+                  <b>{{ zone.hardness | translate }}</b> ·
+                  {{ 'zones.upToShort' | translate: { count: zone.maxPokemon } }}
+                </p>
+              }
+              <div [class.max-md:hidden]="mode === 'trainers'">
+                <p class="pg-over m-0 mb-[5px]">{{ 'zones.double' | translate }}</p>
+                <span class="flex gap-[5px]">
+                  @for (type of zone.types; track type) {
+                    <app-type-label [type]="type" />
+                  }
+                </span>
+              </div>
+
+              <span class="flex-1 max-md:hidden"></span>
+              <div class="h-11 shrink-0">
+                @if (!zone.open) {
+                  <div class="mb-1 flex items-center justify-between text-[14px]">
+                    <b>{{ 'zones.reputation' | translate }}</b>
+                    <b class="tabular-nums" data-reputation
+                      >{{ reputation().level }} / {{ reputation().needed }}</b
+                    >
+                  </div>
+                  <span
+                    class="pg-bar"
+                    role="img"
+                    [attr.aria-label]="
+                      'zones.reputationProgress'
+                        | translate: { level: reputation().level, needed: reputation().needed }
+                    "
+                  >
+                    <i [style.width.%]="reputation().percent"></i>
+                  </span>
+                } @else if (mode === 'wild') {
+                  <p class="pg-mut m-0 text-[14px]">{{ 'zones.wildHint' | translate }}</p>
+                } @else {
+                  <div class="flex h-full items-center justify-between gap-2.5" data-streak>
+                    <span class="pg-mut">{{ 'zones.streak' | translate }}</span>
+                    <span class="pg-tag pg-gold">{{
+                      'zones.streakBonus'
+                        | translate
+                          : { count: store.list()!.streak, bonus: store.list()!.streakBonus }
+                    }}</span>
+                  </div>
+                }
+              </div>
+
+              @if (zone.open) {
+                <a
+                  class="pg-btn pg-full max-md:!min-h-11 md:!min-h-12 md:!px-2 md:!text-[18px]"
+                  routerLink="/battle"
+                  [queryParams]="{ mode: mode === 'wild' ? 'wild' : 'story', zone: zone.id }"
+                  data-go
+                >
+                  <app-pg-icon [name]="mode === 'wild' ? 'search' : 'fight'" [size]="18" />{{
+                    (mode === 'wild' ? 'zones.search' : 'zones.fight') | translate
+                  }}
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="pg-btn pg-full max-md:!min-h-11 md:!min-h-12 md:!text-[18px]"
+                  disabled
+                  data-locked
+                >
+                  <app-pg-icon name="lock" [size]="18" />{{ 'zones.locked' | translate }}
+                </button>
+              }
+            </div>
+          </section>
+        </div>
+      } @else {
+        <p class="pg-panel mx-auto w-fit text-xl font-bold" role="status">
+          {{ 'zones.loading' | translate }}
+        </p>
+      }
+    }
+  </div>
+</app-screen>
+
+<!-- Always there, so what comes into it is read aloud -->
+<div
+  class="fixed z-30 max-md:left-3 max-md:right-3 max-md:top-[108px] md:right-6 md:top-[72px] md:w-[430px]"
+  role="status"
+>
+  @if (opened(); as zone) {
+    <div class="pg-toast pg-gr text-[15px] font-medium leading-[1.3]" [attr.data-opened]="zone.id">
+      <span class="zone-picture h-12 w-16 shrink-0 rounded-[10px]" [class]="'pg-' + zone.id"></span>
+      <div class="min-w-0 flex-1">
+        <b>{{ 'zones.opened' | translate: { name: zone.name } }}</b>
+        <p class="m-0 text-[14px] text-[var(--ink2)]">
+          {{ 'zones.openedLevels' | translate: { min: zone.minLevel, max: zone.maxLevel } }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="pg-icb !border-[var(--ctrl)] !bg-white !text-[var(--ink)] max-md:!h-11 max-md:!w-11"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="closeNotice()"
+        data-close-notice
+      >
+        <app-pg-icon name="close" [size]="20" />
+      </button>
+    </div>
+  }
+</div>

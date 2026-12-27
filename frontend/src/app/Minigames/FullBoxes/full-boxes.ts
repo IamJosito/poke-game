@@ -35,6 +35,8 @@ export class FullBoxesComponent {
   readonly closed = output<void>();
   readonly boxRequested = output<void>();
 
+  /** A visitor is paid nothing */
+  protected readonly paid = computed(() => this.capture().pokedollars > 0);
   protected readonly name = computed(
     () =>
       this.pokemonStore.pokemons().find(({ id }) => id === this.capture().pokemonId)?.displayName ??

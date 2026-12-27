@@ -1,0 +1,281 @@
+{
+  "eliteFour": [
+    {
+      "id": "lorelei", "region": "kanto", "type": "ice",
+      "team": [
+        { "species": "dewgong", "level": 50, "nature": "calm", "ability": "thick-fat", "heldItem": "leftovers", "moves": ["surf", "ice-beam", "encore", "rest"] },
+        { "species": "cloyster", "level": 50, "nature": "adamant", "ability": "skill-link", "heldItem": "white-herb", "moves": ["icicle-spear", "rock-blast", "razor-shell", "shell-smash"] },
+        { "species": "slowbro", "level": 50, "nature": "bold", "ability": "regenerator", "heldItem": "sitrus-berry", "moves": ["scald", "psychic", "ice-beam", "slack-off"] },
+        { "species": "jynx", "level": 50, "nature": "timid", "ability": "dry-skin", "heldItem": "focus-sash", "moves": ["ice-beam", "psychic", "lovely-kiss", "nasty-plot"] },
+        { "species": "weavile", "level": 50, "nature": "jolly", "ability": "pressure", "heldItem": "life-orb", "moves": ["triple-axel", "knock-off", "ice-shard", "swords-dance"] },
+        { "species": "lapras", "level": 50, "nature": "modest", "ability": "water-absorb", "heldItem": "chople-berry", "moves": ["hydro-pump", "ice-beam", "thunderbolt", "freeze-dry"] }
+      ]
+    },
+    {
+      "id": "will", "region": "johto", "type": "psychic",
+      "team": [
+        { "species": "xatu", "level": 50, "nature": "timid", "ability": "magic-bounce", "heldItem": "life-orb", "moves": ["psychic", "air-slash", "heat-wave", "roost"] },
+        { "species": "jynx", "level": 50, "nature": "timid", "ability": "dry-skin", "heldItem": "focus-sash", "moves": ["ice-beam", "psychic", "lovely-kiss", "nasty-plot"] },
+        { "species": "exeggutor", "level": 50, "nature": "modest", "ability": "harvest", "heldItem": "sitrus-berry", "moves": ["giga-drain", "psychic", "sludge-bomb", "leech-seed"] },
+        { "species": "slowbro", "level": 50, "nature": "bold", "ability": "regenerator", "heldItem": "leftovers", "moves": ["scald", "psychic", "ice-beam", "slack-off"] },
+        { "species": "espeon", "level": 50, "nature": "timid", "ability": "magic-bounce", "heldItem": "twisted-spoon", "moves": ["psychic", "shadow-ball", "dazzling-gleam", "calm-mind"] },
+        { "species": "gardevoir", "level": 50, "nature": "timid", "ability": "trace", "heldItem": "kasib-berry", "moves": ["psychic", "moonblast", "thunderbolt", "calm-mind"] }
+      ]
+    },
+    {
+      "id": "sidney", "region": "hoenn", "type": "dark",
+      "team": [
+        { "species": "shiftry", "level": 50, "nature": "adamant", "ability": "chlorophyll", "heldItem": "focus-sash", "moves": ["leaf-blade", "knock-off", "sucker-punch", "swords-dance"] },
+        { "species": "cacturne", "level": 50, "nature": "adamant", "ability": "water-absorb", "heldItem": "miracle-seed", "moves": ["seed-bomb", "sucker-punch", "drain-punch", "swords-dance"] },
+        { "species": "sharpedo", "level": 50, "nature": "jolly", "ability": "speed-boost", "heldItem": "mystic-water", "moves": ["waterfall", "crunch", "ice-fang", "protect"] },
+        { "species": "crawdaunt", "level": 50, "nature": "adamant", "ability": "adaptability", "heldItem": "life-orb", "moves": ["waterfall", "knock-off", "aqua-jet", "dragon-dance"] },
+        { "species": "weavile", "level": 50, "nature": "jolly", "ability": "pressure", "heldItem": "never-melt-ice", "moves": ["triple-axel", "knock-off", "ice-shard", "swords-dance"] },
+        { "species": "absol", "level": 50, "nature": "jolly", "ability": "super-luck", "heldItem": "scope-lens", "moves": ["knock-off", "sucker-punch", "play-rough", "swords-dance"] }
+      ]
+    },
+    {
+      "id": "aaron", "region": "sinnoh", "type": "bug",
+      "team": [
+        { "species": "vespiquen", "level": 50, "nature": "careful", "ability": "pressure", "heldItem": "leftovers", "moves": ["attack-order", "power-gem", "defend-order", "roost"] },
+        { "species": "yanmega", "level": 50, "nature": "timid", "ability": "speed-boost", "heldItem": "life-orb", "moves": ["bug-buzz", "air-slash", "giga-drain", "protect"] },
+        { "species": "pinsir", "level": 50, "nature": "jolly", "ability": "hyper-cutter", "heldItem": "charti-berry", "moves": ["x-scissor", "earthquake", "close-combat", "stone-edge"] },
+        { "species": "scizor", "level": 50, "nature": "adamant", "ability": "technician", "heldItem": "occa-berry", "moves": ["bullet-punch", "x-scissor", "superpower", "swords-dance"] },
+        { "species": "heracross", "level": 50, "nature": "adamant", "ability": "guts", "heldItem": "flame-orb", "moves": ["megahorn", "close-combat", "stone-edge", "knock-off"] },
+        { "species": "drapion", "level": 50, "nature": "careful", "ability": "battle-armor", "heldItem": "sitrus-berry", "moves": ["cross-poison", "crunch", "earthquake", "swords-dance"] }
+      ]
+    },
+    {
+      "id": "bruno", "region": "kanto", "type": "fighting",
+      "team": [
+        { "species": "hitmonchan", "level": 50, "nature": "jolly", "ability": "iron-fist", "heldItem": "punching-glove", "moves": ["drain-punch", "ice-punch", "mach-punch", "thunder-punch"] },
+        { "species": "hitmonlee", "level": 50, "nature": "jolly", "ability": "unburden", "heldItem": "normal-gem", "moves": ["close-combat", "knock-off", "stone-edge", "blaze-kick"] },
+        { "species": "primeape", "level": 50, "nature": "jolly", "ability": "defiant", "heldItem": "black-belt", "moves": ["close-combat", "stone-edge", "u-turn", "earthquake"] },
+        { "species": "medicham", "level": 50, "nature": "jolly", "ability": "pure-power", "heldItem": "focus-sash", "moves": ["high-jump-kick", "zen-headbutt", "ice-punch", "bullet-punch"] },
+        { "species": "poliwrath", "level": 50, "nature": "adamant", "ability": "water-absorb", "heldItem": "leftovers", "moves": ["waterfall", "close-combat", "ice-punch", "bulk-up"] },
+        { "species": "machamp", "level": 50, "nature": "adamant", "ability": "no-guard", "heldItem": "sitrus-berry", "moves": ["dynamic-punch", "stone-edge", "knock-off", "bullet-punch"] }
+      ]
+    },
+    {
+      "id": "koga", "region": "johto", "type": "poison",
+      "team": [
+        { "species": "ariados", "level": 50, "nature": "adamant", "ability": "sniper", "heldItem": "focus-sash", "moves": ["megahorn", "poison-jab", "sucker-punch", "toxic-spikes"] },
+        { "species": "venomoth", "level": 50, "nature": "timid", "ability": "tinted-lens", "heldItem": "silver-powder", "moves": ["bug-buzz", "sludge-bomb", "quiver-dance", "sleep-powder"] },
+        { "species": "forretress", "level": 50, "nature": "relaxed", "ability": "sturdy", "heldItem": "occa-berry", "moves": ["gyro-ball", "earthquake", "spikes", "volt-switch"] },
+        { "species": "muk", "level": 50, "nature": "adamant", "ability": "poison-touch", "heldItem": "black-sludge", "moves": ["gunk-shot", "shadow-sneak", "fire-punch", "knock-off"] },
+        { "species": "tentacruel", "level": 50, "nature": "calm", "ability": "liquid-ooze", "heldItem": "leftovers", "moves": ["scald", "sludge-bomb", "ice-beam", "toxic-spikes"] },
+        { "species": "crobat", "level": 50, "nature": "jolly", "ability": "infiltrator", "heldItem": "sharp-beak", "moves": ["brave-bird", "cross-poison", "u-turn", "roost"] }
+      ]
+    },
+    {
+      "id": "shauntal", "region": "unova", "type": "ghost",
+      "team": [
+        { "species": "drifblim", "level": 50, "nature": "modest", "ability": "unburden", "heldItem": "sitrus-berry", "moves": ["shadow-ball", "air-slash", "thunderbolt", "will-o-wisp"] },
+        { "species": "mismagius", "level": 50, "nature": "timid", "ability": "levitate", "heldItem": "life-orb", "moves": ["shadow-ball", "dazzling-gleam", "thunderbolt", "will-o-wisp"] },
+        { "species": "cofagrigus", "level": 50, "nature": "bold", "ability": "mummy", "heldItem": "leftovers", "moves": ["shadow-ball", "psychic", "will-o-wisp", "pain-split"] },
+        { "species": "jellicent", "level": 50, "nature": "bold", "ability": "water-absorb", "heldItem": "colbur-berry", "moves": ["scald", "shadow-ball", "will-o-wisp", "recover"] },
+        { "species": "lampent", "level": 50, "nature": "modest", "ability": "flash-fire", "heldItem": "eviolite", "moves": ["shadow-ball", "fire-blast", "energy-ball", "calm-mind"] },
+        { "species": "golurk", "level": 50, "nature": "adamant", "ability": "iron-fist", "heldItem": "punching-glove", "moves": ["shadow-punch", "earthquake", "ice-punch", "drain-punch"] }
+      ]
+    },
+    {
+      "id": "phoebe", "region": "hoenn", "type": "ghost",
+      "team": [
+        { "species": "banette", "level": 50, "nature": "adamant", "ability": "cursed-body", "heldItem": "spell-tag", "moves": ["shadow-claw", "knock-off", "shadow-sneak", "will-o-wisp"] },
+        { "species": "froslass", "level": 50, "nature": "timid", "ability": "cursed-body", "heldItem": "focus-sash", "moves": ["shadow-ball", "ice-beam", "thunderbolt", "will-o-wisp"] },
+        { "species": "gengar", "level": 50, "nature": "timid", "ability": "cursed-body", "heldItem": "life-orb", "moves": ["shadow-ball", "sludge-bomb", "thunderbolt", "focus-blast"] },
+        { "species": "drifblim", "level": 50, "nature": "modest", "ability": "unburden", "heldItem": "weakness-policy", "moves": ["shadow-ball", "air-slash", "thunderbolt", "will-o-wisp"] },
+        { "species": "dusclops", "level": 50, "nature": "careful", "ability": "pressure", "heldItem": "eviolite", "moves": ["shadow-punch", "earthquake", "will-o-wisp", "pain-split"] },
+        { "species": "dusknoir", "level": 50, "nature": "careful", "ability": "pressure", "heldItem": "sitrus-berry", "moves": ["shadow-punch", "earthquake", "will-o-wisp", "pain-split"] }
+      ]
+    },
+    {
+      "id": "bruno", "region": "johto", "type": "fighting",
+      "team": [
+        { "species": "hitmontop", "level": 50, "nature": "adamant", "ability": "technician", "heldItem": "life-orb", "moves": ["close-combat", "triple-axel", "mach-punch", "sucker-punch"] },
+        { "species": "hitmonlee", "level": 50, "nature": "jolly", "ability": "unburden", "heldItem": "normal-gem", "moves": ["close-combat", "knock-off", "stone-edge", "blaze-kick"] },
+        { "species": "hitmonchan", "level": 50, "nature": "jolly", "ability": "iron-fist", "heldItem": "punching-glove", "moves": ["drain-punch", "ice-punch", "mach-punch", "thunder-punch"] },
+        { "species": "heracross", "level": 50, "nature": "adamant", "ability": "guts", "heldItem": "flame-orb", "moves": ["megahorn", "close-combat", "stone-edge", "knock-off"] },
+        { "species": "lucario", "level": 50, "nature": "jolly", "ability": "justified", "heldItem": "focus-sash", "moves": ["close-combat", "meteor-mash", "bullet-punch", "swords-dance"] },
+        { "species": "machamp", "level": 50, "nature": "adamant", "ability": "no-guard", "heldItem": "sitrus-berry", "moves": ["dynamic-punch", "stone-edge", "knock-off", "bullet-punch"] }
+      ]
+    },
+    {
+      "id": "bertha", "region": "sinnoh", "type": "ground",
+      "team": [
+        { "species": "whiscash", "level": 50, "nature": "adamant", "ability": "oblivious", "heldItem": "rindo-berry", "moves": ["waterfall", "earthquake", "zen-headbutt", "dragon-dance"] },
+        { "species": "quagsire", "level": 50, "nature": "relaxed", "ability": "unaware", "heldItem": "leftovers", "moves": ["waterfall", "earthquake", "recover", "toxic"] },
+        { "species": "golem", "level": 50, "nature": "adamant", "ability": "sturdy", "heldItem": "weakness-policy", "moves": ["earthquake", "stone-edge", "sucker-punch", "stealth-rock"] },
+        { "species": "gliscor", "level": 50, "nature": "jolly", "ability": "hyper-cutter", "heldItem": "yache-berry", "moves": ["earthquake", "stone-edge", "knock-off", "roost"] },
+        { "species": "hippowdon", "level": 50, "nature": "impish", "ability": "sand-stream", "heldItem": "sitrus-berry", "moves": ["earthquake", "ice-fang", "yawn", "slack-off"] },
+        { "species": "rhydon", "level": 50, "nature": "adamant", "ability": "rock-head", "heldItem": "eviolite", "moves": ["earthquake", "stone-edge", "megahorn", "swords-dance"] }
+      ]
+    },
+    {
+      "id": "glacia", "region": "hoenn", "type": "ice",
+      "team": [
+        { "species": "glalie", "level": 50, "nature": "jolly", "ability": "inner-focus", "heldItem": "normal-gem", "moves": ["ice-shard", "earthquake", "crunch", "explosion"] },
+        { "species": "cryogonal", "level": 50, "nature": "timid", "ability": "levitate", "heldItem": "leftovers", "moves": ["ice-beam", "freeze-dry", "flash-cannon", "recover"] },
+        { "species": "froslass", "level": 50, "nature": "timid", "ability": "cursed-body", "heldItem": "focus-sash", "moves": ["shadow-ball", "ice-beam", "thunderbolt", "will-o-wisp"] },
+        { "species": "abomasnow", "level": 50, "nature": "quiet", "ability": "snow-warning", "heldItem": "occa-berry", "moves": ["blizzard", "giga-drain", "ice-shard", "earthquake"] },
+        { "species": "mamoswine", "level": 50, "nature": "jolly", "ability": "thick-fat", "heldItem": "life-orb", "moves": ["icicle-crash", "earthquake", "ice-shard", "knock-off"] },
+        { "species": "walrein", "level": 50, "nature": "calm", "ability": "thick-fat", "heldItem": "sitrus-berry", "moves": ["surf", "ice-beam", "body-slam", "yawn"] }
+      ]
+    },
+    {
+      "id": "flint", "region": "sinnoh", "type": "fire",
+      "team": [
+        { "species": "houndoom", "level": 50, "nature": "timid", "ability": "flash-fire", "heldItem": "life-orb", "moves": ["fire-blast", "dark-pulse", "sludge-bomb", "nasty-plot"] },
+        { "species": "flareon", "level": 50, "nature": "adamant", "ability": "guts", "heldItem": "toxic-orb", "moves": ["flare-blitz", "superpower", "facade", "quick-attack"] },
+        { "species": "rapidash", "level": 50, "nature": "jolly", "ability": "flash-fire", "heldItem": "passho-berry", "moves": ["flare-blitz", "high-horsepower", "wild-charge", "morning-sun"] },
+        { "species": "arcanine", "level": 50, "nature": "adamant", "ability": "intimidate", "heldItem": "sitrus-berry", "moves": ["flare-blitz", "extreme-speed", "close-combat", "wild-charge"] },
+        { "species": "infernape", "level": 50, "nature": "jolly", "ability": "iron-fist", "heldItem": "focus-sash", "moves": ["flare-blitz", "close-combat", "thunder-punch", "mach-punch"] },
+        { "species": "magmortar", "level": 50, "nature": "modest", "ability": "flame-body", "heldItem": "expert-belt", "moves": ["fire-blast", "thunderbolt", "focus-blast", "psychic"] }
+      ]
+    },
+    {
+      "id": "grimsley", "region": "unova", "type": "dark",
+      "team": [
+        { "species": "liepard", "level": 50, "nature": "timid", "ability": "prankster", "heldItem": "focus-sash", "moves": ["dark-pulse", "thunder-wave", "nasty-plot", "play-rough"] },
+        { "species": "scrafty", "level": 50, "nature": "careful", "ability": "shed-skin", "heldItem": "leftovers", "moves": ["drain-punch", "crunch", "ice-punch", "dragon-dance"] },
+        { "species": "zoroark", "level": 50, "nature": "timid", "ability": "illusion", "heldItem": "life-orb", "moves": ["dark-pulse", "flamethrower", "focus-blast", "nasty-plot"] },
+        { "species": "drapion", "level": 50, "nature": "careful", "ability": "battle-armor", "heldItem": "scope-lens", "moves": ["cross-poison", "crunch", "earthquake", "swords-dance"] },
+        { "species": "pawniard", "level": 50, "nature": "adamant", "ability": "defiant", "heldItem": "eviolite", "moves": ["iron-head", "knock-off", "sucker-punch", "swords-dance"] },
+        { "species": "krookodile", "level": 50, "nature": "jolly", "ability": "intimidate", "heldItem": "sitrus-berry", "moves": ["earthquake", "crunch", "stone-edge", "hone-claws"] }
+      ]
+    },
+    {
+      "id": "lucian", "region": "sinnoh", "type": "psychic",
+      "team": [
+        { "species": "mr-mime", "level": 50, "nature": "timid", "ability": "filter", "heldItem": "light-clay", "moves": ["psychic", "dazzling-gleam", "focus-blast", "nasty-plot"] },
+        { "species": "medicham", "level": 50, "nature": "jolly", "ability": "pure-power", "heldItem": "life-orb", "moves": ["high-jump-kick", "zen-headbutt", "ice-punch", "bullet-punch"] },
+        { "species": "espeon", "level": 50, "nature": "timid", "ability": "magic-bounce", "heldItem": "twisted-spoon", "moves": ["psychic", "shadow-ball", "dazzling-gleam", "calm-mind"] },
+        { "species": "alakazam", "level": 50, "nature": "timid", "ability": "magic-guard", "heldItem": "focus-sash", "moves": ["psychic", "shadow-ball", "focus-blast", "calm-mind"] },
+        { "species": "bronzong", "level": 50, "nature": "sassy", "ability": "levitate", "heldItem": "leftovers", "moves": ["gyro-ball", "earthquake", "hypnosis", "stealth-rock"] },
+        { "species": "gallade", "level": 50, "nature": "jolly", "ability": "justified", "heldItem": "sitrus-berry", "moves": ["psycho-cut", "close-combat", "leaf-blade", "swords-dance"] }
+      ]
+    },
+    {
+      "id": "marshal", "region": "unova", "type": "fighting",
+      "team": [
+        { "species": "throh", "level": 50, "nature": "careful", "ability": "guts", "heldItem": "flame-orb", "moves": ["storm-throw", "body-slam", "earthquake", "bulk-up"] },
+        { "species": "sawk", "level": 50, "nature": "jolly", "ability": "mold-breaker", "heldItem": "focus-sash", "moves": ["close-combat", "stone-edge", "knock-off", "ice-punch"] },
+        { "species": "breloom", "level": 50, "nature": "jolly", "ability": "technician", "heldItem": "life-orb", "moves": ["mach-punch", "bullet-seed", "rock-tomb", "spore"] },
+        { "species": "lucario", "level": 50, "nature": "jolly", "ability": "justified", "heldItem": "shuca-berry", "moves": ["close-combat", "meteor-mash", "bullet-punch", "swords-dance"] },
+        { "species": "mienshao", "level": 50, "nature": "jolly", "ability": "regenerator", "heldItem": "black-belt", "moves": ["close-combat", "knock-off", "stone-edge", "u-turn"] },
+        { "species": "conkeldurr", "level": 50, "nature": "adamant", "ability": "sheer-force", "heldItem": "leftovers", "moves": ["drain-punch", "ice-punch", "knock-off", "mach-punch"] }
+      ]
+    },
+    {
+      "id": "caitlin", "region": "unova", "type": "psychic",
+      "team": [
+        { "species": "musharna", "level": 50, "nature": "bold", "ability": "synchronize", "heldItem": "leftovers", "moves": ["psychic", "moonblast", "calm-mind", "moonlight"] },
+        { "species": "sigilyph", "level": 50, "nature": "timid", "ability": "magic-guard", "heldItem": "flame-orb", "moves": ["psychic", "air-slash", "ice-beam", "roost"] },
+        { "species": "gardevoir", "level": 50, "nature": "timid", "ability": "trace", "heldItem": "life-orb", "moves": ["psychic", "moonblast", "thunderbolt", "calm-mind"] },
+        { "species": "reuniclus", "level": 50, "nature": "quiet", "ability": "magic-guard", "heldItem": "sitrus-berry", "moves": ["psychic", "shadow-ball", "focus-blast", "recover"] },
+        { "species": "metagross", "level": 50, "nature": "adamant", "ability": "clear-body", "heldItem": "weakness-policy", "moves": ["iron-head", "zen-headbutt", "earthquake", "bullet-punch"] },
+        { "species": "gothitelle", "level": 50, "nature": "calm", "ability": "competitive", "heldItem": "colbur-berry", "moves": ["psychic", "thunderbolt", "calm-mind", "rest"] }
+      ]
+    },
+    {
+      "id": "drake", "region": "hoenn", "type": "dragon",
+      "team": [
+        { "species": "altaria", "level": 50, "nature": "adamant", "ability": "natural-cure", "heldItem": "leftovers", "moves": ["dragon-dance", "outrage", "earthquake", "roost"] },
+        { "species": "flygon", "level": 50, "nature": "jolly", "ability": "levitate", "heldItem": "yache-berry", "moves": ["earthquake", "outrage", "stone-edge", "dragon-dance"] },
+        { "species": "kingdra", "level": 50, "nature": "adamant", "ability": "sniper", "heldItem": "mystic-water", "moves": ["dragon-dance", "waterfall", "outrage", "iron-head"] },
+        { "species": "haxorus", "level": 50, "nature": "jolly", "ability": "mold-breaker", "heldItem": "life-orb", "moves": ["outrage", "earthquake", "poison-jab", "dragon-dance"] },
+        { "species": "garchomp", "level": 50, "nature": "jolly", "ability": "rough-skin", "heldItem": "haban-berry", "moves": ["earthquake", "outrage", "stone-edge", "swords-dance"] },
+        { "species": "salamence", "level": 50, "nature": "jolly", "ability": "intimidate", "heldItem": "sitrus-berry", "moves": ["dragon-dance", "outrage", "earthquake", "roost"] }
+      ]
+    },
+    {
+      "id": "karen", "region": "johto", "type": "dark",
+      "team": [
+        { "species": "umbreon", "level": 50, "nature": "calm", "ability": "synchronize", "heldItem": "leftovers", "moves": ["foul-play", "moonlight", "yawn", "toxic"] },
+        { "species": "honchkrow", "level": 50, "nature": "adamant", "ability": "super-luck", "heldItem": "life-orb", "moves": ["brave-bird", "sucker-punch", "night-slash", "roost"] },
+        { "species": "gengar", "level": 50, "nature": "timid", "ability": "cursed-body", "heldItem": "black-sludge", "moves": ["shadow-ball", "sludge-bomb", "thunderbolt", "focus-blast"] },
+        { "species": "weavile", "level": 50, "nature": "jolly", "ability": "pressure", "heldItem": "focus-sash", "moves": ["triple-axel", "knock-off", "ice-shard", "swords-dance"] },
+        { "species": "absol", "level": 50, "nature": "jolly", "ability": "super-luck", "heldItem": "scope-lens", "moves": ["knock-off", "sucker-punch", "play-rough", "swords-dance"] },
+        { "species": "houndoom", "level": 50, "nature": "timid", "ability": "flash-fire", "heldItem": "sitrus-berry", "moves": ["fire-blast", "dark-pulse", "sludge-bomb", "nasty-plot"] }
+      ]
+    },
+    {
+      "id": "agatha", "region": "kanto", "type": "ghost",
+      "team": [
+        { "species": "crobat", "level": 50, "nature": "jolly", "ability": "infiltrator", "heldItem": "sharp-beak", "moves": ["brave-bird", "cross-poison", "u-turn", "roost"] },
+        { "species": "banette", "level": 50, "nature": "adamant", "ability": "cursed-body", "heldItem": "spell-tag", "moves": ["shadow-claw", "knock-off", "shadow-sneak", "will-o-wisp"] },
+        { "species": "spiritomb", "level": 50, "nature": "careful", "ability": "pressure", "heldItem": "leftovers", "moves": ["foul-play", "shadow-sneak", "will-o-wisp", "rest"] },
+        { "species": "mismagius", "level": 50, "nature": "timid", "ability": "levitate", "heldItem": "sitrus-berry", "moves": ["shadow-ball", "dazzling-gleam", "thunderbolt", "will-o-wisp"] },
+        { "species": "dusknoir", "level": 50, "nature": "careful", "ability": "pressure", "heldItem": "colbur-berry", "moves": ["shadow-punch", "earthquake", "will-o-wisp", "pain-split"] },
+        { "species": "gengar", "level": 50, "nature": "timid", "ability": "cursed-body", "heldItem": "life-orb", "moves": ["shadow-ball", "sludge-bomb", "thunderbolt", "focus-blast"] }
+      ]
+    },
+    {
+      "id": "lance", "region": "kanto", "type": "dragon",
+      "team": [
+        { "species": "gyarados", "level": 50, "nature": "jolly", "ability": "intimidate", "heldItem": "wacan-berry", "moves": ["dragon-dance", "waterfall", "earthquake", "ice-fang"] },
+        { "species": "aerodactyl", "level": 50, "nature": "jolly", "ability": "rock-head", "heldItem": "focus-sash", "moves": ["stone-edge", "earthquake", "ice-fang", "roost"] },
+        { "species": "altaria", "level": 50, "nature": "adamant", "ability": "natural-cure", "heldItem": "leftovers", "moves": ["dragon-dance", "outrage", "earthquake", "roost"] },
+        { "species": "kingdra", "level": 50, "nature": "timid", "ability": "sniper", "heldItem": "life-orb", "moves": ["hydro-pump", "draco-meteor", "ice-beam", "focus-energy"] },
+        { "species": "haxorus", "level": 50, "nature": "jolly", "ability": "mold-breaker", "heldItem": "lum-berry", "moves": ["outrage", "earthquake", "poison-jab", "dragon-dance"] },
+        { "species": "salamence", "level": 50, "nature": "jolly", "ability": "intimidate", "heldItem": "yache-berry", "moves": ["dragon-dance", "outrage", "earthquake", "roost"] }
+      ]
+    }
+  ],
+  "champions": [
+    {
+      "id": "steven", "region": "hoenn", "type": "steel",
+      "team": [
+        { "species": "skarmory", "level": 50, "nature": "impish", "ability": "sturdy", "heldItem": "rocky-helmet", "moves": ["brave-bird", "iron-head", "spikes", "roost"] },
+        { "species": "claydol", "level": 50, "nature": "bold", "ability": "levitate", "heldItem": "leftovers", "moves": ["psychic", "earth-power", "ice-beam", "stealth-rock"] },
+        { "species": "cradily", "level": 50, "nature": "careful", "ability": "storm-drain", "heldItem": "big-root", "moves": ["giga-drain", "ancient-power", "recover", "toxic"] },
+        { "species": "armaldo", "level": 50, "nature": "adamant", "ability": "battle-armor", "heldItem": "life-orb", "moves": ["stone-edge", "x-scissor", "earthquake", "aqua-jet"] },
+        { "species": "aggron", "level": 50, "nature": "adamant", "ability": "rock-head", "heldItem": "weakness-policy", "moves": ["head-smash", "heavy-slam", "earthquake", "thunder-punch"] },
+        { "species": "metagross", "level": 50, "nature": "adamant", "ability": "clear-body", "heldItem": "sitrus-berry", "moves": ["iron-head", "zen-headbutt", "earthquake", "bullet-punch"] }
+      ]
+    },
+    {
+      "id": "blue", "region": "kanto",
+      "team": [
+        { "species": "pidgeot", "level": 50, "nature": "timid", "ability": "keen-eye", "heldItem": "sharp-beak", "moves": ["hurricane", "heat-wave", "u-turn", "roost"] },
+        { "species": "exeggutor", "level": 50, "nature": "modest", "ability": "harvest", "heldItem": "sitrus-berry", "moves": ["giga-drain", "psychic", "sludge-bomb", "leech-seed"] },
+        { "species": "alakazam", "level": 50, "nature": "timid", "ability": "magic-guard", "heldItem": "focus-sash", "moves": ["psychic", "shadow-ball", "focus-blast", "calm-mind"] },
+        { "species": "arcanine", "level": 50, "nature": "adamant", "ability": "intimidate", "heldItem": "life-orb", "moves": ["flare-blitz", "extreme-speed", "close-combat", "wild-charge"] },
+        { "species": "rhydon", "level": 50, "nature": "adamant", "ability": "rock-head", "heldItem": "eviolite", "moves": ["earthquake", "stone-edge", "megahorn", "swords-dance"] },
+        { "species": "blastoise", "level": 50, "nature": "modest", "ability": "torrent", "heldItem": "white-herb", "moves": ["hydro-pump", "ice-beam", "aura-sphere", "shell-smash"] }
+      ]
+    },
+    {
+      "id": "iris", "region": "unova", "type": "dragon",
+      "team": [
+        { "species": "aggron", "level": 50, "nature": "adamant", "ability": "rock-head", "heldItem": "weakness-policy", "moves": ["head-smash", "heavy-slam", "earthquake", "thunder-punch"] },
+        { "species": "druddigon", "level": 50, "nature": "adamant", "ability": "rough-skin", "heldItem": "rocky-helmet", "moves": ["outrage", "sucker-punch", "earthquake", "fire-punch"] },
+        { "species": "lapras", "level": 50, "nature": "modest", "ability": "water-absorb", "heldItem": "leftovers", "moves": ["hydro-pump", "ice-beam", "thunderbolt", "freeze-dry"] },
+        { "species": "archeops", "level": 50, "nature": "jolly", "ability": "defeatist", "heldItem": "flying-gem", "moves": ["head-smash", "earthquake", "acrobatics", "u-turn"] },
+        { "species": "salamence", "level": 50, "nature": "jolly", "ability": "intimidate", "heldItem": "yache-berry", "moves": ["dragon-dance", "outrage", "earthquake", "roost"] },
+        { "species": "haxorus", "level": 50, "nature": "jolly", "ability": "mold-breaker", "heldItem": "life-orb", "moves": ["outrage", "earthquake", "poison-jab", "dragon-dance"] }
+      ]
+    },
+    {
+      "id": "lance", "region": "johto", "type": "dragon",
+      "team": [
+        { "species": "gyarados", "level": 50, "nature": "jolly", "ability": "intimidate", "heldItem": "wacan-berry", "moves": ["dragon-dance", "waterfall", "earthquake", "ice-fang"] },
+        { "species": "aerodactyl", "level": 50, "nature": "jolly", "ability": "rock-head", "heldItem": "focus-sash", "moves": ["stone-edge", "earthquake", "ice-fang", "roost"] },
+        { "species": "charizard", "level": 50, "nature": "timid", "ability": "blaze", "heldItem": "life-orb", "moves": ["fire-blast", "air-slash", "dragon-pulse", "roost"] },
+        { "species": "kingdra", "level": 50, "nature": "timid", "ability": "sniper", "heldItem": "leftovers", "moves": ["hydro-pump", "draco-meteor", "ice-beam", "focus-energy"] },
+        { "species": "garchomp", "level": 50, "nature": "jolly", "ability": "rough-skin", "heldItem": "haban-berry", "moves": ["earthquake", "outrage", "stone-edge", "swords-dance"] },
+        { "species": "salamence", "level": 50, "nature": "jolly", "ability": "intimidate", "heldItem": "sitrus-berry", "moves": ["dragon-dance", "outrage", "earthquake", "roost"] }
+      ]
+    },
+    {
+      "id": "cynthia", "region": "sinnoh",
+      "team": [
+        { "species": "spiritomb", "level": 50, "nature": "careful", "ability": "pressure", "heldItem": "leftovers", "moves": ["foul-play", "shadow-sneak", "will-o-wisp", "rest"] },
+        { "species": "roserade", "level": 50, "nature": "timid", "ability": "natural-cure", "heldItem": "black-sludge", "moves": ["giga-drain", "sludge-bomb", "shadow-ball", "sleep-powder"] },
+        { "species": "togekiss", "level": 50, "nature": "modest", "ability": "serene-grace", "heldItem": "sitrus-berry", "moves": ["air-slash", "dazzling-gleam", "aura-sphere", "roost"] },
+        { "species": "lucario", "level": 50, "nature": "jolly", "ability": "justified", "heldItem": "life-orb", "moves": ["close-combat", "meteor-mash", "bullet-punch", "swords-dance"] },
+        { "species": "milotic", "level": 50, "nature": "bold", "ability": "marvel-scale", "heldItem": "flame-orb", "moves": ["scald", "ice-beam", "dragon-pulse", "recover"] },
+        { "species": "garchomp", "level": 50, "nature": "jolly", "ability": "rough-skin", "heldItem": "yache-berry", "moves": ["earthquake", "outrage", "stone-edge", "swords-dance"] }
+      ]
+    }
+  ]
+}

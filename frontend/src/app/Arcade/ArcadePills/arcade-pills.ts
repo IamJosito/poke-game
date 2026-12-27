@@ -6,7 +6,7 @@ import { AuthStore } from '../../store/auth.store';
 
 /**
  * The tags at the top of the scene of a minigame: in the arcade, the streak of the game, what the
- * next capture pays and the record. What is projected goes after them, in any mode.
+ * next capture pays and the record, the last two only with an account. What is projected goes after them, in any mode.
  */
 @Component({
   selector: 'app-arcade-pills',
@@ -18,13 +18,15 @@ import { AuthStore } from '../../store/auth.store';
       <span class="pg-tag pg-gold" data-pill="streak">{{
         'arcade.pillStreak' | translate: { count: store.gameCaptures() }
       }}</span>
-      <span class="pg-tag pg-dk" data-pill="next">
-        @if (store.nextReward(); as amount) {
-          {{ 'arcade.pillNext' | translate: { amount } }}
-        } @else {
-          {{ 'arcade.pillCapped' | translate }}
-        }
-      </span>
+      @if (authStore.isLoggedIn()) {
+        <span class="pg-tag pg-dk" data-pill="next">
+          @if (store.nextReward(); as amount) {
+            {{ 'arcade.pillNext' | translate: { amount } }}
+          } @else {
+            {{ 'arcade.pillCapped' | translate }}
+          }
+        </span>
+      }
       @if (authStore.isLoggedIn() && store.personalBest() !== null) {
         <span class="pg-tag pg-dk" data-pill="record">{{
           'arcade.pillRecord' | translate: { best: store.personalBest()! }

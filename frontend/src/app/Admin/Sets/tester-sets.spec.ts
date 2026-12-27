@@ -6,7 +6,7 @@ import { TesterSet } from '../../models/admin.model';
 import { TESTER_URL } from '../../services/admin.service';
 import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL } from '../../services/capture.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
@@ -61,7 +61,7 @@ describe('TesterSetsComponent', () => {
       await tick();
     };
     await tick();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     if (sets === 'fail') {
       http.expectOne(SETS_URL).flush('boom', { status: 500, statusText: 'Error' });
       await tick();

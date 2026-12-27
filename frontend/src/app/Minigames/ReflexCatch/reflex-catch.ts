@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -13,6 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslationKey } from '../../i18n/translations';
+import { ImagePreloaderService } from '../../services/image-preloader.service';
 import { LanguageService } from '../../services/language.service';
 import { FeedbackService, FloatTone } from '../../shared/Feedback/feedback.service';
 import { ArcadePillsComponent } from '../../Arcade/ArcadePills/arcade-pills';
@@ -95,6 +97,7 @@ export class ReflexCatchComponent {
   private readonly sound = inject(SoundService);
   private readonly feedback = inject(FeedbackService);
   private readonly languages = inject(LanguageService);
+  private readonly preloader = inject(ImagePreloaderService);
 
   private readonly target = viewChild<ElementRef<HTMLElement>>('target');
   private readonly decoy = viewChild<ElementRef<HTMLElement>>('decoy');
@@ -118,8 +121,19 @@ export class ReflexCatchComponent {
         wild: { top: '46%', box: 260, art: 200 },
         won: { top: '46%', box: 380, art: 215 },
       };
+  /** The last artwork that arrived, or that took too long to keep the player waiting */
+  private readonly drawn = signal<string | null>(null);
+  /** The Pokémon is only in sight for a moment, so the game does not start without its artwork */
+  protected readonly drawing = computed(() => {
+    const url = this.encounter.wild()?.artworkUrl;
+    return url !== undefined && url !== this.drawn();
+  });
   protected readonly canStart = computed(
-    () => !this.encounter.caught() && this.phase() === 'ready' && !this.encounter.searching(),
+    () =>
+      !this.encounter.caught() &&
+      this.phase() === 'ready' &&
+      !this.encounter.searching() &&
+      !this.drawing(),
   );
   protected readonly phase = signal<Phase>('ready');
   protected readonly visible = signal(false);
@@ -176,6 +190,12 @@ export class ReflexCatchComponent {
     inject(DestroyRef).onDestroy(this.sound.holdMusic('whack'));
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
     inject(DestroyRef).onDestroy(() => this.clearTimers());
+    effect(() => {
+      const url = this.encounter.wild()?.artworkUrl;
+      if (url) {
+        void this.waitForArtwork(url);
+      }
+    });
     // The words and sparks start from the element, so they wait for it to be drawn
     afterRenderEffect(() => {
       const anchor = this.anchor()?.nativeElement;
@@ -183,6 +203,13 @@ export class ReflexCatchComponent {
         untracked(() => this.celebrate(anchor));
       }
     });
+  }
+
+  private async waitForArtwork(url: string): Promise<void> {
+    await this.preloader.preload([url, this.decoyArtwork], { concurrency: 2 });
+    if (this.encounter.wild()?.artworkUrl === url) {
+      this.drawn.set(url);
+    }
   }
 
   private meet(): void {
@@ -201,7 +228,7 @@ export class ReflexCatchComponent {
 
   protected start(): void {
     const level = this.level();
-    if (!level || this.phase() !== 'ready' || this.encounter.searching()) {
+    if (!level || !this.canStart()) {
       return;
     }
     this.plan = reflexPlan(level.appearances, level.decoys);

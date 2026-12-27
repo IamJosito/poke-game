@@ -6,6 +6,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PendingRegistration } from '../../models/auth.model';
 import { AUTH_URL } from '../../services/auth.service';
+import { GuestProgressService } from '../../services/guest-progress.service';
+import { copyOf } from '../../testing/captures';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { AuthStore } from '../../store/auth.store';
 import { ASH_SESSION } from '../../testing/session';
@@ -262,5 +264,17 @@ describe('RegisterComponent', () => {
     await fixture.whenStable();
 
     expect(alert()).toMatchSnapshot();
+  });
+
+  it('warns a visitor who has caught something that it will be lost', async () => {
+    const { fixture, element } = await setup();
+    const notice = () => element.querySelector('[data-testid="guest-loss"]');
+    expect(notice()).toBeNull();
+
+    TestBed.inject(GuestProgressService).setCopies([copyOf({ id: 1 }), copyOf({ id: 2 })]);
+    await fixture.whenStable();
+
+    expect(notice()!.textContent).toContain('Creating the account deletes');
+    expect(notice()!.textContent).toContain('(2 Pokémon)');
   });
 });

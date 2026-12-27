@@ -9,12 +9,12 @@ import { ARCADE_URL } from '../services/arcade.service';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { REPUTATION_URL, REWARDS_URL } from '../services/reputation.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf, copyOf } from '../testing/captures';
 import { flushEffects } from '../testing/effects';
-import { flushGuestInventory, flushInventory } from '../testing/inventory';
+import { flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { rewardList } from '../testing/reputation';
@@ -25,6 +25,7 @@ import { storeSession } from '../testing/session';
 import { ArcadeComponent } from './arcade.component';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FADE_OUT_MS } from './Ranking/arcade-ranking';
+import { fakeImages } from '../testing/image';
 
 const place = (position: number, username: string, bestStreak: number) => ({
   position,
@@ -69,6 +70,7 @@ describe('ArcadeComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         { provide: CONFETTI, useValue: { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() } },
       ],
     });
@@ -93,7 +95,7 @@ describe('ArcadeComponent', () => {
     http
       .expectOne(COPIES_URL)
       .flush({ copies: team ? [copyOf({ teamSlot: 0 })] : [], boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse(...names));
     http.expectOne(rankingUrl()).flush(ranking);
     await fixture.whenStable();
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
@@ -242,14 +244,14 @@ describe('ArcadeComponent', () => {
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
 
     element.querySelector<HTMLButtonElement>('[data-retry]')!.click();
     TestBed.tick();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelectorAll('[data-game]')).toHaveLength(4);
@@ -281,15 +283,19 @@ describe('ArcadeComponent', () => {
     TestBed.resetTestingModule();
     storeSession(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
+      ],
     });
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const fixture = TestBed.createComponent(ArcadeComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
-    await flushGuestInventory(http);
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('[data-ranking-table]')).toBeNull();
@@ -299,6 +305,8 @@ describe('ArcadeComponent', () => {
     const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('[data-ranking-login] button')!.click();
     expect(navigate).toHaveBeenLastCalledWith('/login');
+    // Nothing pays without an account
+    expect(element.querySelector('[data-practice]')!.textContent).toContain('there are no rewards');
     http.verify();
   });
 
@@ -325,7 +333,7 @@ describe('ArcadeComponent', () => {
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     http.expectOne(rankingUrl()).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;

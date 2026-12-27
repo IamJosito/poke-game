@@ -1,4 +1,5 @@
-import { LEGENDARIES, Temper, temperOf, wildPosition } from './temper';
+import { LEGENDARIES } from '../../catalog/species';
+import { Temper, temperOf, wildPosition } from './temper';
 
 const TEMPERS: Temper[] = ['calm', 'restless', 'wild', 'legendary'];
 const TIMES = Array.from({ length: 400 }, (_, i) => i / 20);
@@ -13,7 +14,9 @@ describe('temper', () => {
       'wild',
       'wild',
     ]);
-    expect(LEGENDARIES.map((id) => temperOf(id, 45))).toEqual(Array(5).fill('legendary'));
+    expect(LEGENDARIES.map((id) => temperOf(id, 45))).toEqual(
+      Array(LEGENDARIES.length).fill('legendary'),
+    );
   });
 
   it('moves more the wilder the pokemon, without leaving its room', () => {

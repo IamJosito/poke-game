@@ -40,20 +40,27 @@
       >
         @if (preview(); as shown) {
           <span class="flex w-[70px] shrink-0 justify-center">
-            <img
-              [ngSrc]="
-                shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : menuIconUrl(shown.pokemon.id)
-              "
-              alt=""
-              width="32"
-              height="32"
-              class="pg-pixel h-[70px] w-[70px] object-contain"
-            />
+            <!-- A new image per Pokémon, so the previous one never shows under the new name -->
+            @for (
+              url of [
+                shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : menuIconUrl(shown.pokemon.id),
+              ];
+              track url
+            ) {
+              <img
+                [ngSrc]="url"
+                loading="eager"
+                alt=""
+                width="32"
+                height="32"
+                class="pg-pixel h-[70px] w-[70px] object-contain"
+              />
+            }
           </span>
           <div class="min-w-0 flex-1">
             <b class="truncate text-lg">{{ shown.pokemon.displayName }}</b>
             <span class="pg-mut tabular-nums">
-              {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}</span
+              {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | speciesNumber }}</span
             >
             <div class="mt-1 flex flex-wrap gap-1.5">
               <app-rarity-pill [rarity]="shown.rarity" />

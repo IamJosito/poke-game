@@ -101,9 +101,9 @@ class ReputationRoutesTest {
     fun `a visitor catches without reputation fields`() = withApi {
         val met = postJson("/api/encounters", "{}").jsonObject()
         val id = (met["encounterId"] as JsonPrimitive).content
-        val token = (met["token"] as JsonPrimitive).content
+        val guestId = (met["guestId"] as JsonPrimitive).content
 
-        val caught = postJsonPut("/api/captures/encounter/$id", """{"token":"$token"}""").jsonObject()
+        val caught = postJsonPut("/api/captures/encounter/$id", """{"guestId":"$guestId"}""").jsonObject()
 
         assertNull(caught["reputationGained"])
         assertNull(caught["reputation"])

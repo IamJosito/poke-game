@@ -98,7 +98,7 @@ export const LoadingStore = signalStore(
       });
     }
 
-    async function loadEverything(token: string | null, isCurrent: () => boolean): Promise<void> {
+    async function loadEverything(isCurrent: () => boolean): Promise<void> {
       const pokemonStore = store._pokemonStore;
       if (pokemonStore.error()) {
         pokemonStore.reload();
@@ -113,20 +113,15 @@ export const LoadingStore = signalStore(
       }
       patchState(store, { progress: DATA_PROGRESS });
 
-      const pokemons = pokemonStore.pokemons();
-      // Together the artworks weigh over 20 MB, so a visitor without an account loads them as they
-      // come across them, and so does a user who asked the browser to save data
-      const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-      const artworks = token && !connection?.saveData ? pokemons : [];
+      // Nothing of the species themselves, which are too many together: each page brings the sprites
+      // it is about to show, and whatever plays with a Pokémon waits for its images
       const urls = [
-        ...pokemons.map(({ spriteUrl }) => spriteUrl),
         // The scenes of the home and the access screens
         ...['dia', 'noche', 'mapa', 'ghost'].map((name) => `assets/ui/${name}.png`),
         // So a landscape and the types are there the moment a Pokémon appears
         ...POKEMON_TYPES.map(typeIconUrl),
         ...HABITAT_IMAGES,
         ...REFLEX_IMAGES,
-        ...artworks.map((pokemon) => pokemon.artworkUrl),
       ];
       await store._preloader.preload(urls, {
         concurrency: CONCURRENCY,
@@ -148,7 +143,7 @@ export const LoadingStore = signalStore(
 
         const { minimumMs, maximumMs } = store._timings;
         await Promise.race([
-          Promise.all([loadEverything(token, isCurrent), delay(minimumMs)]),
+          Promise.all([loadEverything(isCurrent), delay(minimumMs)]),
           delay(maximumMs),
         ]);
         if (!isCurrent()) {

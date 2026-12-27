@@ -5,7 +5,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
 import { GUEST_PROGRESS_KEY } from '../../services/guest-progress.service';
-import { AuthStore } from '../../store/auth.store';
 import { copyOf } from '../../testing/captures';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
@@ -31,7 +30,7 @@ describe('ScreenComponent', () => {
       localStorage.setItem(
         GUEST_PROGRESS_KEY,
         JSON.stringify({
-          copies: [copyOf({ capturedAt: '2026-12-07T10:00:00.000Z', seal: 'sealed-copy' })],
+          copies: [copyOf({ capturedAt: '2026-12-07T10:00:00.000Z' })],
           trainer: {},
         }),
       );
@@ -93,6 +92,8 @@ describe('ScreenComponent', () => {
 
     expect(has('app-sidebar')).toBe(true);
     expect(has('[data-testid="log-out"]')).toBe(false);
+    // Without an account there is no money
+    expect(has('app-wallet')).toBe(false);
 
     const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="log-in"]')!.click();
@@ -163,13 +164,28 @@ describe('ScreenComponent', () => {
     expect(current('.pg-sub [aria-current]')).toEqual(['Shop']);
   });
 
-  it('leads the tabs to the story mode, the Box and the shop', async () => {
+  it('has the shortcuts of the adventure, with the gym leaders first', async () => {
+    const { element } = await setup({ url: '/battles/wild' });
+    const shortcuts = [...element.querySelectorAll('.pg-sub a')].map((link) => [
+      link.textContent?.replace(/\s+/g, ' ').trim(),
+      link.getAttribute('href'),
+    ]);
+
+    expect(shortcuts.slice(0, 3)).toEqual([
+      ['Leaders', '/leaders'],
+      ['Battles', '/battles'],
+      ['Arcade', '/arcade'],
+    ]);
+    expect(element.querySelector('.pg-sub [aria-current]')?.getAttribute('href')).toBe('/battles');
+  });
+
+  it('leads the tabs to the gym leaders, the Box and the shop', async () => {
     const { element } = await setup();
     const hrefs = [...element.querySelectorAll('.pg-tabbar a.pg-tb')].map((tab) =>
       tab.getAttribute('href'),
     );
 
-    expect(hrefs).toEqual(['/', '/minigames', '/box', '/shop']);
+    expect(hrefs).toEqual(['/', '/leaders', '/box', '/shop']);
   });
 
   it('leaves out the bar of tabs and the shortcuts when the game takes the whole screen', async () => {

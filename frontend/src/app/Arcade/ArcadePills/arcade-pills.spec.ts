@@ -33,14 +33,15 @@ describe('ArcadePillsComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('says the payment is capped, and hides the record of a visitor or without one', () => {
+  it('says the payment is capped, and hides the record without one', () => {
     const capped = setup('arcade', { best: null });
     capped.store.nextReward.set(0);
     capped.tick();
     expect(capped.pills()).toEqual(['Streak ×3', '₽0 (max)']);
-    TestBed.resetTestingModule();
+  });
 
-    expect(setup('arcade', { loggedIn: false }).pills()).toHaveLength(2);
+  it('tells a visitor, who is paid nothing, the streak alone', () => {
+    expect(setup('arcade', { loggedIn: false }).pills()).toEqual(['Streak ×3']);
   });
 
   it('shows nothing of the arcade in the story mode, and does not start its stores', () => {

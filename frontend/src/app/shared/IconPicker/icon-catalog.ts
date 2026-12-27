@@ -1,3 +1,4 @@
+import { SPECIES_COUNT } from '../../catalog/species';
 import { TranslationKey } from '../../i18n/translations';
 import { BALLS } from '../../Minigames/CircleCatch/balls/ball-catalog';
 import { TRAINER_SPRITES } from '../../Trainer/catalog/catalog';
@@ -20,8 +21,6 @@ export type IconFolder = {
 };
 
 export type IconSection = { id: string; labelKey: TranslationKey; folders: IconFolder[] };
-
-const POKEMON = 151;
 
 /** `poke-ball` of `sprites/items/poke-ball.png` */
 function option(source: 'game' | 'sprites', path: string): IconOption {
@@ -50,7 +49,7 @@ const GAME: IconSection = {
       id: 'pokemon',
       labelKey: 'resourcePicker.pokemon',
       icons: () =>
-        Array.from({ length: POKEMON }, (_, index) =>
+        Array.from({ length: SPECIES_COUNT }, (_, index) =>
           option('sprites', `sprites/pokemon/${index + 1}.png`),
         ),
     },

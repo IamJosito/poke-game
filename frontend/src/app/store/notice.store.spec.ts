@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { STARTER_URL } from '../services/starter.service';
 import { provideRouter } from '@angular/router';
 import { authInterceptor } from '../interceptors/auth.interceptor';
 import { GameActivity } from '../Minigames/game-activity';
@@ -208,6 +209,12 @@ describe('NoticeStore', () => {
     await closed;
     TestBed.tick();
     expect(store.showing()).toEqual({ kind: 'GIFT', notices: [PIKACHU] });
+    // The reset took the starter away too, unlike a gift
+    http.expectOne(STARTER_URL).flush({ chosen: true, options: [] });
+    const closedGift = store.close();
+    http.expectOne(NOTICES_READ_URL).flush(null);
+    await closedGift;
+    http.expectNone(STARTER_URL);
   });
 
   it('tells the answers of friends apart, once each, and brings the Box up to date', async () => {

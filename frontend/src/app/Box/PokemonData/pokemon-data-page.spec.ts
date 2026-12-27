@@ -5,7 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { of } from 'rxjs';
 import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { copyOf } from '../../testing/captures';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { storeSession } from '../../testing/session';
@@ -39,7 +39,7 @@ describe('PokemonDataPageComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     const request = http.expectOne(COPIES_URL);
     if (copiesStatus === 200) {
       const copies = [copyOf({ id: 7, pokemonId: 1, box: 3, slot: 0, teamSlot: null })];

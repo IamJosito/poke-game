@@ -1,8 +1,8 @@
 package dev.pokegame.captures
 
-import dev.pokegame.support.importBody
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.describe
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
@@ -125,7 +125,7 @@ class WorkingCopiesTest {
     }
 
     private suspend fun ApplicationTestBuilder.import(token: String, pokemonIds: List<Int>) {
-        post(token, "/api/captures/import", importBody(pokemonIds))
+        giveCopies(token, pokemonIds)
     }
 
     private suspend fun ApplicationTestBuilder.hire(token: String, copyId: Long) {

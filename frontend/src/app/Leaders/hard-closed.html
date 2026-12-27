@@ -1,0 +1,18 @@
+<section
+  class="pg-panel flex flex-1 flex-col items-center justify-center gap-3.5 text-center"
+  aria-labelledby="hard-closed-title"
+>
+  <span class="pg-icb !h-[72px] !w-[72px]" aria-hidden="true">
+    <app-pg-icon name="lock" [size]="32" />
+  </span>
+  <h2 id="hard-closed-title" class="m-0 !text-[24px]">{{ 'gyms.hardTitle' | translate }}</h2>
+  <p class="pg-mut m-0 max-w-[420px]">{{ 'gyms.hardClosed' | translate }}</p>
+  <div class="flex gap-1.5 [--missing:0.22]" aria-hidden="true">
+    @for (medal of medals; track medal) {
+      <app-medal [number]="medal" [size]="phone() ? 32 : 48" [missing]="!won().includes(medal)" />
+    }
+  </div>
+  <b class="tabular-nums" data-count>{{
+    'battles.medals' | translate: { count: won().length, all }
+  }}</b>
+</section>

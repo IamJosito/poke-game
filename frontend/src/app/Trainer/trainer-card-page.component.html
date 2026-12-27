@@ -1,9 +1,13 @@
 <app-screen [heading]="'trainer.cardTitle' | translate" backLink="/">
-  <div screenTitle class="flex gap-2.5 max-md:hidden">
+  <div screenTitle class="flex items-center gap-2.5 max-md:hidden">
+    <ng-container *ngTemplateOutlet="league" />
     <ng-container *ngTemplateOutlet="actions" />
   </div>
 
   <div class="flex h-full flex-col gap-3 overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
+    <div class="flex items-center justify-between gap-2.5 md:hidden">
+      <ng-container *ngTemplateOutlet="league" />
+    </div>
     <!-- One measure for every design, so nothing moves when it changes: it holds the team, the
          medals and the reputation, which are nowhere else on the screen -->
     <div class="card-frame card-face shrink-0" data-card [attr.data-layout-worn]="layout()">
@@ -16,6 +20,11 @@
       <p class="m-0 text-center font-bold" role="alert">{{ error | translate }}</p>
     }
   </div>
+
+  <ng-template #league>
+    <h3 class="m-0">{{ 'trainer.medals' | translate }}</h3>
+    <app-gym-difficulty [locked]="!hardOpen()" />
+  </ng-template>
 
   <ng-template #actions>
     @if (data().reputation) {

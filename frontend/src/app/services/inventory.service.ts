@@ -1,23 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  CartLine,
-  Checkout,
-  GuestCheckout,
-  GuestInventory,
-  GuestRescue,
-  Inventory,
-  Rescue,
-} from '../models/inventory.model';
-import { GUEST_WALLET_URL } from './wallet.service';
+import { CartLine, Checkout, Inventory, Rescue } from '../models/inventory.model';
 
 export const INVENTORY_URL = '/api/inventory';
 export const CHECKOUT_URL = '/api/shop/checkout';
 
 /**
- * The Poké Balls and items of the trainer, and the shop. The server keeps them and checks every
- * throw and purchase; visitors send the wallet their browser keeps, which carries them.
+ * The Poké Balls and items of an account, and the shop. The server keeps them and checks every
+ * throw and purchase.
  */
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
@@ -51,52 +42,4 @@ export class InventoryService {
   checkout(items: CartLine[], total: number): Observable<Checkout> {
     return this.http.post<Checkout>(CHECKOUT_URL, { items, total });
   }
-
-  guestInventory(wallet: string | null): Observable<GuestInventory> {
-    return this.http.post<GuestInventory>(`${GUEST_WALLET_URL}/inventory`, withToken({}, wallet));
-  }
-
-  guestThrow(ball: string, wallet: string | null): Observable<GuestInventory> {
-    return this.http.post<GuestInventory>(
-      `${GUEST_WALLET_URL}/throws`,
-      withToken({ ball }, wallet),
-    );
-  }
-
-  guestUseBerry(berry: string, wallet: string | null): Observable<GuestInventory> {
-    return this.http.post<GuestInventory>(
-      `${GUEST_WALLET_URL}/berries`,
-      withToken({ berry }, wallet),
-    );
-  }
-
-  guestDiscard(
-    itemId: string,
-    quantity: number,
-    wallet: string | null,
-  ): Observable<GuestInventory> {
-    return this.http.post<GuestInventory>(
-      `${GUEST_WALLET_URL}/discard`,
-      withToken({ itemId, quantity }, wallet),
-    );
-  }
-
-  guestRescue(wallet: string | null): Observable<GuestRescue> {
-    return this.http.post<GuestRescue>(`${GUEST_WALLET_URL}/rescue`, withToken({}, wallet));
-  }
-
-  guestCheckout(
-    items: CartLine[],
-    total: number,
-    wallet: string | null,
-  ): Observable<GuestCheckout> {
-    return this.http.post<GuestCheckout>(
-      `${GUEST_WALLET_URL}/checkout`,
-      withToken({ items, total }, wallet),
-    );
-  }
-}
-
-function withToken<T extends object>(body: T, wallet: string | null): T & { token?: string } {
-  return wallet ? { ...body, token: wallet } : body;
 }

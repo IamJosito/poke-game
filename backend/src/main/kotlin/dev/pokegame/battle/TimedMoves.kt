@@ -148,10 +148,10 @@ internal fun pointlessByTime(state: BattleState, move: Move): Boolean {
         BIDE, THUNDERCLAP -> foe.attacks().isEmpty()
         in RETURNING -> faster || foe.attacks().isEmpty()
         SHELL_TRAP -> foe.attacks().none { it.damageClass == "physical" }
-        ME_FIRST -> !faster || foe.attacks().none { it.id !in NOT_BY_ME_FIRST }
+        ME_FIRST -> !state.getsAhead(move) || foe.attacks().none { it.id !in NOT_BY_ME_FIRST }
         UPPER_HAND -> foe.attacks().none { it.usedBy(foe, self, state.conditions()).rushing }
         FIRST_IMPRESSION -> self.acted
-        MAT_BLOCK -> self.acted || !faster || foe.attacks().isEmpty()
+        MAT_BLOCK -> self.acted || !state.getsAhead(move) || foe.attacks().isEmpty()
         DOOM_DESIRE -> SideId.PLAYER in state.futures
         STEEL_ROLLER -> state.terrain == null
         else -> false

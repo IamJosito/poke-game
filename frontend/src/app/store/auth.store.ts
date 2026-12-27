@@ -20,13 +20,10 @@ import {
 } from '../models/auth.model';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { AuthService } from '../services/auth.service';
-import { CaptureService } from '../services/capture.service';
-import { ToastService } from '../shared/Toast/toast.service';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { LanguageService } from '../services/language.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { TrainerStore } from './trainer.store';
-import { WalletStore } from './wallet.store';
 import { authErrorKey, retryAfterSeconds } from './auth-errors';
 
 export { authErrorKey } from './auth-errors';
@@ -40,7 +37,7 @@ export type Verification = {
 };
 
 type AuthState = {
-  /** The reminder that the progress is only in this browser, closed by the trainer */
+  /** The reminder of what an account is for, closed by the trainer */
   noticeDismissed: boolean;
   pending: boolean;
   error: TranslationKey | null;
@@ -73,10 +70,7 @@ export const AuthStore = signalStore(
       _router: inject(Router),
       _patchNotes: inject(PatchNotesService),
       _guest: inject(GuestProgressService),
-      _captures: inject(CaptureService),
-      _toasts: inject(ToastService),
       _trainer: inject(TrainerStore),
-      _wallet: inject(WalletStore),
       _language: inject(LanguageService),
       _session: session,
       user: session.user,
@@ -90,49 +84,14 @@ export const AuthStore = signalStore(
     isTester: computed(() => roleOf(_session.user()) === 'TESTER'),
   })),
   withComputed(({ _session, _guest, noticeDismissed }) => ({
+    /** The Pokémon caught without an account, which are lost when logging in */
+    guestPokemon: computed(() => _guest.copies().length),
     /** Only worth saying once there is something to lose */
     showGuestNotice: computed(
       () => _session.token() === null && _guest.copies().length > 0 && !noticeDismissed(),
     ),
   })),
   withMethods((store) => {
-    /**
-     * What was caught without an account goes to the account. If that fails the copies stay in this
-     * browser, and the next login tries again.
-     */
-    async function moveGuestCopies(token: string): Promise<void> {
-      const copies = store._guest.copies();
-      if (!copies.length) {
-        return;
-      }
-      try {
-        const { notStored, notStoredSeals = [] } = await firstValueFrom(
-          store._captures.importCopies(
-            token,
-            copies.map((copy) => ({
-              seal: copy.seal!,
-              protected: copy.protected,
-              nickname: copy.nickname,
-              teamSlot: copy.teamSlot,
-            })),
-          ),
-        );
-        // What could not be stored stays in this browser, and the next login tries again
-        const sent = new Set(copies.map(({ seal }) => seal));
-        const left = new Set(notStoredSeals);
-        store._guest.setCopies(
-          store._guest.copies().filter(({ seal }) => !sent.has(seal) || left.has(seal!)),
-        );
-        if (notStored > 0) {
-          store._toasts.error(
-            store._language.translate('capture.importLeftOut', { count: notStored }),
-          );
-        }
-      } catch {
-        // Kept in this browser
-      }
-    }
-
     /** A new account starts with the look the trainer chose while playing without one */
     function moveGuestLook(): void {
       const look = store._guest.trainer();
@@ -176,12 +135,9 @@ export const AuthStore = signalStore(
       patchState(store, { pending: true, error: null });
       try {
         const session = await firstValueFrom(request);
-        // Before the session is saved, so the captures and the wallet are asked for once with
-        // everything in them
-        // The wallet first: the Pokémon of its starting batch are only taken once it is claimed
-        await store._wallet.importGuest(session.token);
-        await moveGuestCopies(session.token);
         store._session.save(session);
+        // What was caught without an account does not go to it, as the screen has warned
+        store._guest.clearCaught();
         void leave();
         onStarted(session);
         return true;

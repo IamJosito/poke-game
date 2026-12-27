@@ -6,7 +6,7 @@ import { PokemonCopy } from '../../../models/capture.model';
 import { FriendInbox } from '../../../models/friend.model';
 import { CAPTURES_URL, COPIES_URL } from '../../../services/capture.service';
 import { FRIENDS_URL } from '../../../services/friend.service';
-import { FIRST_GENERATION_URL } from '../../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../../services/pokemon.service';
 import { loadHeldItems } from '../../../catalog/held-items';
 import { copyOf } from '../../../testing/captures';
 import {
@@ -75,7 +75,7 @@ describe('Trades with friends', () => {
     /** Answers what asks for the Pokémon, which only some screens do */
     const load = async (owned: PokemonCopy[] = copies) => {
       TestBed.tick();
-      for (const request of http.match(FIRST_GENERATION_URL)) {
+      for (const request of http.match(POKEMON_LIST_URL)) {
         request.flush({
           count: 151,
           next: null,
@@ -199,6 +199,19 @@ describe('Trades with friends', () => {
     await friends({ sent: [SENT_GIFT] });
     await settle();
     expect(find('app-gift-dialog')).toBeNull();
+  });
+
+  it('does not give the last Pokémon of an account', async () => {
+    const context = await setup({ copies: [COPIES[3]] });
+    const { http, find, press } = context;
+    await openFromMenu(context, 'give-gift');
+    await press('[data-copy="4"]');
+
+    expect(find('app-gift-dialog [role="alert"]').textContent!.trim()).toBe(
+      'The last Pokémon of an account cannot be given away.',
+    );
+    expect(find('[data-testid="send-gift"]').disabled).toBe(true);
+    http.expectNone(`${FRIENDS_URL}/2/gifts`);
   });
 
   it('goes back to the menu when nothing is sent', async () => {

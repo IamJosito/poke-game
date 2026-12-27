@@ -1,0 +1,57 @@
+<img
+  class="ti-trainer"
+  data-bt="trainer"
+  [style.--under]="trainer().under ?? null"
+  [src]="trainer().sprite"
+  [alt]="trainer().name"
+  width="80"
+  height="80"
+/>
+<img
+  class="ti-ball"
+  data-bt="trainerball"
+  src="/assets/ui/sprites/logo-pokeball.png"
+  alt=""
+  width="32"
+  height="32"
+/>
+<span class="ti-burst" data-bt="trainerburst" aria-hidden="true"></span>
+<div class="pg-card ti-card" data-bt="trainercard">
+  <div class="ti-who">
+    <h2 class="m-0 truncate font-bold leading-[1.15]" data-trainer-name>{{ trainer().name }}</h2>
+    <p class="pg-mut m-0 text-[13px]" data-trainer-detail>{{ trainer().detail }}</p>
+    @if (phone()) {
+      <ng-container [ngTemplateOutlet]="team" />
+    }
+  </div>
+  @if (!phone()) {
+    <div class="flex flex-col items-end gap-1"><ng-container [ngTemplateOutlet]="team" /></div>
+  }
+</div>
+<ng-template #team>
+  <span
+    class="pg-pips"
+    role="img"
+    data-trainer-pokemon
+    [attr.aria-label]="'battle.brings' | translate: { count: trainer().pokemon }"
+  >
+    @for (pip of pips(); track pip) {
+      <i></i>
+    }
+  </span>
+  <!-- On a wide screen its place is kept when there is nothing to tell, so the rest does not move -->
+  @if (type() || trainer().levels || !phone()) {
+    <span class="ti-levels">
+      @if (type(); as type) {
+        <span class="pg-type" [style.background]="type.color">{{ type.key | translate }}</span>
+      }
+      @if (trainer().levels; as levels) {
+        <b class="text-[13px] tabular-nums" data-trainer-levels>{{
+          levels.min === levels.max
+            ? ('battle.level' | translate: { level: levels.min })
+            : ('battle.levels' | translate: levels)
+        }}</b>
+      }
+    </span>
+  }
+</ng-template>

@@ -204,8 +204,8 @@ internal fun BattleTurn.giveHalf(side: SideId) = hurt(side, (active(side).stats.
 internal fun BattleTurn.transform(side: SideId): Boolean {
     val user = active(side)
     val target = active(side.other)
-    // Not even an Infiltrator sees who is behind a Substitute
-    if (user.transformed != null || target.transformed != null || target.substitute > 0) {
+    // Not even an Infiltrator sees who is behind a Substitute, and nobody turns into who is not there
+    if (user.transformed != null || target.transformed != null || target.substitute > 0 || user.guise != null || target.guise != null) {
         message(MessageKey.FAILED, side)
         return false
     }
@@ -215,6 +215,7 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
         target.baseAbility,
         user.moves,
         user.ownStats,
+        target.form,
     )
     update(side) {
         it.copy(
@@ -222,6 +223,9 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
             stats = target.stats.copy(hp = it.stats.hp),
             stages = target.stages,
             naturalStats = null,
+            form = null,
+            formless = null,
+            slowTurns = 0,
             typeOverride = target.typeOverride,
             addedType = target.addedType,
             shed = target.shed,
@@ -235,7 +239,9 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
             abilityOverride = null,
         )
     }
-    emit(Transformed(side, into.pokemonId, into.shiny))
+    // Whoever it has turned into knows its own ability
+    learn(side, into.ability)
+    emit(Transformed(side, into.pokemonId, into.shiny, into.form?.sprite))
     settleWeather()
     // The copied ability goes off as if it had just come out
     if (active(side).ability != "imposter") runEntry(side)
@@ -264,7 +270,7 @@ internal fun BattleTurn.stockpiled(side: SideId): Boolean {
         return false
     }
     update(side) { user ->
-        val raised = listOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE).filter { user.stage(it) < BattleConfig.MAX_STAGE }
+        val raised = listOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE).filter(user::canRaise)
         val raises = user.stockpileRaises + raised.associateWith { (user.stockpileRaises[it] ?: 0) + 1 }
         user.copy(stockpile = user.stockpile + 1, stockpileRaises = raises)
     }
@@ -352,10 +358,10 @@ private fun BattleTurn.trap(side: SideId) {
 
 private fun BattleTurn.raiseAttack(side: SideId) = boost(side, listOf(Stat.ATTACK to FELL_STINGER_STAGES), side)
 
-/** Another one, at random, takes the place of the Pokémon of [side] */
-internal fun BattleTurn.dragOut(side: SideId) {
+/** Another one, at random, takes the place of the Pokémon of [side] because of what [by] does */
+internal fun BattleTurn.dragOut(side: SideId, by: Combatant = active(side.other)) {
     val bench = state.team(side).bench
-    if (active(side).fainted || bench.isEmpty() || staysRooted(side)) return
+    if (active(side).fainted || bench.isEmpty() || staysPut(side, by)) return
     dragged += side
     switchTo(side, bench[random.nextInt(bench.size)], MessageKey.DRAGGED_OUT)
 }
@@ -385,6 +391,11 @@ internal fun BattleTurn.futureSight(side: SideId) {
     val move = Pokedex.move(future.move)
     message(if (move.id == DOOM_DESIRE) MessageKey.DOOM_DESIRE_HIT else MessageKey.FUTURE_SIGHT_HIT, side)
     val multiplier = effectiveness(move.type, target.typesAgainst(move.type))
+    if (multiplier <= 1 && target.ability == WONDER_GUARD) {
+        announce(side)
+        message(MessageKey.NO_EFFECT, side)
+        return
+    }
     if (multiplier == 0.0) {
         message(MessageKey.NO_EFFECT, side)
         return
@@ -424,8 +435,10 @@ internal fun BattleTurn.futureSight(side: SideId) {
     if (amount >= target.hp) update(side) { it.copy(bonded = false, volatiles = it.volatiles - Volatile.GRUDGING) }
     val dealt = hurt(side, clung(side, braced(side, amount)), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
+    if (active(side).ability == ILLUSION) unmask(side)
     val blow = Blow(seer, physical = false, multiplier, type = move.type, foreseen = true)
     Answer.entries.forEach { answer(side, blow, it) }
+    blendIn(side, move.type)
     seer?.let { payOrb(it, dealt) }
 }
 

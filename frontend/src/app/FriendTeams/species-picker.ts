@@ -11,15 +11,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { SpriteListDirective, SpritePlaceDirective } from '../shared/SpriteList/sprite-list';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { POKEMON_TYPES } from '../shared/TypeLabel/type-style';
 import { PokemonStore } from '../store/pokemon.store';
 
-/** The filters that come first; the other types that some of the 151 has go after them */
+/** The filters that come first; the other types that some species has go after them */
 const FIRST_TYPES: readonly PokemonType[] = [
   'fire',
   'water',
@@ -40,7 +41,7 @@ function plain(text: string): string {
 }
 
 /**
- * Modal to choose any of the 151 for a place of a team, with a search by name or number and a
+ * Modal to choose any species for a place of a team, with a search by name or number and a
  * filter by type. Those already in the team show greyed out.
  */
 @Component({
@@ -48,13 +49,19 @@ function plain(text: string): string {
   templateUrl: './species-picker.html',
   styleUrl: './species-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, PgIconComponent, TranslatePipe],
+  imports: [
+    NgOptimizedImage,
+    PgIconComponent,
+    SpriteListDirective,
+    SpritePlaceDirective,
+    TranslatePipe,
+  ],
 })
 export class SpeciesPickerComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  readonly catalog = input.required<PokedexCatalog>();
+  readonly catalog = input.required<CommonCatalog>();
   /** What choosing does, already translated */
   readonly message = input.required<string>();
   /** The one who leaves the place, if any */

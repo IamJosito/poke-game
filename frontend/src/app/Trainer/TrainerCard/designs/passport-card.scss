@@ -152,7 +152,7 @@ $caption: #8a6d3b;
   margin-top: 6px;
 }
 
-// Spots for the gym stamps, still unstamped
+// Spots for the gym stamps, dashed while they are unstamped
 .stamps {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -170,6 +170,10 @@ $caption: #8a6d3b;
     font-size: 11px;
     font-weight: 700;
     color: $rule;
+  }
+  .won {
+    border-style: solid;
+    background: #fdf8ea;
   }
 }
 

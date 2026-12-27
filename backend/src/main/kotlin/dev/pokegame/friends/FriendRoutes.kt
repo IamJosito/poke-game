@@ -2,6 +2,9 @@ package dev.pokegame.friends
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.gyms.GymDifficulty
+import dev.pokegame.gyms.GymLeagues
+import dev.pokegame.gyms.HallOfFameResponse
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.PlayerActivity
 import dev.pokegame.notices.tabName
@@ -19,6 +22,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -82,6 +87,7 @@ data class InboxResponse(
 )
 
 /** What the trainer card shows: never the email, the money nor what only its owner sets, like the language. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class FriendCardResponse(
     val id: Long,
@@ -93,7 +99,14 @@ data class FriendCardResponse(
     val caught: Int,
     /** The species caught most recently, the latest first, six at most */
     val team: List<Int>,
+    /** The numbers of the gym medals they have won, from 1 */
+    val medals: List<Int>,
     val reputation: ReputationResponse,
+    /** Not there until they beat the Champion */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hallOfFame: HallOfFameResponse? = null,
+    /** The same two of the hard mode */
+    val hardMedals: List<Int>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hardHallOfFame: HallOfFameResponse? = null,
 )
 
 internal fun Friend.toResponse(hub: NoticeHub) = FriendResponse(id, username, trainerSprite, hub.isOnline(id), level)
@@ -114,6 +127,7 @@ fun Route.friendRoutes(
     hub: NoticeHub,
     live: LiveTrades,
     battles: LiveBattles,
+    gyms: GymLeagues,
 ) {
     route("/api/friends") {
         get {
@@ -249,7 +263,11 @@ fun Route.friendRoutes(
                     card.cardStyle,
                     card.caught,
                     card.team,
+                    gyms[GymDifficulty.NORMAL].medals(card.beatenLeaders).sorted(),
                     card.reputation.toResponse(),
+                    card.hallOfFame,
+                    gyms[GymDifficulty.HARD].medals(card.beatenHardLeaders).sorted(),
+                    card.hardHallOfFame,
                 ),
             )
         }

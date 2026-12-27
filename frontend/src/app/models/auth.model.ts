@@ -1,3 +1,5 @@
+import { HallOfFame } from './gym.model';
+
 export type User = {
   id: number;
   username: string;
@@ -18,6 +20,10 @@ export type User = {
   alwaysShiny?: boolean;
   /** Whether friends see when they were last connected. Missing in older sessions, which means yes */
   showLastSeen?: boolean;
+  /** Missing until they beat the Champion */
+  hallOfFame?: HallOfFame;
+  /** The same in the hard mode */
+  hardHallOfFame?: HallOfFame;
 };
 
 /** What an account may do. Only an ADMIN sees the admin panel */

@@ -102,7 +102,7 @@ class AdminHeldItemTest {
     }
 
     @Test
-    fun `a saved set and the starting batch keep the item, and a visitor gets none`() = admin { _, ash, _ ->
+    fun `a saved set and the starting batch keep the item`() = admin { _, ash, _ ->
         val line = """{"pokemonId":25,"level":10,"quantity":1,"heldItem":"leftovers"}"""
         val set = """{"name":"Pikachu","icon":"game:assets/a.png","resources":[$line]}"""
         assertContains(postJson("/api/admin/sets", set, ash).describe(), """"heldItem":"leftovers"""")
@@ -115,7 +115,6 @@ class AdminHeldItemTest {
             contentType(ContentType.Application.Json)
             setBody("""{"resources":[$line]}""")
         }
-        assertFalse("heldItem\":\"" in postJson("/api/guest-wallet/inventory", "{}").describe())
         val misty = registerAndGetToken("misty")
         assertContains(client.get("/api/inventory") { bearerAuth(misty) }.describe(), """"heldItem":"leftovers"""")
         assertEquals("leftovers", held(misty))

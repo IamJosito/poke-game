@@ -8,7 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { from, Subject, Subscription } from 'rxjs';
+import { forkJoin, from, Observable, of, Subject, Subscription } from 'rxjs';
+import { LEGENDARIES } from '../catalog/species';
 import { TranslationKey } from '../i18n/translations';
 import { CaughtItem, Encounter } from '../models/capture.model';
 import { PokemonDetail } from '../models/pokemon-detail.model';
@@ -23,7 +24,7 @@ import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { ReputationStore } from '../store/reputation.store';
-import { LEGENDARIES } from './CircleCatch/temper';
+import { PageClock } from '../shared/Standby/page-clock';
 import { GameActivity } from './game-activity';
 
 /** The minigames that can be played so far */
@@ -71,6 +72,7 @@ export class WildEncounter {
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
   private readonly preloader = inject(ImagePreloaderService);
+  private readonly clock = inject(PageClock);
   private readonly money = inject(MoneyEffectsService);
   readonly mode = inject(ENCOUNTER_MODE);
   /** What a minigame says when it is won: in the arcade the Pokémon is not kept, so it is not caught */
@@ -335,7 +337,7 @@ export class WildEncounter {
   }
 
   private fetch(id: number): void {
-    const url = this.pokemonStore.pokemons().find((pokemon) => pokemon.id === id)?.artworkUrl;
+    const url = this.artworkOf(id);
     if (url) {
       void this.preloader.preload([url], { concurrency: 1 });
     }
@@ -344,6 +346,21 @@ export class WildEncounter {
       .detail(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ error: () => undefined });
+  }
+
+  private artworkOf(id: number): string | undefined {
+    return this.pokemonStore.pokemons().find((pokemon) => pokemon.id === id)?.artworkUrl;
+  }
+
+  /** The artwork is there to be seen, or it has taken too long */
+  private drawn(id: number): Observable<void> {
+    const url = this.artworkOf(id);
+    if (!url) {
+      return of(undefined);
+    }
+    const arrival = this.preloader.arrival([url], this.clock);
+    // The one that was asked for ahead shows up at once
+    return this.preloader.has(url) ? of(undefined) : from(arrival);
   }
 
   /** Brings the Pokémon that was asked for ahead of time, or looks for one */
@@ -389,15 +406,14 @@ export class WildEncounter {
     }
   };
 
-  /** Asks for the details first, so the Pokémon, its game and its types show at once */
+  /** Asks for the details and the artwork first, so the Pokémon, its game and its types show at once */
   readonly lookFor = (id: number): void => {
     this.startLooking();
     const encounter = this.next?.pokemonId === id ? this.next : null;
-    this.lookup = this.details
-      .detail(id)
+    this.lookup = forkJoin([this.details.detail(id), this.drawn(id)])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (detail) => {
+        next: ([detail]) => {
           this.close();
           this.arrivals.next();
           this.chosen.update((game) => game ?? STORY_MINIGAME);

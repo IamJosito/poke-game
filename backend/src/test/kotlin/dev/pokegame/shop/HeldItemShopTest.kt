@@ -5,7 +5,7 @@ import dev.pokegame.items.giveObject
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
@@ -26,7 +26,6 @@ import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 /** The items to hold and the berries of the battles in the shop. Ash is user 1. */
 class HeldItemShopTest {
@@ -44,7 +43,7 @@ class HeldItemShopTest {
 
         assertEquals(owned, checkout(ash, line("held-item", "charcoal")))
         // It is still the trainer's while a Pokémon holds it
-        postJson("/api/captures/import", importBody(listOf(1)), ash)
+        giveCopies(ash, listOf(1))
         assertContains(hold(ash, "charcoal"), "200 ")
         assertEquals(owned, checkout(ash, line("held-item", "charcoal")))
         assertEquals("96000", money(db))
@@ -123,16 +122,6 @@ class HeldItemShopTest {
         )
         assertContains(checkout(ash, line("held-item", "charcoal"), total = 4000), """"code":"PRICE_CHANGED"""")
         assertContains(checkout(ash, line("held-item", "charcoal"), total = 1234), """"charged":1234""")
-    }
-
-    @Test
-    fun `a visitor buys neither items to hold nor the berries of the battles`() = withApi {
-        for ((kind, id) in listOf("held-item" to "charcoal", "berry" to "sitrus-berry")) {
-            val answer = postJson("/api/guest-wallet/checkout", """{"items":[${line(kind, id)}]}""").describe()
-            assertEquals("""400 {"error":"$id needs an account"}""", answer)
-        }
-        val known = postJson("/api/guest-wallet/checkout", """{"items":[${line("berry", "cheri-berry")}]}""").describe()
-        assertFalse("account" in known)
     }
 
     private fun line(kind: String, id: String, quantity: Int = 1) =

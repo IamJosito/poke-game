@@ -6,6 +6,7 @@ import { CAPTURES_URL } from '../services/capture.service';
 import { FARM_URL } from '../services/farm.service';
 import { flushFarm } from '../testing/farm';
 import { snapshotHtml } from '../testing/html';
+import { AuthStore } from '../store/auth.store';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { IdleComponent } from './idle.component';
 
@@ -30,7 +31,7 @@ describe('IdleComponent', () => {
   }
 
   it('offers the farm and the mine, with the hunt to come', async () => {
-    const { main, http } = await setup(false);
+    const { main } = await setup(true);
 
     // The back button of the title comes first
     expect([...main.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
@@ -38,8 +39,22 @@ describe('IdleComponent', () => {
       '/idle/farm',
       '/idle/mine',
     ]);
-    http.expectNone(FARM_URL);
     expect(snapshotHtml(main)).toMatchSnapshot();
+  });
+
+  it('asks visitors to log in', async () => {
+    const { main, http } = await setup(false);
+
+    expect(main.querySelector('[data-zone]')).toBeNull();
+    expect(main.querySelector('[data-guest]')!.textContent).toContain(
+      'Log in to gather materials.',
+    );
+    const logIn = vi
+      .spyOn(TestBed.inject(AuthStore), 'openLogin')
+      .mockImplementation(() => undefined);
+    main.querySelector<HTMLButtonElement>('[data-guest] button')!.click();
+    expect(logIn).toHaveBeenCalled();
+    http.expectNone(FARM_URL);
   });
 
   it('tells a user how many trees are ready', async () => {

@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal, WritableSignal } from '@angular/c
 import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
 import { heldItem, loadHeldItems } from '../catalog/held-items';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog, loadCommonCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey, TranslationParams } from '../i18n/translations';
 import {
   Battle,
@@ -12,6 +12,7 @@ import {
   Barriers,
   BattleStat,
   DamageSource,
+  BattleCatch,
   EatenBerry,
   FieldState,
   Hazards,
@@ -26,7 +27,14 @@ import {
   WeatherId,
   WonItem,
 } from '../models/battle.model';
+import { GymWin } from '../models/gym.model';
+import { CaughtItem } from '../models/capture.model';
 import { PokemonType } from '../models/pokemon-detail.model';
+import { BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
+import { rarityOf } from '../Minigames/rarity';
+import { CELEBRATIONS } from '../Minigames/RoundEnd/victory-animator';
+import { captureRateOf } from '../Minigames/wild-weights';
+import { ImagePreloaderService } from '../services/image-preloader.service';
 import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
@@ -40,6 +48,7 @@ import { Stage } from '../shared/BattleAnimations/stage';
 import { PageClock } from '../shared/Standby/page-clock';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
+import { PHONE_SCREEN } from '../shared/phone-screen';
 import { CALM_MOTION } from '../shared/reduced-motion';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
 import type { MoveSound } from '../sound/move-sounds';
@@ -49,6 +58,7 @@ import { SoundService } from '../sound/sound.service';
 import { BattleStore } from '../store/battle.store';
 import { AbilityBanner } from './ability-banner';
 import { shownBy } from './ability-shows';
+import { bezier } from './bezier';
 import { ItemState } from './hp-box';
 import { ItemBanner } from './item-banner';
 import { FATES, GAINED, showOf, sticksTo } from './item-shows';
@@ -56,15 +66,26 @@ import {
   battleSprite,
   BerryView,
   EvolutionView,
+  GymView,
   expPercent,
   leavingText,
   ResultView,
+  spriteOf,
   STAT_NAMES,
   statRows,
   StatsView,
   STATUS_STYLES,
+  WildView,
 } from './battle-view';
 import { MoveTurns } from './move-turns';
+import {
+  BATTLE_SCENE,
+  leaderName,
+  npcName,
+  presentationOf,
+  TrainerPresentation,
+  trainerText,
+} from './trainer-presentation';
 import { pageCenter } from '../shared/page-zoom';
 
 export type BattleMenu = 'none' | 'main' | 'moves' | 'over';
@@ -76,10 +97,26 @@ const READ_MS = 520;
 export const COINS = 7;
 const SIDES: SideId[] = ['PLAYER', 'RIVAL'];
 const STRUGGLE = 'struggle';
+
 /** How long the banner of an ability or an item stays, at x1 */
 const BANNER_MS = 3000;
 /** How long a weather or a terrain takes to fade away, at x1 */
 const FADE_MS = 3000;
+/**
+ * How a trainer leaves and the Pokémon come out: the times (in seconds, at x1), the curves and how
+ * far everything moves, on a wide screen and on a phone, are those of the design
+ */
+const LEAVE_S = 0.72;
+const RIVAL_OUT_S = 1.18;
+const OWN_OUT_S = 1.1;
+const LEAVE_EASE = bezier(0.5, 0, 0.8, 0.5);
+const ARC_EASE = bezier(0.42, 0, 1, 1);
+const POP_EASE = bezier(0.2, 1.4, 0.4, 1);
+const EASE_OUT = bezier(0, 0, 0.58, 1);
+const FAR = {
+  wide: { trainer: 460, hand: [-14, -116], top: [-26, -190], own: -260 },
+  phone: { trainer: 230, hand: [-8, -58], top: [-14, -96], own: -120 },
+};
 /** Abilities no species has yet, so the catalog does not name them */
 const UNCATALOGED = [
   'drizzle',
@@ -231,6 +268,7 @@ type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 export class BattleDirector {
   private readonly document = inject(DOCUMENT);
   private readonly language = inject(LanguageService);
+  private readonly images = inject(ImagePreloaderService);
   private readonly animations = inject(BattleAnimationsService);
   private readonly feedback = inject(FeedbackService);
   private readonly money = inject(MoneyEffectsService);
@@ -239,6 +277,7 @@ export class BattleDirector {
   private readonly calm = inject(CALM_MOTION);
   private readonly store = inject(BattleStore);
   private readonly clock = inject(PageClock);
+  private readonly phone = inject(PHONE_SCREEN);
 
   readonly shown = signal<Battle | null>(null);
   readonly message = signal('');
@@ -253,9 +292,20 @@ export class BattleDirector {
   readonly stats = signal<StatsView | null>(null);
   readonly result = signal<ResultView | null>(null);
   readonly evolution = signal<EvolutionView | null>(null);
+  /** Under the message, while it is there */
+  readonly hint = signal('');
+  /** The ball the wild one has got out of, or that has `missed` it, while it is told */
+  readonly brokeOut = signal<{ ball: string; missed: boolean } | null>(null);
+  /** Who is being introduced, until their Pokémon is out */
+  readonly trainer = signal<TrainerPresentation | null>(null);
+  /** The trainer is there until the player goes on, with no hurry */
+  readonly waiting = signal(false);
+  /** The Pokémon are not there yet, not even for those who cannot see the scene */
+  readonly alone = signal(false);
+  readonly scene = signal(BATTLE_SCENE);
   /** What a healing move gives back, told over the box of HP while it fills */
   readonly heal = signal<{ side: SideId; amount: number } | null>(null);
-  readonly catalog = signal<PokedexCatalog | null>(null);
+  readonly catalog = signal<CommonCatalog | null>(null);
   /** The abilities being announced, one per side at most */
   readonly banners = signal<AbilityBanner[]>([]);
   /** The item being announced, and whose it is while it goes off */
@@ -273,6 +323,8 @@ export class BattleDirector {
   private readonly abort = new AbortController();
   private typing: () => void = () => undefined;
   private typed: () => void = () => undefined;
+  /** Ends the wait of the introduction */
+  private goOn: () => void = () => undefined;
   private floats = 0;
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
@@ -283,6 +335,8 @@ export class BattleDirector {
   private readonly used: Partial<Record<SideId, string>> = {};
   /** Whether how the next blow is has already been seen with its move */
   private struck = false;
+  /** Whether the ball of this turn did not touch the wild one, which only the throw knows */
+  private missed = false;
   /** Whether how the last blow was has been seen, and heard, with an own effect */
   private ownBlow = false;
   /** What has already been seen with the animation of the ability that causes it */
@@ -304,6 +358,7 @@ export class BattleDirector {
 
   destroy(): void {
     this.abort.abort();
+    this.goOn();
     this.turns.clear();
     SIDES.forEach((side) => this.takeDoll(side));
     this.typing();
@@ -314,8 +369,14 @@ export class BattleDirector {
     }
   }
 
+  /** The one it is known by on the battlefield, which with an Illusion is not its own */
   name(member: BattleMember): string {
-    return (member.nickname || this.species(member.pokemonId)).toLocaleUpperCase();
+    return this.trueName(member.disguise ?? member);
+  }
+
+  /** Its own one, for what only the player sees */
+  trueName({ nickname, pokemonId }: Pick<BattleMember, 'nickname' | 'pokemonId'>): string {
+    return (nickname || this.species(pokemonId)).toLocaleUpperCase();
   }
 
   /** What the battle asks while it waits, which tells when Teleport has nobody to change to */
@@ -358,7 +419,12 @@ export class BattleDirector {
     this.tellAtOnce(this.askForAction());
   }
 
-  /** The two Pokémon come out, each with its ball, box and HP */
+  /** «Continue»: the trainer leaves and the battle begins */
+  proceed(): void {
+    this.goOn();
+  }
+
+  /** The two Pokémon come out, each with its ball, box and HP. A trainer is introduced before */
   async intro(battle: Battle): Promise<void> {
     this.turns.clear();
     SIDES.forEach((side) => this.takeDoll(side));
@@ -371,6 +437,8 @@ export class BattleDirector {
     this.stats.set(null);
     this.evolution.set(null);
     this.heal.set(null);
+    this.hint.set('');
+    this.brokeOut.set(null);
     this.banners.set([]);
     this.itemBanner.set(null);
     this.actingItem.set(null);
@@ -378,6 +446,10 @@ export class BattleDirector {
     this.terrain.set(null);
     this.rooms.set([]);
     this.message.set('');
+    const presented = presentationOf(battle, this.language);
+    this.trainerGone();
+    this.alone.set(!!presented);
+    this.scene.set(presented?.scene ?? BATTLE_SCENE);
     const wild = !battle.trainer && !battle.friend;
     const player = battle.player.members[battle.player.active];
     // What the entry abilities changed is shown as their events are told
@@ -386,12 +458,15 @@ export class BattleDirector {
     this.stopMusic();
     this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
-      this.catalog.set(await loadCatalog());
+      this.catalog.set(await loadCommonCatalog());
       this.check();
+      this.trainer.set(presented);
       this.render();
       this.resetSide('PLAYER');
       this.resetSide('RIVAL');
       this.hide(['foe', 'me', 'foebox', 'mebox']);
+      const sprites = this.bring(SIDES.map((side) => this.lookOf(side)));
+      sprites.catch(ignoreStop);
       const top = this.el('wipeT');
       const bottom = this.el('wipeB');
       this.play('whoosh');
@@ -404,6 +479,7 @@ export class BattleDirector {
       );
       const rival = this.sideName('RIVAL');
       if (wild) {
+        await sprites;
         const image = this.image('RIVAL');
         gsap.set(image, { scale: 1, x: 380, filter: 'brightness(0.15)' });
         await this.go(
@@ -418,12 +494,18 @@ export class BattleDirector {
         );
         void this.slideBox('foebox', -340).catch(ignoreStop);
         await this.say('battle.wild', { name: rival });
+      } else if (presented) {
+        await this.introduce(presented);
+        await sprites;
+        await this.leaveAndSendOut(this.trainerName());
       } else {
         const trainer = this.trainerName();
         await this.say(this.versus('challenge'), { trainer });
         await this.sendOut('RIVAL', this.say(this.versus('sentOut'), { trainer, name: rival }));
       }
-      await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
+      if (!presented) {
+        await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
+      }
       const asked = await this.tellAll({ events: battle.events ?? [], battle });
       this.shown.set(battle);
       this.syncField(battle);
@@ -434,6 +516,8 @@ export class BattleDirector {
   /** A battle gone on with after a reload: as it was, with no entrance */
   async resume(battle: Battle, gained: number): Promise<void> {
     this.turns.clear();
+    this.trainerGone();
+    this.scene.set(presentationOf(battle, this.language)?.scene ?? BATTLE_SCENE);
     this.gained = gained;
     this.busy.set(true);
     const player = battle.player.members[battle.player.active];
@@ -443,7 +527,7 @@ export class BattleDirector {
     this.stopMusic();
     this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
-      this.catalog.set(await loadCatalog());
+      this.catalog.set(await loadCommonCatalog());
       this.check();
       this.render();
       if (battle.phase === 'ENDED') {
@@ -456,8 +540,9 @@ export class BattleDirector {
     });
   }
 
-  /** Tells the events of a turn over what is shown */
-  async playTurn(answer: TurnResponse): Promise<void> {
+  /** Tells the events of a turn over what is shown; a ball thrown in it may have [missed] */
+  async playTurn(answer: TurnResponse, missed = false): Promise<void> {
+    this.missed = missed;
     this.busy.set(true);
     this.menu.set('none');
     this.party.set(false);
@@ -467,6 +552,7 @@ export class BattleDirector {
       // The evolutions are told after the result, as in the games
       const evolutions = events.filter((event) => event.type === 'evolution');
       const rewards = events.find((event) => event.type === 'rewards') ?? null;
+      evolutions.forEach((event) => void this.fetch(this.evolutionImages(event)));
       const asked = await this.tellAll(answer);
       if (battle.phase === 'ENDED') {
         this.turns.clear();
@@ -563,19 +649,27 @@ export class BattleDirector {
     this.busy.set(false);
   }
 
-  /** Who is fought, as it is said in the messages */
+  /** Who is fought, as the titles say it: in the messages a leader is not in capitals */
   trainerLabel(): string {
-    return this.trainerName();
+    const battle = this.shown();
+    return battle?.leader ? npcName(battle, this.language)! : this.trainerName();
   }
 
   private trainerName(): string {
     const battle = this.shown();
-    return battle?.trainer ? this.text(`battleTrainers.${battle.trainer}`) : (battle?.friend ?? '');
+    if (!battle?.trainer) {
+      return battle?.friend ?? '';
+    }
+    if (battle.leader) {
+      return leaderName(battle.leader, this.language);
+    }
+    return npcName(battle, this.language) ?? this.text(`battleTrainers.${battle.trainer}`);
   }
 
   /** What is said of who is fought, as a friend is called by their name */
   private versus<T extends 'challenge' | 'sentOut' | 'withdraws' | 'beaten'>(key: T) {
-    return this.shown()?.friend ? (`friendBattle.${key}` as const) : (`battle.${key}` as const);
+    const battle = this.shown();
+    return battle?.friend ? (`friendBattle.${key}` as const) : trainerText(battle, key);
   }
 
   private moveName(id: string): string {
@@ -673,6 +767,12 @@ export class BattleDirector {
       case 'transform':
         await this.transform(event);
         return 0;
+      case 'form':
+        await this.changeForm(event);
+        return 0;
+      case 'unmasked':
+        await this.unmask(event);
+        return 0;
       case 'switch':
         await this.switch(event);
         return 0;
@@ -681,6 +781,9 @@ export class BattleDirector {
         return 0;
       case 'revived':
         await this.revived(event);
+        return 0;
+      case 'ball':
+        await this.ballThrown(event);
         return 0;
       case 'experience':
         await this.experience(event, rest, answer.battle);
@@ -714,6 +817,13 @@ export class BattleDirector {
       } else {
         told += 1 + (await this.useItem(own, after.slice(told + 1)));
       }
+    }
+    // It takes the type of the move before using it, and then it may miss
+    const [ability, change] = after.slice(told);
+    if (ability?.type === 'ability' && ability.ability === 'protean' && ability.side === side) {
+      await this.useAbility(ability, [change]);
+      await this.tellMessage(change as EventOf<'message'>, []);
+      told += 2;
     }
     const rest = after.slice(told);
     if (rest[0]?.type === 'message' && rest[0].key === 'POWDER_EXPLODED') {
@@ -888,7 +998,8 @@ export class BattleDirector {
    * The banner of an item that is taken, changes hands, comes back or is seen, with what is said of
    * it. The boxes tell who holds it from then on
    */
-  private async moveItem({ side, item, fate, emptied }: EventOf<'itemMoved'>): Promise<void> {
+  private async moveItem(event: EventOf<'itemMoved'>): Promise<void> {
+    const { side, item, fate, emptied } = event;
     await this.hold(loadHeldItems().catch(() => []));
     await this.abilityBannersGone();
     await this.itemBannerGone();
@@ -906,6 +1017,9 @@ export class BattleDirector {
     this.announceItem({ id: ++this.bannerId, item, name, holder: this.sideName(side) });
     this.render();
     const seen = async () => {
+      if (this.seen.has(event)) {
+        return;
+      }
       if (
         !part ||
         !(await this.hold(
@@ -1001,7 +1115,7 @@ export class BattleDirector {
     const id = ++this.bannerId;
     this.banners.update((banners) => [
       ...banners.filter((banner) => banner.side !== side),
-      { id, side, name, ability, icon: battleSprite(this.active(side).pokemonId) },
+      { id, side, name, ability, icon: spriteOf(this.active(side), { plain: true }) },
     ]);
     this.later(BANNER_MS, () =>
       this.banners.update((banners) => banners.filter((banner) => banner.id !== id)),
@@ -1551,7 +1665,7 @@ export class BattleDirector {
     const battle = this.shown()!;
     const member = (side === 'PLAYER' ? battle.player : battle.rival).members[index];
     this.play('statup');
-    await this.say('battle.revived', { name: this.name(member) });
+    await this.say('battle.revived', { name: this.trueName(member) });
   }
 
   /** The arrows over the Pokémon, and then the chip in its box */
@@ -1579,10 +1693,39 @@ export class BattleDirector {
   }
 
   /** Takes the look of the one in front; the box stays as it was */
-  private async transform({ side, pokemonId, shiny }: EventOf<'transform'>): Promise<void> {
+  private async transform({ side, pokemonId, shiny, sprite }: EventOf<'transform'>): Promise<void> {
     const name = this.sideName(side);
     const { types } = this.active(this.other(side));
-    this.patch(side, { transformedInto: { pokemonId, shiny }, types });
+    await this.changeLook(side, { transformedInto: { pokemonId, shiny, sprite }, types });
+    // The player is told when the menu comes back
+    if (side === 'RIVAL') {
+      const rival = this.species(pokemonId).toLocaleUpperCase();
+      await this.say('battle.transformed', { name, rival });
+    }
+  }
+
+  /** The sprite of the Pokémon of a side, as it is or with these `changes` */
+  private lookOf(side: SideId, changes: Partial<BattleMember> = {}): string {
+    return spriteOf({ ...this.active(side), ...changes }, { back: side === 'PLAYER' });
+  }
+
+  private fetch(urls: string[]): Promise<void> {
+    return this.images.preload(urls, { concurrency: urls.length });
+  }
+
+  /** Waits for the sprites of what is about to be seen, but not forever */
+  private bring(urls: string[]): Promise<void> {
+    return this.hold(this.images.arrival(urls, this.clock));
+  }
+
+  /** The new look of a Pokémon, with these `changes`, comes out of a flash once its sprite is there to be seen */
+  private async changeLook(
+    side: SideId,
+    changes: Partial<BattleMember>,
+    show = () => this.patch(side, changes),
+  ): Promise<void> {
+    await this.bring([this.lookOf(side, changes)]);
+    show();
     this.render();
     await this.go(
       gsap
@@ -1593,11 +1736,88 @@ export class BattleDirector {
           { filter: 'brightness(1)', duration: this.calm() ? 0.01 : 0.4 },
         ),
     );
-    // The player is told when the menu comes back
-    if (side === 'RIVAL') {
-      const rival = this.species(pokemonId).toLocaleUpperCase();
-      await this.say('battle.transformed', { name, rival });
+  }
+
+  /** It takes another form, or its own one back, as the weather or its HP ask for */
+  private async changeForm({ side, sprite, types, ability }: EventOf<'form'>): Promise<void> {
+    if (ability) {
+      await this.showAbility(side, ability, []);
     }
+    await this.changeLook(side, { sprite, types });
+    await this.say('battle.formChanged', { name: this.sideName(side) });
+  }
+
+  /**
+   * Its Illusion is over. That of the rival was where the one it looked like is, so the two change their
+   * places in the team, each one as it is
+   */
+  private async unmask(event: EventOf<'unmasked'>): Promise<void> {
+    const { side, index, pokemonId, shiny, nickname, gender, types, hp, maxHp } = event;
+    await this.showAbility(side, 'illusion', []);
+    const bare = {
+      pokemonId,
+      shiny,
+      nickname,
+      gender,
+      types,
+      hp,
+      maxHp,
+      sprite: undefined,
+      disguise: undefined,
+    };
+    await this.changeLook(side, bare, () => {
+      const battle = this.shown()!;
+      const team = side === 'PLAYER' ? 'player' : 'rival';
+      const { active, members } = battle[team];
+      const seen = members[active];
+      const look = {
+        pokemonId: seen.pokemonId,
+        shiny: seen.shiny,
+        nickname: seen.nickname,
+        gender: seen.gender,
+      };
+      this.shown.set({
+        ...battle,
+        [team]: {
+          ...battle[team],
+          active: index,
+          members: members.map((member, place) =>
+            place === index
+              ? { ...seen, ...bare }
+              : place === active
+                ? { ...members[index], ...look }
+                : member,
+          ),
+        },
+      });
+    });
+    await this.say('battle.unmasked', { name: this.sideName(side) });
+  }
+
+  /** How it flew has been seen in the throw: what is left is the wild one gone, or out again */
+  private async ballThrown({ ball, caught }: EventOf<'ball'>): Promise<void> {
+    const name = this.sideName('RIVAL');
+    if (caught) {
+      this.takeDoll('RIVAL');
+      this.hide(['foe', 'foebox']);
+      await this.say('capture.caught', { name });
+      return;
+    }
+    const label = BALLS.find((known) => known.name === ball)?.label[this.language.language()];
+    this.brokeOut.set({ ball: label ?? ball, missed: this.missed });
+    this.hint.set(this.text('battle.turnSpent', { name }));
+    this.render();
+    const said = this.say(this.missed ? 'capture.missed' : 'capture.brokeFree');
+    said.catch(ignoreStop);
+    if (!this.missed) {
+      await this.go(
+        gsap.timeline().fromTo(this.image('RIVAL'), { opacity: 0 }, { opacity: 1, duration: 0.25 }),
+      );
+    }
+    await said;
+    await this.wait(900);
+    this.hint.set('');
+    this.brokeOut.set(null);
   }
 
   private async fainted(
@@ -1641,10 +1861,17 @@ export class BattleDirector {
     stages = {},
     confused = false,
     substitute = false,
+    hp,
+    maxHp,
+    status,
+    sprite,
+    disguise,
   }: EventOf<'switch'>): Promise<void> {
     const old = this.active(side);
     const trainer = this.trainerName();
     this.takeDoll(side);
+    const next = (side === 'PLAYER' ? this.shown()!.player : this.shown()!.rival).members[to];
+    void this.fetch([this.lookOf(side, { ...next, transformedInto: undefined, sprite, disguise })]);
     if (old.hp > 0) {
       await (side === 'PLAYER'
         ? this.say('battle.comeBack', { name: this.name(old) })
@@ -1653,13 +1880,23 @@ export class BattleDirector {
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
     // Whoever leaves the battle is itself again
-    this.patch(side, { transformedInto: undefined, stages: {}, lasting: [], substitute: false });
+    this.patch(side, {
+      transformedInto: undefined,
+      disguise: undefined,
+      stages: {},
+      lasting: [],
+      substitute: false,
+    });
     this.drop(this.other(side), TIED);
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
     // Baton Pass leaves some on the next one, and Shed Tail its Substitute
-    this.patch(side, { stages, confused, substitute });
+    this.patch(side, { stages, confused, substitute, sprite, disguise });
+    if (hp !== undefined && maxHp !== undefined) {
+      // It may not be who was thought to be there
+      this.patch(side, { hp, maxHp, status: status ?? null });
+    }
     const member = this.active(side);
     if (side === 'PLAYER') {
       this.exp.set(expPercent(member.experience, member.experienceToNext));
@@ -1679,9 +1916,115 @@ export class BattleDirector {
     }
   }
 
+  private trainerGone(): void {
+    this.trainer.set(null);
+    this.alone.set(false);
+    this.waiting.set(false);
+  }
+
+  /** The trainer says who they are and waits for the player */
+  private async introduce({ phrase }: TrainerPresentation): Promise<void> {
+    this.waiting.set(true);
+    this.render();
+    this.root.querySelector<HTMLElement>('[data-continue]')?.focus({ preventScroll: true });
+    this.type(phrase).catch(ignoreStop);
+    await this.hold(new Promise<void>((resolve) => (this.goOn = resolve)));
+    this.waiting.set(false);
+    this.alone.set(false);
+    this.render();
+  }
+
+  /**
+   * The trainer slides away to the right and throws the ball, their Pokémon comes out of it and
+   * then the one of the player, with both boxes
+   */
+  private async leaveAndSendOut(trainer: string): Promise<void> {
+    const rival = this.image('RIVAL');
+    const own = this.image('PLAYER');
+    const boxes = [this.el('foebox'), this.el('mebox')];
+    const calm = this.calm();
+    const far = this.phone() ? FAR.phone : FAR.wide;
+    const sentOut = this.say(this.versus('sentOut'), { trainer, name: this.sideName('RIVAL') });
+    sentOut.catch(ignoreStop);
+    if (calm) {
+      gsap.set(rival, { scale: 1 });
+      this.play('cry');
+    } else {
+      await this.go(this.trainerLeaves(far));
+      await this.go(this.rivalPops(rival));
+    }
+    this.trainerGone();
+    this.render();
+    await sentOut;
+    const go = this.say('battle.go', { name: this.sideName('PLAYER') });
+    go.catch(ignoreStop);
+    this.play('cry');
+    if (calm) {
+      gsap.set(own, { scale: 1 });
+      gsap.set(boxes, { opacity: 1 });
+    } else {
+      await this.go(
+        gsap
+          .timeline()
+          .set(own, { scale: 1, x: far.own, opacity: 0 })
+          .to(own, { x: 0, duration: 0.45, ease: EASE_OUT }, 0)
+          .to(own, { opacity: 1, duration: 0.25, ease: 'none' }, 0)
+          .to(boxes, { opacity: 1, duration: 0.3, ease: 'none' }, 0)
+          .to(
+            rival,
+            { filter: 'brightness(1) saturate(1)', duration: 0.5, ease: 'power1.inOut' },
+            0.25,
+          )
+          .set(rival, { clearProps: 'filter' })
+          .set({}, {}, OWN_OUT_S),
+      );
+    }
+    await go;
+  }
+
+  private trainerLeaves(far: (typeof FAR)['wide']): gsap.core.Timeline {
+    const trainer = this.el('trainer');
+    const ball = this.el('trainerball');
+    const [handX, handY] = far.hand;
+    const [topX, topY] = far.top;
+    return gsap
+      .timeline()
+      .call(() => this.play('throw'))
+      .to(this.el('trainercard'), { opacity: 0, duration: 0.25, ease: 'none' }, 0)
+      .to(trainer, { x: far.trainer, duration: 0.7, ease: LEAVE_EASE }, 0)
+      .to(trainer, { opacity: 0, duration: 0.17, ease: 'none' }, 0.55)
+      .set(ball, { visibility: 'visible', x: handX, y: handY, rotation: 0 }, 0)
+      .to(ball, { x: topX, y: topY, rotation: 200, duration: 0.28, ease: ARC_EASE }, 0)
+      .to(ball, { x: 0, y: 0, rotation: 0, duration: 0.42, ease: ARC_EASE }, 0.28)
+      .set(ball, { visibility: 'hidden' }, LEAVE_S);
+  }
+
+  private rivalPops(rival: HTMLElement): gsap.core.Timeline {
+    const bright = { filter: 'brightness(3) saturate(0.2)', duration: 0.5, ease: 'power1.inOut' };
+    return gsap
+      .timeline()
+      .call(() => this.play('ballOpen'))
+      .fromTo(
+        this.el('trainerburst'),
+        { scale: 0.2, opacity: 1 },
+        { scale: 1.7, opacity: 0, duration: 0.6, ease: EASE_OUT },
+        0,
+      )
+      .fromTo(
+        rival,
+        { scale: 0.05, filter: 'brightness(1) saturate(1)' },
+        { scale: 1, duration: 0.45, ease: POP_EASE },
+        0,
+      )
+      .to(rival, bright, 0.25)
+      .call(() => this.play('cry'), [], 0.25)
+      .set({}, {}, RIVAL_OUT_S);
+  }
+
   /** The ball flies, opens, the Pokémon appears and its box slides in */
   private async sendOut(side: SideId, said: Promise<void>): Promise<void> {
     said.catch(ignoreStop);
+    await this.bring([this.lookOf(side)]);
     await this.throwBall(side);
     await this.appear(this.image(side));
     if (side === 'RIVAL') {
@@ -1701,7 +2044,7 @@ export class BattleDirector {
     const levels = rest.some((next) => next.type === 'levelUp' && next.index === event.index);
     this.gained += event.amount;
     this.float(this.el('mebox'), `+${event.amount} EXP`, 'gold', 36);
-    const said = this.say('battle.gained', { name: this.name(member), amount: event.amount });
+    const said = this.say('battle.gained', { name: this.trueName(member), amount: event.amount });
     said.catch(ignoreStop);
     const bar = { v: this.exp() };
     const total = member.experience + member.experienceToNext;
@@ -1735,15 +2078,27 @@ export class BattleDirector {
     const { index, level, before, after } = event;
     const member = this.shown()!.player.members[index];
     const final = answer.player.members[index];
-    const experience = final.level === level ? final.experience : 0;
+    const experience = (final.realLevel ?? final.level) === level ? final.experience : 0;
+    // In hard, whoever is above the level of the league fights at it: what goes up is its real one
+    const capped = final.realLevel !== undefined && level > final.level;
+    const from = member.realLevel ?? member.level;
+    const maxHp = !capped
+      ? after.hp
+      : member.level < final.level
+        ? final.maxHp
+        : // Already at it, so nothing changes in the battle
+          member.maxHp;
+    const title = capped
+      ? this.text('battle.levelFromTo', { from, level })
+      : this.text('battle.floatLevel', { level });
     this.play('levelup');
     this.feedback.vibrate([20, 40, 20]);
     this.patchMember(index, {
-      level,
+      ...(capped ? { level: final.level, realLevel: level } : { level }),
       experience,
       experienceToNext: final.experienceToNext,
-      maxHp: after.hp,
-      hp: member.hp > 0 ? member.hp + after.hp - before.hp : 0,
+      maxHp,
+      hp: member.hp > 0 ? member.hp + maxHp - (capped ? member.maxHp : before.hp) : 0,
     });
     this.exp.set(0);
     this.render();
@@ -1774,12 +2129,20 @@ export class BattleDirector {
       );
     }
     await this.go(timeline);
-    this.float(box, this.text('battle.floatLevel', { level }), 'gold', 40);
-    await this.say('battle.levelUp', { name: this.name(member), level });
+    this.float(box, title, 'gold', 40);
+    await this.say(capped ? 'battle.levelUpFrom' : 'battle.levelUp', {
+      name: this.trueName(member),
+      from,
+      level,
+    });
     await this.showStats({
       kind: 'level',
-      title: this.text('battle.floatLevel', { level }),
-      subtitle: `${this.name(member)}: ${this.text('battle.statsUpShort')}`,
+      title,
+      subtitle: `${this.trueName(member)}: ${
+        capped
+          ? this.text('battle.statsUpCapped', { level: final.level })
+          : this.text('battle.statsUpShort')
+      }`,
       rows: statRows(before, after),
     });
     const bar = { v: 0 };
@@ -1799,19 +2162,27 @@ export class BattleDirector {
   ): Promise<void> {
     const { battle } = answer;
     const outcome = battle.outcome ?? 'FLED';
-    if (outcome === 'WON') {
+    if (outcome === 'CAUGHT') {
+      await this.showResult(answer, null);
+    } else if (outcome === 'WON') {
       await this.showResult(answer, rewards);
     } else {
       if (outcome === 'LOST') {
         this.play('defeat');
-        await this.showResult(answer, null);
+        if (battle.league) {
+          // Its page tells the rest
+          await this.say('battleOver.LOST');
+        } else {
+          await this.showResult(answer, null);
+        }
       }
       this.settle(answer);
     }
     const result = this.result();
     for (const evolution of evolutions) {
+      await this.bring(this.evolutionImages(evolution));
       this.result.set(null);
-      await this.evolve(evolution);
+      await this.evolve(evolution, battle.player.members[evolution.index]);
     }
     if (evolutions.length) {
       // The new stats are read before the battle shows how it ended
@@ -1842,7 +2213,15 @@ export class BattleDirector {
   ): Promise<void> {
     const { battle } = answer;
     const won = battle.outcome === 'WON';
-    if (answer.berries?.length || answer.items?.length) {
+    const { caught } = answer;
+    if (
+      answer.berries?.length ||
+      answer.items?.length ||
+      caught?.heldItem ||
+      answer.gym?.reward.item ||
+      answer.league?.reward?.item ||
+      answer.tournament?.item?.id
+    ) {
       // Their names are in it
       await this.hold(loadHeldItems().catch(() => []));
     }
@@ -1852,14 +2231,15 @@ export class BattleDirector {
         ...this.eatenBerry(eaten, battle.player.members[eaten.index]),
       })),
       ...(answer.items ?? []).map((won) => this.wonItem(won, battle.player.members[won.index])),
+      ...(caught?.heldItem ? [this.heldByCaught(caught.heldItem, battle)] : []),
     ];
     const trainer = !!battle.trainer;
     const view: ResultView = {
-      outcome: won ? 'WON' : 'LOST',
+      outcome: caught ? 'CAUGHT' : won ? 'WON' : 'LOST',
       trainer,
       experience: this.gained,
-      reputation: rewards?.reputation ?? 0,
-      money: rewards?.money ?? 0,
+      reputation: caught?.reputationGained ?? rewards?.reputation ?? 0,
+      money: caught?.earned.pokedollars ?? rewards?.money ?? 0,
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
       ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
@@ -1868,6 +2248,14 @@ export class BattleDirector {
         ? { rare: { ...answer.rare.progress, wins: answer.rare.progress.wins - 1 } }
         : {}),
       ...(lines.length ? { berries: lines } : {}),
+      ...(battle.mode === 'wild' && (won || caught) ? { wild: this.wildView(battle, caught) } : {}),
+      ...(battle.leader ? { gym: gymView(battle, answer.gym) } : {}),
+      ...(battle.league && answer.league
+        ? { league: { ...battle.league, end: answer.league } }
+        : {}),
+      ...(battle.tournament && answer.tournament
+        ? { tournament: { ...battle.tournament, end: answer.tournament } }
+        : {}),
     };
     this.result.set(view);
     this.render();
@@ -1882,9 +2270,14 @@ export class BattleDirector {
         ),
     );
     this.play('stamp');
-    if (won) {
+    if (caught) {
+      this.celebrate(view.wild!);
+      this.settle(answer);
+    } else if (won) {
       await this.pay(answer, card, view.money);
-      if (trainer) {
+      if (battle.leader || battle.league || battle.tournament) {
+        this.play('record');
+      } else if (trainer) {
         this.result.set({
           ...view,
           streak: battle.streak,
@@ -1935,6 +2328,55 @@ export class BattleDirector {
         count: (money ?? 0).toLocaleString(this.language.language()),
       },
     };
+  }
+
+  /** The same of the item the wild one held as it was caught */
+  private heldByCaught({ id, money }: CaughtItem, battle: Battle): BerryView {
+    return {
+      item: id,
+      key: money === null ? 'battleWon.held' : 'battleWon.heldPaid',
+      params: {
+        item: this.itemName(id),
+        name: this.species(battle.rival.members[battle.rival.active].pokemonId),
+        count: (money ?? 0).toLocaleString(this.language.language()),
+      },
+    };
+  }
+
+  /** The wild one as it came, whatever the moves did to it */
+  private wildView(battle: Battle, caught?: BattleCatch): WildView {
+    const { pokemonId, shiny, level, types } = battle.rival.members[battle.rival.active];
+    const species = this.species(pokemonId);
+    const { copy, quantity, reputationGained, earned } = caught ?? {};
+    return {
+      pokemonId,
+      name: caught ? species : species.toLocaleUpperCase(),
+      image: battleSprite(pokemonId, { shiny }),
+      shiny,
+      level,
+      types: this.catalog()?.species[pokemonId] ?? types,
+      ...(caught && {
+        caught: {
+          rarity: rarityOf(pokemonId, captureRateOf(pokemonId) ?? 0),
+          isNew: !!copy && quantity === 1,
+          copy: copy ? quantity! : null,
+          // A unique one that is already owned gives nothing
+          full: !copy && !!reputationGained,
+          earned: earned!,
+        },
+      }),
+    };
+  }
+
+  private celebrate({ shiny, caught }: WildView): void {
+    this.play(CELEBRATIONS[caught!.rarity].jingle);
+    if (shiny) {
+      this.play('shiny');
+    }
+    const scene = this.el('caught');
+    if (scene) {
+      this.burst(scene, 'sides', ['#ffd84a', '#ffffff', '#f2b942'], 0.7);
+    }
   }
 
   /** The coins fly to the wallet of the title bar, which counts them as they land */
@@ -1999,12 +2441,26 @@ export class BattleDirector {
     }
   }
 
+  private evolutionSprites({ index, from, to }: EventOf<'evolution'>): {
+    from: string;
+    to: string;
+  } {
+    const { shiny } = this.shown()!.player.members[index];
+    return { from: battleSprite(from, { shiny }), to: battleSprite(to, { shiny }) };
+  }
+
+  /** Those of the evolution and, for the battlefield behind it, the new one from the back */
+  private evolutionImages(event: EventOf<'evolution'>): string[] {
+    const { from, to } = this.evolutionSprites(event);
+    const { shiny } = this.shown()!.player.members[event.index];
+    return [from, to, battleSprite(event.to, { shiny, back: true })];
+  }
+
   /** The silhouettes take turns ever faster, and the new species is revealed. It cannot be stopped */
-  private async evolve(event: EventOf<'evolution'>): Promise<void> {
+  private async evolve(event: EventOf<'evolution'>, final: BattleMember): Promise<void> {
     const member = this.shown()!.player.members[event.index];
     const view: EvolutionView = {
-      from: battleSprite(event.from, { shiny: member.shiny }),
-      to: battleSprite(event.to, { shiny: member.shiny }),
+      ...this.evolutionSprites(event),
       done: false,
       fromName: (member.nickname || this.species(event.from)).toLocaleUpperCase(),
       toName: this.species(event.to).toLocaleUpperCase(),
@@ -2053,7 +2509,9 @@ export class BattleDirector {
     this.stopMusic();
     this.feedback.flash(this.el('overlay'), '#ffffff', 1, 0.6);
     this.evolution.set({ ...view, done: true });
-    this.patchMember(event.index, { pokemonId: event.to, maxHp: event.after.hp });
+    // In hard its new stats are those of its real level, not of the one it fights at
+    const maxHp = final.realLevel === undefined ? event.after.hp : final.maxHp;
+    this.patchMember(event.index, { pokemonId: event.to, maxHp });
     this.render();
     const colors = ['#ff7a1a', '#ffd84a', '#ffffff'];
     await this.go(
@@ -2082,6 +2540,9 @@ export class BattleDirector {
         .call(() => this.play('stamp'), [], 0.62),
     );
     await this.say('battle.evolved', { name: view.fromName, evolution: view.toName });
+    if (event.shed) {
+      await this.say('battle.shed', { name: this.species(event.shed).toLocaleUpperCase() });
+    }
     await this.showStats({
       kind: 'evolution',
       title: this.text('battle.nowIs', { name: view.fromName, evolution: view.toName }),
@@ -2515,28 +2976,43 @@ function ownItem(
   );
 }
 
-function musicOf({ friend, trainer }: Battle): Music {
-  return friend ? 'friend' : trainer ? 'trainer' : 'wild';
+function musicOf({ friend, leader, league, trainer }: Battle): Music {
+  return friend ? 'friend' : leader || league ? 'leader' : trainer ? 'trainer' : 'wild';
+}
+
+function gymView({ leader, medal, rival }: Battle, win?: GymWin): GymView {
+  return {
+    leader: leader!,
+    medal: medal!,
+    win: win ?? null,
+    beaten: rival.members.filter(({ hp }) => hp <= 0).length,
+    all: rival.members.length,
+  };
 }
 
 /** The battle without what the entry abilities show on screen */
 function beforeEntry(battle: Battle): Battle {
-  const clean = (team: Battle['player'], hidden: boolean) => ({
+  const formed = (battle.events ?? []).flatMap((event) =>
+    event.type === 'form' ? event.side : [],
+  );
+  const clean = (team: Battle['player'], side: SideId) => ({
     ...team,
-    members: team.members.map((member) => ({
+    members: team.members.map((member, index) => ({
       ...member,
       // That of the rival is not known until it is told, as Frisk does
-      ...(hidden && { heldItem: undefined }),
+      ...(side === 'RIVAL' && { heldItem: undefined }),
       stages: {},
       lasting: [],
       transformedInto: undefined,
+      // The one it is in from before stays: that of a plate
+      ...(formed.includes(side) && index === team.active && { sprite: undefined }),
       // What has been spent on the way in is still held until it is told
       ...(battle.events?.length && member.spentItem
         ? { heldItem: member.spentItem, spentItem: undefined }
         : {}),
     })),
   });
-  return { ...battle, player: clean(battle.player, false), rival: clean(battle.rival, true) };
+  return { ...battle, player: clean(battle.player, 'PLAYER'), rival: clean(battle.rival, 'RIVAL') };
 }
 
 /** What is left on a side once these are gone */

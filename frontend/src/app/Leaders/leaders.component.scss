@@ -1,0 +1,27 @@
+// The scenes, shared with the game frame
+@use '../shared/GameFrame/scene';
+
+.picture {
+  background-position: center;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+.off {
+  filter: grayscale(1) brightness(0.55);
+}
+
+// Whoever is beaten, over the corner of their face
+.tick {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--green2);
+}

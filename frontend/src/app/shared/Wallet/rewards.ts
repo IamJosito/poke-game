@@ -6,9 +6,9 @@ import rewards from './rewards.json';
  * one that pays: these are only shown.
  */
 export const REWARDS = {
-  /** A capture in the story mode, by the rarity of the species */
+  /** A capture out of the Arcade, by the rarity of the species */
   storyCapture: rewards.storyCapture satisfies Record<Rarity, number>,
-  /** Once per species, the first time it is caught in the story mode */
+  /** Once per species, the first time it is caught out of the Arcade */
   firstCaptureBonus: rewards.firstCaptureBonus,
   /** Shiny tokens for a shiny Pokémon, on top of what the capture pays */
   shinyTokens: rewards.shinyTokens,

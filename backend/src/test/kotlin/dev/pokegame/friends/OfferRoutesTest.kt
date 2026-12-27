@@ -1,11 +1,13 @@
 package dev.pokegame.friends
 
 import dev.pokegame.captures.saveBattleProgress
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
+import dev.pokegame.support.describe
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
@@ -133,6 +135,7 @@ class OfferRoutesTest {
 
     @Test
     fun `a gift goes to the first free slot and does not evolve`() = friends { db, ash, brock ->
+        val spare = keepOne(db, 1)
         val gift = giveCopy(db, 1, 93, box = 5, slot = 9)
         giveCopy(db, 2, 1, slot = 0)
         val money = client.get("/api/wallet") { bearerAuth(brock) }.jsonObject().long("pokedollars")
@@ -150,7 +153,7 @@ class OfferRoutesTest {
         assertEquals(JsonNull, accepted.jsonObject()["evolvedFrom"])
         val copy = copy(brock, gift)
         assertEquals(listOf(93, 1, 1), listOf(copy.int("pokemonId"), copy.int("box"), copy.int("slot")))
-        assertEquals(emptyList(), copies(ash))
+        assertEquals(listOf(spare), copies(ash).map { it.long("id") })
         val notice = notices(ash).single()
         assertEquals("GIFT_ACCEPTED", notice.string("kind"))
         assertEquals(93, notice.int("pokemonId"))
@@ -182,6 +185,7 @@ class OfferRoutesTest {
 
     @Test
     fun `a unique legendary may be received again, by gift and by trade`() = friends { db, ash, brock ->
+        val spare = keepOne(db, 1)
         giveCopy(db, 2, 150, slot = 0)
         val gift = giveCopy(db, 1, 150, slot = 0)
         assertEquals(HttpStatusCode.OK, post(brock, "/api/friends/gifts/${gift(ash, gift).jsonObject().long("id")}/accept").status)
@@ -191,7 +195,7 @@ class OfferRoutesTest {
         val mine = giveCopy(db, 1, 151, slot = 1)
         val theirs = giveCopy(db, 2, 151, slot = 5)
         assertEquals(HttpStatusCode.OK, acceptTrade(brock, trade(ash, mine, 151).jsonObject().long("id"), theirs).status)
-        assertEquals(theirs, copies(ash).single().long("id"))
+        assertEquals(setOf(spare, theirs), copies(ash).map { it.long("id") }.toSet())
     }
 
     @Test
@@ -209,7 +213,7 @@ class OfferRoutesTest {
             assertEquals(HttpStatusCode.NotFound, gift(ash, free, friend).status)
             assertEquals(HttpStatusCode.NotFound, trade(ash, free, 25, friend).status)
         }
-        assertEquals(HttpStatusCode.BadRequest, trade(ash, free, 152).status)
+        assertEquals(HttpStatusCode.BadRequest, trade(ash, free, 999999).status)
         assertEquals(HttpStatusCode.BadRequest, trade(ash, free, 0).status)
         for (copyId in listOf(locked, working, team, foreign, 999)) {
             val answer = gift(ash, copyId)
@@ -242,6 +246,7 @@ class OfferRoutesTest {
 
     @Test
     fun `each side answers only what is theirs, and as what it is`() = friends { db, ash, brock ->
+        keepOne(db, 1)
         val gift = gift(ash, giveCopy(db, 1, 1, slot = 0)).jsonObject().long("id")
         val trade = trade(ash, giveCopy(db, 1, 4, slot = 1), 25).jsonObject().long("id")
         val pikachu = giveCopy(db, 2, 25, slot = 0)
@@ -271,6 +276,7 @@ class OfferRoutesTest {
 
     @Test
     fun `a reserved copy cannot be used until it is cancelled or rejected`() = friends { db, ash, brock ->
+        keepOne(db, 1)
         val copyId = giveCopy(db, 1, 1, slot = 0)
         update(
             db,
@@ -318,6 +324,34 @@ class OfferRoutesTest {
     }
 
     @Test
+    fun `nobody gives away their last Pokémon, but it can be traded`() = friends { db, ash, brock ->
+        val last = """409 {"error":"An account cannot be left with no Pokémon","code":"LAST_POKEMON"}"""
+        val first = giveCopy(db, 1, 1, slot = 0)
+        assertEquals(last, gift(ash, first).describe())
+        assertEquals(0, inbox(brock).int("count"))
+
+        // What waits for an answer counts as gone
+        val second = giveCopy(db, 1, 4, slot = 1)
+        val offer = gift(ash, first).jsonObject().long("id")
+        assertEquals(last, gift(ash, second).describe())
+        assertEquals(last, delete(ash, "/api/captures/copies/$second").describe())
+        assertEquals(last, postJson("/api/captures/copies/release", """{"copyIds":[$second]}""", ash).describe())
+
+        // The other one is gone since the gift was sent
+        update(db, "DELETE FROM pokemon_copies WHERE id = $second")
+        assertEquals(last, post(brock, "/api/friends/gifts/$offer/accept").describe())
+        assertEquals(listOf(first), copies(ash).map { it.long("id") })
+        assertEquals(1, inbox(brock).int("count"))
+
+        assertEquals(HttpStatusCode.NoContent, delete(ash, "/api/friends/gifts/$offer").status)
+        val theirs = giveCopy(db, 2, 25, slot = 0)
+        val trade = trade(ash, first, 25)
+        assertEquals(HttpStatusCode.Created, trade.status)
+        assertEquals(HttpStatusCode.OK, acceptTrade(brock, trade.jsonObject().long("id"), theirs).status)
+        assertEquals(listOf(theirs), copies(ash).map { it.long("id") })
+    }
+
+    @Test
     fun `accepting twice at once moves the copies once`() = friends { db, ash, brock ->
         repeat(5) { round ->
             val mine = giveCopy(db, 1, 1, box = 2, slot = round)
@@ -339,6 +373,7 @@ class OfferRoutesTest {
 
     @Test
     fun `accepting while the other cancels never loses nor repeats a copy`() = friends { db, ash, brock ->
+        keepOne(db, 1)
         repeat(8) { round ->
             val gift = giveCopy(db, 1, 1, box = 2, slot = round)
             val offer = gift(ash, gift).jsonObject().long("id")
@@ -373,6 +408,7 @@ class OfferRoutesTest {
 
     @Test
     fun `removing a friend cancels what waits between the two only`() = friends { db, ash, brock ->
+        keepOne(db, 1)
         val misty = registerAndGetToken("misty")
         postJson("/api/friends/requests", """{"username":"misty"}""", ash)
         postJson("/api/friends/requests", """{"username":"ash"}""", misty)
@@ -432,6 +468,7 @@ class OfferRoutesTest {
 
     @Test
     fun `a battle that started before does not change a copy reserved or evolved since`() = friends { db, ash, brock ->
+        keepOne(db, 2)
         val copyId = giveCopy(db, 1, 93, slot = 0, more = HAUNTER)
         fun endBattle() = transaction(Database.connect(db)) { saveBattleProgress(1, copyId, 93, 93, 40, 7, null) }
         val before = copy(ash, copyId)
@@ -449,10 +486,37 @@ class OfferRoutesTest {
     }
 
     @Test
-    fun `the four that evolve when traded, and no other`() {
-        val evolutions = (1..151).mapNotNull { from -> tradeEvolutionOf(from)?.let { from to it } }
-        assertEquals(listOf(64 to 65, 67 to 68, 75 to 76, 93 to 94), evolutions)
-        assertNull(tradeEvolutionOf(133))
+    fun `those that evolve when traded, also into one of another generation, and no other`() {
+        val firstGeneration = listOf(64 to 65, 67 to 68, 75 to 76, 93 to 94)
+        // Poliwhirl, Slowpoke, Onix, Seadra, Scyther and Porygon, which ask for an item in the official games
+        val secondGeneration = listOf(61 to 186, 79 to 199, 95 to 208, 117 to 230, 123 to 212, 137 to 233)
+        // Feebas, Rhydon, Electabuzz, Magmar, Porygon2, Dusclops, Boldore, Gurdurr, Karrablast and Shelmet
+        val laterGenerations = listOf(
+            349 to 350, 112 to 464, 125 to 466, 126 to 467, 233 to 474, 356 to 477, 525 to 526, 533 to 534, 588 to 589, 616 to 617,
+        )
+        for ((from, to) in firstGeneration + secondGeneration + laterGenerations) {
+            assertEquals(listOf(to), tradeEvolutionsOf(from), "$from")
+        }
+        // Clamperl, which asks for a different item for each one, into any of them
+        assertEquals(listOf(367, 368), tradeEvolutionsOf(366))
+
+        val known = Pokedex.species.filter { it.evolution?.trigger == "trade" }.map { it.evolution!!.from }.toSet()
+        assertTrue(Pokedex.species.filter { it.id !in known }.all { tradeEvolutionsOf(it.id).isEmpty() })
+        assertEquals(emptyList(), tradeEvolutionsOf(133))
+    }
+
+    @Test
+    fun `a trade makes evolve into the second generation, whatever it holds`() = friends { db, ash, brock ->
+        val evolutions = listOf(61 to 186, 79 to 199, 95 to 208, 117 to 230, 123 to 212, 137 to 233)
+        evolutions.forEachIndexed { slot, (from, to) ->
+            val mine = giveCopy(db, 1, from, slot = slot)
+            val theirs = giveCopy(db, 2, 25, slot = slot)
+
+            val received = acceptTrade(brock, trade(ash, mine, 25).jsonObject().long("id"), theirs).jsonObject()
+
+            assertEquals(from, received.int("evolvedFrom"))
+            assertEquals(to, copy(brock, mine).int("pokemonId"))
+        }
     }
 
     /** A database where ash and brock are friends and have no Pokémon. */
@@ -499,6 +563,9 @@ class OfferRoutesTest {
 
     private suspend fun ApplicationTestBuilder.copy(token: String, copyId: Long): JsonObject =
         copies(token).single { it.long("id") == copyId }
+
+    /** One more Pokémon out of the way, as nobody can be left with none. */
+    private fun keepOne(dataSource: DataSource, userId: Long): Long = giveCopy(dataSource, userId, 10, box = 20, slot = 29)
 
     /** A copy of [userId] with the columns of [more], as SQL; answers its id. */
     private fun giveCopy(

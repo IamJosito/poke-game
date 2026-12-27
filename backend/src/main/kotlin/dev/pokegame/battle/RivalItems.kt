@@ -14,7 +14,7 @@ private const val BERRY_CHANCE = 35
 private const val GOOD_ENOUGH = 60
 
 /** Moves that fail, or lose the turn, when they are the only one that can be used again and again */
-private val UNSTEADY = setOf(
+internal val UNSTEADY = setOf(
     "belch", "dream-eater", "fake-out", "fling", "focus-punch", "future-sight", "last-resort", "snore", "spit-up",
     "sucker-punch", "bide", "blood-moon", "comeuppance", "doom-desire", "first-impression", "gigaton-hammer", "metal-burst",
     "shell-trap", "steel-roller", "thunderclap", "upper-hand",
@@ -29,6 +29,12 @@ private const val WILD_AIM = 85
 
 /** HP few enough for the 10 of an Oran Berry to be worth it */
 private const val FEW_HP = 60
+
+/** Those that raise a stat, or bring back the ones that have been lowered */
+private val STAT_ITEMS = setOf(
+    "weakness-policy", "white-herb", "throat-spray", "salac-berry", "liechi-berry", "petaya-berry", "starf-berry",
+    "ganlon-berry", "apicot-berry", "kee-berry", "maranga-berry",
+)
 
 private val HARVESTED = setOf("sitrus-berry", "lum-berry")
 
@@ -85,8 +91,25 @@ internal fun suitableItems(pokemon: NewPokemon): Map<String, Int> = with(Holder(
         species(this@with)
         berries(this@with)
         if (ability == "harvest") HARVESTED.forEach { put(it, getValue(it) + 30) }
+        // They would do the opposite, or undo what it is glad of
+        if (ability == "contrary") STAT_ITEMS.forEach(::remove)
+        if (ability in GLAD_OF_IT) listOf("lum-berry", GLAD_OF_IT.getValue(ability)).forEach(::remove)
+        // Nothing it holds is of any use to it
+        if (ability == KLUTZ) clear()
+        if (self.stats.hp == 1) OF_NO_USE_AT_ONE_HP.forEach(::remove)
     }
 }
+
+/** What Shedinja has no use for: any hit ends it, so it is never hurt nor has anything to recover */
+private val OF_NO_USE_AT_ONE_HP: Set<String> = FLAVOURS.keys + TYPE_BERRIES.values + setOf(
+    "leftovers", "shell-bell", "big-root", "assault-vest", "weakness-policy", "sitrus-berry", "oran-berry", "enigma-berry",
+    "chilan-berry", "salac-berry", "liechi-berry", "petaya-berry", "lansat-berry", "starf-berry", "ganlon-berry",
+    "apicot-berry", "kee-berry", "maranga-berry",
+)
+
+/** The berry that would cure each one of what it is better with */
+private val GLAD_OF_IT =
+    mapOf(POISON_HEAL to "pecha-berry", "toxic-boost" to "pecha-berry", "flare-boost" to "rawst-berry")
 
 private typealias Suits = MutableMap<String, Int>
 
@@ -121,7 +144,7 @@ private fun Suits.strengtheners(holder: Holder) = with(holder) {
     if (special > 1) put("wise-glasses", 30)
     if (strikes.any { MoveFlags.has(it.id, "punch") }) put("punching-glove", 32)
     if (ability != "skill-link" && strikes.any { it.effect.run { minHits == 2 && maxHits == 5 } }) put("loaded-dice", 40)
-    if (strikes.any { it.effect.critRate > 0 } || (ability == "sniper" && strikes.isNotEmpty())) {
+    if (strikes.any { it.effect.critRate > 0 } || ((ability == "sniper" || ability == "super-luck") && strikes.isNotEmpty())) {
         listOf("scope-lens", "razor-claw").forEach { put(it, 32) }
     }
     val risky = moves.count { move -> move.accuracy?.let { it <= WILD_AIM } == true && !move.knocksOut }
@@ -137,7 +160,9 @@ private fun Suits.strengtheners(holder: Holder) = with(holder) {
         }
         if (special > 0 && moves.any { MoveFlags.has(it.id, "sound") }) put("throat-spray", 34)
     }
-    if (ability == "guts" && physical > 0 && "fire" !in types) put("flame-orb", 70)
+    if (((ability == "guts" && physical > 0) || (ability == "flare-boost" && special > 0)) && "fire" !in types) put("flame-orb", 70)
+    val poisonable = "poison" !in types && "steel" !in types
+    if (poisonable && (ability == POISON_HEAL || (ability == "toxic-boost" && physical > 0))) put("toxic-orb", 90)
 }
 
 /** What lengthens or improves what it brings, and what keeps it safe */

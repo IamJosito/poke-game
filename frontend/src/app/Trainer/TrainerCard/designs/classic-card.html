@@ -83,7 +83,7 @@
         </div>
         <div class="pg-kv">
           <span>{{ 'trainer.hallShort' | translate }}</span>
-          <b>—</b>
+          <b>{{ data().hall ?? '—' }}</b>
         </div>
       </div>
     </div>
@@ -119,7 +119,7 @@
               {{ 'friends.noPokemon' | translate }}
             } @else {
               {{ 'trainer.noPokemon' | translate }}
-              <a routerLink="/minigames" class="pg-lnk" (click)="leave.emit()">{{
+              <a routerLink="/battles" class="pg-lnk" (click)="leave.emit()">{{
                 'pokedex.catchIt' | translate
               }}</a>
             }
@@ -130,15 +130,22 @@
     <section class="flex min-w-0 flex-col gap-2">
       <div class="flex items-center justify-between gap-2.5">
         <h3 class="m-0">{{ 'trainer.medals' | translate }}</h3>
-        <b class="pg-mut tabular-nums">{{ medalsEarned }} / {{ medalCount }}</b>
+        <b class="pg-mut tabular-nums">{{ medalsEarned() }} / {{ medalCount }}</b>
       </div>
       <ul class="m-0 grid list-none grid-cols-8 gap-2 p-0 md:grid-cols-4">
-        @for (medal of medals; track medal) {
+        @for (medal of medals(); track medal.number) {
           <li
+            role="img"
             class="pg-slot pg-dark aspect-square !h-auto !rounded-full !p-0 text-[var(--avab)] md:mx-auto md:w-14"
-            [attr.aria-label]="'trainer.lockedMedal' | translate: { number: medal }"
+            [class.won]="medal.won"
+            [attr.aria-label]="medal.label | translate: { number: medal.number }"
           >
-            <app-pg-icon name="lock" [size]="17" />
+            @if (medal.won) {
+              <app-medal class="md:hidden" [number]="medal.number" [size]="32" />
+              <app-medal class="max-md:hidden" [number]="medal.number" [size]="48" />
+            } @else {
+              <app-pg-icon name="lock" [size]="17" />
+            }
           </li>
         }
       </ul>

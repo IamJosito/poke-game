@@ -98,19 +98,6 @@ describe('ItemShelfComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('shows visitors everything, but only to look at it', async () => {
-    const { element, shown, find, click, auth } = await setup({ loggedIn: false });
-
-    expect(shown()).toHaveLength(172);
-    expect(element.querySelectorAll('[data-needs-account]')).toHaveLength(172);
-    expect(element.querySelector('[data-state]')).toBeNull();
-    expect(find('[data-visitor]').textContent).toContain('Account needed.');
-    await click('[data-log-in]');
-    await click('[data-sign-up]');
-    expect(auth.openLogin).toHaveBeenCalled();
-    expect(auth.openRegister).toHaveBeenCalled();
-  });
-
   it('waits to know what the trainer has, unless it cannot be known', async () => {
     const { fixture, find, shown, loaded, failed } = await setup();
     loaded.set(false);

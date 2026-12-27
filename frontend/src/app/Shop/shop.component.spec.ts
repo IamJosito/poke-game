@@ -10,14 +10,14 @@ import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { PRICES_URL } from '../services/price.service';
 import { ChangedPrice } from '../models/price.model';
 import { PriceStore } from '../store/price.store';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
 import { WALLET_URL } from '../services/wallet.service';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
 import { flushEffects } from '../testing/effects';
 import { snapshotHtml } from '../testing/html';
-import { flushGuestInventory, flushInventory, inventoryOf, settle } from '../testing/inventory';
+import { flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { User } from '../models/auth.model';
 import { SoundService } from '../sound/sound.service';
@@ -72,7 +72,7 @@ describe('ShopComponent', () => {
     // The small copies of the designs show the captures of the player, as the card does
     http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([1])));
     http
-      .match(FIRST_GENERATION_URL)
+      .match(POKEMON_LIST_URL)
       .forEach((request) => request.flush(pokemonListResponse('bulbasaur')));
     http.expectOne(PRICES_URL).flush({ prices });
     await flushInventory(http, inventory);
@@ -307,7 +307,7 @@ describe('ShopComponent', () => {
       'chilan-berry',
     ]);
     expect(text('[data-berry-rule]')).toBe(
-      'Lasts 3 min in Story mode. Only one berry works at a time.',
+      'Lasts 3 min in the tall grass. Only one berry works at a time.',
     );
     expect(text('[data-item="rawst-berry"]')).toBe(
       'Rawst Berry Shiny Pokémon: 1 in 50 instead of 1 in 100. ₽2,000 Add',
@@ -377,27 +377,27 @@ describe('ShopComponent', () => {
       expect(text('[data-status]')).toBe('Something in the cart is already yours.');
     });
 
-    it('leaves the cart with the session', async () => {
-      const { click, fixture, http } = await objects();
+    it('loses the cart with the session, and asks to log in', async () => {
+      const { click, fixture } = await objects();
       await click('[data-item="charcoal"] [data-state="add"]');
       await click('[data-section="pokeballs"]');
       await click('[data-item="poke-ball"] [data-add]');
 
       TestBed.inject(SessionStorageService).clear();
       TestBed.tick();
-      await flushGuestInventory(http);
       await fixture.whenStable();
 
-      expect(TestBed.inject(AuthStore).isLoggedIn()).toBe(false);
-      expect(TestBed.inject(CartStore).lines()).toEqual([
-        { kind: 'ball', id: 'poke-ball', quantity: 1 },
-      ]);
-      await click('[data-section="berries"]');
-      const locked = '[data-item="sitrus-berry"] [data-needs-account]';
-      expect(fixture.nativeElement.querySelector(locked).disabled).toBe(true);
-      expect(
-        fixture.nativeElement.querySelector('[data-item="cheri-berry"] [data-add]'),
-      ).not.toBeNull();
+      expect(TestBed.inject(CartStore).lines()).toEqual([]);
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('[data-section]')).toBeNull();
+      expect(element.querySelector('[data-guest]')!.textContent).toContain(
+        'Log in to buy in the Shop.',
+      );
+      const logIn = vi
+        .spyOn(TestBed.inject(AuthStore), 'openLogin')
+        .mockImplementation(() => undefined);
+      element.querySelector<HTMLButtonElement>('[data-guest] button')!.click();
+      expect(logIn).toHaveBeenCalled();
     });
 
     it('has the sections in pages on phones', async () => {

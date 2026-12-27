@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
 import kotlinx.serialization.SerialName
@@ -84,6 +85,9 @@ enum class Volatile {
     /** It has got ahead of another one with Me First, so what it uses is stronger */
     HASTENED,
 
+    /** It is a Prankster and has chosen a status move, which the Dark types see coming */
+    EAGER,
+
     /** Neither its Ghost type, or its Dark one, nor its evasion protect it any more */
     IDENTIFIED,
     EYED,
@@ -110,10 +114,19 @@ enum class Volatile {
 
     /** Whoever knocks it out with a move loses the PP of it, until it acts again */
     GRUDGING,
+
+    /** A Truant one that has just done something, so it loses its next turn */
+    LOAFING,
+
+    /** Its Protean has already changed its type since it came out */
+    RECOLOURED,
+
+    /** Disguised by its Illusion, something has not affected it as it should have, so the rival no longer believes it */
+    SUSPECTED,
     ;
 
     /** Only there while a move is being used */
-    val passing: Boolean get() = this == PIERCING || this == TOUCHING || this == HASTENED
+    val passing: Boolean get() = this == PIERCING || this == TOUCHING || this == HASTENED || this == EAGER
 
     /** Only there until its holder moves */
     val readying: Boolean get() = this == HEATED || this == TRAP_SET || this == TRAP_SPRUNG
@@ -135,6 +148,8 @@ data class Transformation(
     val ability: String,
     val moves: List<BattleMove>,
     val stats: StatBlock,
+    /** The one it was in, which is what it looks like */
+    val form: Form? = null,
 )
 
 /** Mimic, as it was in [slot] before turning into another move */
@@ -239,6 +254,11 @@ data class Combatant(
     val itemOwner: ItemOwner? = null,
     /** The other side knows what it holds, or that it holds nothing */
     val itemSeen: Boolean = false,
+    /**
+     * The abilities the other side has seen in this one, which it remembers for the whole battle. The one it has
+     * now is known if it is among them
+     */
+    val seenAbilities: Set<String> = emptySet(),
     /** The last item it has spent in this battle, which both sides have seen */
     val spentItem: String? = null,
     /** The one it could get back with Recycle or Harvest, which stays when it leaves */
@@ -274,16 +294,36 @@ data class Combatant(
     val shed: Int = 0,
     /** Ends of turn left in the air because of a Telekinesis */
     val lifted: Int = 0,
+    /** What it has out of here, when it fights at a lower level than its own */
+    val real: Progress? = null,
+    /** The other forms its species has in a battle, by their id: see [BattleForms] */
+    val forms: Map<String, Form> = emptyMap(),
+    /** The one it is in, if it is not its own, and its stats out of it when that one has others */
+    val form: Form? = null,
+    val formless: StatBlock? = null,
+    /**
+     * The member of its team its Illusion makes it look like. Once back it is still there, for as long as
+     * the other side has no way to know that it was not that one: see [disguise]
+     */
+    val guise: Int? = null,
+    /** Ends of turn left until a Slow Start gets going */
+    val slowTurns: Int = 0,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
 
     /** The one that works */
-    val ability: String get() = if (suppressed || abilityGone) NO_ABILITY else baseAbility
+    val ability: String
+        get() = if ((suppressed || abilityGone) && baseAbility !in PERMANENT) NO_ABILITY else baseAbility
+
+    /** Those it has by itself or a move has given it, without any it has besides them */
+    val ownTypes: List<String>
+        get() = typeOverride ?: (if (transformed == null) form else transformed.form)?.types
+            ?: Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
 
     val types: List<String>
         get() {
-            val types = typeOverride ?: Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
+            val types = ownTypes
             val now = if (Volatile.ROOSTING in volatiles) {
                 types.filter { it != "flying" }.ifEmpty { listOf("normal") }
             } else {
@@ -300,8 +340,15 @@ data class Combatant(
     val bound: Boolean
         get() = held || rooted || Volatile.CORNERED in volatiles || Volatile.OCTOLOCKED in volatiles
 
-    /** The stats it has by itself, also while transformed or sharing them */
-    val ownStats: StatBlock get() = transformed?.stats ?: naturalStats ?: stats
+    /** Its level and the experience in it out of here, which are other ones when it fights at a lower level */
+    val progress: Progress get() = real ?: Progress(pokemon.level, pokemon.experience)
+
+    /** The [ownStats] it would have at the level of its [progress] */
+    val realStats: StatBlock
+        get() = real?.let { Pokedex.stats(pokemon.pokemonId, it.level, pokemon.nature, pokemon.points) } ?: ownStats
+
+    /** The stats it has by itself, also while transformed, in another form or sharing them */
+    val ownStats: StatBlock get() = transformed?.stats ?: formless ?: naturalStats ?: stats
 
     fun stage(stat: Stat): Int = stages[stat] ?: 0
 
@@ -374,7 +421,28 @@ data class Combatant(
         addedType = null,
         shed = 0,
         lifted = 0,
-    )
+        form = null,
+        formless = null,
+        slowTurns = 0,
+    ).inItsForm()
+}
+
+/** How far a Pokémon has got out of the battle it fights at a lower [level], and what is saved of it */
+@Serializable
+data class Progress(val level: Int, val experience: Int)
+
+/** At that [level], or at the [cap] if it goes over it, which then only counts for its [Combatant.real] progress */
+internal fun Combatant.at(level: Int, experience: Int, cap: Int?): Combatant = if (cap != null && level > cap) {
+    copy(pokemon = pokemon.copy(level = cap, experience = 0), real = Progress(level, experience))
+} else {
+    copy(pokemon = pokemon.copy(level = level, experience = experience))
+}
+
+/** The same Pokémon ready to fight at the level of the [cap] if it is above it, with the moves it knows */
+internal fun combatant(pokemon: NewPokemon, cap: Int?): Combatant {
+    if (cap == null || pokemon.level <= cap) return combatant(pokemon)
+    val real = Progress(pokemon.level, pokemon.experience)
+    return combatant(pokemon.copy(level = cap, experience = 0)).copy(real = real)
 }
 
 /** A Pokémon ready to fight, with its HP and PP full and without the moves the battles cannot play */
@@ -383,7 +451,14 @@ fun combatant(pokemon: NewPokemon): Combatant {
         .ifEmpty { Pokedex.movesAt(pokemon.pokemonId, pokemon.level) }
     val stats = Pokedex.stats(pokemon.pokemonId, pokemon.level, pokemon.nature, pokemon.points)
     val slots = moves.map { BattleMove(it, Pokedex.move(it).pp, Pokedex.move(it).pp) }
-    return Combatant(pokemon, stats, stats.hp, slots, heldItem = pokemon.heldItem)
+    return Combatant(
+        pokemon,
+        stats,
+        stats.hp,
+        slots,
+        heldItem = pokemon.heldItem,
+        forms = BattleForms.of(pokemon.pokemonId),
+    ).inItsForm()
 }
 
 @Serializable
@@ -410,6 +485,14 @@ data class ExperienceMultipliers(
     val total: Double get() = trade * luckyEgg * notEvolving * friendship * other
 }
 
+/** The battle [number], from 1 to 5, of a league: [rival] is their key, the region and the id */
+@Serializable
+data class LeagueMatch(val rival: String, val number: Int)
+
+/** The battle of a [round] of the tournament, from 1 to 4: the [rival] by their index in the bracket, and who they are */
+@Serializable
+data class TournamentMatch(val round: Int, val rival: Int, val name: String, val woman: Boolean)
+
 @Serializable
 data class BattleRules(
     val opponent: OpponentKind,
@@ -420,7 +503,24 @@ data class BattleRules(
     val experience: ExperienceMultipliers = ExperienceMultipliers(),
     /** Without it nobody gains experience, and so nobody evolves */
     val givesExperience: Boolean = true,
+    /** Balls can be thrown at the rival; null where they cannot */
+    val catching: CatchRules? = null,
+    /** The id of the [BattleZone] it is fought in, if any; it changes nothing by itself */
+    val zone: String? = null,
+    /** The percentage of extra money of the streak there was when it started */
+    val moneyBonus: Int = 0,
+    /** The id of the gym leader it is fought against, if any; it changes nothing by itself either */
+    val leader: String? = null,
+    /** Which of the five battles of the league it is, if any; nor does it */
+    val league: LeagueMatch? = null,
+    /** Which battle of the tournament it is, if any. The Pokémon of the player are lent, so nothing of them is saved */
+    val tournament: TournamentMatch? = null,
+    /** The one of the gyms and of the league, normal in any other battle */
+    val gymDifficulty: GymDifficulty = GymDifficulty.NORMAL,
 ) {
+    /** The level the Pokémon of the player do not go over, if there is any */
+    val levelCap: Int? get() = gymDifficulty.levelCap
+
     /** Both sides are played by people, so nothing is decided for the rival */
     val versus: Boolean get() = opponent == OpponentKind.FRIEND
 }
@@ -439,7 +539,7 @@ enum class Phase { CHOOSING, REPLACING, ENDED }
 
 /** For the player */
 @Serializable
-enum class Outcome { WON, LOST, FLED }
+enum class Outcome { WON, LOST, FLED, CAUGHT }
 
 @Serializable
 data class BattleState(
@@ -481,6 +581,8 @@ data class BattleState(
     /** What the sides in [pending] have been through in that turn: who flinched, and the last hit they took */
     val flinched: Set<SideId> = emptySet(),
     val struck: Map<SideId, Struck> = emptyMap(),
+    /** Sides that had sent somebody out before that turn was stopped */
+    val arrived: Set<SideId> = emptySet(),
     /** Who comes out is chosen between two turns, although the one leaving has not fainted */
     val turnOver: Boolean = false,
     /** Sides where the next one hurt that comes out is healed by a Healing Wish */
@@ -526,4 +628,9 @@ sealed interface Action {
     @Serializable
     @SerialName("flee")
     data object Flee : Action
+
+    /** Only at a wild Pokémon that can be caught; [quality] is what the browser says of the throw */
+    @Serializable
+    @SerialName("ball")
+    data class ThrowBall(val ball: String, @SerialName("throw") val quality: ThrowQuality) : Action
 }

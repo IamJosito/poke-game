@@ -1,8 +1,8 @@
 package dev.pokegame.idle
 
-import dev.pokegame.support.importBody
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.describe
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
@@ -10,7 +10,6 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
-import io.ktor.client.request.put
 import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -257,7 +256,7 @@ class FarmRoutesTest {
     }
 
     private suspend fun ApplicationTestBuilder.catch(token: String, vararg pokemonIds: Int) {
-        postJson("/api/captures/import", importBody(pokemonIds.toList()), token)
+        giveCopies(token, pokemonIds.toList())
     }
 
     private suspend fun ApplicationTestBuilder.farm(token: String?) =

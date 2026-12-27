@@ -64,6 +64,7 @@ class TrainerRoutesTest {
         val exchanges = listOf(
             "nothing" to change(ash, "{}"),
             "sprite with a path" to change(ash, """{"trainerSprite":"../red"}"""),
+            "sprite of a rival" to change(ash, """{"trainerSprite":"erika"}"""),
             "empty style" to change(ash, """{"cardStyle":""}"""),
             "too long style" to change(ash, """{"cardStyle":"${"a".repeat(33)}"}"""),
             "unknown language" to change(ash, """{"language":"fr"}"""),
@@ -78,6 +79,7 @@ class TrainerRoutesTest {
         assertEquals("""
             nothing -> 400 {"error":"trainerSprite, cardStyle, language, theme, soundStyle or showLastSeen is required"}
             sprite with a path -> 400 {"error":"trainerSprite is not valid"}
+            sprite of a rival -> 400 {"error":"trainerSprite is not valid"}
             empty style -> 400 {"error":"cardStyle is not valid"}
             too long style -> 400 {"error":"cardStyle is not valid"}
             unknown language -> 400 {"error":"language must be one of en, es"}

@@ -1,0 +1,882 @@
+{
+  "leaders": [
+    {
+      "id": "brock",
+      "region": "kanto",
+      "medal": 1,
+      "type": "rock",
+      "name": {
+        "es": "Brock",
+        "en": "Brock"
+      },
+      "sprite": "brock",
+      "box": [19, 14, 44, 51]
+    },
+    {
+      "id": "misty",
+      "region": "kanto",
+      "medal": 2,
+      "type": "water",
+      "name": {
+        "es": "Misty",
+        "en": "Misty"
+      },
+      "sprite": "misty",
+      "box": [14, 5, 51, 72]
+    },
+    {
+      "id": "lt-surge",
+      "region": "kanto",
+      "medal": 3,
+      "type": "electric",
+      "name": {
+        "es": "Lt. Surge",
+        "en": "Lt. Surge"
+      },
+      "sprite": "ltsurge",
+      "box": [9, 0, 65, 80]
+    },
+    {
+      "id": "erika",
+      "region": "kanto",
+      "medal": 4,
+      "type": "grass",
+      "name": {
+        "es": "Erika",
+        "en": "Erika"
+      },
+      "sprite": "erika",
+      "box": [16, 6, 43, 73]
+    },
+    {
+      "id": "koga",
+      "region": "kanto",
+      "medal": 5,
+      "type": "poison",
+      "name": {
+        "es": "Koga",
+        "en": "Koga"
+      },
+      "sprite": "koga",
+      "box": [2, 6, 76, 66]
+    },
+    {
+      "id": "sabrina",
+      "region": "kanto",
+      "medal": 6,
+      "type": "psychic",
+      "name": {
+        "es": "Sabrina",
+        "en": "Sabrina"
+      },
+      "sprite": "sabrina",
+      "box": [15, 3, 52, 76]
+    },
+    {
+      "id": "blaine",
+      "region": "kanto",
+      "medal": 7,
+      "type": "fire",
+      "name": {
+        "es": "Blaine",
+        "en": "Blaine"
+      },
+      "sprite": "blaine",
+      "box": [25, 0, 33, 80]
+    },
+    {
+      "id": "giovanni",
+      "region": "kanto",
+      "medal": 8,
+      "type": "ground",
+      "name": {
+        "es": "Giovanni",
+        "en": "Giovanni"
+      },
+      "sprite": "giovanni",
+      "box": [22, 0, 39, 80]
+    },
+    {
+      "id": "falkner",
+      "region": "johto",
+      "medal": 1,
+      "type": "flying",
+      "name": {
+        "es": "Pegaso",
+        "en": "Falkner"
+      },
+      "sprite": "falkner",
+      "box": [4, 7, 65, 63]
+    },
+    {
+      "id": "bugsy",
+      "region": "johto",
+      "medal": 2,
+      "type": "bug",
+      "name": {
+        "es": "Antón",
+        "en": "Bugsy"
+      },
+      "sprite": "bugsy",
+      "box": [8, 11, 63, 67]
+    },
+    {
+      "id": "whitney",
+      "region": "johto",
+      "medal": 3,
+      "type": "normal",
+      "name": {
+        "es": "Blanca",
+        "en": "Whitney"
+      },
+      "sprite": "whitney",
+      "box": [17, 5, 42, 69]
+    },
+    {
+      "id": "morty",
+      "region": "johto",
+      "medal": 4,
+      "type": "ghost",
+      "name": {
+        "es": "Morti",
+        "en": "Morty"
+      },
+      "sprite": "morty",
+      "box": [16, 0, 39, 80]
+    },
+    {
+      "id": "chuck",
+      "region": "johto",
+      "medal": 5,
+      "type": "fighting",
+      "name": {
+        "es": "Aníbal",
+        "en": "Chuck"
+      },
+      "sprite": "chuck",
+      "box": [3, 5, 69, 74]
+    },
+    {
+      "id": "jasmine",
+      "region": "johto",
+      "medal": 6,
+      "type": "steel",
+      "name": {
+        "es": "Yasmina",
+        "en": "Jasmine"
+      },
+      "sprite": "jasmine",
+      "box": [18, 1, 33, 78]
+    },
+    {
+      "id": "pryce",
+      "region": "johto",
+      "medal": 7,
+      "type": "ice",
+      "name": {
+        "es": "Fredo",
+        "en": "Pryce"
+      },
+      "sprite": "pryce",
+      "box": [24, 4, 35, 75]
+    },
+    {
+      "id": "clair",
+      "region": "johto",
+      "medal": 8,
+      "type": "dragon",
+      "name": {
+        "es": "Débora",
+        "en": "Clair"
+      },
+      "sprite": "clair",
+      "box": [9, 3, 59, 76]
+    },
+    {
+      "id": "roxanne",
+      "region": "hoenn",
+      "medal": 1,
+      "type": "rock",
+      "name": {
+        "es": "Petra",
+        "en": "Roxanne"
+      },
+      "sprite": "roxanne",
+      "box": [20, 10, 39, 67]
+    },
+    {
+      "id": "brawly",
+      "region": "hoenn",
+      "medal": 2,
+      "type": "fighting",
+      "name": {
+        "es": "Marcial",
+        "en": "Brawly"
+      },
+      "sprite": "brawly",
+      "box": [23, 1, 36, 78]
+    },
+    {
+      "id": "wattson",
+      "region": "hoenn",
+      "medal": 3,
+      "type": "electric",
+      "name": {
+        "es": "Erico",
+        "en": "Wattson"
+      },
+      "sprite": "wattson",
+      "box": [20, 5, 42, 72]
+    },
+    {
+      "id": "flannery",
+      "region": "hoenn",
+      "medal": 4,
+      "type": "fire",
+      "name": {
+        "es": "Candela",
+        "en": "Flannery"
+      },
+      "sprite": "flannery",
+      "box": [12, 16, 56, 64]
+    },
+    {
+      "id": "norman",
+      "region": "hoenn",
+      "medal": 5,
+      "type": "normal",
+      "name": {
+        "es": "Norman",
+        "en": "Norman"
+      },
+      "sprite": "norman",
+      "box": [15, 4, 46, 74]
+    },
+    {
+      "id": "winona",
+      "region": "hoenn",
+      "medal": 6,
+      "type": "flying",
+      "name": {
+        "es": "Alana",
+        "en": "Winona"
+      },
+      "sprite": "winona",
+      "box": [22, 2, 39, 76]
+    },
+    {
+      "id": "tate-liza",
+      "region": "hoenn",
+      "medal": 7,
+      "type": "psychic",
+      "name": {
+        "es": "Vito y Leti",
+        "en": "Tate & Liza"
+      },
+      "sprite": "tateandliza-gen6",
+      "box": [9, 2, 61, 76]
+    },
+    {
+      "id": "wallace",
+      "region": "hoenn",
+      "medal": 8,
+      "type": "water",
+      "name": {
+        "es": "Plubio",
+        "en": "Wallace"
+      },
+      "sprite": "wallace",
+      "box": [8, 19, 70, 60]
+    },
+    {
+      "id": "roark",
+      "region": "sinnoh",
+      "medal": 1,
+      "type": "rock",
+      "name": {
+        "es": "Roco",
+        "en": "Roark"
+      },
+      "sprite": "roark",
+      "box": [20, 5, 42, 74]
+    },
+    {
+      "id": "gardenia",
+      "region": "sinnoh",
+      "medal": 2,
+      "type": "grass",
+      "name": {
+        "es": "Gardenia",
+        "en": "Gardenia"
+      },
+      "sprite": "gardenia",
+      "box": [17, 6, 43, 73]
+    },
+    {
+      "id": "maylene",
+      "region": "sinnoh",
+      "medal": 3,
+      "type": "fighting",
+      "name": {
+        "es": "Brega",
+        "en": "Maylene"
+      },
+      "sprite": "maylene",
+      "box": [19, 19, 48, 60]
+    },
+    {
+      "id": "crasher-wake",
+      "region": "sinnoh",
+      "medal": 4,
+      "type": "water",
+      "name": {
+        "es": "Mananti",
+        "en": "Crasher Wake"
+      },
+      "sprite": "crasherwake",
+      "box": [4, 1, 73, 79]
+    },
+    {
+      "id": "fantina",
+      "region": "sinnoh",
+      "medal": 5,
+      "type": "ghost",
+      "name": {
+        "es": "Fantina",
+        "en": "Fantina"
+      },
+      "sprite": "fantina",
+      "box": [7, 0, 65, 80]
+    },
+    {
+      "id": "byron",
+      "region": "sinnoh",
+      "medal": 6,
+      "type": "steel",
+      "name": {
+        "es": "Acerón",
+        "en": "Byron"
+      },
+      "sprite": "byron",
+      "box": [22, 1, 40, 79]
+    },
+    {
+      "id": "candice",
+      "region": "sinnoh",
+      "medal": 7,
+      "type": "ice",
+      "name": {
+        "es": "Inverna",
+        "en": "Candice"
+      },
+      "sprite": "candice",
+      "box": [21, 1, 44, 78]
+    },
+    {
+      "id": "volkner",
+      "region": "sinnoh",
+      "medal": 8,
+      "type": "electric",
+      "name": {
+        "es": "Lectro",
+        "en": "Volkner"
+      },
+      "sprite": "volkner",
+      "box": [14, 1, 38, 78]
+    },
+    {
+      "id": "cheren",
+      "region": "unova",
+      "medal": 1,
+      "type": "normal",
+      "name": {
+        "es": "Cheren",
+        "en": "Cheren"
+      },
+      "sprite": "cheren-gen5bw2",
+      "box": [26, 2, 31, 76]
+    },
+    {
+      "id": "roxie",
+      "region": "unova",
+      "medal": 2,
+      "type": "poison",
+      "name": {
+        "es": "Hiedra",
+        "en": "Roxie"
+      },
+      "sprite": "roxie",
+      "box": [2, 3, 74, 68]
+    },
+    {
+      "id": "burgh",
+      "region": "unova",
+      "medal": 3,
+      "type": "bug",
+      "name": {
+        "es": "Camus",
+        "en": "Burgh"
+      },
+      "sprite": "burgh",
+      "box": [9, 20, 62, 60]
+    },
+    {
+      "id": "elesa",
+      "region": "unova",
+      "medal": 4,
+      "type": "electric",
+      "name": {
+        "es": "Camila",
+        "en": "Elesa"
+      },
+      "sprite": "elesa-gen5bw2",
+      "box": [6, 15, 70, 64]
+    },
+    {
+      "id": "clay",
+      "region": "unova",
+      "medal": 5,
+      "type": "ground",
+      "name": {
+        "es": "Yakón",
+        "en": "Clay"
+      },
+      "sprite": "clay",
+      "box": [15, 6, 49, 73]
+    },
+    {
+      "id": "skyla",
+      "region": "unova",
+      "medal": 6,
+      "type": "flying",
+      "name": {
+        "es": "Gerania",
+        "en": "Skyla"
+      },
+      "sprite": "skyla",
+      "box": [17, 5, 46, 75]
+    },
+    {
+      "id": "drayden",
+      "region": "unova",
+      "medal": 7,
+      "type": "dragon",
+      "name": {
+        "es": "Lirio",
+        "en": "Drayden"
+      },
+      "sprite": "drayden",
+      "box": [20, 1, 40, 79]
+    },
+    {
+      "id": "marlon",
+      "region": "unova",
+      "medal": 8,
+      "type": "water",
+      "name": {
+        "es": "Ciprián",
+        "en": "Marlon"
+      },
+      "sprite": "marlon",
+      "box": [8, 9, 68, 63]
+    }
+  ],
+  "eliteFour": [
+    {
+      "id": "lorelei",
+      "region": "kanto",
+      "name": {
+        "es": "Lorelei",
+        "en": "Lorelei"
+      },
+      "sprite": "lorelei-lgpe",
+      "box": [22, 2, 37, 76],
+      "woman": true
+    },
+    {
+      "id": "bruno",
+      "region": "kanto",
+      "name": {
+        "es": "Bruno",
+        "en": "Bruno"
+      },
+      "sprite": "bruno",
+      "box": [5, 7, 65, 68]
+    },
+    {
+      "id": "agatha",
+      "region": "kanto",
+      "name": {
+        "es": "Agatha",
+        "en": "Agatha"
+      },
+      "sprite": "agatha-lgpe",
+      "box": [16, 13, 47, 65],
+      "woman": true
+    },
+    {
+      "id": "lance",
+      "region": "kanto",
+      "name": {
+        "es": "Lance",
+        "en": "Lance"
+      },
+      "sprite": "lance",
+      "box": [13, 4, 59, 74]
+    },
+    {
+      "id": "will",
+      "region": "johto",
+      "name": {
+        "es": "Mento",
+        "en": "Will"
+      },
+      "sprite": "will",
+      "box": [13, 2, 50, 76]
+    },
+    {
+      "id": "koga",
+      "region": "johto",
+      "name": {
+        "es": "Koga",
+        "en": "Koga"
+      },
+      "sprite": "koga",
+      "box": [2, 6, 76, 66]
+    },
+    {
+      "id": "bruno",
+      "region": "johto",
+      "name": {
+        "es": "Bruno",
+        "en": "Bruno"
+      },
+      "sprite": "bruno",
+      "box": [5, 7, 65, 68]
+    },
+    {
+      "id": "karen",
+      "region": "johto",
+      "name": {
+        "es": "Karen",
+        "en": "Karen"
+      },
+      "sprite": "karen",
+      "box": [22, 1, 32, 79],
+      "woman": true
+    },
+    {
+      "id": "sidney",
+      "region": "hoenn",
+      "name": {
+        "es": "Sixto",
+        "en": "Sidney"
+      },
+      "sprite": "sidney",
+      "box": [18, 16, 40, 59]
+    },
+    {
+      "id": "phoebe",
+      "region": "hoenn",
+      "name": {
+        "es": "Fátima",
+        "en": "Phoebe"
+      },
+      "sprite": "phoebe-gen6",
+      "box": [12, 1, 55, 79],
+      "woman": true
+    },
+    {
+      "id": "glacia",
+      "region": "hoenn",
+      "name": {
+        "es": "Nívea",
+        "en": "Glacia"
+      },
+      "sprite": "glacia",
+      "box": [15, 0, 39, 80],
+      "woman": true
+    },
+    {
+      "id": "drake",
+      "region": "hoenn",
+      "name": {
+        "es": "Dracón",
+        "en": "Drake"
+      },
+      "sprite": "drake-gen3",
+      "box": [18, 8, 47, 63]
+    },
+    {
+      "id": "aaron",
+      "region": "sinnoh",
+      "name": {
+        "es": "Alecrán",
+        "en": "Aaron"
+      },
+      "sprite": "aaron",
+      "box": [14, 0, 56, 79]
+    },
+    {
+      "id": "bertha",
+      "region": "sinnoh",
+      "name": {
+        "es": "Gaia",
+        "en": "Bertha"
+      },
+      "sprite": "bertha",
+      "box": [19, 14, 40, 64],
+      "woman": true
+    },
+    {
+      "id": "flint",
+      "region": "sinnoh",
+      "name": {
+        "es": "Fausto",
+        "en": "Flint"
+      },
+      "sprite": "flint",
+      "box": [25, 3, 33, 76]
+    },
+    {
+      "id": "lucian",
+      "region": "sinnoh",
+      "name": {
+        "es": "Delos",
+        "en": "Lucian"
+      },
+      "sprite": "lucian",
+      "box": [27, 2, 30, 77]
+    },
+    {
+      "id": "shauntal",
+      "region": "unova",
+      "name": {
+        "es": "Anís",
+        "en": "Shauntal"
+      },
+      "sprite": "shauntal",
+      "box": [9, 23, 58, 56],
+      "woman": true
+    },
+    {
+      "id": "grimsley",
+      "region": "unova",
+      "name": {
+        "es": "Aza",
+        "en": "Grimsley"
+      },
+      "sprite": "grimsley",
+      "box": [20, 1, 40, 79]
+    },
+    {
+      "id": "caitlin",
+      "region": "unova",
+      "name": {
+        "es": "Catleya",
+        "en": "Caitlin"
+      },
+      "sprite": "caitlin",
+      "box": [1, 4, 79, 75],
+      "woman": true
+    },
+    {
+      "id": "marshal",
+      "region": "unova",
+      "name": {
+        "es": "Lotto",
+        "en": "Marshal"
+      },
+      "sprite": "marshal",
+      "box": [5, 8, 68, 72]
+    }
+  ],
+  "champions": [
+    {
+      "id": "blue",
+      "region": "kanto",
+      "name": {
+        "es": "Azul",
+        "en": "Blue"
+      },
+      "sprite": "blue",
+      "box": [24, 2, 34, 77]
+    },
+    {
+      "id": "lance",
+      "region": "johto",
+      "name": {
+        "es": "Lance",
+        "en": "Lance"
+      },
+      "sprite": "lance",
+      "box": [13, 4, 59, 74]
+    },
+    {
+      "id": "steven",
+      "region": "hoenn",
+      "name": {
+        "es": "Máximo",
+        "en": "Steven"
+      },
+      "sprite": "steven",
+      "box": [10, 1, 46, 76]
+    },
+    {
+      "id": "cynthia",
+      "region": "sinnoh",
+      "name": {
+        "es": "Cintia",
+        "en": "Cynthia"
+      },
+      "sprite": "cynthia",
+      "box": [13, 1, 53, 79],
+      "woman": true
+    },
+    {
+      "id": "iris",
+      "region": "unova",
+      "name": {
+        "es": "Iris",
+        "en": "Iris"
+      },
+      "sprite": "iris-gen5bw2",
+      "box": [4, 3, 75, 74],
+      "woman": true
+    }
+  ],
+  "npcs": [
+    {
+      "id": "YOUNGSTER",
+      "name": {
+        "es": "Joven",
+        "en": "Youngster"
+      },
+      "sprites": [
+        "youngster"
+      ],
+      "boxes": [
+        [21, 23, 40, 56]
+      ]
+    },
+    {
+      "id": "BUG_CATCHER",
+      "name": {
+        "es": "Cazabichos",
+        "en": "Bug Catcher"
+      },
+      "sprites": [
+        "bugcatcher"
+      ],
+      "boxes": [
+        [12, 4, 54, 71]
+      ]
+    },
+    {
+      "id": "HIKER",
+      "name": {
+        "es": "Montañero",
+        "en": "Hiker"
+      },
+      "sprites": [
+        "hiker"
+      ],
+      "boxes": [
+        [12, 4, 57, 75]
+      ]
+    },
+    {
+      "id": "BLACK_BELT",
+      "name": {
+        "es": "Karateka",
+        "en": "Black Belt"
+      },
+      "sprites": [
+        "blackbelt"
+      ],
+      "boxes": [
+        [14, 9, 52, 70]
+      ]
+    },
+    {
+      "id": "EXPERT",
+      "name": {
+        "es": "Anciano/a",
+        "en": "Expert"
+      },
+      "sprites": [
+        "expert-gen6",
+        "expertf-gen6"
+      ],
+      "boxes": [
+        [25, 6, 29, 74],
+        [24, 27, 32, 53]
+      ]
+    },
+    {
+      "id": "POLICEMAN",
+      "name": {
+        "es": "Policía",
+        "en": "Policeman"
+      },
+      "sprites": [
+        "policeman"
+      ],
+      "boxes": [
+        [12, 2, 56, 78]
+      ]
+    },
+    {
+      "id": "ROUGHNECK",
+      "name": {
+        "es": "Macarra",
+        "en": "Roughneck"
+      },
+      "sprites": [
+        "roughneck"
+      ],
+      "boxes": [
+        [16, 27, 49, 52]
+      ]
+    },
+    {
+      "id": "VETERAN",
+      "name": {
+        "es": "Veterano",
+        "en": "Veteran"
+      },
+      "sprites": [
+        "veteran"
+      ],
+      "boxes": [
+        [19, 2, 41, 78]
+      ]
+    },
+    {
+      "id": "RISING_STAR",
+      "name": {
+        "es": "Joven Promesa",
+        "en": "Rising Star"
+      },
+      "sprites": [
+        "risingstar-gen6"
+      ],
+      "boxes": [
+        [21, 15, 38, 65]
+      ]
+    },
+    {
+      "id": "BURGLAR",
+      "name": {
+        "es": "Ladrón",
+        "en": "Burglar"
+      },
+      "sprites": [
+        "burglar"
+      ],
+      "boxes": [
+        [15, 6, 44, 73]
+      ]
+    }
+  ]
+}

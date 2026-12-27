@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CartStore } from '../Shop/cart.store';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -34,7 +34,7 @@ describe('CardDesignsPageComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse());
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse());
     await flushInventory(http, { cosmetics: ['card-style:journal'] });
     http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
     await fixture.whenStable();

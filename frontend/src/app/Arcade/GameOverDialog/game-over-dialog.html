@@ -30,13 +30,13 @@
         <span>{{ 'arcade.overCaptures' | translate }}</span>
         <b>{{ result.captures }}</b>
       </div>
-      <div class="pg-kv" data-earned>
-        <span>{{ 'arcade.overEarned' | translate }}</span>
-        <b>{{
-          'arcade.overEarnedValue' | translate: { earned: result.earned, cap: result.cap }
-        }}</b>
-      </div>
       @if (loggedIn()) {
+        <div class="pg-kv" data-earned>
+          <span>{{ 'arcade.overEarned' | translate }}</span>
+          <b>{{
+            'arcade.overEarnedValue' | translate: { earned: result.earned, cap: result.cap }
+          }}</b>
+        </div>
         @if (result.position !== null) {
           <div class="pg-kv" data-position>
             <span>{{ 'arcade.overPosition' | translate: { game: gameName } }}</span>

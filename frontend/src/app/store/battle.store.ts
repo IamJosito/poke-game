@@ -13,6 +13,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { isHeldBerry } from '../catalog/held-items';
 import {
+  AbandonedBattle,
   Battle,
   BattleAction,
   BattleMode,
@@ -21,15 +22,35 @@ import {
   TurnResponse,
 } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
+import { GymDifficulty } from '../models/gym.model';
 import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { GymStore } from './gym.store';
 import { HeldItemStore } from './held-item.store';
+import { InventoryStore } from './inventory.store';
 import { ReputationStore } from './reputation.store';
+import { TournamentStore } from './tournament.store';
 import { WalletStore } from './wallet.store';
 
-/** `noTeam`: nobody to fight with; `gone`: this battle is over for the server; `failed`: retry */
-export type BattleError = 'noTeam' | 'gone' | 'failed';
+/**
+ * `noTeam`: nobody to fight with; `zoneClosed` and `noZone`: the zone asked for is not open yet, or
+ * there is none like that; `medalClosed`, `hardClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
+ * Pokémon chosen cannot fight them; `noRun`: the player is not in the league or the tournament, or its team cannot go on; `noBall`: none of the ball to throw; `gone`: this battle is over for the
+ * server; `failed`: retry
+ */
+export type BattleError =
+  | 'noTeam'
+  | 'zoneClosed'
+  | 'noZone'
+  | 'medalClosed'
+  | 'hardClosed'
+  | 'noLeader'
+  | 'badTeam'
+  | 'noRun'
+  | 'noBall'
+  | 'gone'
+  | 'failed';
 
 export const BATTLE_SPEED_KEY = 'pokegame.battleSpeed';
 export const BATTLE_SPEEDS = [1, 1.5, 2] as const;
@@ -62,13 +83,32 @@ const initialState: BattleState = {
   choosing: false,
 };
 
+const CODES: Partial<Record<string, BattleError>> = {
+  NO_TEAM: 'noTeam',
+  ZONE_CLOSED: 'zoneClosed',
+  NO_ZONE: 'noZone',
+  MEDAL_CLOSED: 'medalClosed',
+  HARD_CLOSED: 'hardClosed',
+  NO_LEADER: 'noLeader',
+  BAD_TEAM: 'badTeam',
+  LEVEL_TOO_LOW: 'badTeam',
+  COPY_WORKING: 'badTeam',
+  COPY_RESERVED: 'badTeam',
+  ITEM_REPEATED: 'badTeam',
+  NO_RUN: 'noRun',
+  NO_TOURNAMENT: 'noRun',
+  COPY_GONE: 'noRun',
+  NO_BALL: 'noBall',
+};
+
 function errorOf(failure: unknown): BattleError {
   if (!(failure instanceof HttpErrorResponse)) {
     return 'failed';
   }
   const code = (failure.error as { code?: string } | null)?.code;
-  if (code === 'NO_TEAM') {
-    return 'noTeam';
+  const known = code && CODES[code];
+  if (known) {
+    return known;
   }
   return failure.status === 404 || failure.status === 409 ? 'gone' : 'failed';
 }
@@ -81,7 +121,10 @@ export const BattleStore = signalStore(
     _wallet: inject(WalletStore),
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
+    _gyms: inject(GymStore),
+    _tournaments: inject(TournamentStore),
     _heldItems: inject(HeldItemStore),
+    _inventory: inject(InventoryStore),
     _auth: inject(AuthStore),
     _session: inject(SessionStorageService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
@@ -125,6 +168,20 @@ export const BattleStore = signalStore(
       }
     }
 
+    /** Who was drawn is told after a defeat, and a battle opened by its address does not have it yet */
+    function leagueKnown(): void {
+      if (!store._gyms.gyms()) {
+        void store._gyms.load();
+      }
+    }
+
+    /** The same of the bracket, which goes on from what it was */
+    function tournamentKnown(): void {
+      if (!store._tournaments.tournament()) {
+        void store._tournaments.load();
+      }
+    }
+
     /** The bag and what each Pokémon holds are not as they were */
     function berriesChanged(): void {
       store._captures.reloadCopies();
@@ -156,18 +213,56 @@ export const BattleStore = signalStore(
           patchState(store, { choosing: false });
         }
       },
-      /** A new battle, which throws away the one before */
-      async start(mode: BattleMode): Promise<Battle | null> {
+      /** A new battle, in that zone if there is one, which throws away the one before */
+      async start(mode: BattleMode, zone: string | null = null): Promise<Battle | null> {
         patchState(store, { battle: null });
-        const battle = await ask(() => firstValueFrom(store._service.start(mode)));
+        const battle = await ask(() => firstValueFrom(store._service.start(mode, zone)));
         patchState(store, { battle });
         return battle;
       },
-      /** The unfinished battle the server keeps; null when there is none to go on with */
-      async resume(mode: BattleMode): Promise<Battle | null> {
+      /** The same against a gym leader, with the last team chosen */
+      async startGym(leader: string, difficulty: GymDifficulty = 'normal'): Promise<Battle | null> {
         patchState(store, { battle: null });
-        const battle = await ask(() => firstValueFrom(store._service.current(mode)));
+        const battle = await ask(() =>
+          firstValueFrom(store._service.startGym(leader, store._gyms.team(difficulty), difficulty)),
+        );
         patchState(store, { battle });
+        return battle;
+      },
+      /** The next battle of the league, or the one of it that was left halfway */
+      async startLeague(difficulty: GymDifficulty = 'normal'): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() => firstValueFrom(store._service.startLeague(difficulty)));
+        patchState(store, { battle, ...(store.error() === 'badTeam' ? { error: 'noRun' } : {}) });
+        if (battle) {
+          // Before asking for it: what is noted here goes over an answer that was on its way
+          store._gyms.leagueFighting(difficulty);
+          leagueKnown();
+        }
+        return battle;
+      },
+      /** The battle of the round of the tournament, or that one if it was left halfway */
+      async startTournament(): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() => firstValueFrom(store._service.startTournament()));
+        patchState(store, { battle });
+        if (battle) {
+          // Before asking for it: what is noted here goes over an answer that was on its way
+          store._tournaments.fighting();
+          tournamentKnown();
+        }
+        return battle;
+      },
+      /** The unfinished battle the server keeps; null when there is none to go on with */
+      async resume(mode: BattleMode, difficulty: GymDifficulty = 'normal'): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() => firstValueFrom(store._service.current(mode, difficulty)));
+        patchState(store, { battle });
+        if (battle && mode === 'league') {
+          leagueKnown();
+        } else if (battle && mode === 'tournament') {
+          tournamentKnown();
+        }
         return battle;
       },
       /**
@@ -179,11 +274,18 @@ export const BattleStore = signalStore(
         if (!battle) {
           return [];
         }
-        let berries: EatenBerry[];
+        let left: AbandonedBattle;
         try {
-          berries = await firstValueFrom(store._service.abandon(battle.id));
+          left = await firstValueFrom(store._service.abandon(battle.id));
         } catch {
           return null;
+        }
+        const { berries, league, tournament } = left;
+        if (league) {
+          store._gyms.leagueEnded(league);
+        }
+        if (tournament) {
+          store._tournaments.ended(tournament);
         }
         patchState(store, { battle: null, error: null });
         if (berries.length) {
@@ -213,22 +315,52 @@ export const BattleStore = signalStore(
         const answer = await ask(() =>
           firstValueFrom(store._service.turn(battle.id, battle.version, action)),
         );
+        if (store.error() === 'noBall') {
+          // The server knows best: its count comes back
+          void store._inventory.load();
+        }
         if (answer) {
+          for (const event of answer.events) {
+            if (event.type === 'ball') {
+              store._inventory.ballSpent(event.ball);
+            }
+          }
           patchState(store, {
             battle: answer.battle,
             ...(answer.rare ? { rare: answer.rare } : {}),
           });
-          if (answer.rare?.won && answer.rare.won.money === undefined) {
+          if (answer.gym) {
+            store._gyms.won(battle.leader!, answer.gym);
+          }
+          if (answer.league) {
+            store._gyms.leagueEnded(answer.league);
+          }
+          if (answer.tournament) {
+            store._tournaments.ended(answer.tournament);
+          }
+          if (answer.league?.champion) {
+            // The trainer card tells of it
+            void store._auth.refresh();
+          }
+          const prize = (answer.gym ?? answer.league)?.reward?.item;
+          if (
+            (answer.rare?.won && answer.rare.won.money === undefined) ||
+            (prize && prize.money === null) ||
+            answer.tournament?.item?.id
+          ) {
             void store._heldItems.refresh();
           }
+          // Those of the tournament are lent, with what they hold: nothing of the player is spent
+          const lent = answer.battle.mode === 'tournament';
           const eaten = answer.events.some(
             (event) =>
+              !lent &&
               // Spent, or had back
               ((event.type === 'item' && event.side === 'PLAYER' && event.spent) ||
                 event.type === 'itemMoved') &&
               isHeldBerry(event.item),
           );
-          if (eaten || answer.berries?.length || answer.items?.length) {
+          if (eaten || answer.berries?.length || answer.items?.length || answer.caught?.heldItem) {
             berriesChanged();
           }
         }
@@ -238,10 +370,12 @@ export const BattleStore = signalStore(
        * Shows what the battle saved: called once the screen has celebrated it, so the header does
        * not give it away before
        */
-      settle({ wallet, reputation }: TurnResponse): void {
-        store._wallet.receive({ wallet });
+      settle({ battle, wallet, reputation, caught }: TurnResponse): void {
+        store._wallet.receive({ wallet, earned: caught?.earned });
         store._reputation.receive(reputation);
-        store._captures.reloadCopies();
+        if (battle.mode !== 'tournament') {
+          store._captures.reloadCopies();
+        }
       },
     };
   }),

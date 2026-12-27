@@ -1,0 +1,155 @@
+@let lines = result().berries;
+<div
+  class="flex min-w-0 items-center gap-2.5"
+  [class.shrink-0]="!phone()"
+  [class.min-h-[48px]]="phone() && !tight()"
+  [style.width.px]="phone() ? null : lines ? 220 : 280"
+>
+  @if (ending() === 'again') {
+    <img
+      src="/assets/ui/sprites/trofeo.png"
+      alt=""
+      width="48"
+      height="48"
+      class="pg-pixel h-12 w-12 shrink-0"
+    />
+  } @else if (face(); as leader) {
+    <app-leader-avatar [leader]="leader" [size]="48" />
+  }
+  <div class="min-w-0 flex-1">
+    <h2
+      class="m-0 font-extrabold leading-tight"
+      [class]="phone() ? 'text-[20px]' : 'text-[22px]'"
+      data-result-title
+    >
+      {{ title() }}
+    </h2>
+    <p class="pg-mut m-0 text-[13px] leading-[1.2]" data-result-text>{{ text() }}</p>
+  </div>
+</div>
+<div
+  class="grid min-h-0"
+  [class]="phone() ? 'gap-1.5' : 'flex-1 gap-2'"
+  [style.grid-template-columns]="
+    'repeat(' +
+    (phone()
+      ? cells().length > 2 || lines
+        ? 2
+        : 1
+      : lines && cells().length > 2
+        ? 2
+        : cells().length) +
+    ', minmax(0, 1fr))'
+  "
+>
+  @for (cell of cells(); track cell.key) {
+    <div
+      class="pg-well"
+      [class]="phone() ? 'flex items-center justify-between gap-1.5' : 'text-center'"
+      [style.padding]="phone() ? (lines ? '2px 9px' : '4px 9px') : lines ? '3px 5px' : '10px 6px'"
+      [attr.data-cell]="cell.key"
+      [attr.data-money]="cell.key === 'money' ? '' : null"
+      [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
+    >
+      <span class="pg-mut whitespace-nowrap text-[13px]">{{
+        cell.label | translate: { number: cell.number ?? 0 }
+      }}</span>
+      <!-- The name of an item is long: it takes two lines rather than be cut -->
+      <b
+        class="tabular-nums"
+        [class]="
+          (cell.key === 'prize' && cell.value.length > 9
+            ? phone()
+              ? 'text-right text-[13px] leading-[1.05]'
+              : 'text-[14px] leading-[1.1]'
+            : 'whitespace-nowrap ' +
+              (phone() ? 'text-[15px]' : lines ? 'text-[16px]' : 'text-[19px]')) +
+          (phone() ? '' : ' block')
+        "
+        >{{ cell.value }}</b
+      >
+    </div>
+  }
+</div>
+@if (lines) {
+  <ul class="pg-well pg-eaten" data-berries>
+    @for (line of lines; track $index) {
+      <li>
+        <app-held-item-icon [id]="line.item" [size]="phone() ? 24 : 30" />
+        <app-bold-text [key]="line.key" [params]="line.params" [plain]="['name', 'count']" />
+      </li>
+    }
+  </ul>
+}
+<!-- Always there, so the block keeps its size: they wait dimmed until the card has been played -->
+<div class="grid" [class]="phone() ? 'grid-cols-2 gap-2' : 'w-[216px] shrink-0 gap-2.5'">
+  @if (ending() === 'lost') {
+    <button
+      type="button"
+      class="pg-btn"
+      [class]="phone() ? 'order-2 text-[15px]' : ''"
+      [class.pg-zz]="!ready()"
+      [disabled]="!ready()"
+      [style.min-height.px]="tight() ? 44 : 48"
+      style="padding: 0 8px"
+      (click)="again.emit()"
+      data-again
+    >
+      <app-pg-icon name="repeat" [size]="18" />{{ 'battle.tryAgain' | translate }}
+    </button>
+  }
+  @if (ending() === 'next') {
+    <a
+      routerLink="/leaders/league"
+      [queryParams]="query()"
+      class="pg-btn"
+      [class]="phone() ? 'col-span-2 text-[15px]' : ''"
+      [class.pg-zz]="!ready()"
+      [style.min-height.px]="tight() ? 44 : 48"
+      style="padding: 0 8px"
+      data-next
+      >{{ 'gyms.goOn' | translate }}<app-pg-icon name="arrow" [size]="18"
+    /></a>
+  } @else {
+    <a
+      routerLink="/leaders"
+      [queryParams]="query()"
+      class="pg-btn"
+      [class]="
+        (phone() ? 'text-[15px]' : '') +
+        (ending() === 'lost' ? ' pg-lt' : phone() ? ' order-2' : '')
+      "
+      [class.pg-zz]="!ready()"
+      [style.min-height.px]="tight() ? 44 : 48"
+      style="padding: 0 8px"
+      data-leaders
+      >{{ 'gyms.seeLeaders' | translate }}</a
+    >
+  }
+  @if (ending() !== 'lost' && ending() !== 'next') {
+    <a
+      class="pg-btn pg-lt"
+      [class.text-[15px]]="phone()"
+      [class.pg-zz]="!ready()"
+      [style.min-height.px]="tight() ? 44 : 48"
+      style="padding: 0 8px"
+      [routerLink]="ending() === 'again' ? teamLink() : '/card'"
+      [queryParams]="query()"
+      [attr.data-medals]="ending() === 'first' ? '' : null"
+      [attr.data-repeat]="ending() === 'again' ? '' : null"
+      [attr.data-card]="ending() === 'champion' ? '' : null"
+    >
+      @if (ending() === 'again') {
+        <app-pg-icon name="repeat" [size]="18" />
+      }
+      {{
+        (ending() === 'first'
+          ? 'gyms.seeMedals'
+          : ending() === 'champion'
+            ? 'league.seeCard'
+            : 'gyms.again'
+        ) | translate
+      }}
+    </a>
+  }
+</div>

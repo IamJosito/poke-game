@@ -2,14 +2,7 @@
   <p class="m-0 line-clamp-2 text-sm">{{ 'shop.pickaxeRule' | translate }}</p>
 </div>
 
-@if (!authStore.isLoggedIn()) {
-  <div class="flex min-h-[212px] flex-col items-center justify-center gap-3 text-center" data-guest>
-    <p class="m-0 font-bold">{{ 'shop.pickaxeGuest' | translate }}</p>
-    <button type="button" class="pg-btn" (click)="authStore.openLogin()">
-      {{ 'common.logIn' | translate }}
-    </button>
-  </div>
-} @else if (mine.failed()) {
+@if (mine.failed()) {
   <div
     class="flex min-h-[212px] flex-col items-center justify-center gap-3 text-center"
     data-failed

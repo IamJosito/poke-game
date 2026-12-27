@@ -21,7 +21,9 @@ const OUTPUTS = [
 ];
 const WILD_OUTPUT = path("../backend/src/main/resources/items/wild-held-items.json");
 /** The Pokémon of the game, from the first one of the National Pokédex */
-const SPECIES = 151;
+const { species: SPECIES } = JSON.parse(
+  await readFile(path("./species-limit.json"), "utf8"),
+);
 /** The 22 berries of the capture keep the price they have in the shop */
 const CAPTURE_BERRIES = path("../frontend/src/app/shared/Wallet/berries.json");
 

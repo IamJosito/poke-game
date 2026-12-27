@@ -10,7 +10,7 @@ import {
   output,
   ViewEncapsulation,
 } from '@angular/core';
-import { PokedexCatalog } from '../catalog/pokedex-catalog';
+import { CommonCatalog } from '../catalog/pokedex-catalog';
 import { Language } from '../i18n/translations';
 import { BattleMoveSlot } from '../models/battle.model';
 import { PokemonType } from '../models/pokemon-detail.model';
@@ -19,6 +19,7 @@ import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { typeColor } from '../shared/TypeLabel/type-style';
 import { BattleMenu } from './battle-director';
+import { BALL_URL } from './battle-view';
 import { MoveCardComponent, STRUGGLE } from './move-card';
 
 /** From here on a press only shows the card of the move */
@@ -36,12 +37,12 @@ const LATE_CLICK_MS = 400;
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, PgIconComponent, MoveCardComponent],
-  host: { class: 'pg-act', 'data-menu': '' },
+  host: { class: 'pg-act', 'data-menu': '', '[class.bt-wild]': '!!balls()' },
 })
 export class BattleMenuComponent {
   readonly menu = input.required<BattleMenu>();
   readonly moves = input.required<BattleMoveSlot[]>();
-  readonly catalog = input.required<PokedexCatalog | null>();
+  readonly catalog = input.required<CommonCatalog | null>();
   readonly language = input.required<Language>();
   readonly disabled = input(false);
   /** The player's Pokémon, for the note of Struggle */
@@ -50,6 +51,11 @@ export class BattleMenuComponent {
   readonly trapped = input(false);
   /** Only in Arcade, where a wild Pokémon can be left */
   readonly canFlee = input(false);
+  /**
+   * Only against a wild Pokémon that can be caught: how many balls there are, null until it is known, and
+   * whether it is out of sight, so none can be thrown. Its way out is in the header
+   */
+  readonly balls = input<{ count: number | null; hidden: boolean } | null>(null);
   readonly phone = input(false);
   /** The move whose card is shown: the one pointed at, focused with the keyboard or held down */
   readonly viewed = model<string | null>(null);
@@ -58,6 +64,9 @@ export class BattleMenuComponent {
   readonly stats = output<void>();
   readonly picked = output<string>();
   readonly flee = output<void>();
+  readonly throwBall = output<void>();
+
+  protected readonly ball = BALL_URL;
 
   private readonly translations = inject(LanguageService);
   private readonly struggle = computed(() => this.translations.translate('battle.struggle'));

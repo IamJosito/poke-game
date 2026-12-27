@@ -3,6 +3,7 @@ package dev.pokegame.database
 import dev.pokegame.support.startMigratedPostgres
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
+import java.sql.SQLException
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,6 +74,7 @@ class MigrationTest {
                 battles.copy_ids character varying not null
                 battles.state text not null
                 battles.run_wins integer not null
+                battles.difficulty character varying not null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
@@ -142,6 +144,16 @@ class MigrationTest {
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
                 guest_wallet_claims.starter_copies boolean not null
+                gym_wins.user_id bigint not null
+                gym_wins.difficulty character varying not null
+                gym_wins.leader character varying not null
+                gym_wins.won_at timestamp with time zone not null
+                hall_of_fame.id bigint not null
+                hall_of_fame.user_id bigint not null
+                hall_of_fame.difficulty character varying not null
+                hall_of_fame.rivals character varying not null
+                hall_of_fame.team text not null
+                hall_of_fame.entered_at timestamp with time zone not null
                 held_items.user_id bigint not null
                 held_items.item_id character varying not null
                 imported_copies.uid character varying not null
@@ -152,6 +164,16 @@ class MigrationTest {
                 item_prices.id character varying not null
                 item_prices.buy bigint null
                 item_prices.sell bigint null
+                league_runs.user_id bigint not null
+                league_runs.difficulty character varying not null
+                league_runs.rivals character varying not null
+                league_runs.copy_ids character varying not null
+                league_runs.wins integer not null
+                league_runs.started_at timestamp with time zone not null
+                league_wins.user_id bigint not null
+                league_wins.difficulty character varying not null
+                league_wins.number integer not null
+                league_wins.won_at timestamp with time zone not null
                 mine_discoveries.user_id bigint not null
                 mine_discoveries.item_id character varying not null
                 mine_expeditions.user_id bigint not null
@@ -201,6 +223,7 @@ class MigrationTest {
                 pokemon_copies.from_reward boolean not null
                 pokemon_copies.from_friend boolean not null
                 pokemon_copies.held_item character varying null
+                pokemon_copies.legendary boolean not null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null
@@ -219,6 +242,8 @@ class MigrationTest {
                 rescue_balls.given integer not null
                 seen_effects.user_id bigint not null
                 seen_effects.effect character varying not null
+                seen_zones.user_id bigint not null
+                seen_zones.zone character varying not null
                 sessions.id bigint not null
                 sessions.user_id bigint not null
                 sessions.token_hash character varying not null
@@ -229,8 +254,16 @@ class MigrationTest {
                 set_icons.path character varying not null
                 set_icons.content_type character varying not null
                 set_icons.bytes bytea not null
+                starter_choices.user_id bigint not null
+                starter_choices.pokemon_id integer not null
+                starter_choices.chosen_at timestamp with time zone not null
                 starting_batch.id boolean not null
                 starting_batch.resources text not null
+                tournament_runs.user_id bigint not null
+                tournament_runs.state text not null
+                tournament_runs.started_at timestamp with time zone not null
+                tournament_wins.user_id bigint not null
+                tournament_wins.times integer not null
                 unlocked_recipes.user_id bigint not null
                 unlocked_recipes.ball_id character varying not null
                 user_notices.id bigint not null
@@ -425,6 +458,56 @@ class MigrationTest {
                         "FROM reputation JOIN users ON users.id = user_id ORDER BY username",
                 ),
             )
+        }
+    }
+
+    @Test
+    fun `nobody has two caught copies of a legendary, those from before included, but may repeat it otherwise`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("50").load().migrate()
+            database.insertUser("Ash", "hash")
+            var slot = 0
+            fun add(species: Int, vararg marks: String) {
+                val columns = listOf("user_id", "pokemon_id", "box_number", "box_slot", "level", "nature", "ability", "moves")
+                val values = "id, $species, 1, ${slot++}, 5, 'hardy', 'pressure', 'tackle'" + ", TRUE".repeat(marks.size)
+                database.execute("INSERT INTO pokemon_copies (${(columns + marks).joinToString()}) SELECT $values FROM users")
+            }
+            val legendaries = listOf(144, 145, 146, 150, 151)
+            (legendaries + listOf(149, 25, 25)).forEach { add(it) }
+            add(150, "from_reward")
+
+            migrate(database)
+
+            assertEquals(
+                listOf("144", "145", "146", "150", "150", "151"),
+                database.queryRows("SELECT pokemon_id FROM pokemon_copies WHERE legendary ORDER BY pokemon_id"),
+            )
+            // Also one of a species turned on later, which the index knows nothing of
+            add(251, "legendary")
+            for (species in legendaries + 251) {
+                val error = assertFailsWith<SQLException> { add(species, "legendary") }
+                assertEquals("23505", error.sqlState)
+                add(species, "legendary", "from_reward")
+                add(species, "legendary", "from_friend")
+            }
+            add(25)
+        }
+    }
+
+    @Test
+    fun `the teams for the even battles take any species, the API being who tells which there are`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            migrate(database)
+            database.insertUser("Ash", "hash")
+            database.execute("INSERT INTO friend_teams (user_id) SELECT id FROM users")
+            fun add(species: Int) = database.execute(
+                "INSERT INTO friend_team_pokemon SELECT id, 0, $species, FALSE, 'hardy', 'pressure', " +
+                    "0, 0, 0, 0, 0, 0, 'tackle' FROM friend_teams",
+            )
+            assertEquals("23514", assertFailsWith<SQLException> { add(0) }.sqlState)
+            add(649)
         }
     }
 

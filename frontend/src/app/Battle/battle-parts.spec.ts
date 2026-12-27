@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Type } from '@angular/core';
 import { loadHeldItems } from '../catalog/held-items';
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { memberOf, battleOf, moveOf, statsOf } from '../testing/battle';
 import { snapshotHtml } from '../testing/html';
 import { BattleMoveSlot, MoveBlock } from '../models/battle.model';
@@ -47,6 +47,30 @@ describe('parts of the battle screen', () => {
     const rival = await render(HpBoxComponent, { member: memberOf(), name: 'RATTATA' });
     expect(rival.element.querySelector('[data-bt="hpnum"]')).toBeNull();
     expect(rival.element.querySelector('.pg-chp')).not.toBeNull();
+  });
+
+  it('shows a ball for each Pokémon of a trainer, in grey the fainted ones', async () => {
+    const member = memberOf({ status: 'BURN', stages: { ATTACK: 1, DEFENSE: 1, SPEED: 1 } });
+    const { fixture, element } = await render(HpBoxComponent, {
+      member,
+      name: 'MACHOKE',
+      team: [memberOf({ hp: 0 }), member, memberOf(), memberOf()],
+    });
+    const balls = () => element.querySelector('[data-rival-balls]');
+    expect(balls()!.getAttribute('aria-label')).toBe('3 of 4 Pokémon left');
+    expect([...balls()!.children].map((ball) => ball.classList.contains('pg-ko'))).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+    // They take the place of some of the states, which are still told in the last one
+    expect(element.querySelectorAll('.pg-stg')).toHaveLength(4);
+    expect(snapshotHtml(element.querySelector('.pg-chp')!)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('team', null);
+    await fixture.whenStable();
+    expect(balls()).toBeNull();
   });
 
   it('hangs what the Pokémon holds from its HP box, and tells when it goes off', async () => {
@@ -223,7 +247,7 @@ describe('parts of the battle screen', () => {
   });
 
   it('tells the ability and the stats a move has changed, without the numbers of the rival', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const { element, fixture } = await render(BattlePanelComponent, {
       player: memberOf({
         ability: 'intimidate',
@@ -289,7 +313,7 @@ describe('parts of the battle screen', () => {
   });
 
   it('offers to fight or change, then the four moves, and to flee only if it can', async () => {
-    const catalog = await loadCatalog();
+    const catalog = await loadWholeCatalog();
     const inputs = {
       menu: 'main',
       moves: memberOf().moves,
@@ -331,7 +355,7 @@ describe('parts of the battle screen', () => {
       const { fixture, element } = await render(BattleMenuComponent, {
         menu: 'moves',
         moves: [moveOf('teleport', 20, 20, true)],
-        catalog: await loadCatalog(),
+        catalog: await loadWholeCatalog(),
         language: 'es',
         name: 'ABRA',
       });
@@ -361,7 +385,7 @@ describe('parts of the battle screen', () => {
       const { fixture, element } = await render(BattleMenuComponent, {
         menu: 'moves',
         moves: memberOf().moves,
-        catalog: await loadCatalog(),
+        catalog: await loadWholeCatalog(),
         language: 'en',
         phone: true,
         ...inputs,
@@ -501,7 +525,7 @@ describe('parts of the battle screen', () => {
   });
 
   it('tells what a move does, also Struggle', async () => {
-    const inputs = { moves: memberOf().moves, catalog: await loadCatalog(), language: 'es' };
+    const inputs = { moves: memberOf().moves, catalog: await loadWholeCatalog(), language: 'es' };
     const { fixture, element } = await render(MoveCardComponent, { ...inputs, move: 'ember' });
     expect(snapshotHtml(element)).toMatchSnapshot();
     expect(element.classList).not.toContain('pg-ficm');
@@ -521,7 +545,7 @@ describe('parts of the battle screen', () => {
       message: '¿Qué debería hacer CHARIZARD?',
       menu: 'moves',
       moves: [scratch, growl, ember],
-      catalog: await loadCatalog(),
+      catalog: await loadWholeCatalog(),
       language: 'es',
       name: 'CHARIZARD',
     });
@@ -697,6 +721,46 @@ describe('parts of the battle screen', () => {
     fixture.componentRef.setInput('phone', true);
     await fixture.whenStable();
     expect(cell()).toMatch(/7 \/ 10$/);
+  });
+
+  it('tells in a zone the extra of the streak, next to the wins for the rare item', async () => {
+    const result = {
+      outcome: 'WON',
+      trainer: true,
+      experience: 300,
+      reputation: 12,
+      money: 180,
+      streak: 3,
+    };
+    const { element, fixture } = await render(ResultCardComponent, {
+      result,
+      ending: 'next',
+      inZone: true,
+      streakBonus: 15,
+      ready: true,
+    });
+    const text = (selector: string) =>
+      element.querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
+    const cells = () =>
+      [...element.querySelectorAll('.pg-well')].map((cell) =>
+        cell.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+    expect(cells()).toEqual(['Experience+300', 'Reputation+12', 'Money+₽180', 'Streak ×3+15% ₽']);
+    expect(text('[data-again]')).toBe('Next battle');
+    expect(text('[data-story]')).toBe('Change zone');
+    expect(element.querySelector('[data-story]')!.getAttribute('href')).toBe('/battles/trainers');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('phone', true);
+    fixture.componentRef.setInput('result', { ...result, rare: { wins: 7, of: 10 } });
+    await fixture.whenStable();
+    expect(cells().slice(3)).toEqual(['Streak ×3+15% ₽', 'Guaranteed rare7 / 10']);
+    expect(text('[data-again]')).toBe('Next');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('ending', 'again');
+    await fixture.whenStable();
+    expect(text('[data-again]')).toBe('Another battle');
   });
 
   it('gives money and streak only against a trainer', async () => {

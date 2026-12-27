@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.battle.BattleEvent.Ability
+import dev.pokegame.battle.BattleEvent.BallThrown
 import dev.pokegame.battle.BattleEvent.BarrierChanged
 import dev.pokegame.battle.BattleEvent.Boost
 import dev.pokegame.battle.BattleEvent.Critical
@@ -11,6 +12,7 @@ import dev.pokegame.battle.BattleEvent.Evolved
 import dev.pokegame.battle.BattleEvent.Experience
 import dev.pokegame.battle.BattleEvent.Fainted
 import dev.pokegame.battle.BattleEvent.HazardChanged
+import dev.pokegame.battle.BattleEvent.FormChanged
 import dev.pokegame.battle.BattleEvent.Heal
 import dev.pokegame.battle.BattleEvent.Item
 import dev.pokegame.battle.BattleEvent.ItemMoved
@@ -30,6 +32,7 @@ import dev.pokegame.battle.BattleEvent.SubstituteChanged
 import dev.pokegame.battle.BattleEvent.Switched
 import dev.pokegame.battle.BattleEvent.TerrainChanged
 import dev.pokegame.battle.BattleEvent.Transformed
+import dev.pokegame.battle.BattleEvent.Unmasked
 import dev.pokegame.battle.BattleEvent.WeatherChanged
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -99,14 +102,14 @@ private fun BattleState.rivalSeen(): SideResponse {
 
 /**
  * What happened as [side] sees it, without the progress of the Pokémon of the other one, which tells
- * their stats, nor what would give away an item nobody has seen
+ * their stats, nor what would give away an item nobody has seen or an Illusion
  */
 fun List<BattleEvent>.viewFor(side: SideId): List<BattleEvent> =
     (if (side == SideId.PLAYER) this else map { it.mirrored() }).filterNot {
         (it is Experience && it.side == SideId.RIVAL) ||
             (it is LevelUp && it.side == SideId.RIVAL) ||
             (it is Evolved && it.side == SideId.RIVAL)
-    }.withSeenTurns()
+    }.asSeen()
 
 /** The same battle with the sides the other way round */
 internal fun BattleState.mirrored(): BattleState = copy(
@@ -123,6 +126,7 @@ internal fun BattleState.mirrored(): BattleState = copy(
     pending = pending.mapKeys { it.key.other },
     flinched = flinched.map { it.other }.toSet(),
     struck = struck.mapKeys { it.key.other },
+    arrived = arrived.map { it.other }.toSet(),
     wishes = wishes.map { it.other }.toSet(),
     moonlit = moonlit.map { it.other }.toSet(),
     made = made.mapKeys { it.key.other },
@@ -148,6 +152,7 @@ private fun Outcome.mirrored(): Outcome = when (this) {
     Outcome.WON -> Outcome.LOST
     Outcome.LOST -> Outcome.WON
     Outcome.FLED -> Outcome.FLED
+    Outcome.CAUGHT -> Outcome.CAUGHT
 }
 
 internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
@@ -171,7 +176,9 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is StagesSet -> copy(side = side.other)
     is Fainted -> copy(side = side.other)
     is Transformed -> copy(side = side.other)
-    is Switched -> copy(side = side.other)
+    is Switched -> copy(side = side.other).also { it.arrival = arrival }
+    is FormChanged -> copy(side = side.other)
+    is Unmasked -> copy(side = side.other)
     is SubstituteChanged -> copy(side = side.other)
     is Revived -> copy(side = side.other)
     is Experience -> copy(side = side.other)
@@ -180,5 +187,5 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is Ended -> copy(outcome = outcome.mirrored())
     is WeatherChanged -> copy(extendedBy = extendedBy?.other)
     is TerrainChanged -> copy(extendedBy = extendedBy?.other)
-    is RoomChanged, is Rewards -> this
+    is RoomChanged, is BallThrown, is Rewards -> this
 }

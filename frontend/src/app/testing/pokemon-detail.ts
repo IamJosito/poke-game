@@ -80,16 +80,17 @@ export function apiSpecies(genderRate = 4): ApiPokemonSpecies {
   };
 }
 
-/** The first stage (172, like Pichu) is not of the first generation; 1 evolves into 2 or 3 */
+/** The first stage is not in the game, like a baby of a generation still off; 1 evolves into 2 or 3 */
 export function apiEvolutionChain(): ApiEvolutionChain {
   const link = (
     id: number,
     ...evolvesTo: ApiEvolutionChain['chain'][]
   ): ApiEvolutionChain['chain'] => ({
     species: resource('pokemon-species', `pokemon${id}`, id),
+    evolution_details: [{}],
     evolves_to: evolvesTo,
   });
-  return { chain: link(172, link(1, link(2), link(3))) };
+  return { chain: link(999999, link(1, link(2), link(3))) };
 }
 
 export function apiAbilities(): ApiAbility[] {

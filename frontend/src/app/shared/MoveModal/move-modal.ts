@@ -15,7 +15,7 @@ import {
   LEARN_METHODS,
   LearnableMove,
   MoveClass,
-  PokedexCatalog,
+  CommonCatalog,
 } from '../../catalog/pokedex-catalog';
 import { TranslationKey } from '../../i18n/translations';
 import { PokemonType } from '../../models/pokemon-detail.model';
@@ -81,7 +81,7 @@ export class MoveModalComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
 
-  readonly catalog = input.required<PokedexCatalog>();
+  readonly catalog = input.required<CommonCatalog>();
   /** The moves that can be chosen */
   readonly moves = input.required<readonly LearnableMove[]>();
   /** The move the place has now */

@@ -70,7 +70,7 @@ private fun BattleTurn.putSubstitute(side: SideId, cost: Int) {
     emit(SubstituteChanged(side, SubstitutePhase.START))
 }
 
-private val Combatant.canSubstitute: Boolean get() = substitute == 0 && hp > stats.hp / SUBSTITUTE_PART
+private val Combatant.canSubstitute: Boolean get() = substitute == 0 && hp > maxOf(stats.hp / SUBSTITUTE_PART, 1)
 
 private val Combatant.tailCost: Int get() = (stats.hp + 1) / 2
 
@@ -116,4 +116,5 @@ internal fun worthwhileSubstitute(state: BattleState, move: Move): Boolean {
 
 /** Whether it loses HP by itself at the end of each turn */
 internal val Combatant.wearsOut: Boolean
-    get() = trapTurns > 0 || seeded || cursed || salted || status in setOf(Status.BURN, Status.POISON, Status.BAD_POISON)
+    get() = trapTurns > 0 || seeded || cursed || salted || status == Status.BURN ||
+        (ability != POISON_HEAL && (status == Status.POISON || status == Status.BAD_POISON))

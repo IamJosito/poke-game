@@ -1,0 +1,13 @@
+// The scenes, shared with the game frame
+@use '../shared/GameFrame/scene';
+
+.picture {
+  background-position: center;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(10 15 34 / 0.5);
+}

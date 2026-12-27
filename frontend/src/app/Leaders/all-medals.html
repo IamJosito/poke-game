@@ -1,0 +1,43 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="all-medals-title"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(var(--svh)-1rem)] w-[min(540px,calc(var(--vw)-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  (cancel)="close($event)"
+  data-all-medals
+>
+  <header>
+    <h2 id="all-medals-title" class="min-w-0 flex-1">{{ 'gyms.allTitle' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb max-md:!h-11 max-md:!w-11"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div>
+    <div class="flex justify-center gap-2 md:gap-3" aria-hidden="true">
+      @for (medal of medals; track medal) {
+        <app-medal class="md:hidden" [number]="medal" [size]="32" />
+        <app-medal class="max-md:hidden" [number]="medal" [size]="48" />
+      }
+    </div>
+    @for (item of opened; track item.id) {
+      <div class="pg-li min-h-[70px] !gap-2.5 overflow-hidden !p-0" [attr.data-opens]="item.id">
+        <span class="picture w-[92px] shrink-0 self-stretch" [class]="item.scene"></span>
+        <div class="min-w-0 flex-1 py-2 pl-0.5 pr-2.5">
+          <b class="text-[17px]">{{ item.title | translate }}</b>
+          <p class="pg-mut m-0 text-[13px]">{{ item.text | translate }}</p>
+        </div>
+      </div>
+    }
+  </div>
+  <footer class="max-md:[&>*]:min-h-11 max-md:[&>*]:flex-1">
+    <button type="button" class="pg-btn" (click)="close()" data-go-on>
+      {{ 'gyms.goOn' | translate }}
+    </button>
+  </footer>
+</dialog>

@@ -30,6 +30,17 @@ export function catchChance(captureRate: number, throwBonus = 1): number {
   return 1 - (1 - base) ** throwBonus;
 }
 
+/** How many plain throws one is worth for a Pokémon with no HP left; with all of it, only one */
+const WEAKEST_ATTEMPTS = 5;
+
+/**
+ * What the HP left of a wild Pokémon multiply the bonus of the throw by, in the middle of a battle: the
+ * same as `catchChance` of the server, which is the one that decides there
+ */
+export function weaknessBonus({ left, max }: { left: number; max: number }): number {
+  return WEAKEST_ATTEMPTS - (WEAKEST_ATTEMPTS - 1) * (left / max);
+}
+
 export type ThrowOutcome = { caught: boolean; shakes: number };
 
 /**

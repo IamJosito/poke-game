@@ -1,10 +1,22 @@
 package dev.pokegame.battle
 
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.captures.WildMeeting
+import dev.pokegame.captures.WildPlace
 import dev.pokegame.captures.newPokemon
+import dev.pokegame.captures.pick
+import dev.pokegame.captures.randomGender
+import dev.pokegame.gyms.GymDifficulty
+import dev.pokegame.gyms.GymLeader
+import dev.pokegame.gyms.Gyms
+import dev.pokegame.gyms.LEAGUE_BATTLES
+import dev.pokegame.gyms.LeaderPokemon
+import dev.pokegame.gyms.LeagueRival
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.MIN_WILD_LEVEL
 import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.tournament.ROUNDS
+import dev.pokegame.tournament.TournamentRun
 import dev.pokegame.wallet.Rarity
 import dev.pokegame.wallet.rarityOf
 import kotlin.random.Random
@@ -59,7 +71,8 @@ fun arcadeDifficulty(average: Int): Difficulty = STORY_TIERS[ARCADE_STEPS.count 
 /**
  * The rival of a battle: a trainer in the story, whose number of Pokémon, level, category and
  * money depend on the team, the reputation and the streak; one wild Pokémon in the arcade, which
- * only depends on the team. What they hold depends on the difficulty.
+ * only depends on the team. What they hold depends on the difficulty. A wild Pokémon to catch is met,
+ * so it is [wildRival] that makes it.
  */
 fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, streak: Int, random: Random): Rival {
     val average = averageLevel(team)
@@ -76,21 +89,139 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
 
         BattleMode.ARCADE -> {
             val difficulty = arcadeDifficulty(average)
-            val wild = listOf(randomRival(average + random.nextInt(-WILD_SPREAD, WILD_SPREAD + 1), random))
+            val wild = listOf(randomRival(wildLevel(average, random), random))
             Rival(
                 equipped(wild, difficulty, wild = true, random),
                 BattleRules(OpponentKind.WILD, difficulty, canFlee = true),
             )
         }
+
+        BattleMode.WILD -> error("It is met, not made up")
+        BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT -> error("They have their own team")
     }
 }
 
+private fun wildLevel(average: Int, random: Random) =
+    (average + random.nextInt(-WILD_SPREAD, WILD_SPREAD + 1)).coerceIn(MIN_WILD_LEVEL, MAX_LEVEL)
+
+/**
+ * A wild Pokémon that can be caught, as the captures [meet] one of a level: around that of the team
+ * and as hard as in the arcade, with what it holds.
+ */
+fun wildRival(team: List<NewPokemon>, random: Random, meet: (level: Int) -> WildMeeting): Rival {
+    val average = averageLevel(team)
+    val met = meet(wildLevel(average, random))
+    return Rival(
+        listOf(met.pokemon.copy(heldItem = met.heldItem)),
+        BattleRules(OpponentKind.WILD, arcadeDifficulty(average), canFlee = true, catching = CatchRules(met.ranked)),
+    )
+}
+
+private fun BattleZone.level(random: Random) = random.nextInt(minLevel, maxLevel + 1)
+
+/**
+ * A trainer of the [zone], of any of its classes and as hard as it says: neither the level of the [team], the
+ * reputation nor the streak count, but for the [moneyBonus] of the last one.
+ */
+fun zoneTrainer(zone: BattleZone, team: List<NewPokemon>, moneyBonus: Int, random: Random): Rival {
+    val trainer = TrainerCategory.valueOf(zone.trainers.random(random))
+    val place = WildPlace(zone.types)
+    val rivals = List(minOf(team.size, zone.maxPokemon)) { randomRival(zone.level(random), random, place) }
+    return Rival(
+        equipped(rivals, zone.difficulty, wild = false, random),
+        BattleRules(OpponentKind.TRAINER, zone.difficulty, trainer, zone = zone.id, moneyBonus = moneyBonus),
+    )
+}
+
+/** A wild Pokémon of the [zone] that can be caught, as the captures [meet] one of a level in a place */
+fun zoneWild(
+    zone: BattleZone,
+    legendaries: Boolean,
+    random: Random,
+    meet: (level: Int, place: WildPlace) -> WildMeeting,
+): Rival {
+    val met = meet(zone.level(random), WildPlace(zone.types, legendaries))
+    return Rival(
+        listOf(met.pokemon.copy(heldItem = met.heldItem)),
+        BattleRules(
+            OpponentKind.WILD,
+            zone.difficulty,
+            canFlee = true,
+            catching = CatchRules(met.ranked),
+            zone = zone.id,
+        ),
+    )
+}
+
+/** A gym [leader] with their own team, always the same but for whether each one is male or female */
+fun leaderRival(leader: GymLeader, random: Random, difficulty: GymDifficulty = GymDifficulty.NORMAL): Rival = Rival(
+    ownTeam(leader.team, random),
+    BattleRules(
+        OpponentKind.LEADER,
+        Difficulty.BOSS,
+        TrainerCategory.GYM_LEADER,
+        leader = leader.id,
+        gymDifficulty = difficulty,
+    ),
+)
+
+/** The same with the [rival] of the battle [number] of the league */
+fun leagueRival(
+    rival: LeagueRival,
+    number: Int,
+    random: Random,
+    difficulty: GymDifficulty = GymDifficulty.NORMAL,
+): Rival {
+    val trainer = if (number == LEAGUE_BATTLES) TrainerCategory.CHAMPION else TrainerCategory.ELITE_FOUR
+    return Rival(
+        ownTeam(rival.team, random),
+        BattleRules(
+            OpponentKind.LEADER,
+            Difficulty.BOSS,
+            trainer,
+            league = LeagueMatch(rival.key, number),
+            gymDifficulty = difficulty,
+        ),
+    )
+}
+
+/** Who the player fights now in the tournament, with the Pokémon they were lent. The one of the final plays as a leader. */
+fun tournamentRival(run: TournamentRun): Rival {
+    val rival = run.entrants[run.rival]
+    val difficulty = if (run.round == ROUNDS) Difficulty.BOSS else Difficulty.VERY_HARD
+    return Rival(
+        rival.team,
+        BattleRules(
+            OpponentKind.TRAINER,
+            difficulty,
+            rival.category,
+            givesExperience = false,
+            tournament = TournamentMatch(run.round, run.rival, checkNotNull(rival.name), rival.woman),
+        ),
+    )
+}
+
+private fun ownTeam(team: List<LeaderPokemon>, random: Random): List<NewPokemon> =
+    team.map {
+        val species = Gyms.speciesOf(it).id
+        NewPokemon(
+            species,
+            false,
+            it.level,
+            it.nature,
+            it.ability,
+            randomGender(species, random),
+            it.moves,
+            heldItem = it.heldItem,
+        )
+    }
+
 /** Any species that can be that level and has something to attack with, legendary ones apart */
-private fun randomRival(wanted: Int, random: Random): NewPokemon {
+private fun randomRival(wanted: Int, random: Random, place: WildPlace = WildPlace()): NewPokemon {
     val level = wanted.coerceIn(MIN_WILD_LEVEL, MAX_LEVEL)
     val species = Pokedex.species.filter {
         rarityOf(it.id) != Rarity.LEGENDARY && Pokedex.minLevel(it.id) <= level &&
             Pokedex.movesAt(it.id, level).isNotEmpty()
-    }.random(random)
+    }.pick(random, place::weight)
     return newPokemon(species.id, false, level, random)
 }

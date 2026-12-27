@@ -5,6 +5,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
+import { GuestProgressService } from '../../services/guest-progress.service';
+import { copyOf } from '../../testing/captures';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { AuthStore } from '../../store/auth.store';
 import { ASH_SESSION } from '../../testing/session';
@@ -115,5 +117,17 @@ describe('LoginComponent', () => {
     await fixture.whenStable();
 
     expect(navigate).toHaveBeenLastCalledWith('/login/forgot');
+  });
+
+  it('warns a visitor who has caught something that it will be lost', async () => {
+    const { fixture, element } = await setup();
+    const notice = () => element.querySelector('[data-testid="guest-loss"]');
+    expect(notice()).toBeNull();
+
+    TestBed.inject(GuestProgressService).setCopies([copyOf({ id: 1 }), copyOf({ id: 2 })]);
+    await fixture.whenStable();
+
+    expect(notice()!.textContent).toContain('Logging in deletes');
+    expect(notice()!.textContent).toContain('(2 Pokémon)');
   });
 });

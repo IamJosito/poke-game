@@ -167,12 +167,12 @@ class MoveRulesTest {
         val fixed = BattleConfig.LEVEL_DAMAGE + BattleConfig.HALF_DAMAGE + PARRYING_MOVES + setOf(
             "electro-ball", "endeavor", FINAL_GAMBIT, "flail", "gyro-ball", "heavy-slam", "low-kick", "reversal", "spit-up",
             FLING, NATURAL_GIFT, "grass-knot", "heat-crash", PSYWAVE, "beat-up", "hard-press", "magnitude", "punishment",
-            "trump-card", "wring-out",
+            "trump-card", "wring-out", "crush-grip",
             BIDE, PRESENT,
         ) + RETURNING + BattleConfig.SET_DAMAGE.keys
         val own = BattleConfig.DRIVING_OUT + FOE_EFFECT_MOVES + SELF_MOVES + COPY_MOVES + CALLING_MOVES + ITEM_MOVES +
             STAT_MOVES + CURING_MOVES + NATURE_MOVES + HAUNTING_MOVES +
-            setOf(TEATIME, "splash", BattleConfig.TRANSFORM, BattleConfig.TELEPORT)
+            setOf(TEATIME, "splash", BattleConfig.TRANSFORM, BattleConfig.TELEPORT, "chilly-reception", "instruct")
         val without = playable.map(Pokedex::move).filterNot { it.id in own || isFieldMove(it) || isSideMove(it) }.filter {
             if (it.damageClass == "status") {
                 it.effect.ailment == null && it.effect.healing == 0 && it.effect.statChanges.isEmpty()

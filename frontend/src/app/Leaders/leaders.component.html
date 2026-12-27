@@ -1,0 +1,222 @@
+<app-screen [heading]="(phone() ? 'nav.leadersShort' : 'nav.leaders') | translate" backLink="/">
+  <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'gyms.intro' | translate }}</p>
+  <app-gym-difficulty screenTitle [locked]="!store.hardOpen()" />
+
+  <div
+    class="flex h-full flex-col gap-3 p-3 text-[15px] font-medium leading-[1.3] max-md:pb-0 md:min-h-[520px] md:px-6 md:pb-5 md:pt-3.5"
+  >
+    @if (!authStore.isLoggedIn()) {
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'gyms.guest' | translate }}</p>
+        <button type="button" class="pg-btn" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (closed()) {
+      <app-hard-closed [phone]="phone()" />
+    } @else if (chosen(); as chosen) {
+      <div
+        class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[minmax(0,1fr)] md:gap-4"
+      >
+        <!-- From the weakest to the best, upwards. It scrolls by itself, next to the card -->
+        <div
+          class="list -mx-1 flex min-h-[312px] flex-1 flex-col-reverse gap-[9px] overflow-auto p-1 max-md:pb-3 md:-m-1 md:min-h-0 md:gap-2.5"
+          role="region"
+          tabindex="0"
+          [attr.aria-label]="'gyms.list' | translate"
+          data-leaders
+        >
+          @for (tier of tiers(); track tier.medal) {
+            <section
+              class="pg-panel shrink-0 max-md:h-[140px] max-md:!p-2 md:flex md:h-[108px] md:items-center md:gap-3 md:!px-2.5 md:!py-0"
+              [attr.data-tier]="tier.medal"
+              [attr.data-state]="tier.state.id"
+            >
+              <div
+                class="flex items-center gap-2 max-md:mb-1 max-md:h-8 md:w-24 md:shrink-0 md:flex-col md:gap-[3px]"
+              >
+                <span
+                  class="flex items-center md:h-14"
+                  role="img"
+                  [attr.aria-label]="
+                    (tier.won ? 'gyms.medal' : 'gyms.medalMissing')
+                      | translate: { number: tier.medal }
+                  "
+                >
+                  <app-medal
+                    [number]="tier.medal"
+                    [size]="phone() ? 32 : 64"
+                    [missing]="!tier.won"
+                  />
+                </span>
+                <b class="flex-1 md:hidden" aria-hidden="true">{{
+                  'gyms.medal' | translate: { number: tier.medal }
+                }}</b>
+                <span class="pg-tag" [class]="tier.state.look">{{
+                  tier.state.label | translate
+                }}</span>
+              </div>
+              <div class="grid min-w-0 flex-1 grid-cols-5 gap-[7px] md:gap-[9px]">
+                @for (leader of tier.leaders; track leader.id) {
+                  <button
+                    type="button"
+                    class="pg-slot h-[88px] min-w-0 !gap-0.5 !px-0.5 !py-1 md:h-[86px]"
+                    [class.pg-dark]="!tier.open"
+                    [class.pg-sel]="!leagueChosen() && leader.id === chosen.leader.id"
+                    [attr.aria-pressed]="!leagueChosen() && leader.id === chosen.leader.id"
+                    [attr.aria-label]="
+                      leader.label
+                        | translate
+                          : {
+                              name: leader.name,
+                              type: leader.typeName,
+                              min: leader.minLevel,
+                              max: leader.maxLevel,
+                            }
+                    "
+                    (click)="store.see(leader.id, difficulty())"
+                    [attr.data-leader]="leader.id"
+                  >
+                    <span class="relative leading-[0]">
+                      <app-leader-avatar
+                        [leader]="leader.face"
+                        [size]="phone() ? 42 : 44"
+                        [off]="!tier.open"
+                      />
+                      @if (leader.beaten) {
+                        <span class="tick" data-beaten>
+                          <app-pg-icon name="check" [size]="12" />
+                        </span>
+                      }
+                    </span>
+                    <span class="max-w-full truncate text-[12px] leading-[1.15] md:text-[13px]">{{
+                      leader.name
+                    }}</span>
+                    <small
+                      class="whitespace-nowrap !text-[11px] leading-[1.1] tabular-nums md:!text-[12px]"
+                      >{{
+                        (leader.minLevel === leader.maxLevel ? 'battle.level' : 'gyms.levels')
+                          | translate
+                            : {
+                                level: leader.minLevel,
+                                min: leader.minLevel,
+                                max: leader.maxLevel,
+                              }
+                      }}</small
+                    >
+                  </button>
+                }
+              </div>
+            </section>
+          }
+          <!-- What comes after the medals -->
+          @if (league(); as league) {
+            <button
+              type="button"
+              class="pg-card flex h-[84px] w-full shrink-0 items-center gap-3 overflow-hidden !py-0 !pl-0 !pr-3.5 text-left md:h-[76px]"
+              [class.pg-sel]="leagueChosen()"
+              [attr.aria-pressed]="leagueChosen()"
+              (click)="chooseLeague()"
+              data-league
+            >
+              <span class="picture pg-liga w-[84px] self-stretch md:w-[118px]"></span>
+              <span class="min-w-0 flex-1">
+                <b class="block text-[18px]">{{ 'gyms.league' | translate }}</b>
+                <span class="pg-mut text-[13px]">{{
+                  (league.run ? 'league.beatenOf' : 'league.fiveBattles')
+                    | translate: { count: league.run?.wins ?? 0 }
+                }}</span>
+              </span>
+              <span class="pg-tag" [class]="league.run ? 'pg-gold' : 'pg-gr'">{{
+                (league.run ? 'league.halfway' : 'battles.open') | translate
+              }}</span>
+            </button>
+          } @else {
+            <div
+              class="pg-card flex h-[84px] shrink-0 items-center gap-3 overflow-hidden !py-0 !pl-0 !pr-3.5 md:h-[76px]"
+              data-league
+            >
+              <span class="picture off pg-liga w-[84px] self-stretch md:w-[118px]"></span>
+              <span class="min-w-0 flex-1">
+                <b class="block text-[18px]">{{ 'gyms.league' | translate }}</b>
+                <span class="pg-mut text-[13px]">{{ 'gyms.leagueLocked' | translate }}</span>
+              </span>
+              <app-pg-icon name="lock" [size]="20" />
+            </div>
+          }
+        </div>
+
+        @if (leagueChosen()) {
+          <app-league-card
+            class="max-md:order-first"
+            [league]="league()!"
+            [hard]="hard()"
+            [phone]="phone()"
+            [text]="leagueText() | translate"
+          >
+            <a
+              class="pg-btn pg-full max-md:!min-h-11 md:!min-h-12 md:!text-[18px]"
+              [routerLink]="league()!.run ? '/leaders/league' : '/leaders/league/team'"
+              [queryParams]="query()"
+              data-enter-league
+            >
+              {{ (league()!.run ? 'league.continue' : 'gyms.chooseTeam') | translate
+              }}<app-pg-icon name="arrow" [size]="18" />
+            </a>
+          </app-league-card>
+        } @else {
+          <app-leader-card
+            class="max-md:order-first"
+            [leader]="chosen.leader"
+            [hard]="hard()"
+            [medal]="chosen.tier.medal"
+            [phone]="phone()"
+            [text]="text().key | translate: { number: text().number }"
+          >
+            @if (chosen.tier.open) {
+              <a
+                class="pg-btn pg-full max-md:!min-h-11 md:!min-h-12 md:!text-[18px]"
+                [routerLink]="['/leaders', chosen.leader.id, 'team']"
+                [queryParams]="query()"
+                data-choose-team
+              >
+                @if (chosen.leader.beaten) {
+                  <app-pg-icon name="repeat" [size]="18" />{{ 'gyms.repeat' | translate }}
+                } @else {
+                  {{ 'gyms.chooseTeam' | translate }}<app-pg-icon name="arrow" [size]="18" />
+                }
+              </a>
+            } @else {
+              <button
+                type="button"
+                class="pg-btn pg-full max-md:!min-h-11 md:!min-h-12 md:!text-[18px]"
+                disabled
+                data-locked
+              >
+                <app-pg-icon name="lock" [size]="18" />{{ 'gyms.blocked' | translate }}
+              </button>
+            }
+          </app-leader-card>
+        }
+      </div>
+    } @else if (store.failed()) {
+      <app-empty-state
+        [heading]="'gyms.loadFailed' | translate"
+        [message]="'errors.unknown' | translate"
+        data-failed
+      >
+        <app-pg-icon emptyIcon name="warning" [size]="40" />
+        <button emptyAction type="button" class="pg-btn" (click)="store.load()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
+      </app-empty-state>
+    } @else {
+      <p class="pg-panel mx-auto w-fit text-xl font-bold" role="status">
+        {{ 'gyms.loading' | translate }}
+      </p>
+    }
+  </div>
+</app-screen>
+@if (store.allMedals()) {
+  <app-all-medals (closed)="medalsTold()" />
+}

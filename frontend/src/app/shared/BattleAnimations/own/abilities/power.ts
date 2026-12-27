@@ -1,16 +1,16 @@
 import type { OwnMove } from '../frame';
 import { TAU, inn, mix, out, rnd, soft, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 import { rises } from './signs';
 
 /** Those that make a move stronger */
 export default {
-  blaze: ofPieces(1.5, 4539, [[0.02, 'typeFire']], () => {
+  blaze: ofAbility(1.5, 4539, [[0.02, 'typeFire']], () => {
     K.dk(0.45);
     K.rings('lucha', { w: [K.pos('A')[0], K.pos('A')[1] + 52], t0: 0.02, n: 3, sq: 0.28, R1: 110 });
     K.aura('n', { t0: 0.1, t1: 1.45, size: 18, n: 44, h: 1.6 });
   }),
-  torrent: ofPieces(1.5, 4738, [[0.02, 'typeWater']], (t, _s, A) => {
+  torrent: ofAbility(1.5, 4738, [[0.02, 'typeWater']], (t, _s, A) => {
     K.dk(0.4);
     for (let k = 0; k < 2; k++)
       for (let i = 0; i < 24; i++) {
@@ -28,7 +28,7 @@ export default {
       }
     K.lz('A', 'agua', 130, K.env(0.05, 1.4));
   }),
-  overgrow: ofPieces(1.5, 4906, [[0.02, 'typeGrass']], (t, _s, A) => {
+  overgrow: ofAbility(1.5, 4906, [[0.02, 'typeGrass']], (t, _s, A) => {
     K.dk(0.35);
     for (let i = 0; i < 9; i++) {
       const u = out(span(t, 0.04 + i * 0.03, 0.4 + i * 0.03)) * (1 - span(t, 1.25, 1.45)),
@@ -48,7 +48,7 @@ export default {
     }
     K.orbit('hoja', 'planta', { n: 6, R: 70, r: 8, spin: 5, t0: 0.3, t1: 1.4 });
   }),
-  swarm: ofPieces(1.5, 4950, [[0.02, 'typeBug']], (t, _s, A) => {
+  swarm: ofAbility(1.5, 4950, [[0.02, 'typeBug']], (t, _s, A) => {
     K.dk(0.35);
     for (let i = 0; i < 26; i++) {
       const q = rnd(i) * TAU + t * (6 + 3 * rnd(i + 3)),
@@ -67,7 +67,7 @@ export default {
     }
     K.lz('A', 'bicho', 120, K.env(0.03, 1.4));
   }),
-  guts: ofPieces(1.5, 5056, [[0.02, 'typeFighting']], () => {
+  guts: ofAbility(1.5, 5056, [[0.02, 'typeFighting']], () => {
     K.dk(0.45);
     K.tint('A', 'veneno', 0.5, 0, 0.4);
     K.size('A', 1.12, 0.3, 1.35);
@@ -75,7 +75,7 @@ export default {
     K.hit(0.32, 'rojo', { w: 'A', n: 0, star: 44, ring: 90, sp: 14, shake: 5 });
     K.icon('puno', 'rojo', 0.5, 1.4, { w: 'A', r: 15, dy: -86, q: -1.57 });
   }),
-  hustle: ofPieces(
+  hustle: ofAbility(
     1.3,
     5255,
     [
@@ -90,7 +90,7 @@ export default {
       K.orbit('puno', 'oro', { n: 2, R: 62, r: 11, t0: 0.1, t1: 1.2 });
     },
   ),
-  adaptability: ofPieces(1.4, 5578, [[0.02, 'charge']], (t, _s, A) => {
+  adaptability: ofAbility(1.4, 5578, [[0.02, 'charge']], (t, _s, A) => {
     K.dk(0.35);
     (['rojo', 'agua', 'planta', 'oro', 'veneno'] as const).forEach((k, i) => {
       const q = (i / 5) * TAU + t * 5,
@@ -108,28 +108,29 @@ export default {
     });
     K.hit(0.8, 'luz', { w: 'A', n: 0, star: 40, ring: 90, sp: 18, shake: 1 });
   }),
-  technician: ofPieces(1.3, 5653, [[0.02, 'typeSteel']], (t, _s, A) => {
+  technician: ofAbility(1.3, 5653, [[0.02, 'typeSteel']], (t, _s, A) => {
+    const top = A.y + K.lower(A.y, 92 + 11 * 1.2);
     for (const [x, y, R, d] of [
       [-34, -76, 16, 1],
       [-8, -92, 11, -1.4],
     ]) {
       const q = K.env(0.03, 1.2);
-      K.gl('cadena', A.x + x, A.y + y, R * q, 0, 'metal');
+      K.gl('cadena', A.x + x, top + y, R * q, 0, 'metal');
       for (let i = 0; i < 8; i++) {
         const w = (i / 8) * TAU + t * 5 * d;
         K.ln(
           [
-            [A.x + x + Math.cos(w) * R * 0.85, A.y + y + Math.sin(w) * R * 0.85],
-            [A.x + x + Math.cos(w) * R * 1.2, A.y + y + Math.sin(w) * R * 1.2],
+            [A.x + x + Math.cos(w) * R * 0.85, top + y + Math.sin(w) * R * 0.85],
+            [A.x + x + Math.cos(w) * R * 1.2, top + y + Math.sin(w) * R * 1.2],
           ],
           4 * q,
           'metal',
         );
       }
     }
-    K.icon('diana', 'oro', 0.4, 1.2, { w: 'A', r: 12, dx: 32, dy: -80 });
+    K.icon('diana', 'oro', 0.4, 1.2, { w: 'A', r: 12, dx: 32, dy: top - A.y - 80 });
   }),
-  'iron-fist': ofPieces(1.3, 5759, [[0.02, 'typeSteel']], () => {
+  'iron-fist': ofAbility(1.3, 5759, [[0.02, 'typeSteel']], () => {
     K.dk(0.3);
     K.icon('puno', 'metal', 0.03, 1.2, { w: 'A', r: 26, dy: -20 });
     K.hit(0.35, 'metal', {
@@ -141,14 +142,14 @@ export default {
       shake: 4,
     });
   }),
-  reckless: ofPieces(1.3, 5865, [[0.02, 'typeDragon']], (_t, _s, A) => {
+  reckless: ofAbility(1.3, 5865, [[0.02, 'typeDragon']], (_t, _s, A) => {
     K.dk(0.35);
     K.lean(0.02, 0.5, -0.3);
     K.winds('rojo', { n: 5, t0: 0.1, t1: 1, w: 3, amp: 0, len: 0.25, y0: A.y - 50, y1: A.foot });
     K.aura('lucha', { t0: 0.1, t1: 1.2, size: 14, n: 28 });
     K.icon('aviso', 'rojo', 0.4, 1.1, { w: 'A', r: 14, dy: -84 });
   }),
-  'sheer-force': ofPieces(1.4, 6095, [[0.02, 'quake']], () => {
+  'sheer-force': ofAbility(1.4, 6095, [[0.02, 'quake']], () => {
     K.dk(0.5);
     K.quake(0.1, 0.9, 4);
     K.cracks('roca', 0.15, 1.3, { w: 'A', L: 100 });
@@ -167,7 +168,7 @@ export default {
     });
     K.aura('lucha', { t0: 0.2, t1: 1.35, size: 16, n: 32 });
   }),
-  analytic: ofPieces(1.4, 6139, [[0.02, 'typePsychic']], (t, _s, _A, D) => {
+  analytic: ofAbility(1.4, 6139, [[0.02, 'typePsychic']], (t, _s, _A, D) => {
     K.dk(0.5);
     const q = K.env(0.03, 1.3);
     for (let i = 0; i < 5; i++) {
@@ -200,7 +201,7 @@ export default {
     );
     K.icon('reloj', 'aural', 0.05, 1.3, { w: 'A', r: 12, dy: -84, spin: 2 });
   }),
-  rivalry: ofPieces(1.4, 6245, [[0.02, 'typeElectric']], (_t, _s, A, D) => {
+  rivalry: ofAbility(1.4, 6245, [[0.02, 'typeElectric']], (_t, _s, A, D) => {
     K.dk(0.5);
     for (const w of ['A', 'D'] as const) {
       const [x, y] = K.pos(w);
@@ -212,7 +213,7 @@ export default {
     K.crackle(0.3, 1.2, { w: [X, Y], n: 5, R: 34 });
     K.hit(0.35, 'oro', { w: [X, Y], n: 0, star: 34, ring: 50, sp: 12, shake: 2 });
   }),
-  sniper: ofPieces(
+  sniper: ofAbility(
     1.3,
     6351,
     [
@@ -260,7 +261,7 @@ export default {
       }
     },
   ),
-  'tinted-lens': ofPieces(1.3, 6643, [[0.02, 'typePsychic']], (_t, _s, A, D) => {
+  'tinted-lens': ofAbility(1.3, 6643, [[0.02, 'typePsychic']], (_t, _s, A, D) => {
     K.dk(0.4);
     for (const k of [-1, 1])
       K.icon('cadena', k < 0 ? 'rosa' : 'aural', 0.03, 1.2, {
@@ -282,11 +283,13 @@ export default {
     );
     K.tint('D', 'rosa', 0.4, 0.5, 1.2);
   }),
-  'skill-link': ofPieces(1.4, 6749, [[0.02, 'typeSteel']], () => {
+  'skill-link': ofAbility(1.4, 6749, [[0.02, 'typeSteel']], () => {
+    const [x, y] = K.pos('A'),
+      top = y + K.lower(y, 80 + 13 * 1.35);
     [0, 1, 2, 3, 4].forEach((i) => {
       K.icon('eslabon', 'oro', 0.05 + i * 0.11, 1.3, { w: 'A', r: 13, dx: (i - 2) * 24, dy: -80 });
       K.hit(0.08 + i * 0.11, 'oro', {
-        w: [K.pos('A')[0] + (i - 2) * 24, K.pos('A')[1] - 80],
+        w: [x + (i - 2) * 24, top - 80],
         n: 0,
         star: 14,
         ring: 22,
@@ -295,7 +298,7 @@ export default {
       });
     });
   }),
-  'solar-power': ofPieces(
+  'solar-power': ofAbility(
     1.5,
     6917,
     [
@@ -319,7 +322,7 @@ export default {
       rises(1, 'rosa', 0.7, 1.42);
     },
   ),
-  'sand-force': ofPieces(
+  'sand-force': ofAbility(
     1.5,
     7023,
     [

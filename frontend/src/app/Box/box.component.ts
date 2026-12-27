@@ -1,4 +1,4 @@
-import { DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,17 +15,19 @@ import { Pokemon } from '../models/pokemon.model';
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
 import { LeavingItemsComponent } from '../shared/HeldItems/leaving-items';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
+import { SpeciesNumberPipe } from '../shared/SpeciesNumberPipe/species-number.pipe';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../shared/WorkBadge/work-badge';
 import { SoundService } from '../sound/sound.service';
 import { Router, RouterLink } from '@angular/router';
-import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { loadSpeciesTypes, SpeciesTypes } from '../catalog/pokedex-catalog';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { BoxPosition } from './box-position';
 import { TranslationKey } from '../i18n/translations';
 import { setTeam, TeamDrop } from '../services/guest-team';
 import { TeamService } from '../services/team.service';
+import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { menuPlace } from './menu-place';
@@ -77,7 +79,7 @@ export const ARROW_HOVER_MS = 700;
   imports: [
     AmountPipe,
     TranslatePipe,
-    DecimalPipe,
+    SpeciesNumberPipe,
     NgOptimizedImage,
     RouterLink,
     PgIconComponent,
@@ -97,6 +99,7 @@ export class BoxComponent {
   protected readonly isLocked = isLocked;
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
+  protected readonly authStore = inject(AuthStore);
   private readonly sound = inject(SoundService);
   private readonly teamService = inject(TeamService);
   private readonly router = inject(Router);
@@ -144,8 +147,8 @@ export class BoxComponent {
 
   /** The pointer is on the bin, dragging copies or not */
   protected readonly overTrash = signal(false);
-  /** Protected copies were dropped in the bin, which did not take them */
-  protected readonly trashRefused = signal(false);
+  /** Why the bin did not take what was dropped in it: protected copies, or every one there is */
+  protected readonly trashRefused = signal<TranslationKey | null>(null);
 
   /** The bin opens for what is dragged over it, or when the pointer is on it with copies selected */
   protected readonly trashOpen = computed(() => {
@@ -171,9 +174,9 @@ export class BoxComponent {
     return open && copy && pokemon ? { copy, pokemon, team: open.team, place: open.place } : null;
   });
 
-  private readonly catalog = signal<PokedexCatalog | null>(null);
+  private readonly speciesTypes = signal<SpeciesTypes | null>(null);
   protected readonly types = computed(
-    () => this.catalog()?.species[this.preview()?.pokemon.id ?? 0] ?? [],
+    () => this.speciesTypes()?.[this.preview()?.pokemon.id ?? 0] ?? [],
   );
 
   /** Copy under the pointer or with the focus, and the one that was chosen last: the left panel shows them */
@@ -258,7 +261,7 @@ export class BoxComponent {
 
   constructor() {
     this.captureStore.loadCopies();
-    void loadCatalog().then((loaded) => this.catalog.set(loaded));
+    void loadSpeciesTypes().then((loaded) => this.speciesTypes.set(loaded));
     // The options of a copy get the focus as they open, so the keyboard can reach them
     effect(() => this.firstOption()?.nativeElement.focus());
     inject(DestroyRef).onDestroy(() => this.stopDragging());
@@ -317,15 +320,21 @@ export class BoxComponent {
     }
   }
 
-  /** Asks before releasing what was dropped in the bin; protected copies never go in */
+  /** Asks before releasing what was dropped in the bin; protected copies never go in, nor the last one */
   private dropInTrash(copies: PokemonCopy[]): void {
-    if (copies.every(isLocked)) {
+    const taken = copies.filter((copy) => !isLocked(copy) && !copy.working);
+    const refused = copies.every(isLocked)
+      ? 'box.trashProtected'
+      : this.captureStore.leavesNone(taken)
+        ? 'box.releaseLast'
+        : null;
+    if (refused) {
       this.sound.play('wrong');
-      this.trashRefused.set(true);
+      this.trashRefused.set(refused);
       return;
     }
     this.sound.play('open');
-    this.trashRefused.set(false);
+    this.trashRefused.set(null);
     this.trashCandidates.set(copies);
   }
 
@@ -356,7 +365,7 @@ export class BoxComponent {
       return;
     }
     this.selectedId.set(copy.id);
-    this.trashRefused.set(false);
+    this.trashRefused.set(null);
     if (this.selecting()) {
       // One that works cannot be picked, but one picked before it started can be let go
       const ids = new Set(this.selectedIds());
@@ -379,7 +388,7 @@ export class BoxComponent {
       return;
     }
     this.selectedId.set(copy.id);
-    this.trashRefused.set(false);
+    this.trashRefused.set(null);
     if (!this.selecting()) {
       this.toggleMenu(copy, true, event.currentTarget as HTMLElement);
     }
@@ -620,7 +629,7 @@ export class BoxComponent {
     }
     if (!drag.active) {
       this.menu.set(null);
-      this.trashRefused.set(false);
+      this.trashRefused.set(null);
     }
     this.drag.set({ ...drag, x, y, active: true });
 

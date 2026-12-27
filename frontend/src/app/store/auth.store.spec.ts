@@ -1,22 +1,15 @@
 import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-  TestRequest,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
-import { CAPTURES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
 import { LanguageService } from '../services/language.service';
 import { SESSION_STORAGE_KEY, SessionStorageService } from '../services/session-storage.service';
 import { authInterceptor } from '../interceptors/auth.interceptor';
-import { WALLET_URL } from '../services/wallet.service';
 import { copyOf } from '../testing/captures';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
-import { ToastService } from '../shared/Toast/toast.service';
 import { PendingRegistration } from '../models/auth.model';
 import { authErrorKey, AuthStore } from './auth.store';
 
@@ -290,25 +283,14 @@ describe('AuthStore', () => {
       pokemonId,
       capturedAt: '2026-12-07T10:00:00.000Z',
       slot: id - 1,
-      seal: `seal-${id}`,
     });
   const storeGuest = (trainer = {}) =>
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
       JSON.stringify({
-        copies: [
-          // In the team, with a nickname, which go to the account too
-          {
-            ...guestCopy(1, 25),
-            shiny: true,
-            box: null,
-            slot: null,
-            teamSlot: 0,
-            nickname: 'Sparky',
-          },
-          { ...guestCopy(2, 4), protected: true },
-        ],
+        copies: [guestCopy(1, 25), { ...guestCopy(2, 4), protected: true }],
         trainer,
+        guestId: 'guest-1',
       }),
     );
 
@@ -337,150 +319,61 @@ describe('AuthStore', () => {
     expect(store.showGuestNotice()).toBe(true);
   });
 
-  it('moves what was caught without an account to the account before the session starts', async () => {
-    storeGuest();
+  it('deletes what was caught without an account when logging in, and gives the account nothing', async () => {
+    storeGuest({ theme: 'kanto', language: 'es' });
     const { store, http, session } = setup();
     const guest = TestBed.inject(GuestProgressService);
+    expect(store.guestPokemon()).toBe(2);
 
     const login = store.login({ username: 'ash', password: 'pikachu-1234' });
-    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
-    let request!: TestRequest;
-    await vi.waitFor(() => {
-      request = http.expectOne(`${CAPTURES_URL}/import`);
-    });
-    expect(request.request.body).toEqual({
-      copies: [
-        { seal: 'seal-1', protected: false, nickname: 'Sparky', teamSlot: 0 },
-        { seal: 'seal-2', protected: true, nickname: null, teamSlot: null },
-      ],
-    });
-    expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
-    expect(session.token()).toBeNull();
-
-    request.flush({ notStored: 0, notStoredSeals: [] });
-    expect(await login).toBe(true);
-    expect(session.token()).toBe('ash-token');
-    expect(guest.copies()).toEqual([]);
-  });
-
-  it('keeps in the browser only the copies the account could not store, and says how many', async () => {
-    storeGuest();
-    const { store, http, session } = setup();
-    const guest = TestBed.inject(GuestProgressService);
-
-    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
-    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
-    let request!: TestRequest;
-    await vi.waitFor(() => {
-      request = http.expectOne(`${CAPTURES_URL}/import`);
-    });
-    // The Pikachu fits in the account, the Charmander does not
-    request.flush({ notStored: 1, notStoredSeals: ['seal-2'] });
-
-    expect(await login).toBe(true);
-    expect(session.token()).toBe('ash-token');
-    expect(guest.copies().map(({ seal }) => seal)).toEqual(['seal-2']);
-    expect({
-      leftInBrowser: guest.copies().map(({ pokemonId, seal }) => ({ pokemonId, seal })),
-      notices: TestBed.inject(ToastService)
-        .toasts()
-        .map(({ ok, message }) => ({ ok, message })),
-    }).toMatchSnapshot();
-  });
-
-  it('claims the guest wallet before moving the copies to the account', async () => {
-    localStorage.setItem(
-      GUEST_PROGRESS_KEY,
-      JSON.stringify({
-        copies: [guestCopy(1, 25)],
-        trainer: {},
-        wallet: { pokedollars: 800, shinyTokens: 1, token: 'signed' },
-      }),
-    );
-    const { store, http } = setup();
-    const guest = TestBed.inject(GuestProgressService);
-
-    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
-    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
-    let wallet!: TestRequest;
-    await vi.waitFor(() => {
-      wallet = http.expectOne(`${WALLET_URL}/import`);
-    });
-    // The Pokémon of the starting batch are only taken once the wallet is claimed,
-    // so no copy is sent before that
-    http.expectNone(`${CAPTURES_URL}/import`);
-    wallet.flush({
-      earned: { pokedollars: 800, shinyTokens: 1, firstCaptureBonus: 0 },
-      wallet: { pokedollars: 1300, shinyTokens: 1 },
-    });
-
-    let copies!: TestRequest;
-    await vi.waitFor(() => {
-      copies = http.expectOne(`${CAPTURES_URL}/import`);
-    });
-    copies.flush({ notStored: 0, notStoredSeals: [] });
-
-    expect(await login).toBe(true);
-    expect(guest.wallet()).toBeNull();
-    expect(guest.copies()).toEqual([]);
-  });
-
-  it('keeps the copies in the browser when they cannot be moved', async () => {
-    storeGuest();
-    const { store, http, session } = setup();
-    const guest = TestBed.inject(GuestProgressService);
-
-    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
-    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
-    let request!: TestRequest;
-    await vi.waitFor(() => {
-      request = http.expectOne(`${CAPTURES_URL}/import`);
-    });
-    request.flush('', { status: 500, statusText: 'Error' });
-
-    expect(await login).toBe(true);
-    expect(session.token()).toBe('ash-token');
     expect(guest.copies()).toHaveLength(2);
-  });
-
-  it('does not ask for an import when nothing was caught', async () => {
-    const { store, http } = setup();
-
-    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
     http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
 
     expect(await login).toBe(true);
-    http.expectNone(`${CAPTURES_URL}/import`);
+    expect(session.token()).toBe('ash-token');
+    expect(guest.copies()).toEqual([]);
+    expect(guest.guestId()).toBeNull();
+    // How the browser looks without an account is not lost
+    expect(guest.trainer()).toEqual({ theme: 'kanto', language: 'es' });
+    http.verify();
   });
 
-  it('moves the money earned without an account to the account before the session starts', async () => {
-    localStorage.setItem(
-      GUEST_PROGRESS_KEY,
-      JSON.stringify({
-        copies: [],
-        trainer: {},
-        wallet: { pokedollars: 800, shinyTokens: 1, token: 'signed' },
-      }),
-    );
-    const { store, http, session } = setup();
+  it('deletes nothing when the login fails or is given up', async () => {
+    storeGuest();
+    const { store, http } = setup();
     const guest = TestBed.inject(GuestProgressService);
 
-    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
-    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
-    let request!: TestRequest;
-    await vi.waitFor(() => {
-      request = http.expectOne(`${WALLET_URL}/import`);
-    });
-    expect(request.request.body).toEqual({ token: 'signed' });
-    expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
-    expect(session.token()).toBeNull();
+    store.openLogin();
+    const login = store.login({ username: 'ash', password: 'wrong' });
+    http.expectOne(`${AUTH_URL}/login`).flush('', { status: 401, statusText: 'Unauthorized' });
+    expect(await login).toBe(false);
+    store.closeDialog();
 
-    request.flush({
-      earned: { pokedollars: 800, shinyTokens: 1, firstCaptureBonus: 0 },
-      wallet: { pokedollars: 1300, shinyTokens: 1 },
-    });
-    expect(await login).toBe(true);
-    expect(guest.wallet()).toBeNull();
+    expect(guest.copies()).toHaveLength(2);
+    expect(guest.guestId()).toBe('guest-1');
+  });
+
+  it('deletes what was caught only once the code creates the account', async () => {
+    storeGuest();
+    const { store, http } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+
+    const register = store.register(ASH_REGISTRATION);
+    http.expectOne(`${AUTH_URL}/register`).flush(PENDING, { status: 202, statusText: 'Accepted' });
+    await register;
+    const wrong = store.verifyCode('000000');
+    http
+      .expectOne(`${AUTH_URL}/register/verify`)
+      .flush('', { status: 400, statusText: 'Bad Request' });
+    expect(await wrong).toBe(false);
+    expect(guest.copies()).toHaveLength(2);
+
+    const right = store.verifyCode('123456');
+    http
+      .expectOne(`${AUTH_URL}/register/verify`)
+      .flush(ASH_SESSION, { status: 201, statusText: 'Created' });
+    expect(await right).toBe(true);
+    expect(guest.copies()).toEqual([]);
   });
 
   it('gives a new account the look chosen without one', async () => {
@@ -489,11 +382,6 @@ describe('AuthStore', () => {
     const guest = TestBed.inject(GuestProgressService);
 
     const register = (await registerAndVerify(store, http)).verified;
-    let request!: TestRequest;
-    await vi.waitFor(() => {
-      request = http.expectOne(`${CAPTURES_URL}/import`);
-    });
-    request.flush({ notStored: 0, notStoredSeals: [] });
     await register;
 
     const patch = http.expectOne((candidate) => candidate.method === 'PATCH');

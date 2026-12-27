@@ -1,113 +1,124 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`trainer catalogs > credit every artist with all their sprites 1`] = `
-[
-  "Brumirage: 8",
-  "Beliot419: 7",
-  "kyledove: 7",
-  "hyo-oppa: 2",
-]
-`;
-
 exports[`trainer catalogs > give away the characters of the games and some card styles 1`] = `
 [
   {
     "artist": "hyo-oppa",
+    "category": "main",
     "id": "brendan",
     "price": 0,
   },
   {
     "artist": "Brumirage",
+    "category": "main",
     "id": "calem",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "dawn",
     "price": 0,
   },
   {
     "artist": "Beliot419",
+    "category": "main",
     "id": "elio",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "ethan",
     "price": 0,
   },
   {
     "artist": "kyledove",
+    "category": "main",
     "id": "florian-s",
     "price": 0,
   },
   {
     "artist": "Brumirage",
+    "category": "main",
     "id": "gloria",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "hilbert",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "hilda",
     "price": 0,
   },
   {
     "artist": "kyledove",
+    "category": "main",
     "id": "juliana-s",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "leaf-gen3",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "lucas",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "lyra",
     "price": 0,
   },
   {
     "artist": "hyo-oppa",
+    "category": "main",
     "id": "may",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "nate",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "red",
     "price": 0,
   },
   {
     "artist": null,
+    "category": "main",
     "id": "rosa",
     "price": 0,
   },
   {
     "artist": "Beliot419",
+    "category": "main",
     "id": "selene",
     "price": 0,
   },
   {
     "artist": "kyledove",
+    "category": "main",
     "id": "serena",
     "price": 0,
   },
   {
     "artist": "Brumirage",
+    "category": "main",
     "id": "victor",
     "price": 0,
   },

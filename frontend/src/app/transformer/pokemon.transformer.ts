@@ -3,12 +3,15 @@ import { Pokemon } from '../models/pokemon.model';
 
 const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
 
-// First generation names that capitalizing the API identifier gets wrong
+// Names that capitalizing the API identifier gets wrong
 const SPECIAL_NAMES: Record<string, string> = {
   'nidoran-f': 'Nidoran♀',
   'nidoran-m': 'Nidoran♂',
   farfetchd: 'Farfetch’d',
   'mr-mime': 'Mr. Mime',
+  'ho-oh': 'Ho-Oh',
+  'mime-jr': 'Mime Jr.',
+  'porygon-z': 'Porygon-Z',
 };
 
 export function toPokemonList(response: NamedApiResourceList): Pokemon[] {

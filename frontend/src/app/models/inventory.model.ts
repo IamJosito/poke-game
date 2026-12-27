@@ -1,4 +1,3 @@
-import { PokemonCopy } from './capture.model';
 import { AdminResource } from './admin.model';
 import { Wallet } from './wallet.model';
 
@@ -64,17 +63,6 @@ export type Checkout = {
   wallet: Wallet;
   inventory: Inventory;
 };
-
-/** What a visitor has after a request, with the signed wallet their browser keeps */
-export type GuestInventory = {
-  wallet: Wallet;
-  inventory: Inventory;
-  token: string;
-  /** Only when the starting batch has just given Pokémon */
-  copies?: PokemonCopy[];
-};
-export type GuestRescue = Rescue & { wallet: Wallet; token: string };
-export type GuestCheckout = Checkout & { token: string };
 
 export function cosmeticKey(kind: CosmeticKind, id: string): string {
   return `${kind}:${id}`;

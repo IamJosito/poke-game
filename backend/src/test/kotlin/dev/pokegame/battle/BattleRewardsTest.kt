@@ -8,6 +8,7 @@ import dev.pokegame.battle.BattleEvent.LevelUp
 import dev.pokegame.battle.BattleEvent.Rewards
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.pokedex.Pokedex
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -27,7 +28,7 @@ class BattleRewardsTest {
             listOf(
                 Fainted(SideId.RIVAL),
                 Experience(0, 100, 15, 100),
-                Rewards(15, 14),
+                Rewards(15, 16),
                 Ended(Outcome.WON),
             ),
             result.events.drop(2),
@@ -77,6 +78,42 @@ class BattleRewardsTest {
         assertTrue(result.events.indexOf(evolution) < result.events.indexOf(Ended(Outcome.WON)))
     }
 
+    /** What a Pokémon of [level], about to go up to the next one, evolves into with each of the seeds */
+    private fun evolutions(id: Int, level: Int, seeds: IntRange, item: String? = null): Set<Int> {
+        val almost = Pokedex.experienceToNext(id, level, 0) - 1
+        val state = battle(pokemon(id, level, "tackle", experience = almost).copy(heldItem = item), rattata)
+            .withRival { it.copy(hp = 1) }
+        return seeds.flatMap { seed ->
+            val result = BattleEngine.playTurn(state, Action.UseMove("tackle"), Action.UseMove("tackle"), Random(seed))
+            result.all<Evolved>().map { it.to }
+        }.toSet()
+    }
+
+    @Test
+    fun `it evolves into species of another generation, by happiness too`() {
+        // Golbat into Crobat, Chansey into Blissey, and Pichu into the Pikachu that was there before
+        assertEquals(setOf(169), evolutions(42, 31, 1..5))
+        assertEquals(emptySet(), evolutions(42, 30, 1..5))
+        assertEquals(setOf(242), evolutions(113, 24, 1..5))
+        assertEquals(setOf(25), evolutions(172, 11, 1..5))
+        assertEquals(emptySet(), evolutions(113, 23, 1..5))
+        // Not while it holds an Everstone, nor into those that are not in the game
+        assertEquals(emptySet(), evolutions(42, 31, 1..5, EVERSTONE))
+        assertEquals(emptySet(), evolutions(83, 40, 1..5))
+        // Sneasel, Piloswine and Happiny, which ask for what is not in the game, and Nincada, only into Ninjask
+        assertEquals(listOf(setOf(461), setOf(473), setOf(113)), listOf(215 to 24, 221 to 42, 440 to 11).map { (id, level) -> evolutions(id, level, 1..5) })
+        assertEquals(setOf(291), evolutions(290, 19, 1..20))
+    }
+
+    @Test
+    fun `who has several evolutions gets any of them`() {
+        assertEquals(setOf(106, 107, 237), evolutions(236, 19, 1..60))
+        assertEquals(setOf(196, 197, 470, 471), evolutions(133, 24, 1..60))
+        assertEquals(setOf(413, 414), evolutions(412, 19, 1..60))
+        // Slowking only comes from a trade
+        assertEquals(setOf(80), evolutions(79, 36, 1..10))
+    }
+
     @Test
     fun `an ability the evolution lacks becomes the one of its slot`() {
         // Caterpie to Metapod, Nidoran to Nidorina and Kadabra to Alakazam
@@ -120,5 +157,29 @@ class BattleRewardsTest {
 
         assertEquals(Rewards(25, 309), win(charmander, champion).all<Rewards>().single())
         assertEquals(Rewards(10, 0), win(charmander, BattleRules(OpponentKind.WILD)).all<Rewards>().single())
+    }
+
+    @Test
+    fun `the extra of the streak goes on the money of the trainer, rounded up once at the end`() {
+        val charmander = pokemon(CHARMANDER, 15, "scratch")
+        fun money(bonus: Int, difficulty: Difficulty = Difficulty.EASY, category: TrainerCategory = TrainerCategory.HIKER) =
+            win(charmander, BattleRules(OpponentKind.TRAINER, difficulty, category, moneyBonus = bonus)).all<Rewards>().single().money
+
+        // 23 + 12 / 2 = 29
+        assertEquals(listOf(29, 31, 32, 44), listOf(0, 5, 10, 50).map { money(it) })
+        // (10 + 6) * 1.25 = 20 and (12 + 6) * 1.25 = 22.5, which is 24.75 and not 23 * 1.1 = 25.3
+        assertEquals(22, money(10, Difficulty.HARD, TrainerCategory.YOUNGSTER))
+        assertEquals(25, money(10, Difficulty.HARD, TrainerCategory.BUG_CATCHER))
+    }
+
+    @Test
+    fun `an Amulet Coin doubles the extra of the streak too, but the Pay Days have none`() {
+        val rules = BattleRules(OpponentKind.TRAINER, Difficulty.EASY, TrainerCategory.HIKER, moneyBonus = 50)
+        val holder = pokemon(CHARMANDER, 15, "scratch").copy(heldItem = "amulet-coin")
+
+        // 29 * 1.5 = 43.5
+        assertEquals(88, win(holder, rules).all<Rewards>().single().money)
+        val state = battle(pokemon(CHARMANDER, 15, "scratch"), rattata, rules).withRival { it.copy(hp = 1) }
+        assertEquals(44 + 75, state.copy(coins = 75).turn().all<Rewards>().single().money)
     }
 }

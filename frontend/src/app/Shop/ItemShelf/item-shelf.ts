@@ -20,14 +20,13 @@ import { HeldItemIconComponent } from '../../shared/HeldItems/held-item-icon';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { AuthStore } from '../../store/auth.store';
 import { HeldItemStore } from '../../store/held-item.store';
 import { PriceStore } from '../../store/price.store';
 import { CartStore } from '../cart.store';
 import { itemSummary } from './item-summary';
 
-/** What can be done with an item: a visitor only looks at them */
-export type ItemState = 'account' | 'add' | 'inCart' | 'owned';
+/** What can be done with an item */
+export type ItemState = 'add' | 'inCart' | 'owned';
 
 /**
  * The shelf of the items to hold: each one is bought only once, and it is the trainer's also while
@@ -48,7 +47,6 @@ export type ItemState = 'account' | 'add' | 'inCart' | 'owned';
   host: { class: 'flex min-w-0 flex-col gap-3 md:min-h-0 md:flex-1' },
 })
 export class ItemShelfComponent {
-  protected readonly auth = inject(AuthStore);
   protected readonly heldItems = inject(HeldItemStore);
   private readonly cart = inject(CartStore);
   private readonly prices = inject(PriceStore);
@@ -64,9 +62,7 @@ export class ItemShelfComponent {
 
   /** What the trainer has is not known yet, so nothing is offered twice */
   protected readonly loading = computed(
-    () =>
-      !this.catalog().length ||
-      (this.auth.isLoggedIn() && !this.heldItems.loaded() && !this.heldItems.failed()),
+    () => !this.catalog().length || (!this.heldItems.loaded() && !this.heldItems.failed()),
   );
 
   /** What can still be bought first */
@@ -94,9 +90,6 @@ export class ItemShelfComponent {
   }
 
   private stateOf(id: string): ItemState {
-    if (!this.auth.isLoggedIn()) {
-      return 'account';
-    }
     if (this.heldItems.owned().has(id)) {
       return 'owned';
     }

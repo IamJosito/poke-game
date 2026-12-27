@@ -30,18 +30,6 @@ export type Reward = {
   wallet: Wallet;
 };
 
-/** A reward for a visitor without an account, with the signed wallet their browser keeps */
-export type GuestReward = Reward & {
-  token: string;
-  /** Only the arcade says it: what the next capture of the game pays */
-  nextReward?: number;
-};
-
-/** A visitor's wallet as this browser keeps it; only `token` counts for the server */
-export type GuestWallet = Wallet & {
-  token: string;
-};
-
 export const EMPTY_WALLET: Wallet = { pokedollars: 0, shinyTokens: 0 };
 
 /** The most a wallet can hold, in the whole game */

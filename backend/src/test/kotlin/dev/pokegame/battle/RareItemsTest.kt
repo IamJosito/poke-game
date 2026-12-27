@@ -342,12 +342,19 @@ class RareItemsTest : DuelTest() {
 
     @Test
     fun `Eviolite makes tougher those that evolve in any official game`() {
-        val beyond = listOf("golbat", "primeape", "magneton", "onix", "lickitung", "rhydon", "chansey", "tangela", "seadra", "scyther", "electabuzz", "magmar", "porygon")
         val here = Pokedex.species.mapNotNull { it.evolution?.from }.toSet()
-        val later = STILL_EVOLVING - here
-        assertEquals(here, STILL_EVOLVING - later)
-        assertEquals(beyond.toSet(), later.map { Pokedex.species(it).name.lowercase() }.toSet())
-        assertEquals(83, STILL_EVOLVING.size)
+        assertTrue(STILL_EVOLVING.containsAll(here))
+        // Into one of a later generation: they are here also before it is in the game
+        val later = setOf(
+            "primeape", "magneton", "lickitung", "rhydon", "tangela", "electabuzz", "magmar", "togetic", "aipom", "yanma",
+            "murkrow", "misdreavus", "girafarig", "dunsparce", "gligar", "sneasel", "piloswine", "porygon2", "stantler",
+            "ursaring", "bisharp",
+        )
+        val evolving = STILL_EVOLVING.map { Pokedex.species(it).name }.toSet()
+        assertTrue(evolving.containsAll(later))
+        assertEquals(emptySet(), evolving - later - here.map { Pokedex.species(it).name }.toSet())
+        // Only their forms of Galar and Hisui evolve
+        assertEquals(emptySet(), STILL_EVOLVING intersect setOf(83, 122, 211, 222))
 
         fun taken(id: Int, move: String, item: String?) = duel(plain(charizard, move), plain(id, "splash").holding(item)).play(move)
         for (move in listOf("slash", "flamethrower")) {

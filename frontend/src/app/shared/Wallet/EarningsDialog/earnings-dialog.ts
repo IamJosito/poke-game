@@ -10,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { WalletStore } from '../../../store/wallet.store';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
-import { Rarity, RARITY_COLORS, rarityKey } from '../../../Minigames/rarity';
+import { Rarity, rarityKey } from '../../../Minigames/rarity';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { REWARDS } from '../rewards';
 import { AmountPipe } from '../../AmountPipe/amount.pipe';
@@ -38,7 +38,6 @@ export class EarningsDialogComponent {
   protected readonly captures = RARITIES.map((rarity) => ({
     rarity,
     key: rarityKey(rarity),
-    color: RARITY_COLORS[rarity],
     amount: REWARDS.storyCapture[rarity],
   }));
 

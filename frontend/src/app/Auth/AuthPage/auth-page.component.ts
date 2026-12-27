@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { SPECIES_COUNT } from '../../catalog/species';
 import { AuthStore } from '../../store/auth.store';
 import { menuIconUrl } from '../../transformer/pokemon.transformer';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
@@ -25,6 +26,7 @@ const GREETERS = [1, 4, 7, 25];
 export class AuthPageComponent {
   protected readonly form: AuthForm = inject(ActivatedRoute).snapshot.data['form'];
   protected readonly greeters = GREETERS.map(menuIconUrl);
+  protected readonly speciesCount = SPECIES_COUNT;
 
   private readonly authStore = inject(AuthStore);
 

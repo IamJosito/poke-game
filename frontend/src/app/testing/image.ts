@@ -3,14 +3,17 @@ import { CREATE_IMAGE } from '../services/image-preloader.service';
 
 /**
  * The test DOM never downloads images: these ones finish when the test says so, or on
- * their own with `automatic`.
+ * their own with `automatic`: at once with `cached`, as those the browser already has.
  */
 export class FakeImage {
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   private url = '';
 
-  constructor(private readonly automatic: boolean) {}
+  constructor(
+    private readonly automatic: boolean,
+    private readonly cached = false,
+  ) {}
 
   get src(): string {
     return this.url;
@@ -18,7 +21,9 @@ export class FakeImage {
 
   set src(url: string) {
     this.url = url;
-    if (this.automatic) {
+    if (this.cached) {
+      this.load();
+    } else if (this.automatic) {
       queueMicrotask(() => this.load());
     }
   }
@@ -32,10 +37,10 @@ export class FakeImage {
   }
 }
 
-export function fakeImages({ automatic = false } = {}) {
+export function fakeImages({ automatic = false, cached = false } = {}) {
   const images: FakeImage[] = [];
   const create = () => {
-    const image = new FakeImage(automatic);
+    const image = new FakeImage(automatic, cached);
     images.push(image);
     return image as unknown as HTMLImageElement;
   };

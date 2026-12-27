@@ -1,4 +1,6 @@
-// The picture of a scene and its frame: the game frame and the entry to the story share it
+@use 'sass:list';
+
+// The picture of a scene and its frame: the game frame and the pages of the battles share it
 .pg-scene {
   position: relative;
   border-radius: var(--r4);
@@ -18,11 +20,106 @@
 .pg-noc {
   background-image: url(/assets/ui/noche.png);
 }
+// The zones of the battles, by the name of their picture: the meadow and the forest are the ones
+// of `pg-com` and `pg-noc`
+$zones: (
+  pradera: combate,
+  bosque: noche,
+  costa: costa,
+  cueva: cueva,
+  ruinas: ruinas,
+  nieve: nieve,
+  volcan: volcan,
+  dragon: dragon,
+  gimnasio: gimnasio,
+  torneo: torneo,
+  liga: liga,
+);
+@each $zone, $picture in $zones {
+  .pg-#{$zone} {
+    background-image: url(/assets/ui/#{$picture}.png);
+  }
+}
+// The platforms are of the ground of each scene: its light, its colour, its shade and its edge. The
+// ones with no colours here are green, as the grass of the meadow
+$platforms: (
+  bosque: (
+    #74b39a,
+    #458672,
+    #306759,
+    #1d443f,
+  ),
+  costa: (
+    #f3dda4,
+    #dcbd79,
+    #c39f5b,
+    #9c7a3f,
+  ),
+  cueva: (
+    #8f86a6,
+    #6d6385,
+    #544b6b,
+    #3a3350,
+  ),
+  ruinas: (
+    #b9b08a,
+    #978d69,
+    #786f50,
+    #575039,
+  ),
+  nieve: (
+    #ffffff,
+    #dcebf8,
+    #b7d0e8,
+    #8aa9c9,
+  ),
+  volcan: (
+    #a06a62,
+    #7c4b47,
+    #5f3535,
+    #422325,
+  ),
+  dragon: (
+    #a3b1e6,
+    #7f8fd0,
+    #6272b4,
+    #46548f,
+  ),
+  gimnasio: (
+    #e9c48c,
+    #cf9f62,
+    #b5834a,
+    #8a5f30,
+  ),
+  torneo: (
+    #7f97dd,
+    #5b74c4,
+    #4459a6,
+    #2f3f7b,
+  ),
+  liga: (
+    #8873b8,
+    #67539a,
+    #523f80,
+    #362756,
+  ),
+);
 .pg-plat {
   position: absolute;
   border-radius: 50%;
   background: radial-gradient(ellipse at 50% 35%, #a6dd84, #6cb857 60%, #4c9443);
   box-shadow: 0 5px 0 #37763a;
+}
+@each $zone, $colours in $platforms {
+  .pg-#{$zone} .pg-plat {
+    background: radial-gradient(
+      ellipse at 50% 35%,
+      list.nth($colours, 1),
+      list.nth($colours, 2) 60%,
+      list.nth($colours, 3)
+    );
+    box-shadow: 0 5px 0 list.nth($colours, 4);
+  }
 }
 
 .pg-scene {

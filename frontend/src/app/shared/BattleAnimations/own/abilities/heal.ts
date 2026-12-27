@@ -1,10 +1,10 @@
 import type { OwnMove } from '../frame';
 import { inn, mix, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 
 /** Those that give HP back or cure a status */
 export default {
-  regenerator: ofPieces(
+  regenerator: ofAbility(
     1.4,
     12260,
     [
@@ -26,7 +26,7 @@ export default {
       K.heal(0.3, 1.35);
     },
   ),
-  'natural-cure': ofPieces(
+  'natural-cure': ofAbility(
     1.4,
     12428,
     [
@@ -40,7 +40,7 @@ export default {
       K.icon('mas', 'cura', 0.4, 1.3, { w: 'A', r: 15, dy: -82 });
     },
   ),
-  'shed-skin': ofPieces(
+  'shed-skin': ofAbility(
     1.4,
     12472,
     [
@@ -59,7 +59,7 @@ export default {
       K.rise('brillo', 'cura', { t0: 0.3, t1: 1.3, n: 9, life: 0.5 });
     },
   ),
-  hydration: ofPieces(
+  hydration: ofAbility(
     1.4,
     12609,
     [
@@ -80,7 +80,7 @@ export default {
       K.icon('mas', 'cura', 0.6, 1.32, { w: 'A', r: 15, dy: -82 });
     },
   ),
-  'rain-dish': ofPieces(
+  'rain-dish': ofAbility(
     1.4,
     12746,
     [
@@ -101,7 +101,7 @@ export default {
       K.heal(0.45, 1.35, 'A', 'agua');
     },
   ),
-  'ice-body': ofPieces(
+  'ice-body': ofAbility(
     1.4,
     12852,
     [

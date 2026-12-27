@@ -1,8 +1,11 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { SPECIES_COUNT } from '../../catalog/species';
 import { FriendCard } from '../../models/friend.model';
+import { GymDifficulty, HallOfFame } from '../../models/gym.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { CaptureStore } from '../../store/capture.store';
+import { GymStore } from '../../store/gym.store';
 import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { ReputationStore } from '../../store/reputation.store';
@@ -16,8 +19,6 @@ import {
 import { findSprite } from '../catalog/catalog';
 import { TeamMember, TrainerCardData } from './designs/card-design';
 
-/** The species of the first generation, the ones the Pokédex counts */
-const POKEDEX_SIZE = 151;
 const TEAM_SIZE = 6;
 
 /**
@@ -32,6 +33,7 @@ export class TrainerCardDataService {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly wallet = inject(WalletStore);
   private readonly reputation = inject(ReputationStore);
+  private readonly gyms = inject(GymStore);
   private readonly languageService = inject(LanguageService);
   private readonly user = inject(SessionStorageService).user;
 
@@ -61,33 +63,46 @@ export class TrainerCardDataService {
       trainerId: String(user?.id ?? 0).padStart(6, '0'),
       money: this.wallet.wallet().pokedollars,
       caught: this.caughtIds().size,
-      total: POKEDEX_SIZE,
+      total: SPECIES_COUNT,
       startedAt: user?.createdAt ? this.formatDate(user.createdAt) : null,
       sprite: this.sprite(this.trainerStore.spriteId()),
       team: this.team(),
+      medals: this.gyms.medals(),
+      hall: this.hall(user?.hallOfFame),
       reputation: this.user() ? this.reputation.reputation() : null,
     };
   });
 
-  /** Asks for what the card needs: what was bought, the money and the dates of the captures */
+  /** The same with the medals and the Hall of Fame of the hard league */
+  readonly hardData = computed((): TrainerCardData => ({
+    ...this.data(),
+    medals: this.gyms.hardMedals(),
+    hall: this.hall(this.user()?.hardHallOfFame),
+  }));
+
+  /** Asks for what the card needs: what was bought, the money, the medals and the dates of the captures */
   load(): void {
     this.inventory.show();
     this.wallet.show();
     this.reputation.show();
     this.captureStore.loadCopies();
+    void this.gyms.load();
   }
 
-  /** What the card of a friend shows. Their team comes once the Pokémon are loaded */
-  ofFriend(card: FriendCard): TrainerCardData {
+  /** What the card of a friend shows, with the medals of that league. Their team comes once the Pokémon are loaded */
+  ofFriend(card: FriendCard, difficulty: GymDifficulty): TrainerCardData {
+    const hard = difficulty === 'hard';
     return {
       name: card.username,
       trainerId: String(card.id).padStart(6, '0'),
       money: null,
       caught: card.caught,
-      total: POKEDEX_SIZE,
+      total: SPECIES_COUNT,
       startedAt: this.formatDate(card.createdAt),
       sprite: this.sprite(card.trainerSprite ?? DEFAULT_SPRITE_ID),
       team: this.members(card.team),
+      medals: hard ? card.hardMedals : card.medals,
+      hall: this.hall(hard ? card.hardHallOfFame : card.hallOfFame),
       reputation: card.reputation,
     };
   }
@@ -107,6 +122,16 @@ export class TrainerCardDataService {
   private sprite(id: string): TrainerCardData['sprite'] {
     const { artist } = findSprite(id);
     return { url: trainerSpriteUrl(id), name: trainerSpriteName(id), artist };
+  }
+
+  private hall(entered: HallOfFame | undefined): string | null {
+    if (!entered) {
+      return null;
+    }
+    const date = this.formatDate(entered.firstAt);
+    return entered.times > 1
+      ? this.languageService.translate('trainer.hallTimes', { date, times: entered.times })
+      : date;
   }
 
   private formatDate(iso: string): string {

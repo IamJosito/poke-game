@@ -6,6 +6,9 @@
       <span data-blocked>{{ blocks().join(' ') }}</span>
     } @else {
       {{ message() }}
+      @if (hint()) {
+        <span class="pg-help" data-hint>{{ hint() }}</span>
+      }
       @if (choosing()) {
         <span class="pg-help" data-help>{{
           (phone() ? 'battle.holdToSee' : 'battle.pointToSee') | translate

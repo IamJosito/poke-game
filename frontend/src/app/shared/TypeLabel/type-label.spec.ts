@@ -23,6 +23,17 @@ describe('TypeLabelComponent', () => {
     expect(element.textContent!.trim()).toBe('Fuego');
   });
 
+  it('shows three letters where the name does not fit, and still says it whole', async () => {
+    const fixture = TestBed.createComponent(TypeLabelComponent);
+    fixture.componentRef.setInput('type', 'electric');
+    fixture.componentRef.setInput('short', true);
+    await fixture.whenStable();
+    const label = (fixture.nativeElement as HTMLElement).querySelector('.pg-type')!;
+
+    expect(label.textContent).toBe('ELE');
+    expect(label.getAttribute('aria-label')).toBe('Electric');
+  });
+
   it('has an icon and a colour for every type', () => {
     expect(
       Object.fromEntries(POKEMON_TYPES.map((type) => [type, [typeIconUrl(type), typeColor(type)]])),

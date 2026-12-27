@@ -15,6 +15,11 @@
   <form class="flex flex-col gap-3" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <h1>{{ 'auth.createAccount' | translate }}</h1>
     <p class="pg-mut">{{ 'auth.registerIntro' | translate }}</p>
+    @if (authStore.guestPokemon(); as count) {
+      <p class="text-sm font-bold text-[#b3261e]" role="status" data-testid="guest-loss">
+        {{ 'auth.registerLoss' | translate: { count } }}
+      </p>
+    }
 
     <label class="pg-fld">
       {{ 'auth.username' | translate }}

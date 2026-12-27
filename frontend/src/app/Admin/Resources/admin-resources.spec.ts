@@ -6,7 +6,7 @@ import { AdminUser } from '../../models/admin.model';
 import { ADMIN_URL } from '../../services/admin.service';
 import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL } from '../../services/capture.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { AdminStore } from '../../store/admin.store';
@@ -66,9 +66,7 @@ describe('AdminResourcesComponent', () => {
       http.match('/api/wallet').forEach((request) => request.flush({}));
     };
     TestBed.tick();
-    http
-      .expectOne(FIRST_GENERATION_URL)
-      .flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur'));
     const accounts = http.expectOne((request) => request.url === USERS_URL);
     expect(accounts.request.params.toString()).toBe('query=&offset=0&limit=50');
     accounts.flush({ users: [OAK, ELM, MISTY, BROCK], total: 4 });
@@ -368,7 +366,7 @@ describe('AdminResourcesComponent', () => {
     TestBed.tick();
     http.match(`${AUTH_URL}/me`);
     http.match(CAPTURES_URL).forEach((request) => request.flush({ captures: [] }));
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     http
       .expectOne((request) => request.url === USERS_URL)
       .flush(null, { status: 500, statusText: 'Server Error' });

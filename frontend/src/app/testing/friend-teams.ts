@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { FriendTeam, TeamPokemon } from '../models/friend-team.model';
 import { FRIEND_TEAMS_URL } from '../services/friend-team.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { pokemonListResponse } from './pokemon';
 
 /** A Pokémon of a team with nothing special but what [data] says */
@@ -52,9 +52,7 @@ const NAMES = [
 
 /** Answers with the names of the first nine species, which the page asks for on its own */
 export function flushSpecies(http: HttpTestingController): void {
-  http
-    .match(FIRST_GENERATION_URL)
-    .forEach((request) => request.flush(pokemonListResponse(...NAMES)));
+  http.match(POKEMON_LIST_URL).forEach((request) => request.flush(pokemonListResponse(...NAMES)));
 }
 
 export function flushTeams(http: HttpTestingController, teams: FriendTeam[]): void {

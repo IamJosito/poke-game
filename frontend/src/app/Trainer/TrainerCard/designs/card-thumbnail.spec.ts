@@ -14,6 +14,8 @@ const DATA: TrainerCardData = {
   startedAt: '01/05/2023',
   sprite: { url: '/assets/trainers/red.png', name: 'Red', artist: null },
   team: [],
+  medals: [],
+  hall: null,
 };
 
 describe('CardThumbnailComponent', () => {

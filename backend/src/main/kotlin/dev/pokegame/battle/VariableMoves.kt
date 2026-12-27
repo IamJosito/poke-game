@@ -62,6 +62,14 @@ private const val MAX_PUNISHMENT = 200
 private val MAGNITUDES = listOf(5 to 10, 10 to 30, 20 to 50, 30 to 70, 20 to 90, 10 to 110, 5 to 150)
 private const val LOWEST_MAGNITUDE = 4
 
+/** Normalize leaves these with the type they have, as it already depends on something */
+private val ABNORMAL = setOf(
+    "hidden-power", "judgment", "multi-attack", "natural-gift", "revelation-dance", "techno-blast", TERRAIN_PULSE, WEATHER_BALL,
+)
+
+/** Whether the Normalize of who uses [move] does something to it */
+internal fun normalizes(move: String?): Boolean = move != null && move != BattleConfig.STRUGGLE && move !in ABNORMAL
+
 /** The one of the two fusion moves that has worked in that [turn] */
 @Serializable
 data class Fused(val move: String, val turn: Int)
@@ -134,9 +142,10 @@ internal fun Move.usedBy(user: Combatant, target: Combatant, conditions: Conditi
     SECRET_POWER -> on(conditions.terrain)
     "grassy-glide" -> takeIf { conditions.terrain == Terrain.GRASSY && user.grounded }?.copy(priority = priority + 1)
     else -> null
-} ?: inHandsOf(user)).let {
+} ?: inHandsOf(user)).let { if (user.ability == NORMALIZE && normalizes(id)) it.copy(type = "normal") else it }.let {
     val charged = (conditions.ionized && it.type == "normal") || Volatile.ELECTRIFIED in user.volatiles
-    if (charged) it.copy(type = "electric") else it
+    val hastened = user.rules?.hastens?.invoke(it) ?: 0
+    if (charged || hastened != 0) it.copy(type = if (charged) "electric" else it.type, priority = it.priority + hastened) else it
 }
 
 /** The move [id] as the active Pokémon of [side] uses it now */
@@ -307,8 +316,7 @@ internal fun BattleTurn.enrage(side: SideId) {
 internal fun BattleTurn.burnOut(side: SideId, type: String = "fire", told: MessageKey = MessageKey.BURNT_OUT) {
     if (active(side).fainted) return
     update(side) { user ->
-        val types = user.typeOverride ?: Pokedex.species(user.transformed?.pokemonId ?: user.pokemon.pokemonId).types
-        user.retyped(types.map { if (it == type) NO_TYPE else it })
+        user.retyped(user.ownTypes.map { if (it == type) NO_TYPE else it })
     }
     message(told, side)
 }

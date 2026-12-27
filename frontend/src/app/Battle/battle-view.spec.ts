@@ -1,4 +1,4 @@
-import { loadCatalog } from '../catalog/pokedex-catalog';
+import { loadWholeCatalog } from '../testing/catalog';
 import { battleOf, memberOf } from '../testing/battle';
 import {
   battleSprite,
@@ -7,6 +7,7 @@ import {
   hpClass,
   likelyAbilities,
   likelyMoves,
+  spriteOf,
   statRows,
 } from './battle-view';
 import { statsOf } from '../testing/battle';
@@ -22,13 +23,25 @@ describe('battle view', () => {
     ]).toMatchSnapshot();
   });
 
+  it('draws a Pokémon as it is seen: turned into another one, in disguise or in another form', () => {
+    const look = { pokemonId: 6, shiny: true };
+    const all = [
+      memberOf({ sprite: '10013' }),
+      memberOf({ sprite: '10013', disguise: look }),
+      memberOf({ disguise: { ...look, sprite: '493-fire' }, transformedInto: look }),
+      memberOf({ disguise: { ...look, sprite: '493-fire' } }),
+    ];
+    expect(all.map((member) => spriteOf(member, { back: true }))).toMatchSnapshot();
+    expect(spriteOf(all[1], { plain: true })).not.toContain('shiny');
+  });
+
   it('knows the moves of the player and guesses those of the rival', async () => {
     const battle = battleOf({
       player: { active: 0, members: [memberOf()] },
       rival: { active: 0, members: [memberOf({ pokemonId: 37, level: 12, moves: [] })] },
     });
 
-    const moves = likelyMoves(battle, await loadCatalog());
+    const moves = likelyMoves(battle, await loadWholeCatalog());
 
     expect(moves.slice(0, 4)).toEqual(['scratch', 'growl', 'ember', 'smokescreen']);
     expect(moves.slice(4)).toContain('ember');
@@ -41,7 +54,7 @@ describe('battle view', () => {
       rival: { active: 0, members: [memberOf({ pokemonId: 37 }), memberOf({ pokemonId: 9999 })] },
     });
 
-    expect(likelyAbilities(battle, await loadCatalog())).toEqual([
+    expect(likelyAbilities(battle, await loadWholeCatalog())).toEqual([
       'blaze',
       'solar-power',
       'flash-fire',

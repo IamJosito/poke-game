@@ -23,18 +23,22 @@
   </header>
   <div class="g fxh">
     <p id="full-boxes-heading" class="text-[17px]">
-      {{ 'fullBoxes.message' | translate: { name: name() } }}
+      {{ (paid() ? 'fullBoxes.message' : 'fullBoxes.messageUnpaid') | translate: { name: name() } }}
     </p>
-    <p class="flex justify-between gap-3">
-      <span>{{ 'wallet.pokedollars' | translate }}</span>
-      <b class="tabular-nums" data-testid="full-pokedollars"
-        >+{{ capture().pokedollars | amount }} ₽</b
-      >
-    </p>
-    <p class="flex justify-between gap-3">
-      <span>{{ 'wallet.shinyTokens' | translate }}</span>
-      <b class="tabular-nums" data-testid="full-tokens">+{{ capture().shinyTokens | amount }} ✦</b>
-    </p>
+    @if (paid()) {
+      <p class="flex justify-between gap-3">
+        <span>{{ 'wallet.pokedollars' | translate }}</span>
+        <b class="tabular-nums" data-testid="full-pokedollars"
+          >+{{ capture().pokedollars | amount }} ₽</b
+        >
+      </p>
+      <p class="flex justify-between gap-3">
+        <span>{{ 'wallet.shinyTokens' | translate }}</span>
+        <b class="tabular-nums" data-testid="full-tokens"
+          >+{{ capture().shinyTokens | amount }} ✦</b
+        >
+      </p>
+    }
     <div class="pg-well flex items-center justify-between gap-3">
       <b>{{ 'fullBoxes.occupied' | translate }}</b>
       <b class="tabular-nums">{{ boxes() }} / {{ boxes() }}</b>

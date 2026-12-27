@@ -2,6 +2,11 @@ import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
+import { PokemonType } from '../models/pokemon-detail.model';
+import { Earnings } from '../models/wallet.model';
+import { GymWin, LeagueBattle, LeagueEnd } from '../models/gym.model';
+import type { TournamentBattle, TournamentEnd } from '../models/tournament.model';
+import { Rarity } from '../Minigames/rarity';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
 
 const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
@@ -11,8 +16,32 @@ export const LAST_ANIMATED = 649;
 
 export const BALL_URL = `${SPRITES_URL}/items/poke-ball.png`;
 
-export function battleSprite(id: number, { back = false, shiny = false } = {}): string {
+/** What tells how a Pokémon is drawn: `sprite` is that of its form, when it is not its own */
+type Look = { pokemonId: number; shiny: boolean; sprite?: string };
+
+/** As it is seen on the battlefield: turned into another one, in disguise or in another form */
+export function lookOf(member: BattleMember): Look {
+  return member.transformedInto ?? member.disguise ?? member;
+}
+
+/** The sprite of a Pokémon as it is seen on the battlefield */
+export function spriteOf(member: BattleMember, { back = false, plain = false } = {}): string {
+  const { pokemonId, shiny, sprite } = lookOf(member);
+  return battleSprite(pokemonId, { back, shiny: shiny && !plain, sprite });
+}
+
+export function battleSprite(
+  id: number,
+  {
+    back = false,
+    shiny = false,
+    sprite,
+  }: { back?: boolean; shiny?: boolean; sprite?: string } = {},
+): string {
   const folder = `${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}`;
+  if (sprite) {
+    return `${ANIMATED_URL}/${folder}${sprite}.gif`;
+  }
   return id <= LAST_ANIMATED
     ? `${ANIMATED_URL}/${folder}${id}.gif`
     : `${SPRITES_URL}/pokemon/${folder}${id}.png`;
@@ -30,10 +59,18 @@ export function likelyMoves({ player, rival }: Battle, catalog: PokedexCatalog):
 }
 
 /** The abilities that may be seen in a battle, which are not told: all those of its species */
-export function likelyAbilities({ player, rival }: Battle, catalog: PokedexCatalog): string[] {
-  return [...player.members, ...rival.members].flatMap(
-    ({ pokemonId }) => catalog.speciesAbilities[pokemonId] ?? [],
-  );
+export function likelyAbilities(battle: Battle, catalog: PokedexCatalog): string[] {
+  return speciesOf(battle).flatMap((id) => catalog.speciesAbilities[id] ?? []);
+}
+
+/** The species of both teams */
+export function speciesOf({ player, rival }: Battle): number[] {
+  return [...player.members, ...rival.members].map(({ pokemonId }) => pokemonId);
+}
+
+/** Out of 100, and never 0 while there is any left */
+export function hpPercent({ hp, maxHp }: BattleMember): number {
+  return hp > 0 ? Math.max(1, Math.round((hp / maxHp) * 100)) : 0;
 }
 
 /** Green, yellow from half and red from a fifth of the HP: the class of the bar */
@@ -47,7 +84,7 @@ export function expPercent(experience: number, toNext: number): number {
   return total > 0 ? Math.round((experience / total) * 1000) / 10 : 0;
 }
 
-export function genderSign(member: BattleMember): string {
+export function genderSign(member: Pick<BattleMember, 'gender'>): string {
   return member.gender === 'male' ? '♂' : member.gender === 'female' ? '♀' : '';
 }
 
@@ -122,8 +159,44 @@ export type BerryView = {
   params: { item: string; name: string; count: number | string };
 };
 
+/** The wild Pokémon a battle was with, once it is over */
+export type WildView = {
+  pokemonId: number;
+  name: string;
+  image: string;
+  shiny: boolean;
+  types: PokemonType[];
+  level: number;
+  /** Only when it was caught; `copy` is which one of its species, or null when it was not kept */
+  caught?: {
+    rarity: Rarity;
+    isNew: boolean;
+    copy: number | null;
+    full: boolean;
+    /** What the capture paid */
+    earned: Earnings;
+  };
+};
+
+/** How a battle against a gym leader ended */
+export type GymView = {
+  leader: string;
+  medal: number;
+  /** What it gave; null when it was lost */
+  win: GymWin | null;
+  /** How many of the Pokémon of the leader fainted, out of `all` */
+  beaten: number;
+  all: number;
+};
+
+/** How a battle of the league was won: a lost one is told in the page of the league */
+export type LeagueView = LeagueBattle & { end: LeagueEnd };
+
+/** How a battle of the tournament ended, won or lost */
+export type TournamentView = TournamentBattle & { end: TournamentEnd };
+
 export type ResultView = {
-  outcome: 'WON' | 'LOST';
+  outcome: 'WON' | 'LOST' | 'CAUGHT';
   trainer: boolean;
   experience: number;
   reputation: number;
@@ -133,6 +206,14 @@ export type ResultView = {
   runWins?: number;
   /** The wins counted for the next rare item to choose; only in the story at very hard */
   rare?: { wins: number; of: number };
+  /** Only against a wild one that could be caught, unless it won */
+  wild?: WildView;
+  /** Only against a gym leader */
+  gym?: GymView;
+  /** Only in the league */
+  league?: LeagueView;
+  /** Only in the tournament */
+  tournament?: TournamentView;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };

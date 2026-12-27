@@ -1,23 +1,23 @@
 import type { OwnMove } from '../frame';
 import { TAU, mix, soft, span } from '../maths';
-import { K, ofPieces } from '../pieces';
+import { K, ofAbility } from '../pieces';
 
 /** Those that tell something, copy or hold the other one */
 export default {
-  anticipation: ofPieces(1.4, 13113, [[0.02, 'locked']], () => {
+  anticipation: ofAbility(1.4, 13113, [[0.02, 'locked']], () => {
     K.sway(0.1, 0.6, 3, 60);
     K.icon('aviso', 'oro', 0.08, 1.3, { w: 'A', r: 22, dy: -86, mode: 'shake' });
     K.rings('oro', { t0: 0.08, n: 2, gap: 0.25 });
     K.rain('gota', 'agua', { w: 'A', t0: 0.3, t1: 0.7, n: 4, r: 5, h: 0, slant: 0 });
   }),
-  forewarn: ofPieces(1.5, 13126, [[0.02, 'typePsychic']], () => {
+  forewarn: ofAbility(1.5, 13126, [[0.02, 'typePsychic']], () => {
     K.dk(0.55);
     K.icon('ojo', 'psi', 0.05, 1.4, { w: 'A', r: 20, dy: -84 });
     K.waves('psi', { w: 'D', to: 'A', t0: 0.15, n: 4, gap: 0.14 });
     K.icon('carta', 'oro', 0.5, 1.4, { r: 20, dy: -30, mode: 'float' });
     K.icon('aviso', 'rojo', 0.6, 1.4, { r: 9, dy: -30, mode: 'float' });
   }),
-  trace: ofPieces(1.5, 13170, [[0.02, 'typePsychic']], (t, _s, A, D) => {
+  trace: ofAbility(1.5, 13170, [[0.02, 'typePsychic']], (t, _s, A, D) => {
     K.dk(0.4);
     const u = soft(span(t, 0.2, 0.8));
     for (const [w, q] of [
@@ -47,7 +47,7 @@ export default {
     );
     K.tint('A', 'aural', 0.4, 0.8, 1.42);
   }),
-  imposter: ofPieces(
+  imposter: ofAbility(
     1.7,
     13400,
     [
@@ -75,7 +75,7 @@ export default {
       K.hit(1.2, 'rosa', { w: 'A', n: 0, star: 40, ring: 100, sp: 20, shake: 2 });
     },
   ),
-  'mold-breaker': ofPieces(
+  'mold-breaker': ofAbility(
     1.4,
     13661,
     [
@@ -102,7 +102,7 @@ export default {
       K.aura('oro', { t0: 0.4, t1: 1.35, n: 24 });
     },
   ),
-  'neutralizing-gas': ofPieces(1.9, 13922, [[0.02, 'typePoison']], (_t, s) => {
+  'neutralizing-gas': ofAbility(1.9, 13922, [[0.02, 'typePoison']], (_t, s) => {
     K.dk(0.35);
     K.clouds('veneno', {
       w: 'C',
@@ -117,7 +117,7 @@ export default {
     K.wash('veneno', 0.16, 0.2, 1.8);
     K.icon('calavera', 'veneno', 0.4, 1.2, { w: 'A', r: 15, dy: -86 });
   }),
-  pressure: ofPieces(1.5, 13811, [[0.02, 'curse']], (t, s, _A, D) => {
+  pressure: ofAbility(1.5, 13811, [[0.02, 'curse']], (t, s, _A, D) => {
     K.dk(0.75);
     K.wash('sombra', 0.16, 0.05, 1.4);
     for (let i = 0; i < 5; i++) {
@@ -136,18 +136,19 @@ export default {
     K.quake(0.1, 0.8, 3);
     K.aura('sombra', { t0: 0.03, t1: 1.4, n: 28, size: 14 });
   }),
-  unaware: ofPieces(1.4, 13917, [[0.02, 'daze']], () => {
+  unaware: ofAbility(1.4, 13917, [[0.02, 'daze']], () => {
     K.icon('duda', 'luz', 0.05, 1.3, { w: 'A', r: 19, dy: -84 });
     K.lean(0.1, 1.1, 0.14);
     K.icon('flecha', 'cura', 0.1, 0.6, { r: 13, dx: -14, dy: -20 });
     K.icon('flecha', 'cura', 0.15, 0.65, { r: 13, dx: 14, dy: -20 });
     K.clouds('luz', { t0: 0.5, t1: 1.3, n: 4, W: 60, H: 30, r: 9 });
   }),
-  'serene-grace': ofPieces(1.4, 14209, [[0.02, 'typeFairy']], (_t, _s, A) => {
+  'serene-grace': ofAbility(1.4, 14209, [[0.02, 'typeFairy']], (_t, _s, A) => {
+    const top = A.y + K.lower(A.y, 78 + 8 + 2);
     K.ln(
       Array.from({ length: 25 }, (_, i) => [
         A.x + Math.cos((i / 24) * TAU) * 30,
-        A.y - 78 + Math.sin((i / 24) * TAU) * 8,
+        top - 78 + Math.sin((i / 24) * TAU) * 8,
       ]),
       4,
       'oro',
@@ -157,7 +158,7 @@ export default {
       K.gl('ala', A.x + k * 56, A.y - 10, 26 * K.env(0.1, 1.3), k * 0.2, 'luz', 0.9, 1, k);
     K.rise('brillo', 'oro', { n: 12, t0: 0.1, t1: 1.35, r: 7, life: 0.55 });
   }),
-  'arena-trap': ofPieces(1.6, 14284, [[0.02, 'typeGround']], (t, s, _A, D) => {
+  'arena-trap': ofAbility(1.6, 14284, [[0.02, 'typeGround']], (t, s, _A, D) => {
     K.dk(0.2);
     const q = K.env(0.05, 1.5, 0.3, 0.25);
     for (let i = 0; i < 4; i++)
@@ -175,7 +176,7 @@ export default {
     for (const k of [-1, 1])
       K.gl('cuerno', D.x + k * 62, D.foot - 14, 20 * q, k > 0 ? Math.PI + 0.5 : -0.5, 'lodo');
   }),
-  'magnet-pull': ofPieces(1.5, 14452, [[0.02, 'typeElectric']], (t, _s, A, D) => {
+  'magnet-pull': ofAbility(1.5, 14452, [[0.02, 'typeElectric']], (t, _s, A, D) => {
     K.dk(0.35);
     for (const k of [-1, 1])
       for (let j2 = 1; j2 < 4; j2++)
@@ -191,7 +192,7 @@ export default {
     K.drain('metal', { k: 'gema', n: 8, t0: 0.1, t1: 0.6, r: 7, arc: 20 });
     K.sway(0.4, 1.2, 3, 40, 'D');
   }),
-  infiltrator: ofPieces(1.5, 14589, [[0.02, 'typeGhost']], (t, s, A, D, z) => {
+  infiltrator: ofAbility(1.5, 14589, [[0.02, 'typeGhost']], (t, s, A, D, z) => {
     K.dk(0.55);
     K.wall('psi', -0.4, 1.4, { w: 'D', k: 'carta', rows: 2, r: 17, d: 56 });
     s.ghost.push({

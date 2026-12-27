@@ -2,11 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CAPTURES_URL } from '../../services/capture.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { CaptureStore } from '../../store/capture.store';
 import { WalletStore } from '../../store/wallet.store';
 import { snapshotHtml } from '../../testing/html';
-import { flushGuestInventory, flushInventory } from '../../testing/inventory';
+import { flushInventory } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
 import { StarterPackComponent } from './starter-pack';
@@ -15,13 +15,13 @@ describe('StarterPackComponent', () => {
   afterEach(() => localStorage.clear());
 
   async function setup(starterPack: number) {
-    storeSession(null);
+    storeSession();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(StarterPackComponent);
     TestBed.tick();
-    await flushGuestInventory(TestBed.inject(HttpTestingController), { starterPack });
+    await flushInventory(TestBed.inject(HttpTestingController), { starterPack });
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
@@ -71,7 +71,7 @@ describe('StarterPackComponent', () => {
     });
     TestBed.tick();
     TestBed.inject(HttpTestingController)
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('bulbasaur'));
     TestBed.inject(HttpTestingController)
       .match(CAPTURES_URL)

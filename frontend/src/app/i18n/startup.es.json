@@ -1,9 +1,9 @@
 {
   "titles": {
+    "starter": "Pokémon inicial | PokeGame",
     "battle": "Combate",
     "home": "PokeGame",
     "pokedex": "Pokédex | PokeGame",
-    "minigames": "Modo historia | PokeGame",
     "arcade": "Modo arcade | PokeGame",
     "settings": "Ajustes | PokeGame",
     "shop": "Tienda | PokeGame",
@@ -22,7 +22,14 @@
     "training": "Entrenamiento | PokeGame",
     "box": "Caja Pokémon | PokeGame",
     "card": "Tarjeta de entrenador | PokeGame",
-    "reputation": "Reputación | PokeGame"
+    "reputation": "Reputación | PokeGame",
+    "tallGrass": "Hierba alta | PokeGame",
+    "trainers": "Entrenadores | PokeGame",
+    "battles": "Batallas Pokémon | PokeGame",
+    "leaders": "Líderes de Gimnasio | PokeGame",
+    "league": "Alto Mando y Campeón | PokeGame",
+    "tournament": "Torneo Random | PokeGame",
+    "chooseTeam": "Elige tu equipo | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

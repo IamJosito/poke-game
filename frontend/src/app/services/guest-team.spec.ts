@@ -1,6 +1,6 @@
 import { PokemonCopy } from '../models/capture.model';
 import { copyOf } from '../testing/captures';
-import { addCopy, BOX_COUNT, BOX_SIZE, removeCopies, sortCopies } from './guest-box';
+import { addCopy, BOX_COUNT, BOX_SIZE, sortCopies } from './guest-box';
 import { cleanNickname, setNickname, setTeam } from './guest-team';
 
 const inBox = (id: number, box: number, slot: number, pokemonId = 25): PokemonCopy =>
@@ -63,7 +63,7 @@ describe('guest team', () => {
     expect(setTeam([inTeam(1, 0), ...full], [])).toBeNull();
   });
 
-  it('keeps the team out of the slots, the sorting and the new captures, and closes its gaps', () => {
+  it('keeps the team out of the slots, the sorting and the new captures', () => {
     const copies = [inTeam(1, 0, 150), inTeam(2, 1, 4), inBox(3, 1, 4, 7), inBox(4, 1, 2, 1)];
 
     expect(places(sortCopies(copies, null))).toEqual([
@@ -78,9 +78,6 @@ describe('guest team', () => {
       slot: 0,
       teamSlot: null,
     });
-    expect(places(removeCopies(copies, [1]))?.slice(0, 1)).toEqual([
-      { id: 2, box: null, slot: null, teamSlot: 0 },
-    ]);
   });
 
   it('gives a copy a nickname of up to 20 letters, and an empty one takes it off', () => {

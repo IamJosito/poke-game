@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { loadCatalog, PokedexCatalog } from '../../../catalog/pokedex-catalog';
+import { loadSpeciesTypes, SpeciesTypes } from '../../../catalog/pokedex-catalog';
 import { teamNames } from '../../../FriendTeams/team-draft';
 import { FRIEND_TEAM_SIZE } from '../../../models/friend-team.model';
 import { LanguageService } from '../../../services/language.service';
@@ -12,7 +12,7 @@ export class ChallengeTeams {
   private readonly captures = inject(CaptureStore);
   private readonly saved = inject(FriendTeamStore);
   private readonly language = inject(LanguageService);
-  private readonly catalog = signal<PokedexCatalog | null>(null);
+  private readonly types = signal<SpeciesTypes | null>(null);
 
   readonly own = computed(() =>
     this.captures
@@ -25,14 +25,14 @@ export class ChallengeTeams {
 
   /** `null` until they are known */
   readonly even = computed(() => {
-    const catalog = this.catalog();
-    if (!catalog || this.saved.status() !== 'loaded') {
+    const types = this.types();
+    if (!types || this.saved.status() !== 'loaded') {
       return null;
     }
     const teams = this.saved.teams();
     const names = teamNames(
       teams.map(({ pokemon }) => pokemon[0].pokemonId),
-      catalog,
+      types,
       this.language,
     );
     return teams.map(({ id, pokemon }, index) => ({
@@ -45,6 +45,6 @@ export class ChallengeTeams {
   load(): void {
     this.captures.loadCopies();
     void this.saved.load();
-    void loadCatalog().then((catalog) => this.catalog.set(catalog));
+    void loadSpeciesTypes().then((types) => this.types.set(types));
   }
 }

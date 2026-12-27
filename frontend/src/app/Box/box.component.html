@@ -28,82 +28,98 @@
         [attr.aria-label]="'box.team' | translate"
         data-testid="team"
       >
-        <div class="mb-2.5 hidden items-center justify-between md:flex">
-          <h3 class="m-0 text-[17px] font-bold leading-[1.15]">{{ 'trainer.team' | translate }}</h3>
-          <b class="pg-mut tabular-nums" data-testid="team-count"
-            >{{ teamCount() }} / {{ teamSize }}</b
+        @if (!authStore.isLoggedIn()) {
+          <div
+            class="flex h-full items-center justify-between gap-3 md:flex-col md:justify-center md:text-center"
+            data-guest
           >
-        </div>
-        <ul class="m-0 grid list-none grid-cols-6 gap-2 p-0 md:grid-cols-3">
-          @for (place of team(); track place.index) {
-            <li class="flex h-14 min-w-0 md:h-[84px]" [attr.data-team-slot]="place.index">
-              @if (place.copy && place.pokemon) {
-                @let copy = place.copy;
-                <button
-                  type="button"
-                  class="pg-slot w-full touch-none select-none !px-0.5 !py-1 disabled:cursor-wait disabled:opacity-50"
-                  [class.pg-sel]="dropTeam() === place.index || preview()?.copy?.id === copy.id"
-                  [class.opacity-30]="isDragged(copy)"
-                  [attr.aria-pressed]="preview()?.copy?.id === copy.id"
-                  aria-haspopup="menu"
-                  [attr.aria-expanded]="menu()?.copy?.id === copy.id"
-                  [disabled]="isReleasing(copy)"
-                  [attr.aria-label]="
-                    'box.teamLabel'
-                      | translate
-                        : {
-                            name: copy.nickname ?? place.pokemon.displayName,
-                            level: copy.level,
-                          }
-                  "
-                  (click)="onTeamClick($event, place)"
-                  (pointerdown)="onPointerDown($event, place, true)"
-                  (pointerenter)="hover(copy)"
-                  (pointerleave)="hover(null)"
-                  (focus)="hover(copy)"
-                  (blur)="hover(null)"
-                  data-slot-button
-                  data-silent
-                  data-testid="team-member"
-                >
-                  <span class="flex h-8 w-full items-center justify-center md:h-[50px]">
-                    <img
-                      [ngSrc]="
-                        copy.shiny ? shinySpriteUrl(place.pokemon.id) : spriteUrl(place.pokemon.id)
-                      "
-                      alt=""
-                      width="96"
-                      height="96"
-                      draggable="false"
-                      class="pg-pixel h-12 w-12 max-w-none object-contain md:h-[72px] md:w-[72px]"
-                    />
-                  </span>
-                  <small class="tabular-nums" data-testid="team-level"
-                    ><span class="hidden md:inline">{{
-                      'box.level' | translate: { level: copy.level }
-                    }}</span
-                    ><span class="md:hidden">{{ copy.level }}</span></small
+            <p class="m-0 font-bold">{{ 'box.teamGuest' | translate }}</p>
+            <button type="button" class="pg-btn pg-s shrink-0" (click)="authStore.openLogin()">
+              {{ 'common.logIn' | translate }}
+            </button>
+          </div>
+        } @else {
+          <div class="mb-2.5 hidden items-center justify-between md:flex">
+            <h3 class="m-0 text-[17px] font-bold leading-[1.15]">
+              {{ 'trainer.team' | translate }}
+            </h3>
+            <b class="pg-mut tabular-nums" data-testid="team-count"
+              >{{ teamCount() }} / {{ teamSize }}</b
+            >
+          </div>
+          <ul class="m-0 grid list-none grid-cols-6 gap-2 p-0 md:grid-cols-3">
+            @for (place of team(); track place.index) {
+              <li class="flex h-14 min-w-0 md:h-[84px]" [attr.data-team-slot]="place.index">
+                @if (place.copy && place.pokemon) {
+                  @let copy = place.copy;
+                  <button
+                    type="button"
+                    class="pg-slot w-full touch-none select-none !px-0.5 !py-1 disabled:cursor-wait disabled:opacity-50"
+                    [class.pg-sel]="dropTeam() === place.index || preview()?.copy?.id === copy.id"
+                    [class.opacity-30]="isDragged(copy)"
+                    [attr.aria-pressed]="preview()?.copy?.id === copy.id"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="menu()?.copy?.id === copy.id"
+                    [disabled]="isReleasing(copy)"
+                    [attr.aria-label]="
+                      'box.teamLabel'
+                        | translate
+                          : {
+                              name: copy.nickname ?? place.pokemon.displayName,
+                              level: copy.level,
+                            }
+                    "
+                    (click)="onTeamClick($event, place)"
+                    (pointerdown)="onPointerDown($event, place, true)"
+                    (pointerenter)="hover(copy)"
+                    (pointerleave)="hover(null)"
+                    (focus)="hover(copy)"
+                    (blur)="hover(null)"
+                    data-slot-button
+                    data-silent
+                    data-testid="team-member"
                   >
-                  @if (copy.shiny) {
-                    <span class="pg-tr" aria-hidden="true" data-testid="shiny-mark">✦</span>
-                  }
-                  @if (copy.protected) {
-                    <span class="pg-br" data-testid="lock">
-                      <app-pg-icon name="lock" [size]="13" />
+                    <span class="flex h-8 w-full items-center justify-center md:h-[50px]">
+                      <img
+                        [ngSrc]="
+                          copy.shiny
+                            ? shinySpriteUrl(place.pokemon.id)
+                            : spriteUrl(place.pokemon.id)
+                        "
+                        alt=""
+                        width="96"
+                        height="96"
+                        draggable="false"
+                        class="pg-pixel h-12 w-12 max-w-none object-contain md:h-[72px] md:w-[72px]"
+                      />
                     </span>
-                  }
-                </button>
-              } @else {
-                <span
-                  class="pg-slot pg-vac w-full"
-                  [class.pg-sel]="dropTeam() === place.index"
-                  role="img"
-                  [attr.aria-label]="'box.teamEmpty' | translate"
-                ></span>
-              }
-            </li>
-          }
-        </ul>
+                    <small class="tabular-nums" data-testid="team-level"
+                      ><span class="hidden md:inline">{{
+                        'box.level' | translate: { level: copy.level }
+                      }}</span
+                      ><span class="md:hidden">{{ copy.level }}</span></small
+                    >
+                    @if (copy.shiny) {
+                      <span class="pg-tr" aria-hidden="true" data-testid="shiny-mark">✦</span>
+                    }
+                    @if (copy.protected) {
+                      <span class="pg-br" data-testid="lock">
+                        <app-pg-icon name="lock" [size]="13" />
+                      </span>
+                    }
+                  </button>
+                } @else {
+                  <span
+                    class="pg-slot pg-vac w-full"
+                    [class.pg-sel]="dropTeam() === place.index"
+                    role="img"
+                    [attr.aria-label]="'box.teamEmpty' | translate"
+                  ></span>
+                }
+              </li>
+            }
+          </ul>
+        }
       </section>
 
       <!-- The Pokémon under the pointer, or the last one chosen -->
@@ -117,16 +133,23 @@
             class="grid h-full grid-cols-[84px_minmax(0,1fr)] grid-rows-[auto_auto_1fr] gap-x-3 md:grid-cols-[110px_minmax(0,1fr)] md:grid-rows-[auto_auto_auto_1fr] md:content-between md:gap-x-3.5"
           >
             <div class="relative row-span-3 flex items-center justify-center md:row-span-1">
-              <img
-                [ngSrc]="
-                  shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : spriteUrl(shown.pokemon.id)
-                "
-                alt=""
-                width="96"
-                height="96"
-                class="pg-pixel h-[84px] w-[84px] object-contain md:h-[104px] md:w-[104px]"
-                data-testid="preview-sprite"
-              />
+              <!-- A new image per Pokémon, so the previous one never shows under the new name -->
+              @for (
+                url of [
+                  shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : spriteUrl(shown.pokemon.id),
+                ];
+                track url
+              ) {
+                <img
+                  [ngSrc]="url"
+                  loading="eager"
+                  alt=""
+                  width="96"
+                  height="96"
+                  class="pg-pixel h-[84px] w-[84px] object-contain md:h-[104px] md:w-[104px]"
+                  data-testid="preview-sprite"
+                />
+              }
               @if (shown.copy.working) {
                 <span class="absolute left-0 top-0" data-testid="preview-working">
                   <app-work-badge class="h-5 w-5" />
@@ -203,7 +226,7 @@
                     | translate
                       : {
                           name: shown.pokemon.displayName,
-                          number: (shown.pokemon.id | number: '3.0-0') ?? '',
+                          number: (shown.pokemon.id | speciesNumber),
                         }
                 }}</b>
               </div>
@@ -317,7 +340,7 @@
                       | translate
                         : {
                             name: copy.nickname ?? slot.pokemon.displayName,
-                            number: (slot.pokemon.id | number: '3.0-0') ?? '',
+                            number: (slot.pokemon.id | speciesNumber),
                             slot: slot.index + 1,
                           }
                   "
@@ -463,9 +486,9 @@
               </span>
             }
           </p>
-          @if (trashRefused()) {
+          @if (trashRefused(); as refused) {
             <p class="pg-tag pg-rd m-0 min-w-0 !px-3 !py-1 !text-sm" role="alert">
-              <span class="truncate">{{ 'box.trashProtected' | translate }}</span>
+              <span class="truncate">{{ refused | translate }}</span>
             </p>
           } @else if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
             <p
@@ -513,7 +536,7 @@
               <app-pg-icon name="team" [size]="19" />
               {{ 'box.leaveTeam' | translate }}
             </button>
-          } @else {
+          } @else if (authStore.isLoggedIn()) {
             <button
               type="button"
               role="menuitem"
@@ -557,7 +580,7 @@
             type="button"
             role="menuitem"
             class="!min-h-11 text-[#a81c32] disabled:cursor-not-allowed disabled:opacity-40"
-            [disabled]="isLocked(copy) || copy.working"
+            [disabled]="isLocked(copy) || copy.working || captureStore.leavesNone([copy])"
             [attr.title]="
               copy.working
                 ? ('box.releaseWorking' | translate)
@@ -565,7 +588,9 @@
                   ? ('box.reserved' | translate)
                   : copy.protected
                     ? ('box.releaseLocked' | translate)
-                    : null
+                    : captureStore.leavesNone([copy])
+                      ? ('box.releaseLast' | translate)
+                      : null
             "
             (click)="askToRelease(copy)"
             data-release

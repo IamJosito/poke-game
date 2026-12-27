@@ -1,16 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { LanguageService } from '../services/language.service';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
-import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
-import { BattleEntryComponent } from '../Battle/battle-entry';
-import { BallInventoryService } from './CircleCatch/ball-inventory.service';
+import { ballCount, BallInventoryService } from './CircleCatch/ball-inventory.service';
 import { ballSpriteUrl } from './CircleCatch/balls/ball-catalog';
 import { CircleCatchComponent } from './CircleCatch/circle-catch';
 import { FullBoxesComponent } from './FullBoxes/full-boxes';
@@ -18,7 +16,7 @@ import { MemoryLightsComponent } from './MemoryLights/memory-lights';
 import { ReflexCatchComponent } from './ReflexCatch/reflex-catch';
 import { WildEncounter } from './wild-encounter';
 
-/** The story mode: the tall grass, where the Pokémon of the Pokédex are caught */
+/** The tall grass where Pokémon are caught with the minigames, without an account */
 @Component({
   selector: 'app-minigames',
   templateUrl: './minigames.component.html',
@@ -26,15 +24,12 @@ import { WildEncounter } from './wild-encounter';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
-    RouterLink,
     TranslatePipe,
     ScreenComponent,
     CircleCatchComponent,
     MemoryLightsComponent,
     ReflexCatchComponent,
-    ActiveBerryComponent,
     FullBoxesComponent,
-    BattleEntryComponent,
     PgIconComponent,
   ],
   providers: [WildEncounter],
@@ -55,7 +50,7 @@ export class MinigamesComponent {
       id: ball.name,
       label: ball.label[this.language()],
       sprite: ballSpriteUrl(ball),
-      count: counts.get(ball.name) ?? 0,
+      count: ballCount(counts.get(ball.name) ?? 0),
     }));
   });
 

@@ -3,15 +3,12 @@ package dev.pokegame.shop
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
-import dev.pokegame.support.valueOf
 import dev.pokegame.support.withApi
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.WalletRepository
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import org.jetbrains.exposed.v1.jdbc.Database
 import kotlin.test.Test
@@ -73,45 +70,9 @@ class DiscardRoutesTest {
         )
     }
 
-    @Test
-    fun `a visitor throws items away from the signed wallet`() = withApi {
-        val start = postJson("/api/guest-wallet/inventory", "{}").bodyAsText()
-
-        val some = guestDiscard("poke-ball", 4, valueOf("token", start))
-        assertEquals(HttpStatusCode.OK, some.status)
-        val token = valueOf("token", some.bodyAsText())
-        assertEquals(
-            """{"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":6}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
-            some.bodyAsText().substringBefore(""","token""""),
-        )
-
-        assertEquals("""409 {"error":"There are not that many of that item"}""", guestDiscard("poke-ball", 7, token).describe())
-        assertEquals("""400 {"error":"quantity must be at least 1"}""", guestDiscard("poke-ball", 0, token).describe())
-        assertEquals("""400 {"error":"itemId is not valid"}""", guestDiscard("theme:league", 1, token).describe())
-        assertEquals(
-            """400 {"error":"token is not a wallet signed by this server"}""",
-            guestDiscard("poke-ball", 1, "x.y").describe(),
-        )
-        // Without a token the wallet is new, with nothing to throw away
-        assertEquals(
-            """409 {"error":"There are not that many of that item"}""",
-            postJson("/api/guest-wallet/discard", """{"itemId":"poke-ball","quantity":1}""").describe(),
-        )
-
-        val all = guestDiscard("poke-ball", 6, token)
-        assertEquals(HttpStatusCode.OK, all.status)
-        assertEquals(
-            """{"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
-            all.bodyAsText().substringBefore(""","token""""),
-        )
-    }
-
     private suspend fun ApplicationTestBuilder.inventory(token: String) =
         client.get("/api/inventory") { bearerAuth(token) }
 
     private suspend fun ApplicationTestBuilder.discard(token: String, itemId: String, quantity: Int) =
         postJson("/api/inventory/discard", """{"itemId":"$itemId","quantity":$quantity}""", token)
-
-    private suspend fun ApplicationTestBuilder.guestDiscard(itemId: String, quantity: Int, wallet: String) =
-        postJson("/api/guest-wallet/discard", """{"itemId":"$itemId","quantity":$quantity,"token":"$wallet"}""")
 }

@@ -1,11 +1,14 @@
 package dev.pokegame.battle
 
 import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.captures.BOXES
+import dev.pokegame.captures.BOX_SIZE
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
@@ -28,6 +31,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -38,6 +42,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private const val NINCADA = 290
+private const val NINJASK = 291
+private const val SHEDINJA = 292
+private const val SWIFT = """{"type":"move","move":"swift"}"""
 
 class BattleRoutesTest {
     private val invalid = """400 {"error":"That action is not allowed","code":"INVALID_ACTION"}"""
@@ -52,7 +61,7 @@ class BattleRoutesTest {
         assertEquals("""401 {"error":"login required"}""", postJson("/api/battles", """{"mode":"story"}""").describe())
         assertEquals("""401 {"error":"login required"}""", postJson("/api/battles/1/turn", "{}").describe())
         assertEquals("""409 {"error":"You need a team to battle","code":"NO_TEAM"}""", start(ash, "story").describe())
-        assertEquals("""400 {"error":"mode must be story or arcade"}""", start(ash, "gym").describe())
+        assertEquals("""400 {"error":"mode must be story, arcade, wild, gym, league or tournament"}""", start(ash, "tower").describe())
     }
 
     @Test
@@ -184,12 +193,12 @@ class BattleRoutesTest {
         assertEquals("WON", after.string("outcome"))
         assertEquals(2, after.int("version"))
         assertEquals(1, after.int("streak"))
-        // ceil((8 + 0.15 * 40) * 1.5) reputation and ceil(10 + 0.5 * 40) money (a bug catcher)
+        // ceil((8 + 0.15 * 40) * 1.5) reputation and ceil(12 + 0.5 * 40) money (a bug catcher)
         assertEquals(21, rewards.int("reputation"))
-        assertEquals(30, rewards.int("money"))
-        assertEquals(30L, (result["wallet"] as JsonObject).long("pokedollars"))
+        assertEquals(32, rewards.int("money"))
+        assertEquals(32L, (result["wallet"] as JsonObject).long("pokedollars"))
         assertEquals(21, (result["reputation"] as JsonObject).int("points"))
-        assertEquals(30L, client.get("/api/wallet") { bearerAuth(ash) }.jsonObject().long("pokedollars"))
+        assertEquals(32L, client.get("/api/wallet") { bearerAuth(ash) }.jsonObject().long("pokedollars"))
 
         val saved = copies(ash).single()
         assertEquals(CHARMELEON, saved.int("pokemonId"))
@@ -199,6 +208,80 @@ class BattleRoutesTest {
 
         // The next one keeps the streak
         assertEquals(1, start(ash, "story").jsonObject().int("streak"))
+    }
+
+    /** The last turn of a battle that the Nincada of the team wins, about to become a Ninjask at level 20 */
+    private suspend fun ApplicationTestBuilder.nincadaWins(token: String, database: DataSource): Pair<JsonObject, JsonObject> {
+        database.run(
+            "UPDATE pokemon_copies SET level = 19, experience = ${Pokedex.experienceToNext(NINCADA, 19, 0) - 1}, moves = 'swift', " +
+                "nature = 'jolly', shiny = TRUE, nickname = 'Bug', attack_points = 5, held_item = 'fire-gem' WHERE pokemon_id = $NINCADA",
+        )
+        val battle = start(token, "story").jsonObject()
+        database.rig { state ->
+            val rival = combatant(pokemon(RATTATA, 2, "tackle")).copy(hp = 1)
+            state.withPlayer { it.copy(stats = it.stats.copy(speed = 999)) }.copy(rival = Team(listOf(rival)))
+        }
+        return battle to turn(token, battle, SWIFT).jsonObject()
+    }
+
+    private fun JsonObject.evolution() = (this["events"] as JsonArray).map { it as JsonObject }.single { it.string("type") == "evolution" }
+
+    @Test
+    fun `a Nincada that evolves leaves a Shedinja in the Boxes, once`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(NINCADA))
+        val (battle, last) = nincadaWins(ash, database)
+
+        assertEquals(listOf(NINCADA, NINJASK, SHEDINJA), last.evolution().run { listOf(int("from"), int("to"), int("shed")) })
+        val (ninjask, shedinja) = copies(ash).sortedBy { it.int("pokemonId") }
+        assertEquals(NINJASK to 20, ninjask.int("pokemonId") to ninjask.int("level"))
+        assertEquals("fire-gem", ninjask.string("heldItem"))
+        assertEquals(SHEDINJA to 20, shedinja.int("pokemonId") to shedinja.int("level"))
+        assertEquals(listOf("jolly", "wonder-guard", "ash"), listOf("nature", "ability", "originalTrainer").map(shedinja::string))
+        assertTrue(shedinja.bool("shiny"))
+        assertEquals(0 to 1, shedinja.int("experience") to (shedinja["stats"] as JsonObject).int("hp"))
+        assertEquals(66, shedinja.int("freeStatPoints"))
+        for (none in listOf("teamSlot", "nickname", "heldItem", "gender")) assertEquals(JsonNull, shedinja[none], none)
+        assertEquals(1, shedinja.int("box"))
+        val moves = (shedinja["moves"] as JsonArray).map { (it as JsonObject).string("id") }
+        assertEquals(Pokedex.movesAt(SHEDINJA, 20), moves)
+        // It is in the Pokédex, and paid nothing: only the battle did
+        val caught = (client.get("/api/captures") { bearerAuth(ash) }.jsonObject()["captures"] as JsonArray).map { (it as JsonObject).int("pokemonId") }
+        assertEquals(setOf(NINJASK, SHEDINJA), caught.toSet())
+        val rewards = (last["events"] as JsonArray).map { it as JsonObject }.single { it.string("type") == "rewards" }
+        assertEquals(rewards.int("money").toLong(), client.get("/api/wallet") { bearerAuth(ash) }.jsonObject().long("pokedollars"))
+        assertEquals(rewards.int("reputation"), (last["reputation"] as JsonObject).int("points"))
+
+        // Neither asking again nor reloading gives another one
+        assertEquals(HttpStatusCode.Conflict, turn(ash, battle, SWIFT).status)
+        assertEquals(HttpStatusCode.Conflict, turn(ash, last["battle"] as JsonObject, SWIFT).status)
+        current(ash, "story")
+        assertEquals(2, copies(ash).size)
+    }
+
+    @Test
+    fun `without room in the Boxes there is no Shedinja, and it evolves all the same`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(NINCADA))
+        giveCopies(ash, List(BOXES * BOX_SIZE) { RATTATA })
+        val (_, last) = nincadaWins(ash, database)
+
+        assertEquals(NINJASK, last.evolution().int("to"))
+        assertFalse("shed" in last.evolution())
+        assertEquals(setOf(NINJASK, RATTATA), copies(ash).map { it.int("pokemonId") }.toSet())
+        assertEquals(1 + BOXES * BOX_SIZE, copies(ash).size)
+    }
+
+    @Test
+    fun `nobody else leaves anything behind`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET level = 15, experience = ${Pokedex.experienceToNext(CHARMANDER, 15, 0) - 1}, moves = 'swift'")
+        val battle = start(ash, "story").jsonObject()
+        database.rig { state -> state.withPlayer { it.copy(stats = it.stats.copy(speed = 999)) }.copy(rival = Team(listOf(combatant(pokemon(RATTATA, 2, "tackle")).copy(hp = 1)))) }
+
+        assertFalse("shed" in turn(ash, battle, SWIFT).jsonObject().evolution())
+        assertEquals(listOf(CHARMELEON), copies(ash).map { it.int("pokemonId") })
     }
 
     @Test
@@ -443,7 +526,7 @@ class BattleRoutesTest {
         database.run("UPDATE pokemon_copies SET ability = 'run-away'")
 
         assertEquals("""401 {"error":"login required"}""", client.get("/api/battles/current?mode=story").describe())
-        assertEquals("""400 {"error":"mode must be story or arcade"}""", current(ash, "gym").describe())
+        assertEquals("""400 {"error":"mode must be story, arcade, wild, gym, league or tournament"}""", current(ash, "tower").describe())
         assertEquals(notFound, current(ash, "arcade").describe())
 
         val battle = start(ash, "arcade").jsonObject()
@@ -800,7 +883,8 @@ class BattleRoutesTest {
     }
 
     @Test
-    fun `what is stolen from a trainer is given back`() = withApi { database ->
+    fun `what is stolen from a trainer is given back`() = withApi(random = PercentRoll(99)) { database ->
+        // Without the luck of a rare item: at this level a win may give one, and it could be the same that was stolen
         val ash = registerAndGetToken("ash")
         team(ash, listOf(CHARMANDER))
         database.run("UPDATE pokemon_copies SET ability = 'run-away', level = 50")
@@ -949,9 +1033,11 @@ class BattleRoutesTest {
         repeat(5) {
             val battle = start(ash, "story").jsonObject()
             assertEquals("VETERAN", battle.string("trainer"))
-            var held = 0
-            database.rig { state -> state.also { held = it.rival.members.count { member -> member.pokemon.heldItem != null } } }
-            assertEquals(3, held)
+            var rivals = emptyList<NewPokemon>()
+            database.rig { state -> state.also { rivals = it.rival.members.map { member -> member.pokemon } } }
+            assertEquals(3, rivals.size)
+            // All of them, but for one that no item is of any use to
+            assertTrue(rivals.all { (it.heldItem == null) == (it.ability == KLUTZ) }, "$rivals")
             // One may tell of itself as it comes out, as with an ability or a weather
             val seen = (battle["events"] as JsonArray).map { it as JsonObject }.filter { it.string("type").startsWith("item") }
             if (seen.isEmpty()) {
@@ -1009,7 +1095,7 @@ class BattleRoutesTest {
 
     /** Imports level 5 copies of those species and makes them the team */
     private suspend fun ApplicationTestBuilder.team(token: String, species: List<Int>) {
-        postJson("/api/captures/import", importBody(species), token)
+        giveCopies(token, species)
         val ids = copies(token).map { it.long("id") }
         client.put("/api/captures/team") {
             bearerAuth(token)

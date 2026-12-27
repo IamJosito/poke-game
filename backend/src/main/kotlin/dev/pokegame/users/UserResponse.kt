@@ -1,7 +1,11 @@
 package dev.pokegame.users
 
+import dev.pokegame.gyms.HallOfFameResponse
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class UserResponse(
     val id: Long,
@@ -22,6 +26,10 @@ data class UserResponse(
     val alwaysShiny: Boolean,
     /** Whether their friends are told when they were last connected */
     val showLastSeen: Boolean,
+    /** What the trainer card tells of the Hall of Fame; not there until they beat the Champion */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hallOfFame: HallOfFameResponse? = null,
+    /** The same in the hard mode */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hardHallOfFame: HallOfFameResponse? = null,
 )
 
 fun User.toResponse() = UserResponse(
@@ -36,4 +44,6 @@ fun User.toResponse() = UserResponse(
     role.name,
     alwaysShiny,
     showLastSeen,
+    hallOfFame,
+    hardHallOfFame,
 )

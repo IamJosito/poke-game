@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { LanguageService } from '../../services/language.service';
 import { FilterChipsComponent, FilterOption } from '../FilterChips/filter-chips';
+import { SpritePlaceDirective } from '../SpriteList/sprite-list';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { ICON_SECTIONS } from './icon-catalog';
 import { iconSrc } from './icon-source';
@@ -25,7 +26,7 @@ export const ICONS_PAGE = 120;
   templateUrl: './icon-picker.html',
   host: { class: 'flex flex-col gap-2' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, FilterChipsComponent],
+  imports: [TranslatePipe, FilterChipsComponent, SpritePlaceDirective],
 })
 export class IconPickerComponent {
   private readonly languageService = inject(LanguageService);

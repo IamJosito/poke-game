@@ -4,7 +4,7 @@ import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ARCADE_URL } from '../services/arcade.service';
 import { CAPTURES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { capturesOf, captureResultOf, copyOf, flushEncounter } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
@@ -15,16 +15,18 @@ import { storeSession } from '../testing/session';
 import { CaughtItem } from '../models/capture.model';
 import { GameActivity } from './game-activity';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from './wild-encounter';
+import { fakeImages } from '../testing/image';
 
 describe('WildEncounter', () => {
   afterEach(() => localStorage.clear());
 
-  function setup(mode: EncounterMode, session = true) {
+  function setup(mode: EncounterMode, session = true, images = fakeImages({ cached: true })) {
     storeSession(session ? undefined : null);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        images.provider,
         WildEncounter,
         { provide: ENCOUNTER_MODE, useValue: mode },
       ],
@@ -67,7 +69,7 @@ describe('WildEncounter', () => {
       const { arcade } = TestBed.inject(GameActivity);
       TestBed.tick();
       http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([])));
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+      http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
       await settle();
       if (mode === 'story') {
         encounter.search();
@@ -89,11 +91,34 @@ describe('WildEncounter', () => {
     }
   });
 
+  it('brings no Pokémon before its artwork, which nothing has downloaded yet', async () => {
+    const images = fakeImages();
+    const { encounter, http } = setup('story', true, images);
+    TestBed.tick();
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
+    await settle();
+    encounter.search();
+    await flushEncounter(http, { pokemonId: 1 });
+    flushPokemonDetail(http, 1);
+    await settle();
+    expect(images.urls().map((url) => url.split('/pokemon/')[1])).toEqual([
+      'other/official-artwork/1.png',
+    ]);
+    expect(encounter.searching()).toBe(true);
+    expect(encounter.wild()).toBeNull();
+
+    images.images[0].load();
+    await settle();
+    expect(encounter.wild()!.id).toBe(1);
+    expect(encounter.searching()).toBe(false);
+  });
+
   it('asks for the next Pokémon once a catch is answered, and brings it when told', async () => {
     const { encounter, http } = setup('story');
     TestBed.tick();
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await settle();
     encounter.search();
     await flushEncounter(http, { pokemonId: 1 });
@@ -125,7 +150,7 @@ describe('WildEncounter', () => {
     const { encounter, http } = setup('story');
     TestBed.tick();
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await settle();
     const refresh = vi.spyOn(TestBed.inject(HeldItemStore), 'refresh').mockResolvedValue();
     const catchHolding = async (heldItem: CaughtItem | null) => {

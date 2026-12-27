@@ -85,7 +85,7 @@
               {{ option.ball.label[language()] }}
               @if (option.left !== null) {
                 <small class="tabular-nums" data-left>{{
-                  'capture.ballsLeft' | translate: { count: option.left }
+                  'capture.ballsLeft' | translate: { count: ballCount(option.left) }
                 }}</small>
               }
             </button>

@@ -105,10 +105,14 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
 
     /** Takes up to [amount] HP and returns what was really taken; Magic Guard stops what is not [direct] */
     fun hurt(side: SideId, amount: Int, source: DamageSource, direct: Boolean = false): Int {
-        if (!direct && source !in DIRECT && active(side).ability == "magic-guard") return 0
+        if (!direct && source !in DIRECT && active(side).ability == "magic-guard") {
+            learn(side)
+            return 0
+        }
         val taken = amount.coerceIn(0, active(side).hp)
         if (taken > 0) {
             val byMove = source == DamageSource.MOVE
+            val before = active(side).hp
             update(side) {
                 it.copy(
                     hp = it.hp - taken,
@@ -119,7 +123,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             damaged += side
             if (byMove) hit += side
             if (byMove && active(side).fainted) knockedOut += side
-            emit(BattleEvent.Damage(side, taken, active(side).hp, source))
+            emit(BattleEvent.Damage(side, taken, active(side).hp, source, seenChange(side, before)))
         }
         return taken
     }
@@ -138,7 +142,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             return false
         }
         update(side) { it.copy(hp = it.hp + healed) }
-        emit(BattleEvent.Heal(side, healed, active(side).hp, source))
+        emit(BattleEvent.Heal(side, healed, active(side).hp, source, seenChange(side, target.hp)))
         return true
     }
 
@@ -163,7 +167,9 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     private fun swap(side: SideId, index: Int) {
         leaving(side)
         val team = state.team(side)
+        val seenFrom = team.seenIndex(team.active)
         setTeam(side, team.with(team.current.recalled()).copy(active = index))
+        disguise(side)
         flinched -= side
         fallen -= side
         moved -= side
@@ -193,7 +199,19 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             update(side) { it.copy(substitute = team.current.substitute) }
         }
         if (side == SideId.PLAYER) countCoin()
-        val stages = active(side).stages.filterValues { it != 0 }.ifEmpty { null }
-        emit(BattleEvent.Switched(side, team.active, index, stages, active(side).confusion > 0, active(side).substitute > 0))
+        val holder = active(side)
+        val stages = holder.stages.filterValues { it != 0 }.ifEmpty { null }
+        val event = BattleEvent.Switched(
+            side,
+            team.active,
+            index,
+            stages,
+            holder.confusion > 0,
+            holder.substitute > 0,
+            sprite = holder.form?.sprite,
+        )
+        val now = state.team(side)
+        event.arrival = SeenArrival(seenFrom, now.seenIndex(index), seenHp(side), holder.status, now.disguiseOf(holder))
+        emit(event)
     }
 }

@@ -10,17 +10,31 @@ private const val USUAL_ROLL = 92
 /** How the rival plays, by the difficulty of the battle */
 object BattleAi {
     /**
-     * As the rival knows it: the item of the player only counts once it has been seen. Without having
-     * seen it, holding one it does not know of and holding none look the same
+     * As the rival knows it: the item and the ability of the player only count once it has seen them. Without
+     * having seen it, holding one it does not know of and holding none look the same. An easy rival, or
+     * one that does not [remember], never learns the ability. One disguised by its Illusion is for it who it looks like
      */
-    private fun BattleState.known(): BattleState {
-        val foe = player.current
-        return if (foe.heldItem == null || foe.itemSeen) this else copy(player = player.with(foe.copy(heldItem = null)))
+    private fun BattleState.known(remember: Boolean = true): BattleState {
+        val seen = fooled()
+        val foe = seen.player.current
+        val state = if (foe.heldItem == null || foe.itemSeen) seen else seen.copy(player = player.with(foe.copy(heldItem = null)))
+        return state.readBy(seen = remember && rules.difficulty != Difficulty.EASY)
     }
 
-    fun action(state: BattleState, random: Random = Random.Default): Action = decide(state.known(), random)
+    fun action(state: BattleState, random: Random = Random.Default): Action {
+        // Now and then a normal one forgets all it knows
+        val careless = state.rules.difficulty == Difficulty.NORMAL && random.nextInt(4) == 0
+        return decide(state.known(remember = !careless), random, careless)
+    }
 
-    private fun decide(state: BattleState, random: Random): Action {
+    /** Those of [moves] that do something, if there are any. When there are none, what is of no use may even help the foe */
+    private fun careful(state: BattleState, moves: List<Move>): List<Move> {
+        val (self, foe) = state.rival.current to state.player.current
+        val useful = moves.filterNot { pointless(state, it) }
+        return useful.filterNot { ineffective(it, self, foe, state.conditions()) }.ifEmpty { useful }.ifEmpty { moves }
+    }
+
+    private fun decide(state: BattleState, random: Random, careless: Boolean): Action {
         val self = state.rival.current
         val foe = state.player.current
         val conditions = state.conditions()
@@ -33,13 +47,18 @@ object BattleAi {
         val usable = all.filter {
             (it.id !in BattleConfig.SELF_FAINTING && it.id !in PARTING_MOVES && !self.endsItselfWith(it)) ||
                 self.hp * 4 <= self.stats.hp || expected(it, self, foe, state) >= foe.hp
-        }.ifEmpty { all }.let { some -> some.filterNot { pointless(state, it) }.ifEmpty { some } }
+        }.ifEmpty { all }.let { some ->
+            if (careless || state.rules.difficulty == Difficulty.EASY) {
+                some.filterNot { pointless(state, it) }.ifEmpty { some }
+            } else {
+                careful(state, some)
+            }
+        }
         val sleepTalk = usable.firstOrNull { it.id == SLEEP_TALK && !self.aboutToWake }
         if (sleepTalk != null && state.rules.difficulty != Difficulty.EASY) return Action.UseMove(sleepTalk.id)
         val move = when (state.rules.difficulty) {
             Difficulty.EASY -> usable.random(random)
-            Difficulty.NORMAL ->
-                if (random.nextInt(4) == 0) usable.random(random) else strongest(usable, self, foe, state, random)
+            Difficulty.NORMAL -> if (careless) usable.random(random) else strongest(usable, self, foe, state, random)
             Difficulty.HARD, Difficulty.VERY_HARD -> smart(state, usable, random)
             // Gym leaders also switch when the player has the upper hand
             Difficulty.BOSS -> {
@@ -83,7 +102,9 @@ object BattleAi {
         if (move.damageClass == "status") return 0
         val multiplier = multiplierOf(move, self, foe, conditions.weather)
         if (multiplier == 0.0) return 0
-        if (cannotWork(move, self, foe) || conditions.stops(move, foe)) return 0
+        if (cannotWork(move, self, foe) || conditions.stops(move, foe) || takesIn(move, self, foe, conditions.weather)) return 0
+        // It is going to lose the turn anyway
+        if (self.loafing) return 0
         // There is no hit to give back yet
         if (move.id in PARRYING_MOVES || unaffected(move, self, foe) || unsure(state, move)) return 0
         val amount = fixedDamage(move, self, foe)
@@ -97,7 +118,7 @@ object BattleAi {
                 val accuracy = hitChance(move, self, foe, conditions) ?: 100
                 expectedHits(move, known, state.rival, accuracy).sumOf { (hit, odds) ->
                     val dealt = damage(
-                        self,
+                        self.adapted(move),
                         foe,
                         hit,
                         move.type,
@@ -176,14 +197,17 @@ object BattleAi {
         return strongest(disarming.ifEmpty { moves }, self, foe, state, random)
     }
 
-    /** How well [self] does against [foe]: what it can do minus what it may take */
-    private fun matchup(self: Combatant, foe: Combatant, state: BattleState): Double {
+    /** How well [member] does against [foe]: what it can do minus what it may take */
+    private fun matchup(member: Combatant, foe: Combatant, state: BattleState): Double {
         val conditions = state.conditions()
+        val self = member.onceOut()
         val attack = self.moves.maxOfOrNull {
             expected(Pokedex.move(it.id).usedBy(self, foe, conditions), self, foe, state)
         } ?: 0
         val weakness = foe.types.maxOf { effectiveness(it, self.types) }
-        return attack.toDouble() / maxOf(foe.stats.hp, 1) - weakness / 4
+        // It only attacks every other turn
+        val often = if (self.ability == TRUANT) 0.5 else 1.0
+        return often * attack / maxOf(foe.stats.hp, 1) - weakness / 4
     }
 
     /** A member to switch to when the foe has the upper hand and somebody else does clearly better */

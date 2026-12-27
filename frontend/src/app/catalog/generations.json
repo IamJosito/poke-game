@@ -1,0 +1,7 @@
+[
+  { "number": 1, "region": "kanto", "first": 1, "last": 151 },
+  { "number": 2, "region": "johto", "first": 152, "last": 251 },
+  { "number": 3, "region": "hoenn", "first": 252, "last": 386 },
+  { "number": 4, "region": "sinnoh", "first": 387, "last": 493 },
+  { "number": 5, "region": "unova", "first": 494, "last": 649 }
+]

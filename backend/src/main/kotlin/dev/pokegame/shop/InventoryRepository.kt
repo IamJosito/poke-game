@@ -38,7 +38,6 @@ import java.sql.Timestamp
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-import java.util.UUID
 
 private object InventoryItems : Table("inventory_items") {
     val userId = long("user_id")
@@ -104,10 +103,11 @@ data class AccountBerryUse(val result: UseBerryResult, val inventory: Inventory)
 data class AccountCheckout(val result: CheckoutResult, val balance: Money, val inventory: Inventory)
 
 /**
- * Takes one rescue ball of [subject] for [day] when there are any left, and returns how many are
+ * Takes one rescue ball of the user for [day] when there are any left, and returns how many are
  * left after it, or null when there were none. Inside a transaction only.
  */
-fun takeRescueBall(subject: String, day: LocalDate): Int? {
+private fun takeRescueBall(userId: Long, day: LocalDate): Int? {
+    val subject = "user:$userId"
     RescueBalls.insertIgnore {
         it[RescueBalls.subject] = subject
         it[RescueBalls.day] = day
@@ -139,29 +139,11 @@ fun setActiveBerry(userId: Long, active: ActiveBerry) {
     }
 }
 
-/**
- * Adds [items] and [cosmetics] to what the user has, as a visitor's do when they log in, and marks
- * the starter pack as given when [starterGiven]. A visitor's [activeBerry] goes with them unless
- * the account has one that works longer. Inside a transaction only.
- */
-fun addHoldings(
-    userId: Long,
-    items: Map<String, Int>,
-    cosmetics: Set<String>,
-    starterGiven: Boolean,
-    activeBerry: ActiveBerry? = null,
-    now: Instant = Instant.now(),
-) {
-    Berries.latest(activeBerryOf(userId, now), activeBerry, now)
-        ?.takeIf { it == activeBerry }
-        ?.let { setActiveBerry(userId, it) }
-    addItems(userId, items)
+/** Adds [cosmetics], as `theme:league`, to those of the user. Inside a transaction only. */
+private fun addCosmetics(userId: Long, cosmetics: Set<String>) {
     OwnedCosmetics.batchInsert(cosmetics, ignore = true, shouldReturnGeneratedValues = false) {
         this[OwnedCosmetics.userId] = userId
         this[OwnedCosmetics.cosmeticId] = it
-    }
-    if (starterGiven) {
-        Users.update({ Users.id eq userId }) { it[starterPackGiven] = true }
     }
 }
 
@@ -226,10 +208,7 @@ val PAID_COSMETICS: Set<String> =
 
 /** Gives the user every paid cosmetic they do not have yet. Inside a transaction only. */
 fun unlockAllCosmetics(userId: Long) {
-    OwnedCosmetics.batchInsert(PAID_COSMETICS, ignore = true, shouldReturnGeneratedValues = false) {
-        this[OwnedCosmetics.userId] = userId
-        this[OwnedCosmetics.cosmeticId] = it
-    }
+    addCosmetics(userId, PAID_COSMETICS)
 }
 
 /**
@@ -286,9 +265,6 @@ class InventoryRepository(private val database: Database, private val clock: Clo
     private fun inventoryOf(userId: Long, starterBatch: List<BatchLine> = emptyList()) =
         Inventory(itemsOf(userId), cosmeticsOf(userId), starterBatch, activeBerryOf(userId, clock.instant()))
 
-    /** What every new trainer gets, for visitors, who have no account to put it in. */
-    suspend fun startingResources(): List<BatchResource> = query { startingBatch() }
-
     /** What the user has, after giving them the starting batch if they never got it. */
     suspend fun inventory(userId: Long): Inventory = query {
         val pending = Users.select(Users.starterPackGiven).where { Users.id eq userId }.forUpdate()
@@ -338,7 +314,7 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         if (Shop.hasBalls(items)) {
             return@query null
         }
-        val left = takeRescueBall("user:$userId", day) ?: return@query RescueResult(false, 0, inventoryOf(userId))
+        val left = takeRescueBall(userId, day) ?: return@query RescueResult(false, 0, inventoryOf(userId))
         addItems(userId, mapOf(ShopConfig.BASIC_BALL to 1))
         RescueResult(true, left, inventoryOf(userId))
     }
@@ -362,16 +338,13 @@ class InventoryRepository(private val database: Database, private val clock: Clo
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }
                     .forEach { (id, quantity) -> setItem(userId, id, quantity) }
-                addHoldings(userId, emptyMap(), result.holdings.cosmetics - cosmetics, false)
+                addCosmetics(userId, result.holdings.cosmetics - cosmetics)
                 (result.holdings.objects - objects).forEach { check(giveObject(userId, it)) { "$it was already owned" } }
                 AccountCheckout(result, after, inventoryOf(userId))
             }
             else -> AccountCheckout(result, balance, inventoryOf(userId))
         }
     }
-
-    /** One rescue ball for a visitor, counted by their wallet: how many are left, or null when none. */
-    suspend fun takeGuestRescue(walletId: UUID, day: LocalDate): Int? = query { takeRescueBall("guest:$walletId", day) }
 
     /** The cosmetics the user bought, to know what they can wear. */
     suspend fun cosmetics(userId: Long): Set<String> = query { cosmeticsOf(userId) }

@@ -1,0 +1,12 @@
+{
+  "level": { "tackle": 1, "quick-attack": 11, "swift": 21, "headbutt": 31, "body-slam": 41 },
+  "never": [
+    "aura-wheel",
+    "chatter",
+    "dark-void",
+    "hyperspace-fury",
+    "revival-blessing",
+    "sketch",
+    "tera-starstorm"
+  ]
+}

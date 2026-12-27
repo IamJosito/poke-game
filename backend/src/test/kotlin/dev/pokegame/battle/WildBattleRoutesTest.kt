@@ -2,6 +2,7 @@ package dev.pokegame.battle
 
 import dev.pokegame.captures.BOXES
 import dev.pokegame.captures.BOX_SIZE
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.shop.ItemKind
 import dev.pokegame.shop.cosmeticKey
 import dev.pokegame.support.bool
@@ -70,14 +71,16 @@ class WildBattleRoutesTest {
             val ash = registerAndGetToken("ash")
             team(ash, listOf(25))
             // Every legendary but Mewtwo
-            giveCopies(ash, listOf(144, 145, 146, 151))
+            val owned = Pokedex.species.filter { it.legendary }.map { it.id } - 150
+            assertTrue(owned.containsAll(listOf(144, 151, 243, 244, 245, 249, 250, 251)))
+            giveCopies(ash, owned)
             database.run("UPDATE pokemon_copies SET level = 75")
             database.run("INSERT INTO reputation (user_id, level) SELECT id, 100 FROM users")
             database.run("INSERT INTO active_berries SELECT id, 'occa-berry', now() + interval '1 hour' FROM users")
 
             val met = List(150) { start(ash).jsonObject().members("rival").single().int("pokemonId") }
 
-            assertTrue(met.none { it in setOf(144, 145, 146, 151) }, "$met")
+            assertTrue(met.none { it in owned }, "$met")
             assertTrue(150 in met)
             var held = 0
             repeat(60) {

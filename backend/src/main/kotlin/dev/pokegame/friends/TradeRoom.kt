@@ -145,7 +145,7 @@ class TradeRoom(
                 it.shiny,
                 it.level,
                 it.ability,
-                tradeEvolutionOf(it.pokemonId) != null,
+                tradeEvolutionsOf(it.pokemonId).isNotEmpty(),
             )
         },
         userId in confirmed,

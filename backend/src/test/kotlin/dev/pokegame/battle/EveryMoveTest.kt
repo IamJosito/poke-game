@@ -63,7 +63,7 @@ class EveryMoveTest : DuelTest() {
             .withPlayer { it.copy(hp = 500) }
     }
 
-    /** The only ones that can use some moves are not among the 151 */
+    /** The only ones that can use some moves are not in the game */
     private fun speciesFor(move: String): Int = charizard.takeIf { move !in EXCLUSIVE_HERE } ?: SNORLAX
 
     /** Whether using [move] in this one adds something to doing nothing */

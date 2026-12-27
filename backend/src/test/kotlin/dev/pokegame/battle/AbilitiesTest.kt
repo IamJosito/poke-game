@@ -53,7 +53,7 @@ class AbilitiesTest {
             "electric-surge", "grassy-surge", "misty-surge", "psychic-surge",
             // For Gear Up, and what Simple Beam gives
             "minus", "simple",
-        ) + GENERATION_2
+        )
         assertEquals(emptySet(), ABILITIES.keys - catalog - unused)
         assertTrue((catalog + unused).containsAll(WITHOUT_EFFECT))
     }

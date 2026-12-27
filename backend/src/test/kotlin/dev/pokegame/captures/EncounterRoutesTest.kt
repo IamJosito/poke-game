@@ -1,6 +1,7 @@
 package dev.pokegame.captures
 
 import dev.pokegame.items.WildHeldItems
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
@@ -392,7 +393,7 @@ class EncounterRoutesTest {
 
     private fun assertEncounter(met: JsonObject, maxLevel: Int) {
         UUID.fromString(met.string("encounterId"))
-        assertTrue(met.int("pokemonId") in 1..151, "pokemonId in ${met.int("pokemonId")}")
+        assertTrue(Pokedex.has(met.int("pokemonId")), "pokemonId in ${met.int("pokemonId")}")
         assertTrue(met.int("level") in 2..maxLevel, "level ${met.int("level")} over $maxLevel")
         assertTrue(met.string("rarity") in CAPTURE_PAY.keys, "rarity ${met.string("rarity")}")
         val types = met["types"]!!.jsonArray

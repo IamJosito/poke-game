@@ -1,6 +1,7 @@
 package dev.pokegame.gyms
 
-import dev.pokegame.battle.leagueBattleWaits
+import dev.pokegame.battle.BattleMode
+import dev.pokegame.battle.battleWaits
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.database.InstantColumnType
@@ -75,7 +76,7 @@ class GymRepository(private val database: Database, private val gyms: Gyms) {
         transaction(database) {
             val run = leagueRunOf(userId, difficulty, gyms.league)?.let { run ->
                 val owned = copiesWithIds(userId, run.copyIds)
-                val battle = leagueBattleWaits(userId)
+                val battle = battleWaits(userId, BattleMode.LEAGUE)
                 // The one halfway goes on with the team as it was when it started
                 val blocked = if (battle) null else teamProblem(run.copyIds, owned)
                 RunStanding(run, owned.sortedBy { run.copyIds.indexOf(it.id) }, battle, blocked)

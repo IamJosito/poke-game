@@ -42,6 +42,14 @@ import dev.pokegame.reputation.resetBattleStreak
 import dev.pokegame.shop.Shop
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
+import dev.pokegame.tournament.PLAYER
+import dev.pokegame.tournament.Tournament
+import dev.pokegame.tournament.TournamentEnd
+import dev.pokegame.tournament.TournamentRun
+import dev.pokegame.tournament.loseTournament
+import dev.pokegame.tournament.startTournamentRun
+import dev.pokegame.tournament.tournamentRunOf
+import dev.pokegame.tournament.winRound
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
@@ -67,7 +75,7 @@ import org.jetbrains.exposed.v1.jdbc.update
 private object Battles : Table("battles") {
     val id = long("id").autoIncrement()
     val userId = long("user_id")
-    val mode = varchar("mode", 8)
+    val mode = varchar("mode", 10)
     val version = integer("version").default(1)
     val copyIds = varchar("copy_ids", 160)
     val state = text("state")
@@ -89,6 +97,9 @@ enum class BattleMode(val id: String) {
 
     /** One of the five against the Elite Four and the Champion, with the team chosen on entering. It waits apart too */
     LEAGUE("league"),
+
+    /** One of the four of the tournament, with Pokémon that are lent. It waits apart as well */
+    TOURNAMENT("tournament"),
     ;
 
     companion object {
@@ -114,6 +125,8 @@ data class Battle(
     /** The same in the league, where it is the battle [number] of the five */
     val leagueRival: LeagueRival? = null,
     val number: Int? = null,
+    /** Which one of the tournament it is, if it is of it */
+    val tournament: TournamentMatch? = null,
     /** The percentage of extra money that [streak] gives in a zone: once it is won, the one of the next battle */
     val streakBonus: Int = 0,
     /** Only of the one that has just started */
@@ -158,6 +171,15 @@ sealed interface StartResult {
 
     /** The user has not entered the league */
     data object NoRun : StartResult
+
+    /** Not all of the medals are won */
+    data object TournamentClosed : StartResult
+
+    /** The user is already in the middle of a tournament */
+    data object TournamentRunning : StartResult
+
+    /** The user is in no tournament */
+    data object NoTournament : StartResult
 }
 
 private fun TeamProblem.toResult(): StartResult = when (this) {
@@ -179,8 +201,12 @@ data class LeaderWin(val win: GymWin, val money: Int, val item: ItemGain?)
 /** The same with a battle of the league, won or lost; [money] is null when it was lost */
 data class LeagueResult(val end: LeagueEnd, val money: Int? = null, val item: ItemGain? = null)
 
-/** What giving up a battle leaves: the [berries] eaten in it and, if it was of the league, where that is left */
-data class Abandoned(val berries: List<EatenBerry>, val league: LeagueResult? = null)
+/** What giving up a battle leaves: the [berries] eaten in it and, if it was of the league or of the tournament, how that is left */
+data class Abandoned(
+    val berries: List<EatenBerry>,
+    val league: LeagueResult? = null,
+    val tournament: TournamentEnd? = null,
+)
 
 /** What happened when a turn was asked for */
 sealed interface PlayResult {
@@ -200,6 +226,8 @@ sealed interface PlayResult {
         val gym: LeaderWin? = null,
         /** Only of a battle of the league, however it ended */
         val league: LeagueResult? = null,
+        /** The same of the tournament */
+        val tournament: TournamentEnd? = null,
     ) : PlayResult
 
     data object NotFound : PlayResult
@@ -223,9 +251,9 @@ fun dropBattle(userId: Long) {
     Battles.deleteWhere { Battles.userId eq userId }
 }
 
-/** Whether the user has a battle of the league halfway. Inside a transaction only. */
-fun leagueBattleWaits(userId: Long): Boolean = Battles.select(Battles.state)
-    .where { (Battles.userId eq userId) and (Battles.mode eq BattleMode.LEAGUE.id) }
+/** Whether the user has a battle of that [mode] halfway. Inside a transaction only. */
+fun battleWaits(userId: Long, mode: BattleMode): Boolean = Battles.select(Battles.state)
+    .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) }
     .any { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
 
 /** Keeps the battle of each user and saves what it gave once it is over */
@@ -233,6 +261,7 @@ class BattleRepository(
     private val database: Database,
     private val zones: BattleZones,
     private val gyms: Gyms,
+    private val tournament: Tournament,
     private val random: Random = Random.Default,
     private val clock: Clock = Clock.systemUTC(),
 ) {
@@ -283,7 +312,7 @@ class BattleRepository(
             else -> rivalFor(mode, team, reputationOf(userId).level, streak, random)
         }
         val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
-        val id = replace(before, userId, mode, copies, state, runWins)
+        val id = replace(before, userId, mode, copies.map { it.id }, state, runWins)
         StartResult.Started(battle(id, mode, 1, state, streak, runWins).copy(events = events))
     }
 
@@ -334,13 +363,15 @@ class BattleRepository(
         lock(userId)
         val run = leagueRunOf(userId, GymDifficulty.NORMAL, gyms.league) ?: return@query StartResult.NoRun
         val before = battleOf(userId, BattleMode.LEAGUE)
-        val waiting = before?.state()?.takeIf { it.phase != Phase.ENDED }
-        if (before != null && waiting != null) {
-            val battle = battle(before[Battles.id], BattleMode.LEAGUE, before[Battles.version], waiting, 0, 0)
-            return@query StartResult.Started(battle)
-        }
+        waiting(before, BattleMode.LEAGUE)?.let { return@query it }
         teamProblem(run.copyIds, copiesWithIds(userId, run.copyIds))?.let { return@query it.toResult() }
         fight(userId, BattleMode.LEAGUE, run.copyIds, leagueRival(run.rivals[run.wins], run.wins + 1, random), before)
+    }
+
+    /** The battle [before] as it is, if it is halfway: only that of the league and of the tournament are gone on with this way */
+    private fun waiting(before: ResultRow?, mode: BattleMode): StartResult.Started? {
+        val state = before?.state()?.takeIf { it.phase != Phase.ENDED } ?: return null
+        return StartResult.Started(battle(before[Battles.id], mode, before[Battles.version], state, 0, 0))
     }
 
     /** Leaves the league, with what was won in it so far and the battle there was halfway. Null when the user was not in it */
@@ -352,6 +383,39 @@ class BattleRepository(
         if (battle == null) return@query emptyList()
         Battles.deleteWhere { Battles.id eq battle[Battles.id] }
         if (battle.state().phase == Phase.ENDED) emptyList() else replaceBerries(userId, battle.copyIds(), battle.state())
+    }
+
+    /** Draws a tournament for the user. Answers why it could not be done, or null once it is. */
+    suspend fun enterTournament(userId: Long): StartResult? = query {
+        lock(userId)
+        when {
+            gyms.medals(beatenLeaders(userId, GymDifficulty.NORMAL)).size < MEDALS -> StartResult.TournamentClosed
+            tournamentRunOf(userId) != null -> StartResult.TournamentRunning
+            else -> {
+                startTournamentRun(userId, tournament, random, clock.instant())
+                null
+            }
+        }
+    }
+
+    /**
+     * Starts the battle of the round, with the Pokémon lent as they were at first, or answers the one there is
+     * halfway, as [startLeague] does.
+     */
+    suspend fun startTournament(userId: Long): StartResult = query {
+        lock(userId)
+        val run = tournamentRunOf(userId) ?: return@query StartResult.NoTournament
+        val before = battleOf(userId, BattleMode.TOURNAMENT)
+        waiting(before, BattleMode.TOURNAMENT)
+            ?: fight(userId, BattleMode.TOURNAMENT, emptyList(), run.entrants[PLAYER].team, tournamentRival(run), before)
+    }
+
+    /** Leaves the tournament, which is losing it, and the battle there was halfway. Null when the user was in none */
+    suspend fun leaveTournament(userId: Long): TournamentEnd? = query {
+        lock(userId)
+        val run = tournamentRunOf(userId) ?: return@query null
+        Battles.deleteWhere { (Battles.userId eq userId) and (Battles.mode eq BattleMode.TOURNAMENT.id) }
+        loseTournament(userId, run)
     }
 
     /**
@@ -383,16 +447,27 @@ class BattleRepository(
     ): StartResult.Started {
         // Read now, as they may have just had a berry back
         val byId = copiesWithIds(userId, copyIds).associateBy { it.id }
-        val copies = copyIds.map(byId::getValue)
-        val (state, events) = BattleEngine.start(copies.map { it.toBattle() }, rival.team, rival.rules, random)
-        val id = replace(before, userId, mode, copies, state)
+        return fight(userId, mode, copyIds, copyIds.map { byId.getValue(it).toBattle() }, rival, before)
+    }
+
+    /** The same with a [team] already read, which is of no copies when it is lent */
+    private fun fight(
+        userId: Long,
+        mode: BattleMode,
+        copyIds: List<Long>,
+        team: List<NewPokemon>,
+        rival: Rival,
+        before: ResultRow?,
+    ): StartResult.Started {
+        val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
+        val id = replace(before, userId, mode, copyIds, state)
         return StartResult.Started(battle(id, mode, 1, state, 0, 0).copy(events = events))
     }
 
-    /** The battle the user has, over or not, which one of [mode] takes the place of: those of a gym and of the league wait apart */
+    /** The battle the user has, over or not, which one of [mode] takes the place of: those of a gym, of the league and of the tournament wait apart */
     private fun battleOf(userId: Long, mode: BattleMode): ResultRow? = Battles.selectAll()
         .where {
-            val apart = listOf(BattleMode.GYM.id, BattleMode.LEAGUE.id)
+            val apart = listOf(BattleMode.GYM.id, BattleMode.LEAGUE.id, BattleMode.TOURNAMENT.id)
             (Battles.userId eq userId) and
                 (if (mode.id in apart) Battles.mode eq mode.id else Battles.mode notInList apart)
         }
@@ -403,7 +478,7 @@ class BattleRepository(
         before: ResultRow?,
         userId: Long,
         mode: BattleMode,
-        copies: List<PokemonCopy>,
+        copyIds: List<Long>,
         state: BattleState,
         runWins: Int = 0,
     ): Long {
@@ -411,7 +486,7 @@ class BattleRepository(
         return Battles.insert {
             it[Battles.userId] = userId
             it[Battles.mode] = mode.id
-            it[copyIds] = copies.joinToString(",") { copy -> copy.id.toString() }
+            it[Battles.copyIds] = copyIds.joinToString(",")
             it[Battles.state] = Json.encodeToString(state)
             it[Battles.runWins] = runWins
         }[Battles.id]
@@ -428,7 +503,7 @@ class BattleRepository(
 
     /**
      * Gives up that battle, which saves nothing of it: a story one ends the streak and an arcade
-     * one the series, which is then ranked; one of the league goes back to the first, as losing it. The
+     * one the series, which is then ranked; one of the league goes back to the first, as losing it, and one of the tournament ends it. The
      * berries eaten in it are gone, and replaced as in any other ending. One that is over is left as it is. Null when the user has no such battle.
      */
     suspend fun abandon(userId: Long, battleId: Long): Abandoned? = query {
@@ -449,6 +524,7 @@ class BattleRepository(
             Abandoned(
                 replaceBerries(userId, row.copyIds(), state),
                 state.rules.league?.let { LeagueResult(loseLeague(userId, GymDifficulty.NORMAL, gyms.league, it.number, random)) },
+                state.rules.tournament?.let { loseTournament(userId, runOf(userId)) },
             )
         }
     }
@@ -460,7 +536,8 @@ class BattleRepository(
      * evolutions of the team, the money, the reputation, the rare items and the streak are saved in the same
      * transaction, with what was taken from a wild Pokémon, paid at the [prices] of now when the
      * user already has it. Beating a gym leader or a rival of the league pays by its own table, and is noted
-     * down there too, so the first win is only paid once; losing in the league goes back to its first battle.
+     * down there too, so the first win is only paid once; losing in the league goes back to its first battle. The tournament also pays
+     * by its own table, and losing ends it; nothing of its team is saved, as it is lent.
      */
     suspend fun play(
         userId: Long,
@@ -507,6 +584,7 @@ class BattleRepository(
         var caught: KeptCatch? = null
         var gym: LeaderWin? = null
         var league: LeagueResult? = null
+        var cup: TournamentEnd? = null
         var events = result.events
         if (result.state.phase == Phase.ENDED) {
             val evolved = saveTeam(userId, row.copyIds(), result)
@@ -532,6 +610,13 @@ class BattleRepository(
                     events = events.map { event -> if (event is BattleEvent.Rewards) paid else event }
                 }
             }
+            if (result.state.rules.tournament != null) {
+                val run = runOf(userId)
+                val won = result.state.outcome == Outcome.WON
+                cup = if (won) winRound(userId, tournament, run, random) else loseTournament(userId, run)
+                val paid = BattleEvent.Rewards(cup.reputation, cup.money)
+                events = events.map { if (it is BattleEvent.Rewards) paid else it }
+            }
             val rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             if (result.state.outcome == Outcome.CAUGHT) {
                 val ranked = checkNotNull(result.state.rules.catching).ranked
@@ -554,8 +639,12 @@ class BattleRepository(
             }
         }
         val battle = battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
-        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league)
+        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league, cup)
     }
+
+    /** The tournament of a battle that is of one */
+    private fun runOf(userId: Long): TournamentRun =
+        checkNotNull(tournamentRunOf(userId)) { "A battle outlived its tournament" }
 
     /** What the league gives for a battle that has just ended, but for the money and the reputation, which are paid with the rest */
     private fun endLeague(userId: Long, match: LeagueMatch, last: BattleState, prices: PriceList): LeagueResult {
@@ -584,6 +673,7 @@ class BattleRepository(
             state.rules.leader?.let(gyms::leader),
             match?.rival?.let(gyms.league::rival),
             match?.number,
+            state.rules.tournament,
             streakBonus,
         )
     }
@@ -633,6 +723,8 @@ class BattleRepository(
      * longer are. Only what was really taken comes back, so [state] is returned with it noted down
      */
     private fun settleBerries(userId: Long, copyIds: List<Long>, state: BattleState): BattleState {
+        // Those of the Pokémon lent are not of the user
+        if (copyIds.isEmpty()) return state
         val eaten = state.berriesEaten()
         val back = state.paidBerries - eaten.keys
         for (index in back) {
@@ -646,12 +738,12 @@ class BattleRepository(
 
     /** Gives another one to those of a battle that has just ended that ate theirs, and tells how each was left */
     private fun replaceBerries(userId: Long, copyIds: List<Long>, last: BattleState): List<EatenBerry> =
-        last.berriesEaten().map { (index, berry) ->
+        if (copyIds.isEmpty()) emptyList() else last.berriesEaten().map { (index, berry) ->
             val holds = holdAnother(userId, copyIds[index], berry)
             EatenBerry(index, berry, itemsOf(userId)[berry] ?: 0, holds)
         }
 
-    private fun ResultRow.copyIds(): List<Long> = this[Battles.copyIds].split(',').map(String::toLong)
+    private fun ResultRow.copyIds(): List<Long> = this[Battles.copyIds].split(',').filter { it.isNotEmpty() }.map(String::toLong)
 
     private fun streakOf(userId: Long, mode: BattleMode) =
         if (mode == BattleMode.STORY) battleStreakOf(userId) else 0

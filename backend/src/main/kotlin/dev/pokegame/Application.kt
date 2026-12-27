@@ -81,6 +81,9 @@ import dev.pokegame.shop.shopRoutes
 import dev.pokegame.keepalive.keepAlive
 import dev.pokegame.starter.StarterRepository
 import dev.pokegame.starter.starterRoutes
+import dev.pokegame.tournament.Tournament
+import dev.pokegame.tournament.TournamentRepository
+import dev.pokegame.tournament.tournamentRoutes
 import dev.pokegame.users.UserRepository
 import dev.pokegame.users.trainerRoutes
 import dev.pokegame.wallet.WalletRepository
@@ -174,7 +177,8 @@ fun Application.configureApi(
     val prices = PriceRepository(database, clock, noticeHub)
     val zones = BattleZones.load()
     val gyms = Gyms.load()
-    val battles = BattleRepository(database, zones, gyms, random, clock)
+    val tournament = Tournament.load()
+    val battles = BattleRepository(database, zones, gyms, tournament, random, clock)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -200,6 +204,7 @@ fun Application.configureApi(
         battleRoutes(battles, zones, gyms, sessions, prices)
         zoneRoutes(ZoneRepository(database, zones), zones, sessions)
         gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
+        tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)

@@ -25,6 +25,7 @@ import dev.pokegame.shop.changeItem as changeInventoryItem
 import dev.pokegame.shop.clearHoldings
 import dev.pokegame.shop.unlockAllCosmetics
 import dev.pokegame.users.Role
+import dev.pokegame.tournament.dropTournamentRun
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.Currency
@@ -459,6 +460,7 @@ class AdminRepository(
             forgetStarter(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
+            dropTournamentRun(target.id)
             clearHoldings(target.id)
             lockAllRecipes(target.id)
             emptyWallet(target.id)

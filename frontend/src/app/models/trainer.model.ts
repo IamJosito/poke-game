@@ -22,22 +22,26 @@ export type RivalSprite = Omit<TrainerSprite, 'price'>;
 
 export type RivalRegion = 'kanto' | 'johto' | 'hoenn' | 'sinnoh' | 'unova';
 
-/** Someone of a Pokémon League, and the sprite they are drawn with */
+/**
+ * Someone of a Pokémon League, and the sprite they are drawn with. `box` is where they are inside
+ * that sprite of 80 × 80, left, top, width and height, as the rest is empty
+ */
 export type LeagueRival = {
   id: string;
   region: RivalRegion;
   name: Record<Language, string>;
   sprite: string;
+  box: readonly [left: number, top: number, width: number, height: number];
+  /** The texts speak of them as a woman; only told of the Elite Four and the Champions */
+  woman?: boolean;
 };
 
-/**
- * A gym leader, with the badge they give (1 to 8) and the type of their gym. `box` is where they are
- * inside their sprite of 80 × 80, left, top, width and height, as the rest is empty
- */
-export type GymLeader = LeagueRival & {
-  medal: number;
-  type: PokemonType;
-  box: readonly [left: number, top: number, width: number, height: number];
+/** A gym leader, with the badge they give (1 to 8) and the type of their gym */
+export type GymLeader = LeagueRival & { medal: number; type: PokemonType };
+
+/** What it takes to draw someone of a League: without a type, their team is of several */
+export type RivalFace = Pick<LeagueRival, 'name' | 'sprite' | 'box' | 'woman'> & {
+  type: PokemonType | null;
 };
 
 /** A class of nameless trainers; with several sprites, any of them will do */

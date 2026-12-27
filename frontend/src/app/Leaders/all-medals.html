@@ -32,7 +32,9 @@
           <b class="text-[17px]">{{ item.title | translate }}</b>
           <p class="pg-mut m-0 text-[13px]">{{ item.text | translate }}</p>
         </div>
-        <span class="pg-tag mr-3 shrink-0">{{ 'nav.soon' | translate }}</span>
+        @if (item.soon) {
+          <span class="pg-tag mr-3 shrink-0">{{ 'nav.soon' | translate }}</span>
+        }
       </div>
     }
   </div>

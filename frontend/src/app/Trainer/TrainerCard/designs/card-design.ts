@@ -25,6 +25,8 @@ export type TrainerCardData = {
   team: TeamMember[];
   /** The numbers of the gym medals won, from 1 */
   medals: readonly number[];
+  /** When they first entered the Hall of Fame and, from the second one on, how many times; `null` until then */
+  hall: string | null;
   /** The reputation of the account; `null` or missing for a visitor */
   reputation?: Reputation | null;
 };

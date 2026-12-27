@@ -20,7 +20,10 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 export class LeaveDialogComponent {
   /** What is lost by leaving */
   readonly text = input<string | null>(null);
+  /** The battle can wait as it is, so leaving it and giving it up are not the same */
+  readonly waits = input(false);
   readonly left = output<void>();
+  readonly paused = output<void>();
   readonly stayed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

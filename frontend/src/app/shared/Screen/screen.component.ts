@@ -74,6 +74,8 @@ export class ScreenComponent {
   readonly heading = input.required<string>();
   /** Route of the round «Back» button next to the title, which is hidden without it */
   readonly backLink = input<string | null>(null);
+  /** The title is there even with no way back next to it */
+  readonly titled = input(false);
   /** The «Back» button goes nowhere: it says `back`. For what is over a page without being one */
   readonly backAction = input(false);
   readonly back = output<void>();

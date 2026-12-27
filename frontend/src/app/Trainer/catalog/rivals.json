@@ -489,7 +489,9 @@
         "es": "Lorelei",
         "en": "Lorelei"
       },
-      "sprite": "lorelei-lgpe"
+      "sprite": "lorelei-lgpe",
+      "box": [22, 2, 37, 76],
+      "woman": true
     },
     {
       "id": "bruno",
@@ -498,7 +500,8 @@
         "es": "Bruno",
         "en": "Bruno"
       },
-      "sprite": "bruno"
+      "sprite": "bruno",
+      "box": [5, 7, 65, 68]
     },
     {
       "id": "agatha",
@@ -507,7 +510,9 @@
         "es": "Agatha",
         "en": "Agatha"
       },
-      "sprite": "agatha-lgpe"
+      "sprite": "agatha-lgpe",
+      "box": [16, 13, 47, 65],
+      "woman": true
     },
     {
       "id": "lance",
@@ -516,7 +521,8 @@
         "es": "Lance",
         "en": "Lance"
       },
-      "sprite": "lance"
+      "sprite": "lance",
+      "box": [13, 4, 59, 74]
     },
     {
       "id": "will",
@@ -525,7 +531,8 @@
         "es": "Mento",
         "en": "Will"
       },
-      "sprite": "will"
+      "sprite": "will",
+      "box": [13, 2, 50, 76]
     },
     {
       "id": "koga",
@@ -534,7 +541,8 @@
         "es": "Koga",
         "en": "Koga"
       },
-      "sprite": "koga"
+      "sprite": "koga",
+      "box": [2, 6, 76, 66]
     },
     {
       "id": "bruno",
@@ -543,7 +551,8 @@
         "es": "Bruno",
         "en": "Bruno"
       },
-      "sprite": "bruno"
+      "sprite": "bruno",
+      "box": [5, 7, 65, 68]
     },
     {
       "id": "karen",
@@ -552,7 +561,9 @@
         "es": "Karen",
         "en": "Karen"
       },
-      "sprite": "karen"
+      "sprite": "karen",
+      "box": [22, 1, 32, 79],
+      "woman": true
     },
     {
       "id": "sidney",
@@ -561,7 +572,8 @@
         "es": "Sixto",
         "en": "Sidney"
       },
-      "sprite": "sidney"
+      "sprite": "sidney",
+      "box": [18, 16, 40, 59]
     },
     {
       "id": "phoebe",
@@ -570,7 +582,9 @@
         "es": "Fátima",
         "en": "Phoebe"
       },
-      "sprite": "phoebe-gen6"
+      "sprite": "phoebe-gen6",
+      "box": [12, 1, 55, 79],
+      "woman": true
     },
     {
       "id": "glacia",
@@ -579,7 +593,9 @@
         "es": "Nívea",
         "en": "Glacia"
       },
-      "sprite": "glacia"
+      "sprite": "glacia",
+      "box": [15, 0, 39, 80],
+      "woman": true
     },
     {
       "id": "drake",
@@ -588,7 +604,8 @@
         "es": "Dracón",
         "en": "Drake"
       },
-      "sprite": "drake-gen3"
+      "sprite": "drake-gen3",
+      "box": [18, 8, 47, 63]
     },
     {
       "id": "aaron",
@@ -597,7 +614,8 @@
         "es": "Alecrán",
         "en": "Aaron"
       },
-      "sprite": "aaron"
+      "sprite": "aaron",
+      "box": [14, 0, 56, 79]
     },
     {
       "id": "bertha",
@@ -606,7 +624,9 @@
         "es": "Gaia",
         "en": "Bertha"
       },
-      "sprite": "bertha"
+      "sprite": "bertha",
+      "box": [19, 14, 40, 64],
+      "woman": true
     },
     {
       "id": "flint",
@@ -615,7 +635,8 @@
         "es": "Fausto",
         "en": "Flint"
       },
-      "sprite": "flint"
+      "sprite": "flint",
+      "box": [25, 3, 33, 76]
     },
     {
       "id": "lucian",
@@ -624,7 +645,8 @@
         "es": "Delos",
         "en": "Lucian"
       },
-      "sprite": "lucian"
+      "sprite": "lucian",
+      "box": [27, 2, 30, 77]
     },
     {
       "id": "shauntal",
@@ -633,7 +655,9 @@
         "es": "Anís",
         "en": "Shauntal"
       },
-      "sprite": "shauntal"
+      "sprite": "shauntal",
+      "box": [9, 23, 58, 56],
+      "woman": true
     },
     {
       "id": "grimsley",
@@ -642,7 +666,8 @@
         "es": "Aza",
         "en": "Grimsley"
       },
-      "sprite": "grimsley"
+      "sprite": "grimsley",
+      "box": [20, 1, 40, 79]
     },
     {
       "id": "caitlin",
@@ -651,7 +676,9 @@
         "es": "Catleya",
         "en": "Caitlin"
       },
-      "sprite": "caitlin"
+      "sprite": "caitlin",
+      "box": [1, 4, 79, 75],
+      "woman": true
     },
     {
       "id": "marshal",
@@ -660,7 +687,8 @@
         "es": "Lotto",
         "en": "Marshal"
       },
-      "sprite": "marshal"
+      "sprite": "marshal",
+      "box": [5, 8, 68, 72]
     }
   ],
   "champions": [
@@ -671,7 +699,8 @@
         "es": "Azul",
         "en": "Blue"
       },
-      "sprite": "blue"
+      "sprite": "blue",
+      "box": [24, 2, 34, 77]
     },
     {
       "id": "lance",
@@ -680,7 +709,8 @@
         "es": "Lance",
         "en": "Lance"
       },
-      "sprite": "lance"
+      "sprite": "lance",
+      "box": [13, 4, 59, 74]
     },
     {
       "id": "steven",
@@ -689,7 +719,8 @@
         "es": "Máximo",
         "en": "Steven"
       },
-      "sprite": "steven"
+      "sprite": "steven",
+      "box": [10, 1, 46, 76]
     },
     {
       "id": "cynthia",
@@ -698,7 +729,9 @@
         "es": "Cintia",
         "en": "Cynthia"
       },
-      "sprite": "cynthia"
+      "sprite": "cynthia",
+      "box": [13, 1, 53, 79],
+      "woman": true
     },
     {
       "id": "iris",
@@ -707,7 +740,9 @@
         "es": "Iris",
         "en": "Iris"
       },
-      "sprite": "iris-gen5bw2"
+      "sprite": "iris-gen5bw2",
+      "box": [4, 3, 75, 74],
+      "woman": true
     }
   ],
   "npcs": [

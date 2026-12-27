@@ -1,5 +1,14 @@
-import { GymLeader, GymReward, Gyms, GymWin } from '../models/gym.model';
+import {
+  GymLeader,
+  GymReward,
+  Gyms,
+  GymWin,
+  LeagueEnd,
+  LeagueRival,
+  LeagueRun,
+} from '../models/gym.model';
 import { GYM_LEADERS } from '../Trainer/catalog/rivals';
+import { copyOf } from './captures';
 
 /** The lowest level of the leaders of each medal */
 const LEVELS = [11, 17, 22, 28, 33, 38, 42, 46];
@@ -64,4 +73,68 @@ export const LEADERS_BY_MEDAL = [
 
 export function gymWinOf(changes: Partial<GymWin> = {}): GymWin {
   return { firstWin: true, medal: 1, opened: 2, reward: rewardOf(), allMedals: false, ...changes };
+}
+
+const RIVAL = (id: string, region: string, type: LeagueRival['type'], champion = false) => ({
+  id,
+  region,
+  type,
+  champion,
+});
+
+/** Those of a draw, Bruno from the second region he is in */
+export const LEAGUE_RIVALS: LeagueRival[] = [
+  RIVAL('lorelei', 'kanto', 'ice'),
+  RIVAL('bruno', 'johto', 'fighting'),
+  RIVAL('sidney', 'hoenn', 'dark'),
+  RIVAL('grimsley', 'unova', 'dark'),
+  RIVAL('cynthia', 'sinnoh', null, true),
+];
+/** Those of the draw after it */
+export const NEXT_RIVALS: LeagueRival[] = [
+  RIVAL('will', 'johto', 'psychic'),
+  RIVAL('agatha', 'kanto', 'ghost'),
+  RIVAL('flint', 'sinnoh', 'fire'),
+  RIVAL('marshal', 'unova', 'fighting'),
+  RIVAL('steven', 'hoenn', 'steel', true),
+];
+
+export function runOf(changes: Partial<LeagueRun> = {}): LeagueRun {
+  return {
+    rivals: LEAGUE_RIVALS,
+    team: [copyOf({ id: 1, pokemonId: 1, level: 62, box: null, slot: null, teamSlot: 0 })],
+    wins: 0,
+    battle: false,
+    blocked: null,
+    ...changes,
+  };
+}
+
+/** What `GET /api/gyms` says with the 8 medals and, if there is one, in the middle of the league */
+export function championsOf(run: LeagueRun | null = null, beaten = 0): Gyms {
+  const { normal } = gymsOf(...LEADERS_BY_MEDAL);
+  return { normal: { ...normal, league: { ...normal.league, run, beaten } } };
+}
+
+export function leagueWinOf(changes: Partial<LeagueEnd> = {}): LeagueEnd {
+  return {
+    won: true,
+    number: 1,
+    firstWin: true,
+    reward: rewardOf({ money: 1500, reputation: 0, item: null }),
+    champion: false,
+    hallOfFame: null,
+    nextRivals: null,
+    ...changes,
+  };
+}
+
+export function leagueLossOf(number: number): LeagueEnd {
+  return leagueWinOf({
+    won: false,
+    number,
+    firstWin: false,
+    reward: null,
+    nextRivals: NEXT_RIVALS,
+  });
 }

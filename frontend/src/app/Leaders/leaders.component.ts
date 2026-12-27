@@ -21,9 +21,10 @@ import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
-import { GymStore } from '../store/gym.store';
+import { GymStore, LEAGUE_ID } from '../store/gym.store';
 import { findGymLeader } from '../Trainer/catalog/rivals';
 import { AllMedalsComponent } from './all-medals';
+import { LeagueCardComponent } from './league-card';
 import { LeaderCardComponent } from './leader-card';
 
 /** What the tag of a medal says, and its colour */
@@ -54,6 +55,7 @@ function nextOne(tiers: GymTier[]): GymLeader | undefined {
     GymDifficultyComponent,
     LeaderAvatarComponent,
     LeaderCardComponent,
+    LeagueCardComponent,
     MedalComponent,
     PgIconComponent,
     RouterLink,
@@ -70,9 +72,25 @@ export class LeadersComponent {
 
   /** The leader pressed or fought the last; until then, the next one to beat */
   protected readonly chosen = computed(() => {
-    const id = this.store.seen() ?? nextOne(this.store.tiers())?.id;
+    const seen = this.store.seen();
+    const id = (seen === LEAGUE_ID ? null : seen) ?? nextOne(this.store.tiers())?.id;
     return id ? this.store.find(id) : null;
   });
+  /** The Elite Four and the Champion, once they are open: with the 8 medals, what comes next */
+  protected readonly league = computed(() => {
+    const league = this.store.league();
+    return league?.open ? league : null;
+  });
+  protected readonly leagueChosen = computed(
+    () => !!this.league() && (this.store.seen() ?? LEAGUE_ID) === LEAGUE_ID,
+  );
+  protected readonly leagueText = computed((): TranslationKey =>
+    this.league()?.run
+      ? 'league.savedText'
+      : this.league()?.beaten
+        ? 'league.repeatText'
+        : 'league.laterText',
+  );
   protected readonly text = computed((): { key: TranslationKey; number: number } => {
     const { tier, leader } = this.chosen()!;
     if (!tier.open) {
@@ -108,7 +126,16 @@ export class LeadersComponent {
       }),
     }));
   });
-  protected readonly all = computed(() => this.store.tiers().every(({ won }) => won));
+
+  protected chooseLeague(): void {
+    this.store.see(LEAGUE_ID);
+  }
+
+  /** What the medals open has been told: the list goes on to it */
+  protected medalsTold(): void {
+    this.store.medalsTold();
+    this.chooseLeague();
+  }
 
   constructor() {
     effect(() => {
@@ -122,8 +149,8 @@ export class LeadersComponent {
       if (!shown && this.chosen()) {
         shown = true;
         this.host.nativeElement
-          .querySelector('[data-leader][aria-pressed=true]')
-          ?.closest('section')
+          .querySelector('[data-leader][aria-pressed=true], [data-league][aria-pressed=true]')
+          ?.closest('section, [data-league]')
           // Missing in the test DOM
           ?.scrollIntoView?.({ block: 'nearest' });
       }

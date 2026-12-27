@@ -115,6 +115,7 @@ describe('SidebarComponent', () => {
     ['/battle?mode=wild', '/battles'],
     ['/battle?mode=arcade', '/arcade'],
     ['/battle?mode=gym&leader=misty', '/leaders'],
+    ['/battle?mode=league', '/leaders'],
     ['/leaders/misty/team', '/leaders'],
     ['/minigames', '/battles'],
   ])('at %s marks %s', async (url, marked) => {

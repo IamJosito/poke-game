@@ -800,7 +800,8 @@ class BattleRoutesTest {
     }
 
     @Test
-    fun `what is stolen from a trainer is given back`() = withApi { database ->
+    fun `what is stolen from a trainer is given back`() = withApi(random = PercentRoll(99)) { database ->
+        // Without the luck of a rare item: at this level a win may give one, and it could be the same that was stolen
         val ash = registerAndGetToken("ash")
         team(ash, listOf(CHARMANDER))
         database.run("UPDATE pokemon_copies SET ability = 'run-away', level = 50")

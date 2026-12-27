@@ -15,6 +15,7 @@ import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
+import dev.pokegame.wallet.EarningsResponse
 import dev.pokegame.wallet.WalletResponse
 import dev.pokegame.wallet.toResponse
 import io.ktor.http.HttpStatusCode
@@ -240,7 +241,8 @@ data class AbandonResponse(val berries: List<EatenBerryResponse>)
 
 /**
  * The wild Pokémon caught: its [copy], null when it was not kept, how many of its species there are, the
- * reputation it gave and the item it held
+ * reputation it gave, the item it held and what the capture [earned], which leaves out what was paid for that
+ * item
  */
 @Serializable
 data class CaughtResponse(
@@ -248,6 +250,7 @@ data class CaughtResponse(
     val quantity: Int,
     val reputationGained: Int,
     val heldItem: CaughtItemResponse?,
+    val earned: EarningsResponse,
 )
 
 /** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare] and [caught] only come with the one that ends the battle */
@@ -376,7 +379,13 @@ private fun PlayResult.Played.toResponse() =
     )
 
 private fun KeptCatch.toResponse() =
-    CaughtResponse(copy?.toResponse(), quantity, reputationGained, heldItem?.let { CaughtItemResponse(it.itemId, it.money) })
+    CaughtResponse(
+        copy?.toResponse(),
+        quantity,
+        reputationGained,
+        heldItem?.let { CaughtItemResponse(it.itemId, it.money) },
+        earned.toResponse(),
+    )
 
 private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
     RareProgressResponse(wins, WINS_PER_RARE),

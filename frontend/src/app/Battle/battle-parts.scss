@@ -266,6 +266,12 @@
   align-items: center;
   gap: 8px;
 }
+// Next to the five cells of a catch, where three of two lines still fit
+.pg-eaten.pg-snug {
+  flex-basis: 268px;
+  gap: 4px;
+  padding: 5px 10px;
+}
 // Centred while they fit, and from the first one when they do not
 .pg-eaten li:first-child {
   margin-top: auto;

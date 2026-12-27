@@ -47,6 +47,20 @@
     </div>
 
     <div class="pg-card" style="box-shadow: none" data-earn="rewards">
+      @for (capture of captures; track capture.rarity) {
+        <div class="pg-kv" [attr.data-rarity]="capture.rarity">
+          <span>{{ 'wallet.capture' | translate: { rarity: (capture.key | translate) } }}</span>
+          <b>₽{{ capture.amount | amount }}</b>
+        </div>
+      }
+      <div class="pg-kv" data-earn="first">
+        <span>{{ 'earnings.firstTitle' | translate }}</span>
+        <b>+₽{{ rewards.firstCaptureBonus | amount }}</b>
+      </div>
+      <div class="pg-kv" data-earn="shiny">
+        <span>{{ 'earnings.shinyTitle' | translate }}</span>
+        <b>{{ 'earnings.shinyAmount' | translate: { count: rewards.shinyTokens } }}</b>
+      </div>
       <div class="pg-kv" data-earn="trainers">
         <span>{{ 'wallet.trainers' | translate }}</span>
         <b>{{ 'wallet.trainersAmount' | translate }}</b>

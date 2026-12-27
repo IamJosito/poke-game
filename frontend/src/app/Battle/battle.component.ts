@@ -7,6 +7,7 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -42,6 +43,7 @@ import { playAt } from '../shared/game-speed';
 import { GameFrameComponent } from '../shared/GameFrame/game-frame';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
+import { EarningsReceiptComponent } from '../shared/Wallet/EarningsReceipt/earnings-receipt';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { PageClock } from '../shared/Standby/page-clock';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -104,6 +106,7 @@ function modeOf(asked: string | null): BattleMode {
   ],
   imports: [
     ScreenComponent,
+    EarningsReceiptComponent,
     GameFrameComponent,
     PgIconComponent,
     NgTemplateOutlet,
@@ -222,6 +225,16 @@ export class BattleComponent implements CanLeave {
   protected readonly caught = computed(() => {
     const wild = this.director.result()?.wild;
     return wild?.caught ? wild : null;
+  });
+  /**
+   * What the catch paid, line by line. Only on phones, whose battle has no wallet to show it under, and
+   * with some bonus to tell; it stays until it is closed
+   */
+  protected readonly receipt = linkedSignal(() => {
+    const earned = this.caught()?.caught?.earned;
+    const more =
+      earned?.firstCaptureBonus || earned?.berryBonus || earned?.effectBonus || earned?.shinyTokens;
+    return this.phone && earned && more ? earned : null;
   });
   protected readonly beatenKey = computed(() => trainerText(this.director.shown(), 'beaten'));
   /** What the streak was giving when the battle began */

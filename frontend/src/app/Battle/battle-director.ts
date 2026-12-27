@@ -2073,7 +2073,7 @@ export class BattleDirector {
       trainer,
       experience: this.gained,
       reputation: caught?.reputationGained ?? rewards?.reputation ?? 0,
-      money: rewards?.money ?? 0,
+      money: caught?.earned.pokedollars ?? rewards?.money ?? 0,
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
       ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
@@ -2172,7 +2172,7 @@ export class BattleDirector {
   private wildView(battle: Battle, caught?: BattleCatch): WildView {
     const { pokemonId, shiny, level, types } = battle.rival.members[battle.rival.active];
     const species = this.species(pokemonId);
-    const { copy, quantity, reputationGained } = caught ?? {};
+    const { copy, quantity, reputationGained, earned } = caught ?? {};
     return {
       pokemonId,
       name: caught ? species : species.toLocaleUpperCase(),
@@ -2187,6 +2187,7 @@ export class BattleDirector {
           copy: copy ? quantity! : null,
           // A unique one that is already owned gives nothing
           full: !copy && !!reputationGained,
+          earned: earned!,
         },
       }),
     };

@@ -35,6 +35,12 @@
         <dd class="font-bold tabular-nums">+₽{{ bonus | amount }}</dd>
       </div>
     }
+    @if (earnings().effectBonus; as bonus) {
+      <div class="flex items-center justify-between gap-2" data-receipt-line="effect">
+        <dt>{{ 'roundEnd.effect' | translate }}</dt>
+        <dd class="font-bold tabular-nums">+₽{{ bonus | amount }}</dd>
+      </div>
+    }
     @if (earnings().firstCaptureBonus; as bonus) {
       <div class="flex items-center justify-between gap-2" data-receipt-line="first">
         <dt>{{ 'receipt.firstCapture' | translate }}</dt>

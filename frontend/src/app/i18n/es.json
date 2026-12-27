@@ -574,6 +574,7 @@
     "earnedPokedollars": "+{amount} pokédólares",
     "earnedShinyTokens": "+{amount} tokens shiny",
     "howToEarn": "Pulsa para ver cómo se gana dinero",
+    "capture": "Captura: {rarity}",
     "arcadeCapture": "Cada captura en el Arcade",
     "arcadeAmount": "₽{perCapture}, hasta ₽{max}",
     "toShop": "Ir a la tienda",
@@ -1071,7 +1072,7 @@
   "berry": {
     "fewer-escapes": "Los Pokémon salvajes huyen menos.",
     "higher-rarity": "Aparecen más Pokémon de rareza alta.",
-    "more-money": "Un +{percent} % de dinero en las capturas con minijuegos.",
+    "more-money": "Un +{percent} % de dinero en las capturas.",
     "more-shinies": "Pokémon shiny: 1 de cada {odds} en vez de 1 de cada {usual}.",
     "more-of-a-type": "Aparecen más Pokémon de tipo {type}.",
     "duration": "Dura {minutes} min en la hierba alta. Solo funciona una baya a la vez.",
@@ -1104,6 +1105,11 @@
     "colbur-berry": "Baya Dillo",
     "babiri-berry": "Baya Baribá",
     "roseli-berry": "Baya Hibis"
+  },
+  "earnings": {
+    "firstTitle": "Primera captura de una especie",
+    "shinyTitle": "Pokémon shiny",
+    "shinyAmount": "+{count} token shiny"
   },
   "receipt": {
     "title": "Lo que has ganado",

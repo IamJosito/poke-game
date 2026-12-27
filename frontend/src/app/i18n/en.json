@@ -574,6 +574,7 @@
     "earnedPokedollars": "+{amount} pokédollars",
     "earnedShinyTokens": "+{amount} shiny tokens",
     "howToEarn": "Press to see how money is earned",
+    "capture": "Catch: {rarity}",
     "arcadeCapture": "Each Arcade catch",
     "arcadeAmount": "₽{perCapture}, up to ₽{max}",
     "toShop": "Go to the shop",
@@ -1071,7 +1072,7 @@
   "berry": {
     "fewer-escapes": "Wild Pokémon run away less often.",
     "higher-rarity": "Rarer Pokémon show up more often.",
-    "more-money": "Captures with the minigames pay +{percent}%.",
+    "more-money": "Catches pay +{percent}%.",
     "more-shinies": "Shiny Pokémon: 1 in {odds} instead of 1 in {usual}.",
     "more-of-a-type": "{type}-type Pokémon show up more often.",
     "duration": "Lasts {minutes} min in the tall grass. Only one berry works at a time.",
@@ -1104,6 +1105,11 @@
     "colbur-berry": "Colbur Berry",
     "babiri-berry": "Babiri Berry",
     "roseli-berry": "Roseli Berry"
+  },
+  "earnings": {
+    "firstTitle": "First catch of a species",
+    "shinyTitle": "Shiny Pokémon",
+    "shinyAmount": "+{count} shiny token"
   },
   "receipt": {
     "title": "What you earned",

@@ -3,7 +3,16 @@ import { Battle } from '../models/battle.model';
 import { LeagueBattle } from '../models/gym.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import type { LanguageService } from '../services/language.service';
-import { findGymLeader, findNpc, leagueFace, rivalSpriteUrl } from '../Trainer/catalog/rivals';
+import type { TournamentBattle } from '../models/tournament.model';
+import {
+  entrantFace,
+  findGymLeader,
+  findNpc,
+  leagueFace,
+  npcClass,
+  rivalSpriteUrl,
+} from '../Trainer/catalog/rivals';
+import { roundKey } from '../Tournament/rounds';
 
 /** Where a battle is when nothing says otherwise: a class of `GameFrame/_scene.scss` */
 export const BATTLE_SCENE = 'pg-com';
@@ -11,6 +20,8 @@ export const BATTLE_SCENE = 'pg-com';
 export const GYM_SCENE = 'pg-gimnasio';
 /** Where the Elite Four and the Champion do */
 export const LEAGUE_SCENE = 'pg-liga';
+/** Where the tournament is */
+export const TOURNAMENT_SCENE = 'pg-torneo';
 
 /**
  * Who comes out alone before a battle and what is told of them. It is all data, so whoever is
@@ -41,11 +52,6 @@ export type TrainerPresentation = {
 /** The sprites of the trainers are squares of this many pixels */
 const SPRITE_SIDE = 80;
 
-/** The class with a man and a woman has a name for each, by the sprite drawn */
-const NAMES: Partial<Record<string, { es: string; en: string }>> = {
-  'expert-gen6': { es: 'Anciano', en: 'Expert' },
-  'expertf-gen6': { es: 'Anciana', en: 'Expert' },
-};
 /** Those the texts speak of as women */
 const WOMEN: ReadonlySet<string> = new Set(['expertf-gen6']);
 /** The leaders that are two people */
@@ -61,8 +67,16 @@ export function leagueTitle(champion: boolean, woman = false) {
   return champion ? (woman ? 'league.championF' : 'league.champion') : 'league.elite';
 }
 
+/** Who a battle of the tournament is against */
+export function rivalOf({ rival }: TournamentBattle) {
+  return entrantFace(rival.category, rival.woman, rival.name);
+}
+
 /** The sprite of the trainer that is fought, always the same one in a battle; null without any */
-function spriteOf({ id, trainer, leader, league }: Battle): string | null {
+function spriteOf({ id, trainer, leader, league, tournament }: Battle): string | null {
+  if (tournament) {
+    return rivalOf(tournament).sprite;
+  }
   if (league) {
     return faceOf(league).sprite;
   }
@@ -94,6 +108,10 @@ export function trainerText<T extends TrainerText>(battle: Battle | null, key: T
         ? (`battleChampionF.${key}` as const)
         : (`battleChampion.${key}` as const);
   }
+  if (battle?.tournament) {
+    // They have a name, so they take no article either
+    return `battleEntrant.${key}` as const;
+  }
   const sprite = battle && spriteOf(battle);
   return sprite && WOMEN.has(sprite) ? (`battleWoman.${key}` as const) : (`battle.${key}` as const);
 }
@@ -111,8 +129,10 @@ export function npcName(battle: Battle, language: LanguageService): string | nul
   if (battle.league) {
     return faceOf(battle.league).name[language.language()].toLocaleUpperCase();
   }
-  const name =
-    NAMES[spriteOf(battle) ?? ''] ?? (battle.trainer && findNpc(battle.trainer)?.name) ?? null;
+  if (battle.tournament) {
+    return rivalOf(battle.tournament).name[language.language()].toLocaleUpperCase();
+  }
+  const name = battle.trainer ? npcClass(battle.trainer, spriteOf(battle)) : null;
   return name && name[language.language()].toLocaleUpperCase();
 }
 
@@ -126,8 +146,12 @@ export function presentationOf(
   if (!sprite || !name) {
     return null;
   }
-  const { difficulty, zone, zoneLevels, leader, medal, league } = battle;
-  const face = league ? faceOf(league) : leader && findGymLeader(leader);
+  const { difficulty, zone, zoneLevels, leader, medal, league, tournament } = battle;
+  const face = tournament
+    ? rivalOf(tournament)
+    : league
+      ? faceOf(league)
+      : leader && findGymLeader(leader);
   if (face) {
     const [, top, , height] = face.box;
     const levels = battle.rival.members.map(({ level }) => level);
@@ -135,9 +159,11 @@ export function presentationOf(
       name,
       sprite: rivalSpriteUrl(sprite),
       under: SPRITE_SIDE - top - height,
-      detail: league
-        ? language.translate(leagueTitle(league.champion, face.woman))
-        : language.translate('gyms.leaderOf', { number: medal ?? '' }),
+      detail: tournament
+        ? language.translate(roundKey('final', tournament.round))
+        : league
+          ? language.translate(leagueTitle(league.champion, face.woman))
+          : language.translate('gyms.leaderOf', { number: medal ?? '' }),
       pokemon: levels.length,
       levels: { min: Math.min(...levels), max: Math.max(...levels) },
       // Without it, their team is of several
@@ -145,8 +171,8 @@ export function presentationOf(
       phrase: language.translate(trainerText(battle, 'challenge'), {
         trainer: leader ? leaderName(leader, language) : name,
       }),
-      action: 'battle.toBattle',
-      scene: league ? LEAGUE_SCENE : GYM_SCENE,
+      ...(tournament ? {} : { action: 'battle.toBattle' as const }),
+      scene: tournament ? TOURNAMENT_SCENE : league ? LEAGUE_SCENE : GYM_SCENE,
     };
   }
   return {

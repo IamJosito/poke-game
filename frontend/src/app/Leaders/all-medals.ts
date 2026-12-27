@@ -11,7 +11,7 @@ import { MedalComponent } from '../shared/Medal/medal';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
-/** The eight medals are won: what comes after them. The league can be entered; the rest cannot be played yet */
+/** The eight medals are won: what comes after them. The hard mode cannot be played yet */
 @Component({
   selector: 'app-all-medals',
   templateUrl: './all-medals.html',
@@ -37,7 +37,7 @@ export class AllMedalsComponent {
       scene: 'pg-torneo',
       title: 'battles.tournament',
       text: 'gyms.tournamentText',
-      soon: true,
+      soon: false,
     },
   ] as const;
 

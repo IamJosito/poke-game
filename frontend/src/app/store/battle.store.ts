@@ -29,12 +29,13 @@ import { GymStore } from './gym.store';
 import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
 import { ReputationStore } from './reputation.store';
+import { TournamentStore } from './tournament.store';
 import { WalletStore } from './wallet.store';
 
 /**
  * `noTeam`: nobody to fight with; `zoneClosed` and `noZone`: the zone asked for is not open yet, or
  * there is none like that; `medalClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
- * Pokémon chosen cannot fight them; `noRun`: the player is not in the league, or its team cannot go on; `noBall`: none of the ball to throw; `gone`: this battle is over for the
+ * Pokémon chosen cannot fight them; `noRun`: the player is not in the league or the tournament, or its team cannot go on; `noBall`: none of the ball to throw; `gone`: this battle is over for the
  * server; `failed`: retry
  */
 export type BattleError =
@@ -92,6 +93,7 @@ const CODES: Partial<Record<string, BattleError>> = {
   COPY_RESERVED: 'badTeam',
   ITEM_REPEATED: 'badTeam',
   NO_RUN: 'noRun',
+  NO_TOURNAMENT: 'noRun',
   COPY_GONE: 'noRun',
   NO_BALL: 'noBall',
 };
@@ -117,6 +119,7 @@ export const BattleStore = signalStore(
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
     _gyms: inject(GymStore),
+    _tournaments: inject(TournamentStore),
     _heldItems: inject(HeldItemStore),
     _inventory: inject(InventoryStore),
     _auth: inject(AuthStore),
@@ -166,6 +169,13 @@ export const BattleStore = signalStore(
     function leagueKnown(): void {
       if (!store._gyms.league()) {
         void store._gyms.load();
+      }
+    }
+
+    /** The same of the bracket, which goes on from what it was */
+    function tournamentKnown(): void {
+      if (!store._tournaments.tournament()) {
+        void store._tournaments.load();
       }
     }
 
@@ -227,6 +237,17 @@ export const BattleStore = signalStore(
         }
         return battle;
       },
+      /** The battle of the round of the tournament, or that one if it was left halfway */
+      async startTournament(): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() => firstValueFrom(store._service.startTournament()));
+        patchState(store, { battle });
+        if (battle) {
+          tournamentKnown();
+          store._tournaments.fighting();
+        }
+        return battle;
+      },
       /** The unfinished battle the server keeps; null when there is none to go on with */
       async resume(mode: BattleMode): Promise<Battle | null> {
         patchState(store, { battle: null });
@@ -234,6 +255,8 @@ export const BattleStore = signalStore(
         patchState(store, { battle });
         if (battle && mode === 'league') {
           leagueKnown();
+        } else if (battle && mode === 'tournament') {
+          tournamentKnown();
         }
         return battle;
       },
@@ -252,9 +275,12 @@ export const BattleStore = signalStore(
         } catch {
           return null;
         }
-        const { berries, league } = left;
+        const { berries, league, tournament } = left;
         if (league) {
           store._gyms.leagueEnded(league);
+        }
+        if (tournament) {
+          store._tournaments.ended(tournament);
         }
         patchState(store, { battle: null, error: null });
         if (berries.length) {
@@ -304,6 +330,9 @@ export const BattleStore = signalStore(
           if (answer.league) {
             store._gyms.leagueEnded(answer.league);
           }
+          if (answer.tournament) {
+            store._tournaments.ended(answer.tournament);
+          }
           if (answer.league?.champion) {
             // The trainer card tells of it
             void store._auth.refresh();
@@ -311,12 +340,16 @@ export const BattleStore = signalStore(
           const prize = (answer.gym ?? answer.league)?.reward?.item;
           if (
             (answer.rare?.won && answer.rare.won.money === undefined) ||
-            (prize && prize.money === null)
+            (prize && prize.money === null) ||
+            answer.tournament?.item?.id
           ) {
             void store._heldItems.refresh();
           }
+          // Those of the tournament are lent, with what they hold: nothing of the player is spent
+          const lent = answer.battle.mode === 'tournament';
           const eaten = answer.events.some(
             (event) =>
+              !lent &&
               // Spent, or had back
               ((event.type === 'item' && event.side === 'PLAYER' && event.spent) ||
                 event.type === 'itemMoved') &&
@@ -332,10 +365,12 @@ export const BattleStore = signalStore(
        * Shows what the battle saved: called once the screen has celebrated it, so the header does
        * not give it away before
        */
-      settle({ wallet, reputation, caught }: TurnResponse): void {
+      settle({ battle, wallet, reputation, caught }: TurnResponse): void {
         store._wallet.receive({ wallet, earned: caught?.earned });
         store._reputation.receive(reputation);
-        store._captures.reloadCopies();
+        if (battle.mode !== 'tournament') {
+          store._captures.reloadCopies();
+        }
       },
     };
   }),

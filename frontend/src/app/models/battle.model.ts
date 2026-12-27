@@ -640,8 +640,12 @@ export type TurnResponse = {
   tournament?: TournamentEnd;
 };
 
-/** What giving up a battle leaves; `league`, only if it was one of its own */
-export type AbandonedBattle = { berries: EatenBerry[]; league?: LeagueEnd };
+/** What giving up a battle leaves; `league` and `tournament`, only if it was one of theirs */
+export type AbandonedBattle = {
+  berries: EatenBerry[];
+  league?: LeagueEnd;
+  tournament?: TournamentEnd;
+};
 
 /** The wild Pokémon caught; without `copy` it was not kept, as the Boxes were full */
 export type BattleCatch = {

@@ -23,6 +23,7 @@ import { BattleStore } from '../store/battle.store';
 import { GymStore } from '../store/gym.store';
 import { BattleZoneStore } from '../store/battle-zone.store';
 import { rivalSpriteUrl } from '../Trainer/catalog/rivals';
+import { TOURNAMENT_PATH } from '../Tournament/rounds';
 import { spriteUrl } from '../transformer/pokemon.transformer';
 
 /** One of the ways to fight, as its card shows it */
@@ -41,9 +42,6 @@ type Option = {
 
 /** The Pokémon in the tall grass of the card */
 const WILD_POKEMON = 418;
-
-/** The tournament cannot be played yet. With its path here, the eight medals open it */
-const TOURNAMENT_PATH = null as string | null;
 
 /**
  * The Pokémon battles, at /battles: the tall grass, the trainers and the tournament. Without an
@@ -81,8 +79,7 @@ export class BattlesComponent {
     const account = this.authStore.isLoggedIn();
     const count = this.zones.count();
     const streak = this.zones.list()?.streak;
-    const champion = this.medals() >= MEDAL_COUNT;
-    const tournament = account && champion ? TOURNAMENT_PATH : null;
+    const tournament = account && this.medals() >= MEDAL_COUNT ? TOURNAMENT_PATH : null;
     return [
       {
         id: 'wild',
@@ -117,11 +114,7 @@ export class BattlesComponent {
         id: 'tournament',
         heading: 'battles.tournament',
         text:
-          !account || tournament
-            ? 'battles.tournamentText'
-            : champion
-              ? 'battles.tournamentSoon'
-              : 'battles.tournamentLocked',
+          !account || tournament ? 'battles.tournamentText' : 'battles.tournamentLocked',
         scene: 'pg-torneo',
         art: '/assets/ui/sprites/trofeo.png',
         tag: !account
@@ -139,9 +132,7 @@ export class BattlesComponent {
           ? 'battles.needsLogin'
           : tournament
             ? 'battles.seeTournament'
-            : champion
-              ? 'nav.soon'
-              : 'battles.locked',
+            : 'battles.locked',
         link: tournament,
       },
     ];

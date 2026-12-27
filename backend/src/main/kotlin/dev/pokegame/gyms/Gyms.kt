@@ -43,15 +43,17 @@ data class GymReward(val money: Int, val reputation: Int = 0, val itemId: String
 @Serializable
 data class MedalReward(val medal: Int, val money: Int, val reputation: Int, val repeatMoney: Int)
 
-/** The rewards of the leaders: by medal and, on the first win, the item of [items] each one gives. */
+/** The rewards of the leaders, by medal and, on the first win, the item of [items] each one gives, and those of the [league]. */
 @Serializable
-data class GymRewards(val medals: List<MedalReward>, val items: Map<String, String>)
+data class GymRewards(val medals: List<MedalReward>, val items: Map<String, String>, val league: LeagueRewards)
 
 /**
- * The gym leaders, from the weakest to the strongest, and what they pay, read from `resources/gyms` so
- * they can be tuned without touching the logic.
+ * The gym leaders, from the weakest to the strongest, the [league] that comes after them and what they all
+ * pay, read from `resources/gyms` so they can be tuned without touching the logic.
  */
-class Gyms(val leaders: List<GymLeader>, private val rewards: GymRewards) {
+class Gyms(val leaders: List<GymLeader>, private val rewards: GymRewards, leagueRivals: LeagueRivals) {
+    val league = League(leagueRivals, rewards.league)
+
     init {
         require(leaders.distinctBy { it.id }.size == leaders.size) { "two leaders have the same id" }
         require(leaders.map { it.medal } == leaders.map { it.medal }.sorted()) { "the leaders must go by medal" }
@@ -61,7 +63,7 @@ class Gyms(val leaders: List<GymLeader>, private val rewards: GymRewards) {
         require(rewards.items.keys == leaders.map { it.id }.toSet()) { "each leader needs an item" }
         for (leader in leaders) {
             require(leader.team.isNotEmpty()) { "${leader.id} has no team" }
-            for (pokemon in leader.team) require(pokemon.species in SPECIES) { "there is no ${pokemon.species}" }
+            for (pokemon in leader.team) require(isKnown(pokemon)) { "there is no ${pokemon.species}" }
             require(HeldItemCatalog.isObject(rewards.items.getValue(leader.id))) { "the item of ${leader.id} is unknown" }
         }
     }
@@ -86,12 +88,14 @@ class Gyms(val leaders: List<GymLeader>, private val rewards: GymRewards) {
     companion object {
         private val SPECIES: Map<String, Species> by lazy { Pokedex.species.associateBy { it.name } }
 
+        fun isKnown(pokemon: LeaderPokemon): Boolean = pokemon.species in SPECIES
+
         fun speciesOf(pokemon: LeaderPokemon): Species = SPECIES.getValue(pokemon.species)
 
         /** Whether the leaders of [medal] can be fought: those of the first one always, the rest after the one before */
         fun isOpen(medal: Int, medals: Set<Int>): Boolean = medal == 1 || medal - 1 in medals
 
-        fun load(): Gyms = Gyms(read("leaders"), read("rewards"))
+        fun load(): Gyms = Gyms(read("leaders"), read("rewards"), read("league"))
 
         private inline fun <reified T> read(name: String): T = Json.decodeFromString(
             checkNotNull(Gyms::class.java.getResourceAsStream("/gyms/$name.json")) {

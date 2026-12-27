@@ -3,6 +3,8 @@ package dev.pokegame.friends
 import dev.pokegame.captures.latestSpeciesOf
 import dev.pokegame.captures.speciesCountOf
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.gyms.HallOfFameResponse
+import dev.pokegame.gyms.hallOfFameOf
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.levelsOf
 import dev.pokegame.reputation.reputationOf
@@ -67,6 +69,7 @@ data class FriendCard(
     /** The species caught most recently, the latest first */
     val team: List<Int>,
     val reputation: ReputationState,
+    val hallOfFame: HallOfFameResponse?,
 )
 
 sealed interface AddFriendResult {
@@ -236,6 +239,7 @@ class FriendRepository(private val database: Database, private val clock: Clock 
                     caught = speciesCountOf(friendId),
                     team = latestSpeciesOf(friendId, CARD_TEAM),
                     reputation = reputationOf(friendId),
+                    hallOfFame = hallOfFameOf(friendId),
                 )
             }
     }

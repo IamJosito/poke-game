@@ -1,7 +1,7 @@
 import type { ThrowQuality } from '../Minigames/CircleCatch/capture-rules';
 import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
 import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
-import { GymWin } from './gym.model';
+import { GymWin, LeagueBattle, LeagueEnd } from './gym.model';
 import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
 import { Earnings, Wallet } from './wallet.model';
@@ -35,7 +35,7 @@ export type RoomId =
   | 'water-sport'
   | 'fairy-lock';
 
-export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym';
+export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league';
 /** The one against a friend is played apart, over the live connection */
 export type PlayedMode = BattleMode | 'friend';
 export type SideId = 'PLAYER' | 'RIVAL';
@@ -228,6 +228,8 @@ export type Battle = {
   /** The gym leader it is fought against and the medal they give; only in `gym` */
   leader?: string;
   medal?: number;
+  /** Which battle of the league it is; only in `league` */
+  league?: LeagueBattle;
   player: BattleTeam;
   rival: BattleTeam;
   weather?: FieldState<WeatherId> | null;
@@ -629,6 +631,8 @@ export type TurnResponse = {
   caught?: BattleCatch;
   /** Only when a gym leader is beaten */
   gym?: GymWin;
+  /** Only when a battle of the league ends, won or lost */
+  league?: LeagueEnd;
 };
 
 /** The wild Pokémon caught; without `copy` it was not kept, as the Boxes were full */

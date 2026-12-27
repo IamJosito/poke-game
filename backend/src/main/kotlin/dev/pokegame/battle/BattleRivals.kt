@@ -8,6 +8,9 @@ import dev.pokegame.captures.pick
 import dev.pokegame.captures.randomGender
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.Gyms
+import dev.pokegame.gyms.LEAGUE_BATTLES
+import dev.pokegame.gyms.LeaderPokemon
+import dev.pokegame.gyms.LeagueRival
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.MIN_WILD_LEVEL
 import dev.pokegame.pokedex.Pokedex
@@ -91,7 +94,7 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
         }
 
         BattleMode.WILD -> error("It is met, not made up")
-        BattleMode.GYM -> error("The leaders have their own team")
+        BattleMode.GYM, BattleMode.LEAGUE -> error("They have their own team")
     }
 }
 
@@ -149,7 +152,21 @@ fun zoneWild(
 
 /** A gym [leader] with their own team, always the same but for whether each one is male or female */
 fun leaderRival(leader: GymLeader, random: Random): Rival = Rival(
-    leader.team.map {
+    ownTeam(leader.team, random),
+    BattleRules(OpponentKind.LEADER, Difficulty.BOSS, TrainerCategory.GYM_LEADER, leader = leader.id),
+)
+
+/** The same with the [rival] of the battle [number] of the league */
+fun leagueRival(rival: LeagueRival, number: Int, random: Random): Rival {
+    val trainer = if (number == LEAGUE_BATTLES) TrainerCategory.CHAMPION else TrainerCategory.ELITE_FOUR
+    return Rival(
+        ownTeam(rival.team, random),
+        BattleRules(OpponentKind.LEADER, Difficulty.BOSS, trainer, league = LeagueMatch(rival.key, number)),
+    )
+}
+
+private fun ownTeam(team: List<LeaderPokemon>, random: Random): List<NewPokemon> =
+    team.map {
         val species = Gyms.speciesOf(it).id
         NewPokemon(
             species,
@@ -161,9 +178,7 @@ fun leaderRival(leader: GymLeader, random: Random): Rival = Rival(
             it.moves,
             heldItem = it.heldItem,
         )
-    },
-    BattleRules(OpponentKind.LEADER, Difficulty.BOSS, TrainerCategory.GYM_LEADER, leader = leader.id),
-)
+    }
 
 /** Any species that can be that level and has something to attack with, legendary ones apart */
 private fun randomRival(wanted: Int, random: Random, place: WildPlace = WildPlace()): NewPokemon {

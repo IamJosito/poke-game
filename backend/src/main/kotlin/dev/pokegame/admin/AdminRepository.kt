@@ -12,6 +12,7 @@ import dev.pokegame.captures.addCopies
 import dev.pokegame.captures.releaseAllCopies
 import dev.pokegame.captures.removeCopies
 import dev.pokegame.friends.cancelOffersOf
+import dev.pokegame.gyms.dropLeagueRun
 import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
 import dev.pokegame.starter.forgetStarter
@@ -457,6 +458,7 @@ class AdminRepository(
             releaseAllCopies(target.id)
             forgetStarter(target.id)
             dropBattle(target.id)
+            dropLeagueRun(target.id)
             clearHoldings(target.id)
             lockAllRecipes(target.id)
             emptyWallet(target.id)

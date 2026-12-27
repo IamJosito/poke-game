@@ -457,6 +457,10 @@ data class ExperienceMultipliers(
     val total: Double get() = trade * luckyEgg * notEvolving * friendship * other
 }
 
+/** The battle [number], from 1 to 5, of a league: [rival] is their key, the region and the id */
+@Serializable
+data class LeagueMatch(val rival: String, val number: Int)
+
 @Serializable
 data class BattleRules(
     val opponent: OpponentKind,
@@ -475,6 +479,8 @@ data class BattleRules(
     val moneyBonus: Int = 0,
     /** The id of the gym leader it is fought against, if any; it changes nothing by itself either */
     val leader: String? = null,
+    /** Which of the five battles of the league it is, if any; nor does it */
+    val league: LeagueMatch? = null,
 ) {
     /** Both sides are played by people, so nothing is decided for the rival */
     val versus: Boolean get() = opponent == OpponentKind.FRIEND

@@ -9,6 +9,11 @@
     { "medal": 7, "money": 4000, "reputation": 100, "repeatMoney": 60 },
     { "medal": 8, "money": 5000, "reputation": 120, "repeatMoney": 70 }
   ],
+  "league": {
+    "battles": [1500, 2000, 2500, 3000],
+    "repeatBattles": [40, 60, 80, 100],
+    "champion": { "money": 15000, "reputation": 300, "item": "choice-band", "repeatMoney": 400 }
+  },
   "items": {
     "falkner": "flying-gem",
     "cheren": "normal-gem",

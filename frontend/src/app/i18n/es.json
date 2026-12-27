@@ -812,6 +812,24 @@
     "heading": "Notas del parche",
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
   },
+  "release170": {
+    "date": "27 de diciembre de 2026",
+    "pokemonTitle": "Más Pokémon",
+    "pokemonGenerations": "Ya hay 649 Pokémon, los de las cinco primeras generaciones, con sus habilidades y evoluciones.",
+    "pokemonPokedex": "La Pokédex se puede ver entera o por generaciones.",
+    "pokemonStarter": "Elige tu inicial entre 15 Pokémon. Si ya tenías cuenta, también te toca uno.",
+    "battlesTitle": "Batallas Pokémon",
+    "battlesZones": "Sustituyen a la Historia: lucha contra Pokémon salvajes o entrenadores en ocho zonas, que se abren al subir tu reputación.",
+    "battlesCatch": "Debilita a los Pokémon salvajes y lánzales una Poké Ball en pleno combate: cuantos menos PS tengan, más fácil es capturarlos.",
+    "battlesTournament": "Con las 8 medallas, entra en el Torneo Random: 16 participantes con Pokémon prestados.",
+    "gymsTitle": "Líderes de Gimnasio",
+    "gymsLeaders": "Reta a 40 líderes de cinco regiones y gana las 8 medallas.",
+    "gymsLeague": "Después, enfréntate al Alto Mando y al Campeón, cinco combates seguidos, para entrar en el Salón de la fama.",
+    "gymsHard": "Las 8 medallas también abren el modo difícil: todos a nivel 50, con mejores equipos, medallas nuevas y mejores recompensas.",
+    "generalTitle": "Y además",
+    "generalGuests": "Sin cuenta ahora solo puedes capturar Pokémon, y no se conservan al iniciar sesión o registrarte.",
+    "generalLast": "Ya no puedes liberar ni regalar tu último Pokémon."
+  },
   "release161": {
     "date": "26 de diciembre de 2026",
     "fixesTitle": "Correcciones",

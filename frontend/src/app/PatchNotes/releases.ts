@@ -9,6 +9,36 @@ export type Release = {
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.7.0',
+    dateKey: 'release170.date',
+    sections: [
+      {
+        titleKey: 'release170.pokemonTitle',
+        itemKeys: [
+          'release170.pokemonGenerations',
+          'release170.pokemonPokedex',
+          'release170.pokemonStarter',
+        ],
+      },
+      {
+        titleKey: 'release170.battlesTitle',
+        itemKeys: [
+          'release170.battlesZones',
+          'release170.battlesCatch',
+          'release170.battlesTournament',
+        ],
+      },
+      {
+        titleKey: 'release170.gymsTitle',
+        itemKeys: ['release170.gymsLeaders', 'release170.gymsLeague', 'release170.gymsHard'],
+      },
+      {
+        titleKey: 'release170.generalTitle',
+        itemKeys: ['release170.generalGuests', 'release170.generalLast'],
+      },
+    ],
+  },
+  {
     version: '1.6.1',
     dateKey: 'release161.date',
     sections: [{ titleKey: 'release161.fixesTitle', itemKeys: ['release161.fixesBoxKeys'] }],

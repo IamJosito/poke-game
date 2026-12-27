@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.7.0 - 2026-12-27
+
+- 649 Pokémon, from the first five generations, with their abilities, evolutions and animations, and a Pokédex split by generations
+- Every account chooses one of 15 starter Pokémon, also those that already existed
+- Pokémon Battles take the place of the story mode: eight zones with wild Pokémon, which are weakened and caught in the middle of the battle, or with trainers
+- Gym Leaders: 40 leaders and 8 medals, and then the Elite Four, the Champion and the Hall of Fame
+- Hard mode after the 8 medals: every leader and the league at level 50, with better teams, their own medals and better rewards
+- Random Tournament after the 8 medals: 16 entrants with lent teams
+- Without an account you can only catch, with nothing to buy or earn, and logging in or signing up no longer brings those Pokémon along
+- The last Pokémon of an account can no longer be released or given away
+
 ## 1.6.1 - 2026-12-26
 
 - Typing A or D in the friends search no longer changes the box behind it

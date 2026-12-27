@@ -293,6 +293,14 @@ class FriendRoutesTest {
         assertEquals(47, reputation.int("points"))
         assertEquals(120, reputation.int("next"))
 
+        for (day in listOf("09", "10")) {
+            exec(
+                dataSource,
+                "INSERT INTO hall_of_fame (user_id, difficulty, rivals, team, entered_at) VALUES (2, 'normal', '', '[]', '2026-12-${day}T10:00:00Z')",
+            )
+        }
+        assertEquals("""{"firstAt":"2026-12-09T10:00:00Z","times":2}""", card(ash, 2).jsonObject()["hallOfFame"].toString())
+
         assertEquals(HttpStatusCode.NotFound, card(ash, 1).status)
         assertEquals(HttpStatusCode.NotFound, client.get("/api/friends/nope/card") { bearerAuth(ash) }.status)
     }

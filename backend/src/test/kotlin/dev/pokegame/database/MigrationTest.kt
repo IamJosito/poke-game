@@ -147,6 +147,12 @@ class MigrationTest {
                 gym_wins.difficulty character varying not null
                 gym_wins.leader character varying not null
                 gym_wins.won_at timestamp with time zone not null
+                hall_of_fame.id bigint not null
+                hall_of_fame.user_id bigint not null
+                hall_of_fame.difficulty character varying not null
+                hall_of_fame.rivals character varying not null
+                hall_of_fame.team text not null
+                hall_of_fame.entered_at timestamp with time zone not null
                 held_items.user_id bigint not null
                 held_items.item_id character varying not null
                 imported_copies.uid character varying not null
@@ -157,6 +163,16 @@ class MigrationTest {
                 item_prices.id character varying not null
                 item_prices.buy bigint null
                 item_prices.sell bigint null
+                league_runs.user_id bigint not null
+                league_runs.difficulty character varying not null
+                league_runs.rivals character varying not null
+                league_runs.copy_ids character varying not null
+                league_runs.wins integer not null
+                league_runs.started_at timestamp with time zone not null
+                league_wins.user_id bigint not null
+                league_wins.difficulty character varying not null
+                league_wins.number integer not null
+                league_wins.won_at timestamp with time zone not null
                 mine_discoveries.user_id bigint not null
                 mine_discoveries.item_id character varying not null
                 mine_expeditions.user_id bigint not null

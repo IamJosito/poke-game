@@ -486,9 +486,9 @@
               </span>
             }
           </p>
-          @if (trashRefused()) {
+          @if (trashRefused(); as refused) {
             <p class="pg-tag pg-rd m-0 min-w-0 !px-3 !py-1 !text-sm" role="alert">
-              <span class="truncate">{{ 'box.trashProtected' | translate }}</span>
+              <span class="truncate">{{ refused | translate }}</span>
             </p>
           } @else if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
             <p
@@ -580,7 +580,7 @@
             type="button"
             role="menuitem"
             class="!min-h-11 text-[#a81c32] disabled:cursor-not-allowed disabled:opacity-40"
-            [disabled]="isLocked(copy) || copy.working"
+            [disabled]="isLocked(copy) || copy.working || captureStore.leavesNone([copy])"
             [attr.title]="
               copy.working
                 ? ('box.releaseWorking' | translate)
@@ -588,7 +588,9 @@
                   ? ('box.reserved' | translate)
                   : copy.protected
                     ? ('box.releaseLocked' | translate)
-                    : null
+                    : captureStore.leavesNone([copy])
+                      ? ('box.releaseLast' | translate)
+                      : null
             "
             (click)="askToRelease(copy)"
             data-release

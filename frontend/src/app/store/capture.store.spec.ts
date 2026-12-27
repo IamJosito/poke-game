@@ -197,6 +197,21 @@ describe('CaptureStore', () => {
       http.verify();
     });
 
+    it('knows when an account would be left with none, and says so when the API refuses', async () => {
+      const { store, http } = await setupWithCopies();
+      const all = store.copies();
+      expect(store.leavesNone(all)).toBe(true);
+      expect(store.leavesNone(all.slice(1))).toBe(false);
+      expect(store.leavesNone([])).toBe(false);
+
+      const release = store.releaseCopies(all);
+      http
+        .expectOne(`${COPIES_URL}/release`)
+        .flush({ code: 'LAST_POKEMON' }, { status: 409, statusText: 'Conflict' });
+      await release;
+      expect(store.releaseError()).toBe('errors.releaseLast');
+    });
+
     it('does not release nor move a copy that works in the farm', async () => {
       const { store, http, settle } = await setupWithCopies();
       store.reloadCopies();

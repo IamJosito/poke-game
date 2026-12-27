@@ -174,6 +174,7 @@ fun Application.configureApi(
     val prices = PriceRepository(database, clock, noticeHub)
     val zones = BattleZones.load()
     val gyms = Gyms.load()
+    val battles = BattleRepository(database, zones, gyms, random, clock)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -196,9 +197,9 @@ fun Application.configureApi(
             sessions,
             prices,
         )
-        battleRoutes(BattleRepository(database, zones, gyms, random, clock), zones, gyms, sessions, prices)
+        battleRoutes(battles, zones, gyms, sessions, prices)
         zoneRoutes(ZoneRepository(database, zones), zones, sessions)
-        gymRoutes(GymRepository(database), gyms, sessions)
+        gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)

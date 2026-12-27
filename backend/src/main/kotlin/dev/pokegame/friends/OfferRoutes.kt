@@ -4,6 +4,7 @@ import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.PokemonCopy
+import dev.pokegame.captures.respondLast
 import dev.pokegame.captures.toResponse
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.pokedex.Pokedex
@@ -101,6 +102,7 @@ fun Route.offerRoutes(offers: OfferRepository, sessions: SessionRepository, hub:
 
             SendResult.NotFriends -> respondNotFriends()
             SendResult.CopyNotAvailable -> respondNotAvailable()
+            SendResult.LastPokemon -> respondLast()
         }
     }
 
@@ -113,6 +115,7 @@ fun Route.offerRoutes(offers: OfferRepository, sessions: SessionRepository, hub:
 
         AcceptOfferResult.NotFound -> respondNoOffer()
         AcceptOfferResult.CopyNotAvailable -> respondNotAvailable()
+        AcceptOfferResult.LastPokemon -> respondLast()
         AcceptOfferResult.BoxesFull ->
             respond(HttpStatusCode.Conflict, CodedErrorResponse("there is no room in the Boxes", BOXES_FULL))
     }

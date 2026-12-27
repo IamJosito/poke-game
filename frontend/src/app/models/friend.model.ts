@@ -1,5 +1,6 @@
 import { PokemonCopy } from './capture.model';
 import { Challenge } from './friend-battle.model';
+import { HallOfFame } from './gym.model';
 import { Reputation } from './reputation.model';
 
 /** What a friend is doing, by the screen they have open; any other screen has none */
@@ -94,4 +95,6 @@ export type FriendCard = {
   /** The numbers of the gym medals they have won, from 1 */
   medals: number[];
   reputation: Reputation;
+  /** Missing until they beat the Champion */
+  hallOfFame?: HallOfFame;
 };

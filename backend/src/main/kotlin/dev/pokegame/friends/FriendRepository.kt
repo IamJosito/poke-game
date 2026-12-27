@@ -4,7 +4,9 @@ import dev.pokegame.captures.latestSpeciesOf
 import dev.pokegame.captures.speciesCountOf
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.gyms.GymDifficulty
+import dev.pokegame.gyms.HallOfFameResponse
 import dev.pokegame.gyms.beatenLeaders
+import dev.pokegame.gyms.hallOfFameOf
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.levelsOf
 import dev.pokegame.reputation.reputationOf
@@ -71,6 +73,7 @@ data class FriendCard(
     /** The ids of the gym leaders they have beaten, which give their medals */
     val beatenLeaders: Set<String>,
     val reputation: ReputationState,
+    val hallOfFame: HallOfFameResponse?,
 )
 
 sealed interface AddFriendResult {
@@ -241,6 +244,7 @@ class FriendRepository(private val database: Database, private val clock: Clock 
                     team = latestSpeciesOf(friendId, CARD_TEAM),
                     beatenLeaders = beatenLeaders(friendId, GymDifficulty.NORMAL),
                     reputation = reputationOf(friendId),
+                    hallOfFame = hallOfFameOf(friendId),
                 )
             }
     }

@@ -1,3 +1,4 @@
+import { PokemonCopy } from './capture.model';
 import { PokemonType } from './pokemon-detail.model';
 
 /** What beating a leader pays, apart from the experience */
@@ -26,8 +27,84 @@ export type GymLeader = {
 /** The leaders of a medal, from the weakest to the strongest; beating any of them wins it */
 export type GymTier = { medal: number; open: boolean; won: boolean; leaders: GymLeader[] };
 
-/** `GET /api/gyms`: the medals won and every leader, by league */
-export type Gyms = { normal: { medals: number[]; tiers: GymTier[] } };
+/**
+ * One of the Elite Four or a Champion, found in `Trainer/catalog/rivals.json` by `region` and `id`. The
+ * `type` is null when the team is of several
+ */
+export type LeagueRival = {
+  id: string;
+  type: PokemonType | null;
+  region: string;
+  champion: boolean;
+};
+
+/** What stops the next battle: a copy sent away or released, one that is busy, or an item held twice */
+export type TeamProblem = 'COPY_GONE' | 'COPY_WORKING' | 'COPY_RESERVED' | 'ITEM_REPEATED';
+
+/** The five battles the player is in the middle of */
+export type LeagueRun = {
+  /** In the order they are fought, the Champion last */
+  rivals: LeagueRival[];
+  /** The copies chosen that the player still has */
+  team: PokemonCopy[];
+  /** The battles won, so also the index in `rivals` of the next one */
+  wins: number;
+  /** Whether the next battle is halfway */
+  battle: boolean;
+  /** While it is not null the next battle cannot start, only be left */
+  blocked: TeamProblem | null;
+};
+
+/** What the Champion pays, and the money of each one of the `battles` before */
+export type LeagueReward = GymReward & { battles: number[] };
+
+/** The Elite Four and the Champion, after the 8 medals */
+export type League = {
+  open: boolean;
+  /** The level each Pokémon chosen must reach, one for the five battles */
+  requiredLevel: number;
+  /** How many times the player has beaten the Champion */
+  beaten: number;
+  run: LeagueRun | null;
+  firstReward: LeagueReward;
+  repeatReward: LeagueReward;
+};
+
+/** Who a battle of the league is against, as `rival` is their team there, and which of the five it is */
+export type LeagueBattle = Omit<LeagueRival, 'id'> & { rival: string; number: number };
+
+/** The team as it was when it beat the Champion */
+export type HallOfFameEntry = {
+  /** ISO 8601 instant */
+  enteredAt: string;
+  rivals: LeagueRival[];
+  team: { pokemonId: number; nickname?: string; level: number; shiny: boolean }[];
+};
+
+/** How a battle of the league ended */
+export type LeagueEnd = {
+  won: boolean;
+  number: number;
+  /** The first time that `number` is ever won */
+  firstWin: boolean;
+  /** What was paid, or null after losing */
+  reward: GymReward | null;
+  /** The Champion was beaten, so the league is over */
+  champion: boolean;
+  hallOfFame: HallOfFameEntry | null;
+  /** After losing, those of the new draw */
+  nextRivals: LeagueRival[] | null;
+};
+
+/** What the trainer card tells of the Hall of Fame */
+export type HallOfFame = {
+  /** When the player first entered, as an ISO 8601 instant */
+  firstAt: string;
+  times: number;
+};
+
+/** `GET /api/gyms`: the medals won, every leader and what comes after them, by difficulty */
+export type Gyms = { normal: { medals: number[]; tiers: GymTier[]; league: League } };
 
 /** What beating a leader gave, with the turn that ends the battle */
 export type GymWin = {

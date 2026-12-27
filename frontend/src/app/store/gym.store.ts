@@ -96,10 +96,12 @@ export const GymStore = signalStore(
         if (!gyms) {
           return;
         }
-        const { medals, tiers } = gyms.normal;
+        const { medals, tiers, league } = gyms.normal;
         patchState(store, {
           gyms: {
             normal: {
+              // It opens with the last medal
+              league: { ...league, open: league.open || win.allMedals },
               medals: win.medal === null ? medals : [...medals, win.medal].sort((a, b) => a - b),
               tiers: tiers.map((tier) => ({
                 ...tier,

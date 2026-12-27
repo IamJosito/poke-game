@@ -16,6 +16,14 @@ export function gymsOf(...beaten: string[]): Gyms {
   return {
     normal: {
       medals,
+      league: {
+        open: medals.length === LEVELS.length,
+        requiredLevel: 50,
+        beaten: 0,
+        run: null,
+        firstReward: { ...rewardOf(), battles: [1500, 2000, 2500, 3000] },
+        repeatReward: { ...rewardOf({ item: null }), battles: [40, 60, 80, 100] },
+      },
       tiers: LEVELS.map((level, index) => {
         const medal = index + 1;
         return {

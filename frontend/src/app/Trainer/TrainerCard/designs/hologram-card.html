@@ -102,12 +102,20 @@
 
         <div class="panel">
           <h3 class="label">
-            {{ 'cardHologram.medals' | translate: { earned: medalsEarned, total: medalCount } }}
+            {{ 'cardHologram.medals' | translate: { earned: medalsEarned(), total: medalCount } }}
           </h3>
           <ul class="medals">
-            @for (slot of medals; track slot) {
-              <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }">
-                {{ slot }}
+            @for (slot of medals(); track slot.number) {
+              <li
+                role="img"
+                [class.won]="slot.won"
+                [attr.aria-label]="slot.label | translate: { number: slot.number }"
+              >
+                @if (slot.won) {
+                  <app-medal [number]="slot.number" [size]="28" />
+                } @else {
+                  {{ slot.number }}
+                }
               </li>
             }
           </ul>

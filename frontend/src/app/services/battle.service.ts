@@ -30,6 +30,15 @@ export class BattleService {
     return this.http.post<Battle>(BATTLES_URL, zone === null ? { mode } : { mode, zone });
   }
 
+  /**
+   * A new battle against a gym leader with those copies, in their order. 400 `NO_LEADER` and 409
+   * `MEDAL_CLOSED` for the leader; 400 `BAD_TEAM` and 409 `LEVEL_TOO_LOW`, `COPY_WORKING`,
+   * `COPY_RESERVED` and `ITEM_REPEATED` for the team
+   */
+  startGym(leader: string, team: readonly number[]): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, { mode: 'gym', leader, team });
+  }
+
   turn(id: Battle['id'], version: number, action: BattleAction): Observable<TurnResponse> {
     return this.http.post<TurnResponse>(`${BATTLES_URL}/${id}/turn`, { version, action });
   }

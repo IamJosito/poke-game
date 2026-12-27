@@ -162,6 +162,13 @@
   .bt-caught-mon .pg-rays {
     inset: -60px;
   }
+  // The light of a gym medal is darker around it
+  .bt-medal::before {
+    background: radial-gradient(circle at 50% 50%, rgb(60 90 200 / 0.35), rgb(8 12 34 / 0.88) 70%);
+  }
+  .bt-medal .pg-flota {
+    position: relative;
+  }
   .bt-caught-mon img {
     position: relative;
     width: 160px;

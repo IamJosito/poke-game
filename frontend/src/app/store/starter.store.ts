@@ -11,7 +11,7 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { modeOf, ongoingBattle } from '../Battle/ongoing-battle';
+import { modeOf, ongoingBattle, placeOf } from '../Battle/ongoing-battle';
 import { ChosenStarter, StarterChoice } from '../models/starter.model';
 import { SessionStorageService } from '../services/session-storage.service';
 import { StarterService } from '../services/starter.service';
@@ -33,9 +33,7 @@ export function needsStarter(url: string): boolean {
   const [path, query] = url.split('#')[0].split('?');
   const asked = new URLSearchParams(query);
   const mode = modeOf(asked.get('mode'));
-  // The Arcade has no zones
-  const zone = mode === 'arcade' ? null : asked.get('zone') || null;
-  return path !== '/battle' || !ongoingBattle(mode, zone);
+  return path !== '/battle' || !ongoingBattle(mode, placeOf(mode, asked));
 }
 
 type StarterState = {

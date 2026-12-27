@@ -209,7 +209,7 @@ export type Battle = {
   outcome?: BattleOutcome | null;
   canFlee: boolean;
   /** How hard the rival plays; not told in a battle against a friend */
-  difficulty?: ZoneDifficulty;
+  difficulty?: ZoneDifficulty | 'BOSS';
   trainer?: TrainerCategory | null;
   /** The friend fought, only in a battle against one */
   friend?: string;

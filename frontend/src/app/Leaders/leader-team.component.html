@@ -1,0 +1,45 @@
+<app-screen [heading]="'teamPicker.title' | translate" backLink="/leaders">
+  @if (rival(); as rival) {
+    <p screenSubtitle class="pg-mut m-0 text-[13px] md:hidden" data-against>
+      {{ 'teamPicker.against' | translate: { name: name(), level: rival.requiredLevel } }}
+    </p>
+  }
+  <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'teamPicker.intro' | translate }}</p>
+
+  <div
+    class="h-full text-[15px] font-medium leading-[1.3] max-md:pt-3 md:min-h-[520px] md:px-6 md:pb-5 md:pt-3.5"
+  >
+    @if (!authStore.isLoggedIn()) {
+      <section class="pg-panel m-3 flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'gyms.guest' | translate }}</p>
+        <button type="button" class="pg-btn" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (rival(); as rival) {
+      <app-team-picker
+        [minLevel]="rival.requiredLevel"
+        [last]="last"
+        [rule]="'teamPicker.rule' | translate: { name: name(), level: rival.requiredLevel }"
+        (fight)="fight($event)"
+      >
+        <app-leader-facts [leader]="rival" />
+      </app-team-picker>
+    } @else if (store.failed()) {
+      <app-empty-state
+        [heading]="'gyms.loadFailed' | translate"
+        [message]="'errors.unknown' | translate"
+        data-failed
+      >
+        <app-pg-icon emptyIcon name="warning" [size]="40" />
+        <button emptyAction type="button" class="pg-btn" (click)="store.load()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
+      </app-empty-state>
+    } @else {
+      <p class="pg-panel mx-auto w-fit text-xl font-bold" role="status">
+        {{ 'gyms.loading' | translate }}
+      </p>
+    }
+  </div>
+</app-screen>

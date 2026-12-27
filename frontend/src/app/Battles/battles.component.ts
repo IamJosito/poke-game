@@ -20,6 +20,7 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
+import { GymStore } from '../store/gym.store';
 import { BattleZoneStore } from '../store/battle-zone.store';
 import { rivalSpriteUrl } from '../Trainer/catalog/rivals';
 import { spriteUrl } from '../transformer/pokemon.transformer';
@@ -40,6 +41,9 @@ type Option = {
 
 /** The Pokémon in the tall grass of the card */
 const WILD_POKEMON = 418;
+
+/** The tournament cannot be played yet. With its path here, the eight medals open it */
+const TOURNAMENT_PATH = null as string | null;
 
 /**
  * The Pokémon battles, at /battles: the tall grass, the trainers and the tournament. Without an
@@ -68,6 +72,7 @@ export class BattlesComponent {
   private readonly inventory = inject(BallInventoryService);
   private readonly language = inject(LanguageService);
   private readonly medals = inject(MEDALS_WON);
+  private readonly gyms = inject(GymStore);
 
   /** The rare item pending to choose is on screen */
   protected readonly choosing = signal(false);
@@ -77,6 +82,7 @@ export class BattlesComponent {
     const count = this.zones.count();
     const streak = this.zones.list()?.streak;
     const champion = this.medals() >= MEDAL_COUNT;
+    const tournament = account && champion ? TOURNAMENT_PATH : null;
     return [
       {
         id: 'wild',
@@ -110,12 +116,17 @@ export class BattlesComponent {
       {
         id: 'tournament',
         heading: 'battles.tournament',
-        text: account && !champion ? 'battles.tournamentLocked' : 'battles.tournamentText',
+        text:
+          !account || tournament
+            ? 'battles.tournamentText'
+            : champion
+              ? 'battles.tournamentSoon'
+              : 'battles.tournamentLocked',
         scene: 'pg-torneo',
         art: '/assets/ui/sprites/trofeo.png',
         tag: !account
           ? null
-          : champion
+          : tournament
             ? { text: this.language.translate('battles.open'), look: 'pg-gr' }
             : {
                 text: this.language.translate('battles.medals', {
@@ -126,10 +137,12 @@ export class BattlesComponent {
               },
         action: !account
           ? 'battles.needsLogin'
-          : champion
+          : tournament
             ? 'battles.seeTournament'
-            : 'battles.locked',
-        link: account && champion ? '/battles/tournament' : null,
+            : champion
+              ? 'nav.soon'
+              : 'battles.locked',
+        link: tournament,
       },
     ];
   });
@@ -149,7 +162,10 @@ export class BattlesComponent {
     effect(() => {
       if (this.authStore.isLoggedIn()) {
         // Only read: the zones stay new until they are seen in their own screen
-        untracked(() => void this.zones.read());
+        untracked(() => {
+          void this.zones.read();
+          void this.gyms.load();
+        });
       }
       untracked(() => void this.battles.loadRare());
     });

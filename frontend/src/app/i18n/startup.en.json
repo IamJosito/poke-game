@@ -25,7 +25,9 @@
     "reputation": "Reputation | PokeGame",
     "tallGrass": "Tall Grass | PokeGame",
     "trainers": "Trainers | PokeGame",
-    "battles": "Pokémon Battles | PokeGame"
+    "battles": "Pokémon Battles | PokeGame",
+    "leaders": "Gym Leaders | PokeGame",
+    "chooseTeam": "Choose your team | PokeGame"
   },
   "loading": {
     "heading": "Loading",

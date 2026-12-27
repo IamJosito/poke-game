@@ -2,6 +2,11 @@
 
 @include host;
 
+.won {
+  border-color: var(--gold) !important;
+  background: var(--deep) !important;
+}
+
 .head {
   background: linear-gradient(100deg, #a81c32, #cf2a41 60%, #e0485c);
 }

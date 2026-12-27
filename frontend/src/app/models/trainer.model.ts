@@ -30,8 +30,15 @@ export type LeagueRival = {
   sprite: string;
 };
 
-/** A gym leader, with the badge they give (1 to 8) and the type of their gym */
-export type GymLeader = LeagueRival & { medal: number; type: PokemonType };
+/**
+ * A gym leader, with the badge they give (1 to 8) and the type of their gym. `box` is where they are
+ * inside their sprite of 80 × 80, left, top, width and height, as the rest is empty
+ */
+export type GymLeader = LeagueRival & {
+  medal: number;
+  type: PokemonType;
+  box: readonly [left: number, top: number, width: number, height: number];
+};
 
 /** A class of nameless trainers; with several sprites, any of them will do */
 export type NpcRival = {

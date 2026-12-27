@@ -616,7 +616,8 @@
     "cardDesign": "Card design",
     "inUse": "In use ✓",
     "addDesign": "Add to cart · {price}",
-    "useDesign": "Use this design"
+    "useDesign": "Use this design",
+    "wonMedal": "Medal {number}"
   },
   "cardJournal": {
     "title": "My adventure",
@@ -2107,7 +2108,7 @@
     "hpLeft": "{name} · {percent}% HP",
     "weakerNote": "The less HP it has left, the easier it is to catch.",
     "backToBattle": "Back to the battle",
-    "toBattle": "To the battle",
+    "toBattle": "Let’s battle!",
     "throwShort": "Throw the ball",
     "throwAt": "Throw the ball at {name}!",
     "hpTag": "{percent}% HP",
@@ -2123,7 +2124,9 @@
     "leaveWild": "If you leave now, the wild Pokémon will get away.",
     "ballLabel": "{name}, {count} left",
     "notKept": "Not kept",
-    "rivalLeft": "{count} of {all} Pokémon left"
+    "rivalLeft": "{count} of {all} Pokémon left",
+    "leaveGym": "If you leave now, you lose the battle and win nothing. You can challenge {name} again.",
+    "tryAgain": "Try again"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2155,7 +2158,9 @@
     "zoneClosed": "This zone is still closed. It opens as your reputation grows.",
     "noZone": "There is no such zone.",
     "gone": "This battle is already over.",
-    "failed": "The battle could not be reached."
+    "failed": "The battle could not be reached.",
+    "medalClosed": "The leaders of this badge are still locked. Beat one of the badge before first.",
+    "noLeader": "There is no such leader."
   },
   "battleNote": {
     "current": "Fighting",
@@ -2174,7 +2179,8 @@
     "EASY": "Easy difficulty",
     "NORMAL": "Normal difficulty",
     "HARD": "Hard difficulty",
-    "VERY_HARD": "Very hard difficulty"
+    "VERY_HARD": "Very hard difficulty",
+    "BOSS": "Boss difficulty"
   },
   "battleWoman": {
     "versus": "Against {trainer}",
@@ -3130,7 +3136,8 @@
     "open": "Open!",
     "seeTournament": "See the tournament",
     "guestTitle": "Battling needs an account",
-    "guestText": "Experience, badges and rewards are saved in it."
+    "guestText": "Experience, badges and rewards are saved in it.",
+    "tournamentSoon": "You have the 8 badges. The tournament is coming soon."
   },
   "starter": {
     "title": "Choose your starter Pokémon",
@@ -3166,5 +3173,107 @@
     "seeData": "See data",
     "failed": "The Pokémon could not be chosen. Try again.",
     "already": "You had already chosen your starter Pokémon."
+  },
+  "battleLeader": {
+    "versus": "Against {trainer}",
+    "challenge": "{trainer} challenges you!",
+    "sentOut": "{trainer} sent out {name}.",
+    "withdraws": "{trainer} withdrew {name}.",
+    "beaten": "You defeated {trainer}!",
+    "lostTo": "{name} beat you."
+  },
+  "gyms": {
+    "intro": "Choose who to challenge: beating one of them opens the next badge.",
+    "mode": "Mode",
+    "normal": "Normal",
+    "hard": "Hard",
+    "hardLocked": "Hard, locked",
+    "guest": "Log in to challenge the leaders: badges are saved in your account.",
+    "loading": "Loading the leaders…",
+    "loadFailed": "The leaders could not be loaded",
+    "list": "List of leaders, from the strongest to the weakest",
+    "medal": "Badge {number}",
+    "medalMissing": "Badge {number}, not earned yet",
+    "won": "Earned",
+    "open": "Open",
+    "locked": "Locked",
+    "label": "{name}, {type} type, level {min} to {max}",
+    "labelBeaten": "{name}, {type} type, level {min} to {max}, beaten",
+    "labelLocked": "{name}, {type} type, level {min} to {max}, locked",
+    "levels": "Lv. {min}–{max}",
+    "leaderOf": "Leader · Badge {number}",
+    "of": "{trainer} · Badge {number}",
+    "team": "Team",
+    "teamCount": "{count} Pokémon",
+    "levelsRow": "Levels",
+    "range": "{min} to {max}",
+    "minimum": "Minimum level",
+    "firstWin": "The first win gives the badge and a big prize.",
+    "firstPrize": "You already have this badge, but the first win gives a big prize.",
+    "repeatText": "You already have their badge. Winning again gives experience and some money.",
+    "before": "Beat a leader of badge {number} first.",
+    "chooseTeam": "Choose team",
+    "repeat": "Battle again",
+    "blocked": "Locked",
+    "league": "Elite Four and Champion",
+    "leagueLocked": "With the 8 badges",
+    "seeLeaders": "See leaders",
+    "seeMedals": "See badges",
+    "again": "Battle again",
+    "medalHeading": "Badge",
+    "medalWon": "Badge {number} earned!",
+    "firstVictory": "First win",
+    "beaten": "You beat {name}!",
+    "beatenAgain": "You beat {name} again.",
+    "opened": "Badge {number} is now open.",
+    "alreadyWon": "You already had badge {number}.",
+    "lastMedal": "You have the 8 badges!",
+    "prize": "Prize",
+    "prizeRepeated": "Repeated prize",
+    "rivalsBeaten": "Rivals beaten",
+    "rivalsCount": "{count} of {all}",
+    "pending": "Pending",
+    "allTitle": "You have the 8 badges!",
+    "leagueText": "Five battles in a row.",
+    "hardTitle": "Hard mode",
+    "hardText": "Another league, with new badges and better rewards.",
+    "tournamentText": "16 participants with random teams.",
+    "goOn": "Continue"
+  },
+  "teamPicker": {
+    "title": "Choose your team",
+    "intro": "From your team or the Box. Press a Pokémon to add it or take it out.",
+    "against": "Against {name} · minimum level {level}",
+    "rule": "Each Pokémon must reach level {level}, that of {name}’s weakest one. You can go with fewer than 6.",
+    "yourTeam": "Your team",
+    "add": "Add",
+    "remove": "Take out {name}, level {level}",
+    "copy": "{name}, level {level}",
+    "inTeam": "In your team",
+    "box": "Box {number}",
+    "previous": "Previous box",
+    "next": "Next box",
+    "empty": "This box is empty.",
+    "loading": "Loading your Pokémon…",
+    "fight": "Battle",
+    "working": "Working",
+    "reserved": "Reserved",
+    "tooLow": "{name} is level {level}: it needs level {needed}.",
+    "isWorking": "{name} is working on the farm.",
+    "isReserved": "{name} is waiting for a friend’s answer or battling.",
+    "full": "You already have 6 Pokémon. Take one out to add another.",
+    "none": "Choose at least one Pokémon.",
+    "itemRepeated": "{first} and {second} hold the same item: {item}. Take one out or change its item in the Box.",
+    "copyLow": "{name}, level {level}, below the minimum level",
+    "copyWorking": "{name}, level {level}, working on the farm",
+    "copyReserved": "{name}, level {level}, reserved for a friend"
+  },
+  "battleLeaders": {
+    "versus": "Against {trainer}",
+    "challenge": "{trainer} challenge you!",
+    "sentOut": "{trainer} sent out {name}.",
+    "withdraws": "{trainer} withdrew {name}.",
+    "beaten": "You defeated {trainer}!",
+    "lostTo": "{name} beat you."
   }
 }

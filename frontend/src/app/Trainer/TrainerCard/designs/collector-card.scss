@@ -193,10 +193,16 @@ $hexagon: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   gap: 6px;
 
   li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 40px;
     height: 44px;
     background: rgba(255, 255, 255, 0.12);
     clip-path: $hexagon;
+  }
+  .won {
+    background: rgba(255, 255, 255, 0.4);
   }
 }
 

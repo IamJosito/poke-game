@@ -86,6 +86,7 @@ export const BROCK_CARD: FriendCard = {
   cardStyle: 'journal',
   caught: 8,
   team: [3, 1],
+  medals: [1, 2],
   reputation: { level: 3, points: 47, next: 120 },
 };
 

@@ -61,20 +61,22 @@ import { BattleSayComponent } from './battle-say';
 import { BattleSceneComponent } from './battle-scene';
 import { BattleThrow } from './battle-throw';
 import { likelyAbilities, likelyMoves, speciesOf } from './battle-view';
+import { GymMedalComponent } from './gym-medal';
+import { GymResultComponent } from './gym-result';
 import { HpBoxComponent } from './hp-box';
 import { LeaveDialogComponent } from './leave-dialog';
-import { modeOf, Ongoing, ONGOING_KEY, ongoingBattle } from './ongoing-battle';
+import { modeOf, Ongoing, ONGOING_KEY, ongoingBattle, placeOf } from './ongoing-battle';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
-import { trainerText } from './trainer-presentation';
+import { GYM_SCENE, leaderName, trainerText } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
 
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
 
-/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild`, the first and the last with `&zone=` */
+/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild|gym`, with `&zone=` or, in a gym, `&leader=` */
 @Component({
   selector: 'app-battle',
   templateUrl: './battle.component.html',
@@ -113,6 +115,8 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     SpeedSelectorComponent,
     BallPickerComponent,
     CircleCatchComponent,
+    GymMedalComponent,
+    GymResultComponent,
     HpBoxComponent,
     WildResultComponent,
   ],
@@ -138,25 +142,42 @@ export class BattleComponent implements CanLeave {
 
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly mode: BattleMode = modeOf(this.query.get('mode'));
-  /** The zone of the address, which the server may refuse. The Arcade has none */
-  private readonly asked = this.mode === 'arcade' ? null : this.query.get('zone') || null;
+  /** The zone or the leader of the address, which the server may refuse */
+  private readonly asked = placeOf(this.mode, this.query);
+  /** Where the team against that leader is chosen */
+  protected readonly teamLink = `/leaders/${this.asked.leader ?? ''}/team`;
   /** Where it is fought; until the battle is here, where it was asked for */
-  protected readonly zone = signal(this.asked);
+  protected readonly zone = signal(this.asked.zone ?? null);
   /** Against a wild Pokémon that can be caught */
   protected readonly wild = this.mode === 'wild';
+  /** Against a gym leader */
+  protected readonly gym = this.mode === 'gym';
   protected readonly rarityKey = rarityKey;
   protected readonly phone = inject(PHONE_SCREEN)();
-  /** Where the way out goes: the zones of what is fought, or the Arcade */
-  protected readonly exitLink =
-    this.mode === 'arcade' ? '/arcade' : this.wild ? '/battles/wild' : '/battles/trainers';
+  /** Where the way out goes: the leaders, the zones of what is fought, or the Arcade */
+  protected readonly exitLink = this.gym
+    ? '/leaders'
+    : this.mode === 'arcade'
+      ? '/arcade'
+      : this.wild
+        ? '/battles/wild'
+        : '/battles/trainers';
   protected readonly scene = computed(() => {
+    if (this.gym) {
+      return GYM_SCENE;
+    }
     const zone = this.zone();
     return zone && this.store.error() !== 'noZone' ? `pg-${zone}` : this.director.scene();
   });
-  /** Why the battle cannot be in the zone asked for, if that is the reason there is none */
+  /** Why the battle cannot be in the zone, or against the leader, asked for, if that is why there is none */
   protected readonly closed = computed((): TranslationKey | null => {
     const error = this.store.error();
-    return error === 'zoneClosed' || error === 'noZone' ? `battleErrors.${error}` : null;
+    return error === 'zoneClosed' ||
+      error === 'noZone' ||
+      error === 'medalClosed' ||
+      error === 'noLeader'
+      ? `battleErrors.${error}`
+      : null;
   });
   protected readonly coins = Array.from({ length: COINS }, (_, index) => index);
   protected readonly anchors = [0, 1, 2];
@@ -216,6 +237,25 @@ export class BattleComponent implements CanLeave {
     const wild = this.director.result()?.wild;
     return wild?.caught ? wild : null;
   });
+  /** The gym medal just won, which takes the whole scene too */
+  protected readonly medal = computed(() =>
+    this.director.evolution() ? null : (this.director.result()?.gym?.win?.medal ?? null),
+  );
+  protected readonly heading = computed((): TranslationKey => {
+    if (this.medal() !== null) {
+      return this.phone ? 'gyms.medalHeading' : 'nav.leaders';
+    }
+    return this.wild ? 'battle.tallGrass' : 'battle.headingShort';
+  });
+  /** What is lost by leaving, when it is not what any battle loses */
+  protected readonly leaveText = computed(() => {
+    const leader = this.store.battle()?.leader;
+    return leader
+      ? this.language.translate('battle.leaveGym', { name: leaderName(leader, this.language) })
+      : this.wild
+        ? this.language.translate('battle.leaveWild')
+        : null;
+  });
   /**
    * What the catch paid, line by line. Only on phones, whose battle has no wallet to show it under, and
    * with some bonus to tell; it stays until it is closed
@@ -268,7 +308,10 @@ export class BattleComponent implements CanLeave {
       return null;
     }
     const trainer = this.director.trainerLabel();
-    return `${this.language.translate(trainerText(battle, 'versus'), { trainer })} · ${this.whereAndStreak(battle)}`;
+    const versus = this.language.translate(trainerText(battle, 'versus'), { trainer });
+    return battle.medal === undefined
+      ? `${versus} · ${this.whereAndStreak(battle)}`
+      : this.language.translate('gyms.of', { trainer: versus, number: battle.medal });
   });
 
   /** The same on a phone, in fewer words */
@@ -276,6 +319,12 @@ export class BattleComponent implements CanLeave {
     const battle = this.director.shown();
     if (!battle?.trainer) {
       return this.place();
+    }
+    if (battle.leader) {
+      return this.language.translate('gyms.of', {
+        trainer: leaderName(battle.leader, this.language),
+        number: battle.medal!,
+      });
     }
     const language = this.language.language();
     const trainer = this.director
@@ -323,8 +372,8 @@ export class BattleComponent implements CanLeave {
       this.director.destroy();
       unregister();
       playAt(1);
-      // Nothing was started in a zone that is not open, so what was being played is still there
-      if (!this.closed()) {
+      // Nothing was started where it cannot be fought, so what was being played is still there
+      if (!this.closed() && this.store.error() !== 'badTeam') {
         this.forget();
       }
       this.answerLeave(false);
@@ -350,7 +399,7 @@ export class BattleComponent implements CanLeave {
     this.director.shown.set(null);
     this.gained = ongoing?.gained ?? 0;
     const [battle, names] = await Promise.all([
-      ongoing ? this.store.resume(this.mode) : this.store.start(this.mode, this.zone()),
+      ongoing ? this.store.resume(this.mode) : this.begin(),
       // Without PokeAPI the species are told by their number
       firstValueFrom(this.service.names()).catch(() => new Map<number, string>()),
     ]);
@@ -359,6 +408,9 @@ export class BattleComponent implements CanLeave {
       if (ongoing) {
         this.forget();
         void this.router.navigateByUrl('/');
+      } else if (this.store.error() === 'badTeam') {
+        // Who cannot go is told where the team is chosen
+        void this.router.navigateByUrl(this.teamLink, { replaceUrl: true });
       }
       return;
     }
@@ -391,6 +443,13 @@ export class BattleComponent implements CanLeave {
     } else {
       await this.director.intro(battle);
     }
+  }
+
+  /** Against a leader, with the last team chosen: trying again needs no other choice */
+  private begin(): Promise<Battle | null> {
+    return this.gym
+      ? this.store.startGym(this.asked.leader ?? '')
+      : this.store.start(this.mode, this.zone());
   }
 
   /** Asked before going anywhere else: a battle that is not over is only left by choice */
@@ -459,7 +518,7 @@ export class BattleComponent implements CanLeave {
   private remember(): void {
     const ongoing: Ongoing = {
       mode: this.mode,
-      ...(this.asked ? { zone: this.asked } : {}),
+      ...this.asked,
       gained: this.gained,
     };
     this.document.defaultView?.sessionStorage?.setItem(ONGOING_KEY, JSON.stringify(ongoing));

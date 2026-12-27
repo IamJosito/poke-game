@@ -18,6 +18,7 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { BattleZoneStore } from '../store/battle-zone.store';
 import { CaptureStore } from '../store/capture.store';
+import { GymStore } from '../store/gym.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { ReputationStore } from '../store/reputation.store';
 import { TrainerStore } from '../store/trainer.store';
@@ -120,6 +121,7 @@ export class HomeComponent {
   private readonly reputationStore = inject(ReputationStore);
   private readonly trainer = inject(TrainerStore);
   private readonly zones = inject(BattleZoneStore);
+  private readonly gyms = inject(GymStore);
   private readonly language = inject(LanguageService);
 
   /**
@@ -197,6 +199,7 @@ export class HomeComponent {
         this.captures.loadCopies();
         // Only read: the zones stay new until they are seen in their own screen
         void this.zones.read();
+        void this.gyms.load();
       }
     });
   }

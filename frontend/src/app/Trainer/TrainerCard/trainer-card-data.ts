@@ -4,6 +4,7 @@ import { FriendCard } from '../../models/friend.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { CaptureStore } from '../../store/capture.store';
+import { GymStore } from '../../store/gym.store';
 import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { ReputationStore } from '../../store/reputation.store';
@@ -31,6 +32,7 @@ export class TrainerCardDataService {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly wallet = inject(WalletStore);
   private readonly reputation = inject(ReputationStore);
+  private readonly gyms = inject(GymStore);
   private readonly languageService = inject(LanguageService);
   private readonly user = inject(SessionStorageService).user;
 
@@ -64,16 +66,18 @@ export class TrainerCardDataService {
       startedAt: user?.createdAt ? this.formatDate(user.createdAt) : null,
       sprite: this.sprite(this.trainerStore.spriteId()),
       team: this.team(),
+      medals: this.gyms.medals(),
       reputation: this.user() ? this.reputation.reputation() : null,
     };
   });
 
-  /** Asks for what the card needs: what was bought, the money and the dates of the captures */
+  /** Asks for what the card needs: what was bought, the money, the medals and the dates of the captures */
   load(): void {
     this.inventory.show();
     this.wallet.show();
     this.reputation.show();
     this.captureStore.loadCopies();
+    void this.gyms.load();
   }
 
   /** What the card of a friend shows. Their team comes once the Pokémon are loaded */
@@ -87,6 +91,7 @@ export class TrainerCardDataService {
       startedAt: this.formatDate(card.createdAt),
       sprite: this.sprite(card.trainerSprite ?? DEFAULT_SPRITE_ID),
       team: this.members(card.team),
+      medals: card.medals,
       reputation: card.reputation,
     };
   }

@@ -266,13 +266,19 @@ class FriendRoutesTest {
         exec(dataSource, "DELETE FROM pokemon_copies WHERE user_id = 2")
         // Eight species, one a day, and the first of them again at the end
         (listOf(1, 2, 3, 4, 5, 6, 7, 8, 1)).forEachIndexed { day, species -> giveCopy(dataSource, 2, species, day) }
+        // Two leaders of the first medal give it once, and those of the one who asks do not count
+        exec(
+            dataSource,
+            "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) VALUES (2, 'normal', 'misty', now()), " +
+                "(2, 'normal', 'brock', now()), (2, 'normal', 'roark', now()), (1, 'normal', 'whitney', now())",
+        )
 
         val answer = card(ash, 2)
 
         assertEquals(HttpStatusCode.OK, answer.status)
         val card = answer.jsonObject()
         assertEquals(
-            setOf("id", "username", "createdAt", "trainerSprite", "cardStyle", "caught", "team", "reputation"),
+            setOf("id", "username", "createdAt", "trainerSprite", "cardStyle", "caught", "team", "medals", "reputation"),
             card.keys,
         )
         assertEquals("brock", card.string("username"))
@@ -281,6 +287,7 @@ class FriendRoutesTest {
         assertFalse("1234" in answer.bodyAsText())
         assertEquals(8, card.int("caught"))
         assertEquals(listOf("1", "8", "7", "6", "5", "4"), card.getValue("team").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("[1,2]", card.getValue("medals").toString())
         val reputation = card.getValue("reputation").jsonObject
         assertEquals(3, reputation.int("level"))
         assertEquals(47, reputation.int("points"))

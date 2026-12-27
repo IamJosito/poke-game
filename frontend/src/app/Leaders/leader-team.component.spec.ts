@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { PokemonCopy } from '../models/capture.model';
 import { COPIES_URL } from '../services/capture.service';
 import { GYMS_URL } from '../services/gym.service';
@@ -9,7 +9,7 @@ import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { GymStore } from '../store/gym.store';
 import { copyOf } from '../testing/captures';
-import { gymsOf } from '../testing/gyms';
+import { gymsOf, hardGymsOf, routeOf } from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -38,6 +38,8 @@ describe('LeaderTeamComponent', () => {
     last = [] as number[],
     phone = false,
     loggedIn = true,
+    hard = false,
+    gyms = gymsOf(),
   } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
@@ -48,7 +50,7 @@ describe('LeaderTeamComponent', () => {
         { provide: PHONE_SCREEN, useValue: () => phone },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ leader }) } },
+          useValue: routeOf(hard ? { difficulty: 'hard' } : {}, { leader }),
         },
       ],
     });
@@ -69,7 +71,7 @@ describe('LeaderTeamComponent', () => {
     };
     fixture.detectChanges();
     if (loggedIn) {
-      http.expectOne(GYMS_URL).flush(gymsOf());
+      http.expectOne(GYMS_URL).flush(gyms);
       await stable();
       http.match(COPIES_URL).forEach((one) => one.flush({ copies, boxSize: 30, boxes: 3 }));
       http
@@ -218,5 +220,54 @@ describe('LeaderTeamComponent', () => {
   it('asks a visitor to log in', async () => {
     const { find } = await setup({ loggedIn: false });
     expect(find('[data-guest]')).not.toBeNull();
+  });
+
+  describe('in hard', () => {
+    const LEVELS = [
+      copyOf({ id: 1, pokemonId: 1, level: 62, box: null, slot: null, teamSlot: 0 }),
+      copyOf({ id: 2, pokemonId: 2, level: 34, box: null, slot: null, teamSlot: 1 }),
+      copyOf({ id: 3, pokemonId: 3, level: 50, slot: 0 }),
+      copyOf({ id: 4, pokemonId: 4, level: 51, slot: 1 }),
+    ];
+    const hard = { hard: true, gyms: hardGymsOf(), copies: LEVELS };
+
+    it('shows those above level 50 going down to it, and nobody is left out', async () => {
+      const { store, navigate, element, find, press, chosen, note } = await setup(hard);
+      const levels = (selector: string) =>
+        [...element.querySelectorAll(`${selector} small`)].map((level) =>
+          level.textContent!.replace(/\s+/g, ' ').trim(),
+        );
+
+      expect(chosen()).toEqual([1, 2]);
+      expect(levels('[data-remove]')).toEqual(['62 → 50', 'Lv. 34']);
+      expect(levels('[data-copy]')).toEqual(['Lv. 50', '51 → 50']);
+      expect(element.querySelector('[data-copy].pg-dark')).toBeNull();
+      expect(note()).toContain('Those above level 50 battle at level 50.');
+      expect(find('app-leader-facts')!.textContent).toContain('Level 50 at most');
+      expect(find('[data-testid="back"]')!.getAttribute('href')).toBe('/leaders?difficulty=hard');
+      expect(snapshotHtml(find('[data-chosen]')!)).toMatchSnapshot();
+
+      await press('[data-fight]');
+      expect(store.team('hard')).toEqual([1, 2]);
+      expect(store.team()).toEqual([]);
+      expect(navigate).toHaveBeenCalledWith(['/battle'], {
+        queryParams: { mode: 'gym', leader: 'brock', difficulty: 'hard' },
+      });
+    });
+
+    it('says it in fewer words on phones', async () => {
+      const { find, note } = await setup({ ...hard, phone: true });
+      expect(find('[data-against]')!.textContent!.trim()).toBe('Against Brock · level 50 at most');
+      expect(note()).toContain('go down to 50; the rest battle at their own');
+    });
+
+    it.each([
+      ['without the 8 medals', gymsOf('brock'), 'brock'],
+      ['with the medal locked', hardGymsOf(), 'misty'],
+    ])('leads back to its list %s', async (_, gyms, leader) => {
+      const { byUrl, find } = await setup({ ...hard, gyms, leader });
+      expect(find('app-team-picker')).toBeNull();
+      expect(byUrl).toHaveBeenCalledWith('/leaders?difficulty=hard', { replaceUrl: true });
+    });
   });
 });

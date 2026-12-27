@@ -4,6 +4,9 @@ import { PokemonType } from './pokemon-detail.model';
 /** The two leagues, each one with its own medals; `hard` opens with the 8 medals of `normal` */
 export type GymDifficulty = 'normal' | 'hard';
 
+/** That of everyone in the hard league: the Pokémon of the player that are above it fight at it */
+export const HARD_LEVEL = 50;
+
 /** What beating a leader pays, apart from the experience */
 export type GymReward = {
   money: number;

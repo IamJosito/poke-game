@@ -8,6 +8,9 @@ import {
   untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslationKey } from '../i18n/translations';
+import { HARD_LEVEL } from '../models/gym.model';
+import { difficultyQuery, pageDifficulty, withDifficulty } from '../services/gym-difficulty';
 import { LanguageService } from '../services/language.service';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
@@ -47,24 +50,33 @@ export class LeagueTeamComponent {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
 
-  protected readonly last = this.store.team();
+  private readonly difficulty = pageDifficulty();
+  protected readonly query = computed(() => difficultyQuery(this.difficulty()));
+  /** The level nobody goes over, in hard */
+  protected readonly cap = computed(() => (this.difficulty() === 'hard' ? HARD_LEVEL : null));
+  protected readonly last = computed(() => this.store.team(this.difficulty()));
   protected readonly entering = signal(false);
   protected readonly league = computed(() => {
-    const league = this.store.league();
+    const league = this.store.league(this.difficulty());
     return league?.open && !league.run ? league : null;
   });
 
+  protected readonly rule = computed(
+    () =>
+      `league.teamRule${this.cap() ? 'Hard' : ''}${this.phone() ? 'Phone' : ''}` satisfies TranslationKey,
+  );
+
   constructor() {
-    this.store.see(LEAGUE_ID);
+    this.store.see(LEAGUE_ID, this.difficulty());
     effect(() => {
       if (this.authStore.isLoggedIn()) {
         untracked(() => void this.store.load());
       }
     });
     effect(() => {
-      const league = this.store.league();
+      const league = this.store.league(this.difficulty());
       if (league && !this.league()) {
-        const page = league.run ? '/leaders/league' : '/leaders';
+        const page = withDifficulty(league.run ? '/leaders/league' : '/leaders', this.difficulty());
         untracked(() => void this.router.navigateByUrl(page, { replaceUrl: true }));
       }
     });
@@ -76,13 +88,14 @@ export class LeagueTeamComponent {
       return;
     }
     this.entering.set(true);
-    this.store.keepTeam(copyIds);
-    const refused = await this.store.enterLeague(copyIds);
+    const difficulty = this.difficulty();
+    this.store.keepTeam(copyIds, difficulty);
+    const refused = await this.store.enterLeague(copyIds, difficulty);
     this.entering.set(false);
     if (refused === null) {
       return;
     }
-    if (refused === 'LEAGUE_CLOSED' || refused === 'LEAGUE_RUNNING') {
+    if (['LEAGUE_CLOSED', 'HARD_CLOSED', 'LEAGUE_RUNNING'].includes(refused)) {
       void this.store.load();
       return;
     }

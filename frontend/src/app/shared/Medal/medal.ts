@@ -17,7 +17,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       image-rendering: pixelated;
     }
     :host(.missing) {
-      filter: brightness(0) opacity(0.4);
+      /* Whoever puts it may want it fainter */
+      filter: brightness(0) opacity(var(--missing, 0.4));
     }
   `,
   // A class and not a style, so whoever puts it can hide it by the size of the screen

@@ -101,6 +101,7 @@
   @if (ending() === 'next') {
     <a
       routerLink="/leaders/league"
+      [queryParams]="query()"
       class="pg-btn"
       [class]="phone() ? 'col-span-2 text-[15px]' : ''"
       [class.pg-zz]="!ready()"
@@ -112,6 +113,7 @@
   } @else {
     <a
       routerLink="/leaders"
+      [queryParams]="query()"
       class="pg-btn"
       [class]="
         (phone() ? 'text-[15px]' : '') +
@@ -132,6 +134,7 @@
       [style.min-height.px]="tight() ? 44 : 48"
       style="padding: 0 8px"
       [routerLink]="ending() === 'again' ? teamLink() : '/card'"
+      [queryParams]="query()"
       [attr.data-medals]="ending() === 'first' ? '' : null"
       [attr.data-repeat]="ending() === 'again' ? '' : null"
       [attr.data-card]="ending() === 'champion' ? '' : null"

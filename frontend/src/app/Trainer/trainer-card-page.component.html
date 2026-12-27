@@ -23,7 +23,7 @@
 
   <ng-template #league>
     <h3 class="m-0">{{ 'trainer.medals' | translate }}</h3>
-    <app-gym-difficulty />
+    <app-gym-difficulty [locked]="!hardOpen()" />
   </ng-template>
 
   <ng-template #actions>

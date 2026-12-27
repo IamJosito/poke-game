@@ -9,6 +9,8 @@ import {
   championsOf,
   gymsOf,
   gymWinOf,
+  hardGymsOf,
+  LEADERS_BY_MEDAL,
   LEAGUE_RIVALS,
   leagueLossOf,
   leagueWinOf,
@@ -219,5 +221,88 @@ describe('GymStore', () => {
       .flush({ error: 'no', code: 'NO_RUN' }, { status: 409, statusText: 'Conflict' });
     expect(await left).toBe(true);
     expect(store.league()!.run).toBeNull();
+  });
+
+  describe('with the two leagues', () => {
+    async function both(gyms = hardGymsOf(['brock'], runOf())) {
+      const context = setup();
+      const loading = context.store.load();
+      context.http.expectOne(GYMS_URL).flush(gyms);
+      await loading;
+      return context;
+    }
+
+    it('opens the hard one with the last medal of normal', async () => {
+      const { store } = await both(gymsOf(...LEADERS_BY_MEDAL.slice(0, 7)));
+      expect(store.hardOpen()).toBe(false);
+      store.won('giovanni', gymWinOf({ medal: 8, opened: null, allMedals: true }));
+      expect(store.hardOpen()).toBe(true);
+      expect(store.tiers('hard').map(({ open }) => open)).toEqual([true, ...Array(7).fill(false)]);
+      expect(store.hardMedals()).toEqual([]);
+      expect(store.league()!.open).toBe(true);
+      expect(store.league('hard')!.open).toBe(false);
+    });
+
+    it('notes a win of hard down with nothing of normal changed', async () => {
+      const { store, won } = await both();
+      const normal = store.gyms()!.normal;
+      store.see('erika');
+      store.see('misty', 'hard');
+      store.won('misty', gymWinOf({ medal: 2, opened: 3, difficulty: 'hard' }));
+
+      expect(store.hardMedals()).toEqual([1, 2]);
+      expect(store.find('misty', 'hard')!.leader.beaten).toBe(true);
+      expect(store.tiers('hard')[2].open).toBe(true);
+      expect(store.hardOpen()).toBe(true);
+      expect(store.seen('hard')).toBeNull();
+      expect(store.gyms()!.normal).toEqual(normal);
+      expect(store.seen()).toBe('erika');
+      expect(won()).toBe(8);
+    });
+
+    it('does not tell again what the eight medals of normal open', async () => {
+      const { store } = await both(hardGymsOf(LEADERS_BY_MEDAL.slice(0, 7)));
+      store.won(
+        'giovanni',
+        gymWinOf({ medal: 8, opened: null, allMedals: true, difficulty: 'hard' }),
+      );
+      expect(store.allMedals()).toBe(false);
+      expect(store.league('hard')!.open).toBe(true);
+    });
+
+    it('keeps the league, the draw and the defeat of each one', async () => {
+      const { store, http } = await both();
+      const normal = store.gyms()!.normal;
+      store.leagueFighting('hard');
+      store.leagueEnded({ ...leagueLossOf(1), difficulty: 'hard' });
+      expect(store.loss('hard')).toEqual({ rivals: LEAGUE_RIVALS, by: 0 });
+      expect(store.loss()).toBeNull();
+      store.drawAgain('hard');
+      expect([store.drawn('hard'), store.drawn()]).toEqual([true, false]);
+      store.drawSeen();
+      expect(store.drawn('hard')).toBe(true);
+      expect(store.league('hard')!.run!.rivals).toEqual(NEXT_RIVALS);
+
+      const entering = store.enterLeague([4]);
+      http.expectOne(LEAGUE_URL).flush(runOf());
+      await entering;
+      const left = store.leaveLeague('hard');
+      http.expectOne(`${LEAGUE_URL}?difficulty=hard`).flush({ berries: [] });
+      expect(await left).toBe(true);
+      expect(store.league('hard')!.run).toBeNull();
+      expect(store.gyms()!.normal).toEqual({
+        ...normal,
+        league: { ...normal.league, run: runOf() },
+      });
+    });
+
+    it('remembers a team for each one', () => {
+      const { store } = setup();
+      store.keepTeam([1, 2]);
+      expect(store.team('hard')).toEqual([]);
+      store.keepTeam([3], 'hard');
+      expect(store.team()).toEqual([1, 2]);
+      expect(store.team('hard')).toEqual([3]);
+    });
   });
 });

@@ -27,9 +27,12 @@
               [size]="phone() ? 40 : 52"
             />
             <span class="max-w-full truncate max-md:hidden">{{ nameOf(copy) }}</span>
-            <small class="whitespace-nowrap tabular-nums max-md:!text-[11px]">{{
-              'battle.level' | translate: { level: copy.level }
-            }}</small>
+            <small class="whitespace-nowrap tabular-nums max-md:!text-[11px]">
+              <ng-container
+                [ngTemplateOutlet]="level"
+                [ngTemplateOutletContext]="{ $implicit: copy }"
+              />
+            </small>
           </button>
         }
         @for (place of free(); track place) {
@@ -124,14 +127,18 @@
                 <small
                   class="max-w-full truncate whitespace-nowrap tabular-nums"
                   [class.low]="one.refusal === 'tooLow'"
-                  >{{
-                    !phone() && one.refusal === 'isWorking'
-                      ? ('teamPicker.working' | translate)
-                      : !phone() && one.refusal === 'isReserved'
-                        ? ('teamPicker.reserved' | translate)
-                        : ('battle.level' | translate: { level: one.copy.level })
-                  }}</small
                 >
+                  @if (!phone() && one.refusal === 'isWorking') {
+                    {{ 'teamPicker.working' | translate }}
+                  } @else if (!phone() && one.refusal === 'isReserved') {
+                    {{ 'teamPicker.reserved' | translate }}
+                  } @else {
+                    <ng-container
+                      [ngTemplateOutlet]="level"
+                      [ngTemplateOutletContext]="{ $implicit: one.copy }"
+                    />
+                  }
+                </small>
               </button>
             }
           </div>
@@ -174,3 +181,12 @@
     </button>
   </aside>
 </div>
+
+<!-- Its own level or, above the cap, that one and the one it will fight at -->
+<ng-template #level let-copy>
+  @if (capped(copy)) {
+    <span class="line-through opacity-75">{{ copy.level }}</span> → {{ cap() }}
+  } @else {
+    {{ 'battle.level' | translate: { level: copy.level } }}
+  }
+</ng-template>

@@ -12,14 +12,14 @@
         <h2 class="m-0 min-w-0 truncate !text-[19px]">{{ name() }}</h2>
         <app-type-label [type]="leader().type" />
       </div>
-      <app-leader-numbers class="text-[13px]" [leader]="leader()" />
+      <app-leader-numbers class="text-[13px]" [leader]="leader()" [hard]="hard()" />
       <p class="pg-mut m-0 text-[12px] leading-[1.2]" data-text>{{ text() }}</p>
       <ng-container [ngTemplateOutlet]="action" />
     </div>
   </div>
 } @else {
   <div class="pg-card pg-ghost flex h-full flex-col gap-2.5">
-    <app-leader-facts [leader]="leader()" [medal]="medal()" />
+    <app-leader-facts [leader]="leader()" [medal]="medal()" [hard]="hard()" />
     <span class="flex-1"></span>
     <p class="pg-mut m-0 min-h-[34px] text-[13px]" data-text>{{ text() }}</p>
     <ng-container [ngTemplateOutlet]="action" />

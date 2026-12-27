@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
+import { difficultyQuery } from '../services/gym-difficulty';
 import { LanguageService } from '../services/language.service';
 import { BoldTextComponent } from '../shared/BoldText/bold-text';
 import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
@@ -47,12 +48,17 @@ type Cell = { key: string; label: TranslationKey; number?: number; value: string
 export class GymResultComponent {
   private readonly language = inject(LanguageService);
   private readonly items = inject(HeldItemNames);
-  private readonly medals = inject(GymStore).medals;
+  private readonly gyms = inject(GymStore);
+  private readonly medals = computed(() =>
+    this.hard() ? this.gyms.hardMedals() : this.gyms.medals(),
+  );
 
   readonly result = input.required<ResultView>();
   /** One of the two */
   readonly gym = input<GymView | null>(null);
   readonly league = input<LeagueView | null>(null);
+  /** Of the hard league, where every way out goes back to */
+  readonly hard = input(false);
   /** Where the team against that leader is chosen */
   readonly teamLink = input.required<string>();
   /** The buttons wait, dimmed, until everything has been told */
@@ -61,6 +67,7 @@ export class GymResultComponent {
   /** Once more, with the same team */
   readonly again = output<void>();
 
+  protected readonly query = computed(() => difficultyQuery(this.hard() ? 'hard' : 'normal'));
   protected readonly ending = computed((): 'first' | 'again' | 'lost' | 'next' | 'champion' => {
     const league = this.league();
     if (league) {
@@ -101,8 +108,8 @@ export class GymResultComponent {
     }
     // The last one opens no other
     return win.opened === null
-      ? text('gyms.lastMedal')
-      : text('gyms.opened', { number: win.opened });
+      ? text(this.hard() ? 'gyms.lastMedalHard' : 'gyms.lastMedal')
+      : text(this.hard() ? 'gyms.openedHard' : 'gyms.opened', { number: win.opened });
   });
 
   protected readonly cells = computed((): Cell[] => {

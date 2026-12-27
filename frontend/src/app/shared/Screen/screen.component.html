@@ -102,6 +102,7 @@
         @if (backLink(); as link) {
           <a
             [routerLink]="link"
+            [queryParams]="backQuery()"
             class="pg-icb"
             [attr.aria-label]="'common.back' | translate"
             data-sound="back"

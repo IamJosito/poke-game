@@ -10,6 +10,8 @@ import {
 } from '../models/gym.model';
 import { GYM_LEADERS } from '../Trainer/catalog/rivals';
 import { copyOf } from './captures';
+import { convertToParamMap, Params } from '@angular/router';
+import { of } from 'rxjs';
 
 /** The lowest level of the leaders of each medal */
 const LEVELS = [11, 17, 22, 28, 33, 38, 42, 46];
@@ -130,6 +132,20 @@ export function runOf(changes: Partial<LeagueRun> = {}): LeagueRun {
 export function championsOf(run: LeagueRun | null = null, beaten = 0): Gyms {
   const { normal, hard } = gymsOf(...LEADERS_BY_MEDAL);
   return { hard, normal: { ...normal, league: { ...normal.league, run, beaten } } };
+}
+
+/** The hard mode open, with those leaders beaten in it and, if there is one, in the middle of its league */
+export function hardGymsOf(beaten: string[] = [], run: LeagueRun | null = null): Gyms {
+  const { normal } = championsOf();
+  const hard = leagueOf(beaten, Array(LEVELS.length).fill(50), 1);
+  return { normal, hard: { ...hard, open: true, league: { ...hard.league, run } } };
+}
+
+/** An `ActivatedRoute` of that address, which does not change */
+export function routeOf(query: Params = {}, params: Params = {}) {
+  const queryParamMap = convertToParamMap(query);
+  const paramMap = convertToParamMap(params);
+  return { snapshot: { queryParamMap, paramMap }, queryParamMap: of(queryParamMap) };
 }
 
 export function leagueWinOf(changes: Partial<LeagueEnd> = {}): LeagueEnd {

@@ -146,7 +146,7 @@ export function presentationOf(
   if (!sprite || !name) {
     return null;
   }
-  const { difficulty, zone, zoneLevels, leader, medal, league, tournament } = battle;
+  const { difficulty, gymDifficulty, zone, zoneLevels, leader, medal, league, tournament } = battle;
   const face = tournament
     ? rivalOf(tournament)
     : league
@@ -154,6 +154,7 @@ export function presentationOf(
       : leader && findGymLeader(leader);
   if (face) {
     const [, top, , height] = face.box;
+    const hard = gymDifficulty === 'hard' ? ` · ${language.translate('gyms.hard')}` : '';
     const levels = battle.rival.members.map(({ level }) => level);
     return {
       name,
@@ -162,8 +163,8 @@ export function presentationOf(
       detail: tournament
         ? language.translate(roundKey('final', tournament.round))
         : league
-          ? language.translate(leagueTitle(league.champion, face.woman))
-          : language.translate('gyms.leaderOf', { number: medal ?? '' }),
+          ? language.translate(leagueTitle(league.champion, face.woman)) + hard
+          : language.translate('gyms.leaderOf', { number: medal ?? '' }) + hard,
       pokemon: levels.length,
       levels: { min: Math.min(...levels), max: Math.max(...levels) },
       // Without it, their team is of several

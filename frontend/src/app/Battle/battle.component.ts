@@ -28,6 +28,7 @@ import {
   TurnResponse,
   WonRare,
 } from '../models/battle.model';
+import { GymDifficulty } from '../models/gym.model';
 import { TranslationKey } from '../i18n/translations';
 import { TRAINING_STATS } from '../models/training.model';
 import { BATTLE_THROW } from '../Minigames/CircleCatch/battle-target';
@@ -36,6 +37,7 @@ import { CircleCatchComponent } from '../Minigames/CircleCatch/circle-catch';
 import { rarityKey } from '../Minigames/rarity';
 import { WildEncounter } from '../Minigames/wild-encounter';
 import { BattleService } from '../services/battle.service';
+import { difficultyQuery, withDifficulty } from '../services/gym-difficulty';
 import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CanLeave, PageLeaveService } from '../shared/can-leave.guard';
@@ -69,6 +71,7 @@ import { GymResultComponent } from './gym-result';
 import { HpBoxComponent } from './hp-box';
 import { LeaveDialogComponent } from './leave-dialog';
 import {
+  difficultyKey,
   keepLeagueGained,
   leagueGained,
   modeOf,
@@ -98,7 +101,10 @@ import { WildResultComponent } from './wild-result';
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
 
-/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild|gym|league|tournament`, with `&zone=` or, in a gym, `&leader=` */
+/**
+ * The battle screen, reached by URL: `/battle?mode=story|arcade|wild|gym|league|tournament`, with
+ * `&zone=` or, in a gym, `&leader=`, and with `&difficulty=hard` in a gym or in the league of the hard mode
+ */
 @Component({
   selector: 'app-battle',
   templateUrl: './battle.component.html',
@@ -171,6 +177,9 @@ export class BattleComponent implements CanLeave {
   private readonly mode: BattleMode = modeOf(this.query.get('mode'));
   /** The zone or the leader of the address, which the server may refuse */
   private readonly asked = placeOf(this.mode, this.query);
+  /** Of a gym or of the league: which of the two it is */
+  private readonly difficulty: GymDifficulty = this.asked.difficulty ?? 'normal';
+  protected readonly leagueQuery = difficultyQuery(this.difficulty);
   /** Where the team against that leader is chosen */
   protected readonly teamLink = `/leaders/${this.asked.leader ?? ''}/team`;
   /** Where it is fought; until the battle is here, where it was asked for */
@@ -199,6 +208,8 @@ export class BattleComponent implements CanLeave {
           : this.wild
             ? '/battles/wild'
             : '/battles/trainers';
+  /** The same, whole */
+  private readonly exitUrl = withDifficulty(this.exitLink, this.difficulty);
   protected readonly scene = computed(() => {
     if (this.gym) {
       return GYM_SCENE;
@@ -218,6 +229,7 @@ export class BattleComponent implements CanLeave {
     return error === 'zoneClosed' ||
       error === 'noZone' ||
       error === 'medalClosed' ||
+      error === 'hardClosed' ||
       error === 'noLeader'
       ? `battleErrors.${error}`
       : null;
@@ -357,14 +369,18 @@ export class BattleComponent implements CanLeave {
     return `${this.language.translate(`zoneNames.${battle.zone}`)} · ${levels}`;
   });
 
+  /** It is of the hard league, as the server says */
+  protected readonly hard = computed(() => this.director.shown()?.gymDifficulty === 'hard');
+
   /** Under the title of a wide screen: who is fought, where and how long the series is */
-  protected readonly subtitle = computed(() => {
+  protected readonly subtitle = computed(() => this.ofLeague(this.versus()));
+  private readonly versus = computed(() => {
     const battle = this.director.shown();
     if (!battle) {
       return null;
     }
     if (this.champion()) {
-      return this.language.translate('league.normalMode');
+      return this.language.translate(this.hard() ? 'league.hardMode' : 'league.normalMode');
     }
     if (this.wild) {
       return this.place();
@@ -395,10 +411,11 @@ export class BattleComponent implements CanLeave {
   });
 
   /** The same on a phone, in fewer words */
-  protected readonly phoneSubtitle = computed(() => {
+  protected readonly phoneSubtitle = computed(() => this.ofLeague(this.phoneVersus()));
+  private readonly phoneVersus = computed(() => {
     const battle = this.director.shown();
     if (this.champion()) {
-      return this.language.translate('league.normalMode');
+      return this.language.translate(this.hard() ? 'league.hardMode' : 'league.normalMode');
     }
     if (!battle?.trainer) {
       return this.place();
@@ -413,8 +430,13 @@ export class BattleComponent implements CanLeave {
       return this.cup() ? round : `${name} · ${round}`;
     }
     if (battle.leader) {
+      const name = leaderName(battle.leader, this.language);
+      if (this.hard() && this.medal() !== null) {
+        // The medal is what there is to see
+        return name;
+      }
       return this.language.translate('gyms.of', {
-        trainer: leaderName(battle.leader, this.language),
+        trainer: name,
         number: battle.medal!,
       });
     }
@@ -472,6 +494,13 @@ export class BattleComponent implements CanLeave {
     });
   }
 
+  /** Nothing is said of the normal league, and the Hall of Fame has its own words */
+  private ofLeague(text: string | null): string | null {
+    return text && this.hard() && !this.champion()
+      ? `${text} · ${this.language.translate('gyms.hard')}`
+      : text;
+  }
+
   private whereAndStreak({ zone, streak }: Battle): string {
     const where = zone ? `${this.language.translate(`zoneNames.${zone}`)} · ` : '';
     return `${where}${this.language.translate('battle.streak')} ×${streak}`;
@@ -491,7 +520,7 @@ export class BattleComponent implements CanLeave {
     this.director.shown.set(null);
     this.gained = ongoing?.gained ?? 0;
     const [battle, names] = await Promise.all([
-      ongoing ? this.store.resume(this.mode) : this.begin(),
+      ongoing ? this.store.resume(this.mode, this.difficulty) : this.begin(),
       // Without PokeAPI the species are told by their number
       firstValueFrom(this.service.names()).catch(() => new Map<number, string>()),
     ]);
@@ -499,13 +528,15 @@ export class BattleComponent implements CanLeave {
       // What was being played cannot be had back
       if (ongoing) {
         this.forget();
-        void this.router.navigateByUrl(this.waits ? this.exitLink : '/');
+        void this.router.navigateByUrl(this.waits ? this.exitUrl : '/');
       } else if (this.store.error() === 'badTeam') {
         // Who cannot go is told where the team is chosen
-        void this.router.navigateByUrl(this.teamLink, { replaceUrl: true });
+        void this.router.navigateByUrl(withDifficulty(this.teamLink, this.difficulty), {
+          replaceUrl: true,
+        });
       } else if (this.store.error() === 'noRun') {
         // Its page tells what stops the next battle, or leads to where it can be entered
-        void this.router.navigateByUrl(this.exitLink, { replaceUrl: true });
+        void this.router.navigateByUrl(this.exitUrl, { replaceUrl: true });
       }
       return;
     }
@@ -548,13 +579,13 @@ export class BattleComponent implements CanLeave {
   /** Against a leader, with the last team chosen: trying again needs no other choice */
   private begin(): Promise<Battle | null> {
     if (this.league) {
-      return this.store.startLeague();
+      return this.store.startLeague(this.difficulty);
     }
     if (this.tournament) {
       return this.store.startTournament();
     }
     return this.gym
-      ? this.store.startGym(this.asked.leader ?? '')
+      ? this.store.startGym(this.asked.leader ?? '', this.difficulty)
       : this.store.start(this.mode, this.zone());
   }
 
@@ -639,20 +670,25 @@ export class BattleComponent implements CanLeave {
       ...this.asked,
       gained: this.gained,
     };
-    this.document.defaultView?.sessionStorage?.setItem(ONGOING_KEY, JSON.stringify(ongoing));
+    this.document.defaultView?.sessionStorage?.setItem(
+      difficultyKey(ONGOING_KEY, this.difficulty),
+      JSON.stringify(ongoing),
+    );
     const battle = this.store.battle();
     if (this.league && battle) {
-      keepLeagueGained(battle.id, this.gained);
+      keepLeagueGained(battle, this.gained);
     }
   }
 
   private forget(): void {
-    this.document.defaultView?.sessionStorage?.removeItem(ONGOING_KEY);
+    this.document.defaultView?.sessionStorage?.removeItem(
+      difficultyKey(ONGOING_KEY, this.difficulty),
+    );
   }
 
   /** «Abandon» and the way back: a battle that is not over asks before it goes */
   protected exit(): void {
-    void this.router.navigateByUrl(this.exitLink);
+    void this.router.navigateByUrl(this.exitUrl);
   }
 
   /** A lost or fled Arcade series is over: back to the minigames, where its ranking is */

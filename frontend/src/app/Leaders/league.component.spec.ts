@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { Gyms } from '../models/gym.model';
 import { GYMS_URL, LEAGUE_URL } from '../services/gym.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
@@ -10,7 +10,16 @@ import { PageClock } from '../shared/Standby/page-clock';
 import { ToastService } from '../shared/Toast/toast.service';
 import { GymStore } from '../store/gym.store';
 import { copyOf } from '../testing/captures';
-import { championsOf, gymsOf, leagueLossOf, runOf } from '../testing/gyms';
+import {
+  championsOf,
+  gymsOf,
+  hardGymsOf,
+  LEADERS_BY_MEDAL,
+  leagueLossOf,
+  NEXT_RIVALS,
+  routeOf,
+  runOf,
+} from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -27,6 +36,7 @@ describe('LeagueComponent', () => {
     phone = false,
     calm = false,
     loggedIn = true,
+    hard = false,
     before = (_store: InstanceType<typeof GymStore>) => {},
   } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
@@ -39,6 +49,7 @@ describe('LeagueComponent', () => {
         provideHttpClientTesting(),
         { provide: PHONE_SCREEN, useValue: () => phone },
         { provide: CALM_MOTION, useValue: () => calm },
+        { provide: ActivatedRoute, useValue: routeOf(hard ? { difficulty: 'hard' } : {}) },
       ],
     });
     const clock = TestBed.inject(PageClock);
@@ -254,5 +265,39 @@ describe('LeagueComponent', () => {
     http.expectOne(GYMS_URL).flush(championsOf(runOf()));
     await stable();
     expect(find('[data-battle]')).not.toBeNull();
+  });
+
+  it('plays the hard one apart from the normal one, and says it is hard', async () => {
+    const run = runOf({ rivals: NEXT_RIVALS, wins: 1 });
+    const gyms = hardGymsOf(LEADERS_BY_MEDAL, run);
+    gyms.normal = championsOf(runOf({ wins: 3 })).normal;
+    const { store, http, find, text, press } = await setup({ gyms, hard: true });
+
+    expect(text('[data-testid="screen-heading"]')).toContain('Hard');
+    expect(text('[data-subtitle]')).toContain('1 of 5 beaten');
+    expect(find('[data-battle]')!.getAttribute('href')).toBe('/battle?mode=league&difficulty=hard');
+    expect(find('[data-testid="back"]')!.getAttribute('href')).toBe('/leaders?difficulty=hard');
+
+    store.leagueEnded({ ...leagueLossOf(2), difficulty: 'hard' });
+    TestBed.tick();
+    expect(text('[data-subtitle]')).toContain('AGATHA beat you');
+    expect(store.loss()).toBeNull();
+    expect(find('a[data-leaders]')!.getAttribute('href')).toBe('/leaders?difficulty=hard');
+    await press('[data-redraw]');
+    expect(store.drawn('hard')).toBe(true);
+    expect(store.drawn()).toBe(false);
+    await press('[data-skip]');
+
+    await press('[data-leave-league]');
+    find('[data-confirm]')!.click();
+    http.expectOne(`${LEAGUE_URL}?difficulty=hard`).flush({ berries: [] });
+    await settle();
+    expect(store.league('hard')!.run).toBeNull();
+    expect(store.league()!.run!.wins).toBe(3);
+  });
+
+  it('leads out of the hard one while it is closed', async () => {
+    const { byUrl } = await setup({ gyms: championsOf(runOf()), hard: true });
+    expect(byUrl).toHaveBeenCalledWith('/leaders?difficulty=hard', { replaceUrl: true });
   });
 });

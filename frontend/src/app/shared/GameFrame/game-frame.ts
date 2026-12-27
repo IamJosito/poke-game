@@ -6,7 +6,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -37,6 +37,8 @@ export class GameFrameComponent {
   readonly phone = input(false);
   /** Where the round «Back» button of a phone goes */
   readonly backLink = input('/');
+  /** What the address of `backLink` asks for */
+  readonly backQuery = input<Params>({});
   /** There is no way back, so a phone has no «Back» button */
   readonly noBack = input(false);
   /** On wide screens the round «Back» button is shown too, as the minigames do */

@@ -5,10 +5,12 @@ import { provideRouter } from '@angular/router';
 import { User } from '../models/auth.model';
 import { PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
+import { GYMS_URL } from '../services/gym.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { TRAINER_URL } from '../services/trainer.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf, copyOf } from '../testing/captures';
+import { gymsOf, hardGymsOf } from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, settle } from '../testing/inventory';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -52,6 +54,7 @@ describe('TrainerCardPageComponent', () => {
     captured = [1, 2, 3],
     copies = copiesOf([2, 3, 1]),
     cosmetics = [] as string[],
+    gyms = gymsOf(),
   } = {}) {
     storeSession({ ...ASH_SESSION, user });
     TestBed.configureTestingModule({
@@ -68,6 +71,7 @@ describe('TrainerCardPageComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
+    http.expectOne(GYMS_URL).flush(gyms);
     http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse(...NAMES));
     await flushInventory(http, { cosmetics });
     await settle();
@@ -154,4 +158,27 @@ describe('TrainerCardPageComponent', () => {
       expect(document.activeElement).toBe(find('[data-testid="change-character"]')),
     );
   });
+
+  it.each([null, 'journal', 'passport', 'pixel', 'league-pass', 'hologram', 'collector'])(
+    'changes between the medals of the two leagues in the design %s',
+    async (cardStyle) => {
+      const { element, find, press } = await setup({
+        user: { ...ASH, cardStyle, hardHallOfFame: { firstAt: '2026-12-20T10:00:00Z', times: 2 } },
+        cosmetics: cardStyle ? [`card-style:${cardStyle}`] : [],
+        gyms: hardGymsOf(['brock', 'misty', 'lt-surge']),
+      });
+      const won = () =>
+        [...element.querySelectorAll('[data-card] [aria-label^="Medal"]')].filter(
+          (medal) => !medal.getAttribute('aria-label')!.includes('not earned'),
+        ).length;
+      expect(won()).toBe(8);
+      await press('[data-hard]');
+      await settle();
+      TestBed.tick();
+      expect(won()).toBe(3);
+      if (cardStyle === null) {
+        expect(find('[data-card]')!.textContent).toContain('12/20/2026 · ×2');
+      }
+    },
+  );
 });

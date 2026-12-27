@@ -1,8 +1,14 @@
 <app-screen
   [heading]="(phone() ? 'league.elite' : 'gyms.league') | translate"
   [backLink]="view() === 'lost' ? null : '/leaders'"
+  [backQuery]="query()"
   [titled]="true"
 >
+  @if (difficulty() === 'hard') {
+    <span screenHeadingNote class="pg-tag pg-gold ml-2 align-middle" data-hard>{{
+      'gyms.hard' | translate
+    }}</span>
+  }
   <p screenSubtitle class="pg-mut m-0 max-md:text-[13px]" aria-live="polite" data-subtitle>
     {{ subtitle() }}
   </p>
@@ -173,15 +179,16 @@
             <div class="flex gap-2.5">
               <a
                 routerLink="/leaders"
+                [queryParams]="query()"
                 class="pg-btn pg-sec max-md:min-h-[46px] max-md:flex-1"
-                (click)="store.drawAgain()"
+                (click)="redraw()"
                 data-leaders
                 >{{ 'gyms.seeLeaders' | translate }}</a
               >
               <button
                 type="button"
                 class="pg-btn max-md:min-h-[46px] max-md:flex-1 max-md:!px-2"
-                (click)="store.drawAgain()"
+                (click)="redraw()"
                 data-redraw
               >
                 <app-pg-icon name="repeat" [size]="18" />{{ 'league.redraw' | translate }}
@@ -236,7 +243,7 @@
               <a
                 class="pg-btn shrink-0 max-md:min-h-[46px] max-md:w-full"
                 routerLink="/battle"
-                [queryParams]="{ mode: 'league' }"
+                [queryParams]="{ mode: 'league', difficulty: query().difficulty }"
                 data-battle
               >
                 <app-pg-icon name="fight" [size]="18" />{{

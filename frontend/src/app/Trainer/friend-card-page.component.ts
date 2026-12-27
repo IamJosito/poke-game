@@ -1,10 +1,13 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { FriendService } from '../services/friend.service';
+import { pageDifficulty } from '../services/gym-difficulty';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
+import { GymDifficultyComponent } from '../shared/GymDifficulty/gym-difficulty';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -21,6 +24,8 @@ import { TrainerCardDataService } from './TrainerCard/trainer-card-data';
   imports: [
     CardFaceComponent,
     EmptyStateComponent,
+    GymDifficultyComponent,
+    NgTemplateOutlet,
     PgIconComponent,
     ScreenComponent,
     TranslatePipe,
@@ -39,8 +44,9 @@ export class FriendCardPageComponent {
     stream: ({ params }) => this.friends.card(params),
   });
 
+  private readonly difficulty = pageDifficulty();
   protected readonly data = computed(() =>
-    this.card.hasValue() ? this.cardData.ofFriend(this.card.value()) : null,
+    this.card.hasValue() ? this.cardData.ofFriend(this.card.value(), this.difficulty()) : null,
   );
   protected readonly layout = computed(
     () => findCardStyle(this.card.hasValue() ? this.card.value().cardStyle : null).layout,

@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
-import { GymLeader, GymTier } from '../models/gym.model';
+import { GymDifficulty, GymLeader, GymTier } from '../models/gym.model';
+import { difficultyQuery, pageDifficulty } from '../services/gym-difficulty';
 import { LanguageService } from '../services/language.service';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 import { GymDifficultyComponent } from '../shared/GymDifficulty/gym-difficulty';
@@ -24,6 +25,7 @@ import { AuthStore } from '../store/auth.store';
 import { GymStore, LEAGUE_ID } from '../store/gym.store';
 import { findGymLeader } from '../Trainer/catalog/rivals';
 import { AllMedalsComponent } from './all-medals';
+import { HardClosedComponent } from './hard-closed';
 import { LeagueCardComponent } from './league-card';
 import { LeaderCardComponent } from './leader-card';
 
@@ -35,14 +37,21 @@ const STATES = {
 } as const;
 
 /** Where the list starts: whoever is next, in the last medal that can be fought for */
-function nextOne(tiers: GymTier[]): GymLeader | undefined {
+function nextOne(tiers: readonly GymTier[]): GymLeader | undefined {
   const leaders = tiers.filter(({ open }) => open).at(-1)?.leaders ?? [];
   return leaders.find(({ beaten }) => !beaten) ?? leaders[0];
 }
 
+/** What a screen reader says of a leader, whose team may be all at one level */
+function labelOf({ beaten, minLevel, maxLevel }: GymLeader, open: boolean): TranslationKey {
+  const state = !open ? 'Locked' : beaten ? 'Beaten' : '';
+  return minLevel === maxLevel ? `gyms.labelOne${state}` : `gyms.label${state}`;
+}
+
 /**
  * The gym leaders, at /leaders: the eight medals, from the weakest below to the best above, and the
- * card of the chosen leader, with the way to choose the team or what is needed first.
+ * card of the chosen leader, with the way to choose the team or what is needed first. There are two
+ * leagues, the normal one and, with `?difficulty=hard`, the hard one.
  */
 @Component({
   selector: 'app-leaders',
@@ -53,6 +62,7 @@ function nextOne(tiers: GymTier[]): GymLeader | undefined {
     AllMedalsComponent,
     EmptyStateComponent,
     GymDifficultyComponent,
+    HardClosedComponent,
     LeaderAvatarComponent,
     LeaderCardComponent,
     LeagueCardComponent,
@@ -70,19 +80,28 @@ export class LeadersComponent {
   private readonly language = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  protected readonly difficulty = pageDifficulty();
+  protected readonly hard = computed(() => this.difficulty() === 'hard');
+  protected readonly query = computed(() => difficultyQuery(this.difficulty()));
+  /** The hard mode, before the 8 medals of normal */
+  protected readonly closed = computed(
+    () => this.hard() && !!this.store.gyms() && !this.store.hardOpen(),
+  );
+
   /** The leader pressed or fought the last; until then, the next one to beat */
   protected readonly chosen = computed(() => {
-    const seen = this.store.seen();
-    const id = (seen === LEAGUE_ID ? null : seen) ?? nextOne(this.store.tiers())?.id;
-    return id ? this.store.find(id) : null;
+    const difficulty = this.difficulty();
+    const seen = this.store.seen(difficulty);
+    const id = (seen === LEAGUE_ID ? null : seen) ?? nextOne(this.store.tiers(difficulty))?.id;
+    return id ? this.store.find(id, difficulty) : null;
   });
   /** The Elite Four and the Champion, once they are open: with the 8 medals, what comes next */
   protected readonly league = computed(() => {
-    const league = this.store.league();
+    const league = this.store.league(this.difficulty());
     return league?.open ? league : null;
   });
   protected readonly leagueChosen = computed(
-    () => !!this.league() && (this.store.seen() ?? LEAGUE_ID) === LEAGUE_ID,
+    () => !!this.league() && (this.store.seen(this.difficulty()) ?? LEAGUE_ID) === LEAGUE_ID,
   );
   protected readonly leagueText = computed((): TranslationKey =>
     this.league()?.run
@@ -97,14 +116,20 @@ export class LeadersComponent {
       return { key: 'gyms.before', number: tier.medal - 1 };
     }
     return {
-      key: leader.beaten ? 'gyms.repeatText' : tier.won ? 'gyms.firstPrize' : 'gyms.firstWin',
+      key: leader.beaten
+        ? 'gyms.repeatText'
+        : tier.won
+          ? 'gyms.firstPrize'
+          : this.hard()
+            ? 'gyms.firstWinHard'
+            : 'gyms.firstWin',
       number: tier.medal,
     };
   });
 
   protected readonly tiers = computed(() => {
     const language = this.language.language();
-    return this.store.tiers().map((tier) => ({
+    return this.store.tiers(this.difficulty()).map((tier) => ({
       ...tier,
       state: STATES[tier.won ? 'won' : tier.open ? 'open' : 'locked'],
       leaders: tier.leaders.flatMap((leader) => {
@@ -115,11 +140,7 @@ export class LeadersComponent {
               face,
               name: face.name[language],
               /** What a screen reader says, as the avatar and the tick only show it */
-              label: (!tier.open
-                ? 'gyms.labelLocked'
-                : leader.beaten
-                  ? 'gyms.labelBeaten'
-                  : 'gyms.label') as TranslationKey,
+              label: labelOf(leader, tier.open),
               typeName: this.language.translate(`types.${leader.type}`),
             }
           : [];
@@ -128,13 +149,13 @@ export class LeadersComponent {
   });
 
   protected chooseLeague(): void {
-    this.store.see(LEAGUE_ID);
+    this.store.see(LEAGUE_ID, this.difficulty());
   }
 
-  /** What the medals open has been told: the list goes on to it */
+  /** What the medals open has been told: the list of normal, whose medals they are, goes on to it */
   protected medalsTold(): void {
     this.store.medalsTold();
-    this.chooseLeague();
+    this.store.see(LEAGUE_ID);
   }
 
   constructor() {
@@ -143,11 +164,12 @@ export class LeadersComponent {
         untracked(() => void this.store.load());
       }
     });
-    // The list starts at its end; whoever is chosen may be further up
-    let shown = false;
+    // The list of each league starts at its end; whoever is chosen may be further up
+    let shown: GymDifficulty | null = null;
     afterRenderEffect(() => {
-      if (!shown && this.chosen()) {
-        shown = true;
+      const difficulty = this.difficulty();
+      if (shown !== difficulty && this.chosen() && !this.closed()) {
+        shown = difficulty;
         this.host.nativeElement
           .querySelector('[data-leader][aria-pressed=true], [data-league][aria-pressed=true]')
           ?.closest('section, [data-league]')

@@ -2127,7 +2127,10 @@
     "notKept": "Not kept",
     "rivalLeft": "{count} of {all} Pokémon left",
     "leaveGym": "If you leave now, you lose the battle and win nothing. You can challenge {name} again.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "levelFromTo": "Level {from} → {level}!",
+    "levelUpFrom": "{name} grew from level {from} to {level}!",
+    "statsUpCapped": "still at level {level} in this battle"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2161,7 +2164,8 @@
     "gone": "This battle is already over.",
     "failed": "The battle could not be reached.",
     "medalClosed": "The leaders of this badge are still locked. Beat one of the badge before first.",
-    "noLeader": "There is no such leader."
+    "noLeader": "There is no such leader.",
+    "hardClosed": "Hard mode is still locked. Earn the 8 badges in normal first."
   },
   "battleNote": {
     "current": "Fighting",
@@ -3238,7 +3242,19 @@
     "hardTitle": "Hard mode",
     "hardText": "Another league, with new badges and better rewards.",
     "tournamentText": "16 participants with random teams.",
-    "goOn": "Continue"
+    "goOn": "Continue",
+    "labelOne": "{name}, {type} type, level {min}",
+    "labelOneBeaten": "{name}, {type} type, level {min}, beaten",
+    "labelOneLocked": "{name}, {type} type, level {min}, locked",
+    "teamItems": "{count} Pokémon, with items",
+    "rivalLevel": "Rival’s level",
+    "upTo": "Level {level} at most",
+    "maximum": "Maximum level",
+    "firstWinHard": "The first win gives the badge and a better reward than in normal.",
+    "medalWonHard": "Badge {number} in hard!",
+    "openedHard": "Badge {number} is now open in hard.",
+    "lastMedalHard": "You have the 8 hard badges!",
+    "hardClosed": "Earn the 8 badges in normal to open it. It has its own league, with new badges and better rewards."
   },
   "teamPicker": {
     "title": "Choose your team",
@@ -3266,7 +3282,10 @@
     "itemRepeated": "{first} and {second} hold the same item: {item}. Take one out or change its item in the Box.",
     "copyLow": "{name}, level {level}, below the minimum level",
     "copyWorking": "{name}, level {level}, working on the farm",
-    "copyReserved": "{name}, level {level}, reserved for a friend"
+    "copyReserved": "{name}, level {level}, reserved for a friend",
+    "againstHard": "Against {name} · level {level} at most",
+    "capRule": "Those above level {level} battle at level {level}. Those below it battle at their own. Your saved Pokémon do not change.",
+    "capRulePhone": "Those above level {level} go down to {level}; the rest battle at their own. Your saved ones do not change."
   },
   "battleLeaders": {
     "versus": "Against {trainer}",
@@ -3347,7 +3366,11 @@
     "beatenCount": "{count} of 5 beaten. Your team recovers.",
     "teamChanged": "One of those Pokémon cannot go any more. Check your team.",
     "seeCard": "See card",
-    "failed": "The server could not be reached. Try again."
+    "failed": "The server could not be reached. Try again.",
+    "hardMode": "League in hard mode",
+    "teamPhoneHard": "All five battles · level {level} at most",
+    "teamRuleHard": "Those above level {level} battle at level {level}. Those below it battle at their own. You cannot change the team halfway.",
+    "teamRuleHardPhone": "Those above level {level} go down to {level}. You play the five battles with this team, with no changes."
   },
   "battleElite": {
     "versus": "Against {trainer}",

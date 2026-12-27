@@ -9,6 +9,7 @@
       [scene]="scene()"
       [phone]="phone"
       [backLink]="exitLink"
+      [backQuery]="leagueQuery"
       [noBack]="!!champion() || cup()"
       [label]="'battle.heading' | translate"
     >
@@ -72,7 +73,7 @@
             </div>
           }
           @if (medal(); as number) {
-            <app-gym-medal [number]="number" [scene]="scene()" [phone]="phone" />
+            <app-gym-medal [number]="number" [hard]="hard()" [scene]="scene()" [phone]="phone" />
           }
           @if (champion(); as entry) {
             <app-league-victory [team]="entry.team" [phone]="phone" />
@@ -114,8 +115,8 @@
           data-zone-closed
         >
           <p class="m-0 text-[18px]">{{ reason | translate }}</p>
-          <a [routerLink]="exitLink" class="pg-btn pg-lg" data-zones>{{
-            (gym ? 'gyms.seeLeaders' : 'battle.seeZones') | translate
+          <a [routerLink]="exitLink" [queryParams]="leagueQuery" class="pg-btn pg-lg" data-zones>{{
+            (gym || league ? 'gyms.seeLeaders' : 'battle.seeZones') | translate
           }}</a>
         </section>
       } @else if (store.error(); as error) {
@@ -145,6 +146,7 @@
               [result]="result"
               [gym]="result.gym ?? null"
               [league]="result.league ?? null"
+              [hard]="hard()"
               [teamLink]="teamLink"
               [ready]="director.menu() === 'over'"
               [phone]="phone"

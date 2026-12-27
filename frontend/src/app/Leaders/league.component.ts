@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { loadHeldItems } from '../catalog/held-items';
 import { TranslationKey } from '../i18n/translations';
 import { PokemonCopy } from '../models/capture.model';
+import { difficultyQuery, pageDifficulty, withDifficulty } from '../services/gym-difficulty';
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
@@ -82,19 +83,22 @@ export class LeagueComponent {
   private readonly clock = inject(PageClock);
   private readonly calm = inject(CALM_MOTION);
 
-  protected readonly run = computed(() => this.store.league()?.run ?? null);
+  protected readonly difficulty = pageDifficulty();
+  protected readonly query = computed(() => difficultyQuery(this.difficulty()));
+
+  protected readonly run = computed(() => this.store.league(this.difficulty())?.run ?? null);
   protected readonly view = computed((): 'lost' | 'draw' | 'progress' | null => {
-    if (this.store.loss()) {
+    if (this.store.loss(this.difficulty())) {
       return 'lost';
     }
-    return this.run() && (this.store.drawn() ? 'draw' : 'progress');
+    return this.run() && (this.store.drawn(this.difficulty()) ? 'draw' : 'progress');
   });
   /** How many of the rivals have come out of the draw */
   private readonly out = signal(0);
 
   protected readonly cards = computed(() => {
     const view = this.view();
-    const loss = this.store.loss();
+    const loss = this.store.loss(this.difficulty());
     const rivals = loss?.rivals ?? this.run()?.rivals ?? [];
     const now = loss?.by ?? this.run()?.wins ?? 0;
     const text = this.language.translate.bind(this.language);
@@ -130,7 +134,7 @@ export class LeagueComponent {
     switch (this.view()) {
       case 'lost':
         return text('battleLeader.lostTo', {
-          name: this.cards()[this.store.loss()!.by].name.toLocaleUpperCase(),
+          name: this.cards()[this.store.loss(this.difficulty())!.by].name.toLocaleUpperCase(),
         });
       case 'draw':
         return text(phone ? 'league.drawPhone' : 'league.drawIntro');
@@ -192,16 +196,19 @@ export class LeagueComponent {
   });
 
   constructor() {
-    this.store.see(LEAGUE_ID);
+    this.store.see(LEAGUE_ID, this.difficulty());
     effect(() => {
       if (this.authStore.isLoggedIn()) {
         untracked(() => void this.store.load());
       }
     });
     effect(() => {
-      const league = this.store.league();
+      const league = this.store.league(this.difficulty());
       if (league && !this.view()) {
-        const page = league.open ? '/leaders/league/team' : '/leaders';
+        const page = withDifficulty(
+          league.open ? '/leaders/league/team' : '/leaders',
+          this.difficulty(),
+        );
         untracked(() => void this.router.navigateByUrl(page, { replaceUrl: true }));
       }
     });
@@ -216,7 +223,7 @@ export class LeagueComponent {
       const left = this.cards().length - this.out();
       stop = this.clock.after(left ? DRAW_MS : DRAWN_MS, () => {
         if (!left) {
-          this.store.drawSeen();
+          this.store.drawSeen(this.difficulty());
           return;
         }
         this.out.update((out) => out + 1);
@@ -230,7 +237,7 @@ export class LeagueComponent {
         stop?.();
         this.out.set(0);
         if (drawing && this.calm()) {
-          this.store.drawSeen();
+          this.store.drawSeen(this.difficulty());
         } else if (drawing) {
           next();
         }
@@ -240,7 +247,7 @@ export class LeagueComponent {
       stop?.();
       // Left halfway, it is not told again
       if (this.view() === 'draw') {
-        this.store.drawSeen();
+        this.store.drawSeen(this.difficulty());
       }
     });
   }
@@ -271,8 +278,13 @@ export class LeagueComponent {
     return busy ? this.copyName(busy) : '';
   }
 
+  /** Out of the defeat, to the draw after it */
+  protected redraw(): void {
+    this.store.drawAgain(this.difficulty());
+  }
+
   protected skip(): void {
-    this.store.drawSeen();
+    this.store.drawSeen(this.difficulty());
   }
 
   protected async leave(): Promise<void> {
@@ -282,7 +294,7 @@ export class LeagueComponent {
     this.leaving.set(true);
     const fighting = !!this.run()?.battle;
     // Without a league, this page leads to choose another team
-    const left = await this.store.leaveLeague();
+    const left = await this.store.leaveLeague(this.difficulty());
     this.leaving.set(false);
     this.asking.set(false);
     if (!left) {

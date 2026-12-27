@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { League } from '../models/gym.model';
+import { HARD_LEVEL, League } from '../models/gym.model';
 import { LeaderSpriteComponent } from '../shared/LeaderSprite/leader-sprite';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { leagueFace } from '../Trainer/catalog/rivals';
@@ -24,10 +24,13 @@ function faceOfLeague({ run }: League) {
 })
 export class LeagueCardComponent {
   readonly league = input.required<League>();
+  /** That of the hard mode: there is no level to reach, but one nobody goes over */
+  readonly hard = input(false);
   /** What is told over the button */
   readonly text = input('');
   readonly phone = input(false);
 
+  protected readonly cap = HARD_LEVEL;
   protected readonly face = computed(() => faceOfLeague(this.league()));
 }
 
@@ -57,8 +60,8 @@ export class LeagueCardComponent {
         <b>{{ 'league.betweenBattles' | translate }}</b>
       </div>
       <div class="pg-kv">
-        <span>{{ 'gyms.minimum' | translate }}</span>
-        <b>{{ league().requiredLevel }}</b>
+        <span>{{ (hard() ? 'gyms.maximum' : 'gyms.minimum') | translate }}</span>
+        <b>{{ hard() ? cap : league().requiredLevel }}</b>
       </div>
     </div>
   `,
@@ -69,6 +72,9 @@ export class LeagueCardComponent {
 })
 export class LeagueFactsComponent {
   readonly league = input.required<League>();
+  /** That of the hard mode: there is no level to reach, but one nobody goes over */
+  readonly hard = input(false);
 
+  protected readonly cap = HARD_LEVEL;
   protected readonly face = computed(() => faceOfLeague(this.league()));
 }

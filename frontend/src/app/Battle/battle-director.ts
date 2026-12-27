@@ -2078,15 +2078,27 @@ export class BattleDirector {
     const { index, level, before, after } = event;
     const member = this.shown()!.player.members[index];
     const final = answer.player.members[index];
-    const experience = final.level === level ? final.experience : 0;
+    const experience = (final.realLevel ?? final.level) === level ? final.experience : 0;
+    // In hard, whoever is above the level of the league fights at it: what goes up is its real one
+    const capped = final.realLevel !== undefined && level > final.level;
+    const from = member.realLevel ?? member.level;
+    const maxHp = !capped
+      ? after.hp
+      : member.level < final.level
+        ? final.maxHp
+        : // Already at it, so nothing changes in the battle
+          member.maxHp;
+    const title = capped
+      ? this.text('battle.levelFromTo', { from, level })
+      : this.text('battle.floatLevel', { level });
     this.play('levelup');
     this.feedback.vibrate([20, 40, 20]);
     this.patchMember(index, {
-      level,
+      ...(capped ? { level: final.level, realLevel: level } : { level }),
       experience,
       experienceToNext: final.experienceToNext,
-      maxHp: after.hp,
-      hp: member.hp > 0 ? member.hp + after.hp - before.hp : 0,
+      maxHp,
+      hp: member.hp > 0 ? member.hp + maxHp - (capped ? member.maxHp : before.hp) : 0,
     });
     this.exp.set(0);
     this.render();
@@ -2117,12 +2129,20 @@ export class BattleDirector {
       );
     }
     await this.go(timeline);
-    this.float(box, this.text('battle.floatLevel', { level }), 'gold', 40);
-    await this.say('battle.levelUp', { name: this.trueName(member), level });
+    this.float(box, title, 'gold', 40);
+    await this.say(capped ? 'battle.levelUpFrom' : 'battle.levelUp', {
+      name: this.trueName(member),
+      from,
+      level,
+    });
     await this.showStats({
       kind: 'level',
-      title: this.text('battle.floatLevel', { level }),
-      subtitle: `${this.trueName(member)}: ${this.text('battle.statsUpShort')}`,
+      title,
+      subtitle: `${this.trueName(member)}: ${
+        capped
+          ? this.text('battle.statsUpCapped', { level: final.level })
+          : this.text('battle.statsUpShort')
+      }`,
       rows: statRows(before, after),
     });
     const bar = { v: 0 };
@@ -2162,7 +2182,7 @@ export class BattleDirector {
     for (const evolution of evolutions) {
       await this.bring(this.evolutionImages(evolution));
       this.result.set(null);
-      await this.evolve(evolution);
+      await this.evolve(evolution, battle.player.members[evolution.index]);
     }
     if (evolutions.length) {
       // The new stats are read before the battle shows how it ended
@@ -2437,7 +2457,7 @@ export class BattleDirector {
   }
 
   /** The silhouettes take turns ever faster, and the new species is revealed. It cannot be stopped */
-  private async evolve(event: EventOf<'evolution'>): Promise<void> {
+  private async evolve(event: EventOf<'evolution'>, final: BattleMember): Promise<void> {
     const member = this.shown()!.player.members[event.index];
     const view: EvolutionView = {
       ...this.evolutionSprites(event),
@@ -2489,7 +2509,9 @@ export class BattleDirector {
     this.stopMusic();
     this.feedback.flash(this.el('overlay'), '#ffffff', 1, 0.6);
     this.evolution.set({ ...view, done: true });
-    this.patchMember(event.index, { pokemonId: event.to, maxHp: event.after.hp });
+    // In hard its new stats are those of its real level, not of the one it fights at
+    const maxHp = final.realLevel === undefined ? event.after.hp : final.maxHp;
+    this.patchMember(event.index, { pokemonId: event.to, maxHp });
     this.render();
     const colors = ['#ff7a1a', '#ffd84a', '#ffffff'];
     await this.go(

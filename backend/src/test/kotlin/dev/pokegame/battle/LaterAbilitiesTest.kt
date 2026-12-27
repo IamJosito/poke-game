@@ -47,9 +47,12 @@ class LaterAbilitiesTest : DuelTest() {
 
     @Test
     fun `the 38 are registered, and those that need a partner do nothing by themselves`() {
-        assertEquals(38, GENERATIONS_3_TO_5.size)
-        assertEquals(emptySet(), GENERATIONS_3_TO_5 - ABILITIES.keys)
-        assertEquals(emptySet(), GENERATIONS_3_TO_5 intersect WITHOUT_EFFECT)
+        // Those that only have Pokémon of generations 3 to 5
+        val first = Pokedex.species.filter { it.id <= 251 }.flatMap { species -> species.abilities.map { it.id } }.toSet()
+        val later = Pokedex.species.flatMap { species -> species.abilities.map { it.id } }.toSet() - first
+        assertEquals(38, later.size)
+        assertEquals(emptySet(), later - ABILITIES.keys)
+        assertEquals(emptySet(), later intersect WITHOUT_EFFECT)
         fun of(ability: String) = duel(able(ability, SNORLAX, "body-slam"), able(ability, GEODUDE, "tackle")).play("body-slam", "tackle")
         assertEquals(of(NO_ABILITY).events, of("minus").events)
         assertEquals(1, duel(able("minus", SNORLAX, "gear-up")).play("gear-up").mine.stage(Stat.ATTACK))

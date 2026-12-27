@@ -118,7 +118,7 @@ private fun BattleTurn.drum(side: SideId): Boolean {
 }
 
 private val Combatant.canDrum: Boolean
-    get() = hp * 2 > stats.hp && stage(Stat.ATTACK) < BattleConfig.MAX_STAGE
+    get() = stats.hp > 1 && hp * 2 > stats.hp && stage(Stat.ATTACK) < BattleConfig.MAX_STAGE
 
 /** Roots also bring down whoever was in the air */
 private fun BattleTurn.root(side: SideId): Boolean =

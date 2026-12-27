@@ -15,7 +15,13 @@ private const val SMEARGLE = 235
 
 class EvolutionsTest {
     /** Each species that was in the game before its baby, with it */
-    private val babies = mapOf(25 to 172, 35 to 173, 39 to 174, 106 to 236, 107 to 236, 124 to 238, 125 to 239, 126 to 240)
+    private val babies = mapOf(
+        25 to 172, 35 to 173, 39 to 174, 106 to 236, 107 to 236, 124 to 238, 125 to 239, 126 to 240,
+        // Azurill and Wynaut
+        183 to 298, 202 to 360,
+        // Budew, Chingling, Bonsly, Mime Jr., Happiny, Munchlax and Mantyke
+        315 to 406, 358 to 433, 185 to 438, 122 to 439, 113 to 440, 143 to 446, 226 to 458,
+    )
 
     private fun evolutionsOf(id: Int) = Pokedex.evolutionsOf(id).map { it.id }
 
@@ -34,6 +40,9 @@ class EvolutionsTest {
         assertEquals(20, Pokedex.minLevel(237))
         assertEquals(12, Pokedex.minLevel(176))
         assertEquals(listOf(32, 12, 12, 12), listOf(169, 242, 196, 197).map(Pokedex::minLevel))
+        // Lucario came with Riolu, so it does need it; and Azumarill and Roserade follow those that keep theirs
+        assertEquals(listOf(2, 12), listOf(447, 448).map(Pokedex::minLevel))
+        assertEquals(listOf(18, 30), listOf(184, 407).map(Pokedex::minLevel))
     }
 
     @Test
@@ -56,6 +65,37 @@ class EvolutionsTest {
         assertEquals(listOf(106, 107, 237), evolutionsOf(TYROGUE))
         assertEquals(listOf(80, 199), evolutionsOf(79))
         assertEquals(listOf(62, 186), evolutionsOf(61))
+        // Honchkrow, Weavile, Electivire, Magmortar, Rhyperior and Porygon-Z
+        val later = mapOf(198 to 430, 215 to 461, 125 to 466, 126 to 467, 112 to 464, 233 to 474)
+        for ((from, to) in later) assertEquals(listOf(to), evolutionsOf(from), "$from")
+        assertEquals(listOf(134, 135, 136, 196, 197, 470, 471), evolutionsOf(EEVEE))
+        // Phione hatches from Manaphy, and never becomes one
+        assertEquals(emptyList(), evolutionsOf(489))
+        assertEquals(MIN_WILD_LEVEL, Pokedex.minLevel(490))
+    }
+
+    @Test
+    fun `who asks for something the game has not evolves as by happiness`() {
+        // A place, a move, an item at some time of the day or somebody in the team, with the level each one does it at
+        val conditions = listOf(
+            Triple(82, 462, 40), Triple(299, 476, 12), Triple(108, 463, 12), Triple(114, 465, 12), Triple(190, 424, 12),
+            Triple(193, 469, 12), Triple(221, 473, 43), Triple(438, 185, 12), Triple(439, 122, 12), Triple(207, 472, 12),
+            Triple(215, 461, 12), Triple(440, 113, 12), Triple(458, 226, 12),
+        )
+        for ((from, to, level) in conditions) {
+            assertEquals(listOf(emptyList(), listOf(to)), listOf(level - 1, level).map { evolutionsAt(from, it) }, "$from")
+        }
+        // Only by trade, as its beauty is not in the game either, and the one of each gender is left to luck
+        assertEquals(emptyList(), evolutionsAt(349, MAX_LEVEL))
+        assertEquals(listOf(emptyList(), listOf(413, 414)), listOf(19, 20).map { evolutionsAt(412, it) })
+        assertEquals(listOf(266, 268), evolutionsAt(265, 7))
+        // Any Combee does; Shedinja, Gallade and Froslass are only caught
+        assertEquals(listOf(416), evolutionsAt(415, 21))
+        assertEquals(listOf(291), evolutionsAt(290, MAX_LEVEL))
+        assertEquals(listOf(282), evolutionsAt(281, MAX_LEVEL))
+        assertEquals(listOf(362), evolutionsAt(361, MAX_LEVEL))
+        // With a stone, like Honchkrow
+        for (id in listOf(198, 200, 176, 271, 274, 300, 315)) assertEquals(emptyList(), evolutionsAt(id, MAX_LEVEL), "$id")
     }
 
     @Test
@@ -63,7 +103,7 @@ class EvolutionsTest {
         assertEquals(listOf(emptyList(), listOf(169)), listOf(31, 32).map { evolutionsAt(42, it) })
         assertEquals(listOf(emptyList(), listOf(242)), listOf(11, 12).map { evolutionsAt(113, it) })
         assertEquals(listOf(emptyList(), listOf(PIKACHU)), listOf(11, 12).map { evolutionsAt(PICHU, it) })
-        assertEquals(listOf(emptyList(), listOf(196, 197)), listOf(11, 12).map { evolutionsAt(EEVEE, it) })
+        assertEquals(listOf(emptyList(), listOf(196, 197, 470, 471)), listOf(11, 12).map { evolutionsAt(EEVEE, it) })
         assertEquals(listOf(emptyList(), listOf(106, 107, 237)), listOf(19, 20).map { evolutionsAt(TYROGUE, it) })
         assertEquals(listOf(emptyList(), listOf(80)), listOf(36, 37).map { evolutionsAt(79, it) })
         for (id in listOf(PIKACHU, 44, 61, 95, 117, 123, 137, 191)) {
@@ -82,6 +122,20 @@ class EvolutionsTest {
             assertEquals(listOf(later).filter(Pokedex::has), evolutionsOf(id))
             assertEquals(Pokedex.has(later), evolutionsOf(id).isNotEmpty())
         }
+    }
+
+    @Test
+    fun `those with several forms go by the name of the species`() {
+        val names = mapOf(386 to "deoxys", 413 to "wormadam", 487 to "giratina", 492 to "shaymin", 550 to "basculin", 555 to "darmanitan", 641 to "tornadus")
+        assertEquals(names, names.mapValues { Pokedex.species(it.key).name })
+        assertEquals(listOf(50, 150, 50, 150, 50, 150), Pokedex.species(386).baseStats.run { listOf(hp, attack, defense, specialAttack, specialDefense, speed) })
+    }
+
+    @Test
+    fun `there are 649 species, 48 of them legendary or mythical`() {
+        assertEquals((1..649).toList(), Pokedex.species.map { it.id })
+        val legendaries = Pokedex.species.filter { it.legendary }.map { it.id }
+        assertEquals(listOf(5, 6, 10, 14, 13), listOf(1..151, 152..251, 252..386, 387..493, 494..649).map { gen -> legendaries.count { it in gen } })
     }
 
     @Test

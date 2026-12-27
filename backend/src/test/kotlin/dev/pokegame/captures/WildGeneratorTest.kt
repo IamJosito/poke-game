@@ -46,4 +46,19 @@ class WildGeneratorTest {
             }
         }
     }
+
+    @Test
+    fun `the legendaries of every generation come out, but not those already owned`() {
+        val limits = wildLimits(100)
+        val random = Random(5)
+        fun met(owned: Set<Int>) = List(20_000) { generateWild(limits, null, owned, random = random).pokemonId }
+            .filter { it in UNIQUE_POKEMON }.toSet()
+
+        assertEquals(48, UNIQUE_POKEMON.size)
+        assertEquals(UNIQUE_POKEMON, met(emptySet()))
+        // Rayquaza, Phione, Arceus, Victini and Genesect
+        val owned = setOf(384, 489, 493, 494, 649)
+        assertEquals(UNIQUE_POKEMON - owned, met(owned))
+        assertEquals(emptySet(), met(UNIQUE_POKEMON))
+    }
 }

@@ -36,7 +36,8 @@ export function statsAt(
     }
     const scaled = Math.floor(((2 * value + IVS) * level) / 100);
     if (key === 'hp') {
-      stats[key] = scaled + level + 10 + points[index];
+      // Shedinja, the only one with 1, has a single HP whatever its level and its points
+      stats[key] = value === 1 ? 1 : scaled + level + 10 + points[index];
       return;
     }
     // In tenths, so 1.1 and 0.9 are rounded down without the errors of decimals

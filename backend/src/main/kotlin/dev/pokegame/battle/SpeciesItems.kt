@@ -17,6 +17,7 @@ private const val LATIOS = 381
 private const val DIALGA = 483
 private const val PALKIA = 484
 private const val GIRATINA = 487
+private const val GENESECT = 649
 private const val SIRFETCHD = 865
 private const val OGERPON = 1017
 
@@ -25,7 +26,7 @@ private fun strengthens(holders: Set<Int>, vararg types: String) =
 
 /**
  * The items that only do something for some species. The large orbs of Dialga, Palkia and Giratina
- * and the masks of Ogerpon also change its form, which will come with those Pokémon.
+ * and the masks of Ogerpon also change its form in the official games, and here every one is in its usual form.
  */
 internal val SPECIES_ITEMS: Map<String, ItemRules> = buildMap {
     put("light-ball", ItemRules(holders = setOf(PIKACHU), attack = { DOUBLED }))
@@ -61,16 +62,15 @@ internal val SPECIES_ITEMS: Map<String, ItemRules> = buildMap {
     listOf("wellspring-mask", "hearthflame-mask", "cornerstone-mask").forEach {
         put(it, ItemRules(holders = setOf(OGERPON), power = { _, _ -> BOOSTED }))
     }
+    // They only give its type to its Techno Blast: see [inHandsOf]
+    listOf("douse", "shock", "burn", "chill").forEach { put("$it-drive", ItemRules(holders = setOf(GENESECT))) }
 }
 
 /**
  * The items that do nothing until the Pokémon they are for comes to the game, as all they do
- * depends on a form, a move or an ability of it. Any other item of the catalog has its rules. The drives
- * and the memories only give their type to a move, whoever uses it: see [inHandsOf].
+ * depends on a form, a move or an ability of it. Any other item of the catalog has its rules.
  */
 internal val AWAITING_THEIR_POKEMON: Set<String> = buildSet {
-    // The type of the Techno Blast of Genesect
-    listOf("douse", "shock", "burn", "chill").forEach { add("$it-drive") }
     // The type of Silvally, with its RKS System, and of its Multi-Attack
     (TYPES - "normal").forEach { add("$it-memory") }
     // The crowned forms of Zacian and Zamazenta

@@ -51,6 +51,18 @@
         "en": "When this Pokémon is knocked out by a move that makes contact, the move's user takes 1/4 its maximum HP in damage."
       }
     },
+    "air-lock": {
+      "es": "Bucle Aire",
+      "en": "Air Lock",
+      "desc": {
+        "es": "Neutraliza todos los efectos del tiempo atmosférico.",
+        "en": "Eliminates the effects of weather."
+      },
+      "effect": {
+        "es": "Mientras este Pokémon está en combate, puede haber clima, pero no tiene ninguno de sus efectos.\nEsta habilidad funciona igual que Aclimatación.",
+        "en": "While this Pokémon is in battle, weather can still be in play, but will not have any of its effects.\nThis ability functions identically to Cloud Nine."
+      }
+    },
     "analytic": {
       "es": "Cálculo Final",
       "en": "Analytic",
@@ -97,6 +109,18 @@
       "effect": {
         "es": "Mientras este Pokémon está en combate, los rivales no pueden huir ni ser sustituidos. No afecta a los Pokémon de tipo Volador ni a los que están en el aire, por ejemplo por Levitación o Levitón.\nLos Pokémon con Fuga sí pueden huir. Los Pokémon pueden salir del combate usando un movimiento u objeto.",
         "en": "While this Pokémon is in battle, opposing Pokémon cannot flee or switch out. Flying-type Pokémon and Pokémon in the air, e.g. due to Levitate or Magnet Rise, are unaffected.\nPokémon with Run Away can still flee. Pokémon can still switch out with the use of a move or item."
+      }
+    },
+    "bad-dreams": {
+      "es": "Mal Sueño",
+      "en": "Bad Dreams",
+      "desc": {
+        "es": "Inflige daño a cualquier rival que esté dormido.",
+        "en": "Damages opposing Pokémon that are asleep."
+      },
+      "effect": {
+        "es": "Al final de cada turno, el rival pierde 1/8 de sus PS máximos si está dormido.",
+        "en": "Opposing Pokémon take 1/8 of their maximum HP in damage after each turn while they are asleep."
       }
     },
     "battle-armor": {
@@ -171,6 +195,18 @@
         "en": "While this Pokémon is in battle, weather can still be in play, but will not have any of its effects.\nThis ability functions identically to Air Lock."
       }
     },
+    "color-change": {
+      "es": "Cambio Color",
+      "en": "Color Change",
+      "desc": {
+        "es": "Adopta el tipo del último movimiento del que es blanco.",
+        "en": "The Pokémon’s type becomes the type of the move used on it."
+      },
+      "effect": {
+        "es": "Cuando un ataque golpea a este Pokémon, pasa a ser solo del tipo de ese ataque, salvo que ya fuera de ese tipo.\nSi el ataque da varios golpes, cambia después del último. No actúa si el golpe lo recibe su Sustituto, ni con Forcejeo.",
+        "en": "Whenever this Pokémon takes damage from a move, the Pokémon's type changes to match the move.\nIf the Pokémon has two types, both are overridden. The Pokémon must directly take damage; for example, moves blocked by a Substitute will not trigger this ability, nor will moves that deal damage indirectly, such as Spikes.\nThis ability takes effect on only the last hit of a multiple-hit attack.\nIn Pokémon Colosseum and XD: Gale of Darkness, this ability does not take effect on Shadow-type moves."
+      }
+    },
     "competitive": {
       "es": "Tenacidad",
       "en": "Competitive",
@@ -241,6 +277,18 @@
       "effect": {
         "es": "Mientras este Pokémon está en combate, Autodestrucción y Explosión fallan y Detonación no tiene efecto.",
         "en": "While this Pokémon is in battle, Self-Destruct and Explosion will fail and Aftermath will not take effect."
+      }
+    },
+    "defeatist": {
+      "es": "Flaqueza",
+      "en": "Defeatist",
+      "desc": {
+        "es": "Cuando sus PS se ven reducidos a la mitad, se cansa tanto que su Ataque y su Ataque Especial también se ven reducidos a la mitad.",
+        "en": "Halves the Pokémon’s Attack and Sp. Atk stats when its HP drops to half or less."
+      },
+      "effect": {
+        "es": "Cuando a este Pokémon le queda la mitad de sus PS o menos, su Ataque y su Ataque Especial se reducen a la mitad.\nSi recupera PS por encima de la mitad, vuelven a ser los normales.",
+        "en": "This Pokémon's Attack and Special Attack are halved when it has half its HP or less."
       }
     },
     "defiant": {
@@ -351,6 +399,18 @@
         "en": "Whenever a move makes contact with this Pokémon, the move's user has a 30% chance of being burned."
       }
     },
+    "flare-boost": {
+      "es": "Ímpetu Ardiente",
+      "en": "Flare Boost",
+      "desc": {
+        "es": "Aumenta la potencia de sus ataques especiales cuando sufre quemaduras.",
+        "en": "Powers up special moves when the Pokémon is burned."
+      },
+      "effect": {
+        "es": "Mientras este Pokémon está quemado, sus ataques especiales hacen 1,5× de daño.\nSigue perdiendo PS por la quemadura.",
+        "en": "This Pokémon has 1.5× its Special Attack when burned."
+      }
+    },
     "flash-fire": {
       "es": "Absorbe Fuego",
       "en": "Flash Fire",
@@ -361,6 +421,30 @@
       "effect": {
         "es": "Este Pokémon es inmune a los movimientos de tipo Fuego. Una vez que le ha golpeado uno, sus propios movimientos de tipo Fuego hacen 1,5× de daño hasta que sale del combate.\nLa habilidad no tiene efecto mientras está congelado. La bonificación se conserva aunque se congele y se descongele, o aunque pierda la habilidad o quede anulada. Los movimientos de tipo Fuego ignoran el Sustituto de este Pokémon. La habilidad también actúa contra movimientos que no hacen daño, como Fuego Fatuo.",
         "en": "This Pokémon is immune to Fire-type moves. Once this Pokémon has been hit by a Fire move, its own Fire moves will inflict 1.5× as much damage until it leaves battle.\nThis ability has no effect while the Pokémon is frozen. The Fire damage bonus is retained even if the Pokémon is frozen and thawed or the ability is lost or disabled. Fire moves will ignore this Pokémon's Substitute. This ability takes effect even on non-damaging moves, i.e. Will-O-Wisp."
+      }
+    },
+    "flower-gift": {
+      "es": "Don Floral",
+      "en": "Flower Gift",
+      "desc": {
+        "es": "Si hace sol, aumenta su Ataque y su Defensa Especial, así como los de sus aliados.",
+        "en": "Boosts the Attack and Sp. Def stats of the Pokémon and its allies in harsh sunlight."
+      },
+      "effect": {
+        "es": "Con sol, Cherrim cambia de forma y tiene 1,5× de Ataque y de Defensa Especial.\nEstas bonificaciones no cuentan como modificadores de característica. No hace nada en otros Pokémon, y no se puede copiar ni dar a otro.",
+        "en": "Friendly Pokémon have 1.5× their Attack and Special Defense during strong sunlight if any friendly Pokémon has this ability.\nUnlike Forecast, Multitype, and Zen Mode, this ability is not tied to its Pokémon's form change; Cherrim will switch between its forms even if it loses this ability. As such, this ability also works if obtained by a Pokémon other than Cherrim."
+      }
+    },
+    "forecast": {
+      "es": "Predicción",
+      "en": "Forecast",
+      "desc": {
+        "es": "Cambia a tipo Agua, Fuego o Hielo en función del tiempo atmosférico.",
+        "en": "The Pokémon transforms with the weather to change its type to Water, Fire, or Ice."
+      },
+      "effect": {
+        "es": "Castform cambia de forma y de tipo con el clima: es de tipo Fuego con sol, Agua con lluvia y Hielo con nieve o granizo. Con cualquier otro clima, o sin él, vuelve a su forma normal.\nSi pierde la habilidad, se queda como estaba. No hace nada en otros Pokémon, y no se puede copiar ni dar a otro.",
+        "en": "During rain, strong sunlight, or hail, this Pokémon's type changes to Water, Fire, or Ice, respectively, and its form changes to match.\nThis ability has no effect for any Pokémon other than Castform.\nIf the weather ends or becomes anything that does not trigger this ability, or a Pokémon with Air Lock or Cloud Nine enters battle, this Pokémon's type and form revert to their default. If this ability is lost or disabled, this Pokémon cannot change its current type and form until it regains its ability."
       }
     },
     "forewarn": {
@@ -447,6 +531,27 @@
         "en": "Friendly Pokémon next to this Pokémon in double and triple battles each have a 30% chance of being cured of any major status ailment after each turn."
       }
     },
+    "heatproof": {
+      "es": "Ignífugo",
+      "en": "Heatproof",
+      "desc": {
+        "es": "Su cuerpo, resistente al calor, reduce a la mitad el daño recibido por movimientos de tipo Fuego.",
+        "en": "The Pokémon’s heatproof body halves the damage taken from Fire-type moves."
+      },
+      "effect": {
+        "es": "Este Pokémon recibe la mitad de daño de los ataques de tipo Fuego y de las quemaduras.",
+        "en": "This Pokémon takes half as much damage from Fire-type moves and burns."
+      }
+    },
+    "heavy-metal": {
+      "es": "Metal Pesado",
+      "en": "Heavy Metal",
+      "desc": { "es": "Duplica su peso.", "en": "Doubles the Pokémon’s weight." },
+      "effect": {
+        "es": "El peso de este Pokémon se duplica, lo que cambia la potencia de movimientos como Hierba Lazo, Patada Baja o Cuerpo Pesado.",
+        "en": "This Pokémon has double the usual weight for its species."
+      }
+    },
     "honey-gather": {
       "es": "Recogemiel",
       "en": "Honey Gather",
@@ -531,6 +636,18 @@
         "en": "This ability has no effect in battle."
       }
     },
+    "illusion": {
+      "es": "Ilusión",
+      "en": "Illusion",
+      "desc": {
+        "es": "Adopta el aspecto del último Pokémon del equipo al entrar en combate para desconcertar al rival.",
+        "en": "The Pokémon fools opponents by entering battle disguised as the last Pokémon in its Trainer’s party."
+      },
+      "effect": {
+        "es": "Al salir al combate, este Pokémon toma el aspecto, el nombre y el sexo del último Pokémon de su equipo que quede en pie. Si es él mismo, no se disfraza.\nLa ilusión se desvanece cuando un ataque lo golpea o cuando pierde la habilidad. No se desvanece con el daño indirecto ni cuando el golpe lo recibe su Sustituto. Conserva su propio tipo, sus características y su nivel.\nNadie puede transformarse en él mientras dura.",
+        "en": "This Pokémon, upon being sent out, appears to have the species, nickname, and Poké Ball of the last Pokémon in the party that is able to battle. This illusion breaks upon being hit by a damaging move.\nOther damage, e.g. from weather or Spikes, does not break the illusion, nor does damage done to a Substitute.\nIf the party order becomes temporarily shuffled around as Pokémon are switched out in battle, this ability chooses the last Pokémon according to that shuffled order."
+      }
+    },
     "immunity": {
       "es": "Inmunidad",
       "en": "Immunity",
@@ -600,6 +717,18 @@
         "en": "When this Pokémon enters battle, the opponent's Attack is lowered by one stage. In a double battle, both opponents are affected.\nThis ability also takes effect when acquired during a battle, but will not take effect again if lost and reobtained without leaving battle.\nThis ability has no effect on an opponent that has a Substitute."
       }
     },
+    "iron-barbs": {
+      "es": "Punta Acero",
+      "en": "Iron Barbs",
+      "desc": {
+        "es": "Inflige daño con sus púas de acero al Pokémon que lo ataque con un movimiento de contacto.",
+        "en": "The Pokémon’s iron barbs damage the attacker if it makes direct contact."
+      },
+      "effect": {
+        "es": "Cuando un movimiento de contacto golpea a este Pokémon, el atacante pierde 1/8 de sus PS máximos.\nSi el movimiento da varios golpes, los pierde con cada uno.\nEsta habilidad funciona igual que Piel Tosca.",
+        "en": "Whenever a move makes contact with this Pokémon, the move's user takes 1/8 of its maximum HP in damage.\nThis ability functions identically to Rough Skin."
+      }
+    },
     "iron-fist": {
       "es": "Puño Férreo",
       "en": "Iron Fist",
@@ -634,6 +763,18 @@
       "effect": {
         "es": "No se le puede bajar la Precisión a este Pokémon.\nNo evita las pérdidas de precisión que no sean modificadores de característica, como la de la niebla, ni impide que la Evasión de otros Pokémon haga menos precisos sus movimientos. Aun así, puede recibir modificadores negativos de Precisión mediante Cambia Almas.",
         "en": "This Pokémon cannot have its accuracy lowered.\nThis ability does not prevent any accuracy losses other than stat modifiers, such as the accuracy cut from fog; nor does it prevent other Pokémon's evasion from making this Pokémon's moves less accurate. This Pokémon can still be passed negative accuracy modifiers through Heart Swap."
+      }
+    },
+    "klutz": {
+      "es": "Zoquete",
+      "en": "Klutz",
+      "desc": {
+        "es": "No puede usar objetos equipados.",
+        "en": "The Pokémon can’t use any held items."
+      },
+      "effect": {
+        "es": "El objeto que lleva este Pokémon no tiene ningún efecto en combate, tampoco si es una baya, y no puede lanzarlo.\nSiguen funcionando el Escudo Habilidad y los que reducen la Velocidad: el Brazal Firme y los objetos recios, como la Pesa Recia. El objeto se puede robar, quitar o intercambiar, y cuenta para movimientos como Acróbata o Desarme.",
+        "en": "In battle, this Pokémon cannot use its held item, nor will the item have any passive effect on the battle, positive or negative. This Pokémon also cannot use Fling.\nThe Speed cut from the Iron Ball and the effort items (the Macho Brace, Power Weight, Power Bracer, Power Belt, Power Lens, Power Band, and Power Anklet) is unaffected. Items that do not directly affect the battle, such as the Exp. Share, the Amulet Coin, or the Soothe Bell, work as usual. All held items work as usual out of battle.\nOther moves that use the held item, such as Natural Gift and Switcheroo, work as usual."
       }
     },
     "leaf-guard": {
@@ -765,6 +906,18 @@
         "en": "Whenever this Pokémon has a major status ailment, it has 1.5× its Defense.\nThis bonus does not count as a stat modifier."
       }
     },
+    "minus": {
+      "es": "Menos",
+      "en": "Minus",
+      "desc": {
+        "es": "Aumenta su Ataque Especial si un Pokémon aliado tiene la habilidad Más o la habilidad Menos.",
+        "en": "Boosts the Sp. Atk stat of the Pokémon if an ally with the Plus or Minus Ability is also in battle."
+      },
+      "effect": {
+        "es": "En un combate doble, este Pokémon tiene 1,5× de Ataque Especial si su compañero tiene Más o Menos. En los combates individuales solo sirve para que funcione Piñón Auxiliar.",
+        "en": "This Pokémon has 1.5× its Special Attack if any friendly Pokémon has Plus or Minus.\nThis bonus does not count as a stat modifier. If either ability is disabled by Gastro Acid, both lose their effect."
+      }
+    },
     "mold-breaker": {
       "es": "Rompemoldes",
       "en": "Mold Breaker",
@@ -789,6 +942,18 @@
         "en": "After each turn, one of this Pokémon's stats at random rises two stages, and another falls one stage.\nIf a stat is already at 6 or -6 stages, it will not be chosen to be increased or decreased, respectively."
       }
     },
+    "motor-drive": {
+      "es": "Electromotor",
+      "en": "Motor Drive",
+      "desc": {
+        "es": "Si lo alcanza un movimiento de tipo Eléctrico, aumenta su Velocidad en vez de sufrir daño.",
+        "en": "The Pokémon takes no damage when hit by Electric-type moves. Instead, its Speed stat is boosted."
+      },
+      "effect": {
+        "es": "Cuando un movimiento de tipo Eléctrico alcanza a este Pokémon, su Velocidad sube un nivel y se anula cualquier otro efecto del movimiento sobre él.\nTambién se aplica a movimientos que no hacen daño, como Onda Trueno.",
+        "en": "Whenever an Electric-type move hits this Pokémon, its Speed rises one stage, negating any other effect on it.\nThis ability will not take effect if this Pokémon is immune to Electric moves. Electric moves will ignore this Pokémon's Substitute.\nThis effect includes non-damaging moves, i.e. Thunder Wave."
+      }
+    },
     "moxie": {
       "es": "Autoestima",
       "en": "Moxie",
@@ -811,6 +976,30 @@
       "effect": {
         "es": "Este Pokémon recibe la mitad de daño si le golpean cuando tiene todos sus PS.",
         "en": "This Pokémon takes half as much damage when it is hit having full HP."
+      }
+    },
+    "multitype": {
+      "es": "Multitipo",
+      "en": "Multitype",
+      "desc": {
+        "es": "Cambia su tipo al de la tabla que lleve.",
+        "en": "Changes the Pokémon’s type to match the plate it holds."
+      },
+      "effect": {
+        "es": "Arceus es del tipo de la tabla que lleva, y cambia de forma con él.\nNada puede quitarle la tabla ni cambiarle el tipo, y sigue siendo de ese tipo aunque la tabla no funcione, por ejemplo por Embargo. Esta habilidad no se puede copiar, cambiar ni anular.",
+        "en": "If this Pokémon is holding an elemental Plate, its type and form change to match the Plate.\nThis Pokémon's held item, whether or not it is a Plate, cannot be taken by Covet or Thief, nor removed by Knock Off, nor traded by Switcheroo or Trick. Covet, Thief, and Knock Off still inflict damage against this Pokémon. Unlike with Sticky Hold, this Pokémon cannot use Fling, Switcheroo, or Trick to lose its item itself, nor gain an item through Switcheroo or Trick if it does not have one.\nThis ability has no effect for any Pokémon other than Arceus. This ability cannot be traded with Skill Swap, nor copied with Role Play or Trace, nor disabled with Gastro Acid, nor changed with Worry Seed. This Pokémon cannot use Skill Swap or Role Play to lose its ability itself. Mold Breaker cannot ignore this ability.\nIf a Pokémon Transforms into an Arceus with this ability, it will Transform into Arceus's default, Normal-type form. If the Transforming Pokémon is holding a Plate, this ability will then activate and change the Pokémon into the corresponding form."
+      }
+    },
+    "mummy": {
+      "es": "Momia",
+      "en": "Mummy",
+      "desc": {
+        "es": "Contagia la habilidad Momia al Pokémon que lo ataque con un movimiento de contacto.",
+        "en": "Contact with the Pokémon changes the attacker’s Ability to Mummy."
+      },
+      "effect": {
+        "es": "Cuando un movimiento de contacto golpea a este Pokémon, la habilidad del atacante pasa a ser Momia hasta que deja el combate.\nNo afecta a Multitipo ni a Modo Daruma, ni a quien lleva un Escudo Habilidad.",
+        "en": "Whenever a contact move hits this Pokémon, the attacking Pokémon's ability changes to Mummy.\nMultitype is unaffected. If a Pokémon with Moxie knocks this Pokémon out, the former's ability will change without taking effect."
       }
     },
     "natural-cure": {
@@ -847,6 +1036,18 @@
       "effect": {
         "es": "Los movimientos que usa este Pokémon o que se usan contra él nunca fallan.\nLos movimientos de debilitamiento instantáneo no se ven afectados. Los movimientos afectados pueden golpear a un Pokémon durante el turno de preparación de movimientos como Excavar o Vuelo.",
         "en": "Moves used by or against this Pokémon never miss.\nOne-hit KO moves are unaffected. Moves affected by this ability can hit Pokémon during the preparation turn of moves like Dig or Fly."
+      }
+    },
+    "normalize": {
+      "es": "Normalidad",
+      "en": "Normalize",
+      "desc": {
+        "es": "Hace que todos sus movimientos se vuelvan de tipo Normal y aumenta ligeramente su potencia.",
+        "en": "All the Pokémon’s moves become Normal type. The power of those moves is boosted a little."
+      },
+      "effect": {
+        "es": "Todos los movimientos de este Pokémon son de tipo Normal y sus ataques hacen 1,2× de daño.\nNo afecta a los que ya cambian de tipo por otra causa: Poder Oculto, Sentencia, Multiataque, Don Natural, Danza Despertar, Tecno Shock, Pulso de Campo y Meteorobola.",
+        "en": "This Pokémon's moves all act as if they were Normal-type.\nMoves that inflict typeless damage do so as usual. Moves of variable type, such as Hidden Power, are affected. They otherwise work as usual, however; Weather Ball, for example, is always forced to be Normal, but it still has doubled power and looks different during weather.\nAs Thunder Wave is prevented by immunities, unlike most non-damaging moves, it does not affect Ghost-type Pokémon under the effect of this ability."
       }
     },
     "oblivious": {
@@ -933,6 +1134,18 @@
         "en": "This Pokémon has 1.5× its Special Attack if any friendly Pokémon has Plus or Minus.\nThis bonus does not count as a stat modifier. If either ability is disabled by Gastro Acid, both lose their effect."
       }
     },
+    "poison-heal": {
+      "es": "Antídoto",
+      "en": "Poison Heal",
+      "desc": {
+        "es": "Si resulta envenenado, recupera PS en vez de perderlos.",
+        "en": "If poisoned, the Pokémon has its HP restored instead of taking damage."
+      },
+      "effect": {
+        "es": "Cuando este Pokémon está envenenado, al final de cada turno recupera 1/8 de sus PS máximos en lugar de perderlos.\nTambién se aplica al envenenamiento grave.",
+        "en": "If this Pokémon is poisoned, it will heal for 1/8 of its maximum HP after each turn rather than taking damage. This includes bad poison."
+      }
+    },
     "poison-point": {
       "es": "Punto Tóxico",
       "en": "Poison Point",
@@ -979,6 +1192,30 @@
       "effect": {
         "es": "Los movimientos dirigidos a este Pokémon gastan un PP más.\nEl efecto se acumula si varios objetivos tienen la habilidad. También se aplica a los movimientos que fallan. No afecta a los movimientos aliados dirigidos a todo el campo o solo a su lado, ni a los que este Pokémon usa sobre sí mismo; sí afecta a los movimientos aliados de un solo objetivo dirigidos a él, a los aliados que golpean a todos los demás Pokémon y a los rivales dirigidos a todo el campo. Si la habilidad sube el coste en PP de un movimiento por encima de los PP que le quedan, se gastan todos.\nCuando este Pokémon entra en combate, se avisa a todos los entrenadores de que tiene esta habilidad.",
         "en": "Moves targetting this Pokémon use one extra PP.\nThis ability stacks if multiple targets have it. This ability still affects moves that fail or miss. This ability does not affect ally moves that target either the entire field or just its side, nor this Pokémon's self-targetted moves; it does, however, affect single-targetted ally moves aimed at this Pokémon, ally moves that target all other Pokémon, and opponents' moves that target the entire field. If this ability raises a move's PP cost above its remaining PP, it will use all remaining PP.\nWhen this Pokémon enters battle, all participating trainers are notified that it has this ability."
+      }
+    },
+    "protean": {
+      "es": "Mutatipo",
+      "en": "Protean",
+      "desc": {
+        "es": "Al entrar en combate, cambia su tipo al del primer movimiento que va a usar.",
+        "en": "Changes the Pokémon’s type to the type of the move it’s about to use. This works only once each time the Pokémon enters battle."
+      },
+      "effect": {
+        "es": "Justo antes de usar un movimiento, este Pokémon pasa a ser solo del tipo de ese movimiento, así que aprovecha la bonificación por ser del mismo tipo.\nSolo ocurre una vez cada vez que sale al combate. No actúa con Forcejeo, Premonición ni Deseo Oculto.",
+        "en": "Changes the bearer's type to match each move it uses.\nThe type change takes place just before the move is used."
+      }
+    },
+    "pure-power": {
+      "es": "Energía Pura",
+      "en": "Pure Power",
+      "desc": {
+        "es": "Duplica la potencia de sus ataques físicos gracias al yoga.",
+        "en": "Using its pure power, the Pokémon doubles its Attack stat."
+      },
+      "effect": {
+        "es": "El Ataque de este Pokémon se duplica, así que sus movimientos físicos hacen el doble de daño.\nEsta bonificación no cuenta como modificador de característica y no se aplica al daño que se hace por confusión ni a Plancha Corporal, que usa la Defensa.\nEsta habilidad funciona igual que Potencia.",
+        "en": "This Pokémon's Attack is doubled in battle.\nThis bonus does not count as a stat modifier.\nThis ability functions identically to Huge Power."
       }
     },
     "quick-feet": {
@@ -1063,6 +1300,18 @@
       "effect": {
         "es": "Este Pokémon no recibe daño de retroceso por sus movimientos.\nEl retroceso de Combate sí le afecta. La habilidad no evita el daño por fallar Patada Salto o Patada Salto Alta.",
         "en": "This Pokémon does not receive recoil damage from its recoil moves.\nStruggle's recoil is unaffected. This ability does not prevent crash damage from missing with Jump Kick or High Jump Kick."
+      }
+    },
+    "rough-skin": {
+      "es": "Piel Tosca",
+      "en": "Rough Skin",
+      "desc": {
+        "es": "Hiere con su piel áspera al Pokémon que lo ataque con un movimiento de contacto.",
+        "en": "The Pokémon’s rough skin damages attackers that make direct contact with it."
+      },
+      "effect": {
+        "es": "Cuando un movimiento de contacto golpea a este Pokémon, el atacante pierde 1/8 de sus PS máximos.\nSi el movimiento da varios golpes, los pierde con cada uno.\nEsta habilidad funciona igual que Punta Acero.",
+        "en": "Whenever a move makes contact with this Pokémon, the move's user takes 1/8 of its maximum HP in damage.\nThis ability functions identically to Iron Barbs."
       }
     },
     "run-away": {
@@ -1173,6 +1422,18 @@
         "en": "While this Pokémon is in battle, opposing Pokémon cannot flee or switch out.\nOther Pokémon with this ability are unaffected. Pokémon with Run Away can still flee. Pokémon can still switch out with the use of a move or item."
       }
     },
+    "sharpness": {
+      "es": "Cortante",
+      "en": "Sharpness",
+      "desc": {
+        "es": "Aumenta la potencia de los movimientos cortantes.",
+        "en": "Powers up slicing moves."
+      },
+      "effect": {
+        "es": "Los movimientos cortantes de este Pokémon, como Cuchillada, Tijera X o Tajo Aéreo, hacen 1,5× de daño.",
+        "en": "Increases the power of all 'slicing' moves by 50%."
+      }
+    },
     "shed-skin": {
       "es": "Mudar",
       "en": "Shed Skin",
@@ -1221,6 +1482,18 @@
         "en": "This Pokémon is immune to the extra effects of moves used against it.\nAn extra effect is a move's chance, listed as an \"effect chance\", to inflict a status ailment, cause a stat change, or make the target flinch in addition to the move's main effect. For example, Thunder Shock's paralysis is an extra effect, but Thunder Wave's is not, nor are Knock Off's item removal and Air Cutter's increased critical hit rate."
       }
     },
+    "simple": {
+      "es": "Simple",
+      "en": "Simple",
+      "desc": {
+        "es": "Duplica los cambios en las características.",
+        "en": "Doubles the effects of the Pokémon’s stat changes."
+      },
+      "effect": {
+        "es": "Los niveles que suben o bajan las características de este Pokémon se duplican, venga el cambio de él o del rival.\nNo cambia los efectos que copian o intercambian niveles, como Autosugestión.",
+        "en": "Each stage of this Pokémon's stat modifiers acts as two stages. These doubled stages are still limited to a minimum of -6 and a maximum of 6.\nThis Pokémon can still accumulate less than -3 or more than 3 stages of stat modifiers, even though the extra ones have no effect after doubling."
+      }
+    },
     "skill-link": {
       "es": "Encadenado",
       "en": "Skill Link",
@@ -1231,6 +1504,30 @@
       "effect": {
         "es": "Este Pokémon siempre golpea cinco veces con los movimientos de dos a cinco golpes, como Carámbano. Además, se salta las comprobaciones de precisión del segundo y tercer golpe de Triple Patada.",
         "en": "This Pokémon always hits five times with two-to-five-hit moves, such as Icicle Spear. It also bypasses the accuracy checks on Triple Kick's second and third hits."
+      }
+    },
+    "slow-start": {
+      "es": "Inicio Lento",
+      "en": "Slow Start",
+      "desc": {
+        "es": "Reduce a la mitad su Ataque y su Velocidad durante cinco turnos.",
+        "en": "For five turns, the Pokémon’s Attack and Speed stats are halved."
+      },
+      "effect": {
+        "es": "Durante sus cinco primeros turnos en combate, el Ataque y la Velocidad de este Pokémon se reducen a la mitad.\nLa cuenta empieza de nuevo cada vez que sale al combate, y no incluye el turno en el que sale para sustituir a otro.",
+        "en": "This Pokémon's Attack and Speed are halved for five turns upon entering battle.\nThis ability also takes effect when acquired during battle. If this Pokémon loses its ability before the five turns are up, its Attack and Speed return to normal; if it then regains this ability without leaving battle, its Attack and Speed are halved again, but the counter keeps counting from where it was."
+      }
+    },
+    "slush-rush": {
+      "es": "Quitanieves",
+      "en": "Slush Rush",
+      "desc": {
+        "es": "Aumenta su Velocidad cuando nieva.",
+        "en": "Boosts the Pokémon’s Speed stat in snow."
+      },
+      "effect": {
+        "es": "La Velocidad de este Pokémon se duplica con nieve o granizo.\nEsta bonificación no cuenta como modificador de característica. No protege del daño del granizo.",
+        "en": "During Hail, this Pokémon has double Speed."
       }
     },
     "sniper": {
@@ -1257,6 +1554,18 @@
         "en": "During hail, this Pokémon has 1.25× its evasion, and it does not take hail damage regardless of type.\nThe evasion bonus does not count as a stat modifier."
       }
     },
+    "snow-warning": {
+      "es": "Nevada",
+      "en": "Snow Warning",
+      "desc": {
+        "es": "Invoca una nevada al entrar en combate.",
+        "en": "The Pokémon makes it snow when it enters a battle."
+      },
+      "effect": {
+        "es": "Cuando este Pokémon entra en combate, empieza a nevar durante 5 turnos, u 8 si lleva una Roca Helada.\nSi salen a la vez varios Pokémon que cambian el clima, las habilidades se activan por orden de Velocidad, respetando Espacio Raro, y solo permanece el clima del más lento.",
+        "en": "The weather changes to hail when this Pokémon enters battle and does not end unless cancelled by another weather condition.\nIf multiple Pokémon with this ability, Drizzle, Drought, or Sand Stream are sent out at the same time, the abilities will activate in order of Speed, respecting Trick Room. Each ability's weather will cancel the previous weather, and only the weather summoned by the slowest of the Pokémon will stay."
+      }
+    },
     "solar-power": {
       "es": "Poder Solar",
       "en": "Solar Power",
@@ -1267,6 +1576,18 @@
       "effect": {
         "es": "Con sol intenso, este Pokémon tiene 1,5× de Ataque Especial, pero pierde 1/8 de sus PS máximos al final de cada turno.",
         "en": "During strong sunlight, this Pokémon has 1.5× its Special Attack but takes 1/8 of its maximum HP in damage after each turn."
+      }
+    },
+    "solid-rock": {
+      "es": "Roca Sólida",
+      "en": "Solid Rock",
+      "desc": {
+        "es": "Mitiga el daño que le infligen los movimientos supereficaces.",
+        "en": "Reduces the power of supereffective attacks that hit the Pokémon."
+      },
+      "effect": {
+        "es": "Este Pokémon recibe 0,75× de daño de los movimientos supereficaces contra él.\nEsta habilidad funciona igual que Filtro.",
+        "en": "This Pokémon takes 0.75× as much damage from moves that are super effective against it.\nThis ability functions identically to Filter."
       }
     },
     "soundproof": {
@@ -1291,6 +1612,18 @@
       "effect": {
         "es": "Al final de cada turno, la Velocidad de este Pokémon sube un nivel. No sube en el turno en el que sale al combate para sustituir a otro.",
         "en": "This Pokémon's Speed rises one stage after each turn."
+      }
+    },
+    "stall": {
+      "es": "Rezagado",
+      "en": "Stall",
+      "desc": {
+        "es": "Ejecuta su movimiento tras todos los demás.",
+        "en": "The Pokémon is always the last to use its moves."
+      },
+      "effect": {
+        "es": "Este Pokémon se mueve el último entre los que usan movimientos de la misma prioridad, sin importar su Velocidad, también con Espacio Raro.\nSi los dos Pokémon tienen esta habilidad, va antes el que iría antes por Velocidad.",
+        "en": "This Pokémon moves last within its priority bracket.\nMultiple Pokémon with this ability move in order of Speed amongst themselves.\nThe Full Incense and Lagging Tail take precedence over this ability; that is, Pokémon with these items move after Pokémon with this ability. Pokémon with both this ability and one of these items are delayed as much as if they had only the item.\nThis ability works as usual during Trick Room: Pokémon with this ability will move in reverse order of Speed after Pokémon without it."
       }
     },
     "static": {
@@ -1339,6 +1672,18 @@
       "effect": {
         "es": "Otros Pokémon no pueden quitarle a este Pokémon el objeto que lleva.\nLos movimientos de daño que le quitarían el objeto, como Desarme o Picoteo, pueden seguir dañándolo. Este Pokémon puede usar movimientos que implican perder su propio objeto, como Lanzamiento o Truco.",
         "en": "This Pokémon's hold item cannot be removed by other Pokémon.\nDamaging moves that would remove this Pokémon's item can still inflict damage against this Pokémon, e.g. Knock Off or Pluck. This Pokémon can still use moves that involve the loss of its own item, e.g. Fling or Trick."
+      }
+    },
+    "storm-drain": {
+      "es": "Colector",
+      "en": "Storm Drain",
+      "desc": {
+        "es": "Atrae y neutraliza los movimientos de tipo Agua, que además le aumentan el Ataque Especial.",
+        "en": "The Pokémon draws in all Water-type moves. Instead of taking damage from them, its Sp. Atk stat is boosted."
+      },
+      "effect": {
+        "es": "Cuando un movimiento de tipo Agua alcanza a este Pokémon, su Ataque Especial sube un nivel y se anula cualquier otro efecto del movimiento sobre él.\nTambién se aplica a movimientos que no hacen daño, como Empapar.",
+        "en": "All other Pokémon's single-target Water-type moves are redirected to this Pokémon, if it is an eligible target. Other Pokémon's Water moves raise this Pokémon's Special Attack one stage, negating any other effect on it, and cannot miss it.\nIf the move's intended target also has this ability, the move is not redirected. When multiple Pokémon with this ability are possible targets for redirection, the move is redirected to the one with the highest Speed stat, or, in the case of a tie, to a random tied Pokémon. Follow Me takes precedence over this ability."
       }
     },
     "sturdy": {
@@ -1449,6 +1794,18 @@
         "en": "This Pokémon does not take damage from friendly Pokémon's moves, including single-target moves aimed at it."
       }
     },
+    "teravolt": {
+      "es": "Terravoltaje",
+      "en": "Teravolt",
+      "desc": {
+        "es": "Sus movimientos no se ven afectados por la habilidad del objetivo.",
+        "en": "The Pokémon's moves are unimpeded by the Ability of the target."
+      },
+      "effect": {
+        "es": "Los movimientos de este Pokémon ignoran las habilidades que podrían dificultar o impedir su efecto sobre el objetivo.\nCuando entra en combate, se avisa a todos los entrenadores de que tiene esta habilidad.\nFunciona igual que Rompemoldes y Turbollama.",
+        "en": "This Pokémon's moves completely ignore abilities that could hinder or prevent their effect on the target.\nFor example, this Pokémon's moves ignore abilities that would fully negate them, such as Water Absorb; abilities that would prevent any of their effects, such as Clear Body, Shell Armor, or Sticky Hold; and abilities that grant any general protective benefit, such as Simple, Snow Cloak, or Thick Fat. If an ability could either hinder or help this Pokémon's moves, e.g. Dry Skin or Unaware, the ability is ignored either way.\nAbilities that do not fit this description, even if they could hinder moves in some other way, are not affected. For example, Cursed Body only affects potential future uses of the move, while Liquid Ooze and Shadow Tag can only hinder a move's effect on the user. This ablity cannot ignore type or form changes granted by abilities, for example Color Change or Forecast; nor effects that were caused by abilities but are no longer tied to an ability, such as the rain from Drizzle. This ability cannot ignore Multitype at all.\nAn ability ignored by this ability is only nullified while the move is being used. For example, this Pokémon's moves can paralyze a Pokémon with Limber, but Limber will activate and heal the paralysis immediately thereafter, and this Pokémon's Spikes are not affected by this ability after they have been placed.\nWhen this Pokémon enters battle, all participating trainers are notified that it has this ability.\nThis ability functions identically to Mold Breaker and Turboblaze."
+      }
+    },
     "thick-fat": {
       "es": "Sebo",
       "en": "Thick Fat",
@@ -1485,6 +1842,18 @@
         "en": "When this Pokémon has 1/3 or less of its HP remaining, its Water-type moves inflict 1.5× as much regular damage."
       }
     },
+    "toxic-boost": {
+      "es": "Ímpetu Tóxico",
+      "en": "Toxic Boost",
+      "desc": {
+        "es": "Aumenta la potencia de sus ataques físicos cuando está envenenado.",
+        "en": "Powers up physical moves when the Pokémon is poisoned."
+      },
+      "effect": {
+        "es": "Mientras este Pokémon está envenenado, sus ataques físicos hacen 1,5× de daño.\nSigue perdiendo PS por el veneno.",
+        "en": "This Pokémon has 1.5× its Attack when poisoned."
+      }
+    },
     "trace": {
       "es": "Calco",
       "en": "Trace",
@@ -1495,6 +1864,30 @@
       "effect": {
         "es": "Cuando este Pokémon entra en combate, copia la habilidad de un rival al azar.\nNo puede copiar Don Floral, Predicción, Ilusión, Impostor, Multitipo, Calco ni Modo Daruma.",
         "en": "When this Pokémon enters battle, it copies a random opponent's ability.\nThis ability cannot copy Flower Gift, Forecast, Illusion, Imposter, Multitype, Trace, or Zen Mode."
+      }
+    },
+    "truant": {
+      "es": "Ausente",
+      "en": "Truant",
+      "desc": {
+        "es": "Al ejecutar un movimiento, descansará en el turno siguiente.",
+        "en": "Each time the Pokémon uses a move, it spends the next turn loafing around."
+      },
+      "effect": {
+        "es": "Cada vez que este Pokémon usa un movimiento, pierde el turno siguiente holgazaneando.\nSi el movimiento necesita un turno para recargar, como Hiperrayo, descansa en ese mismo turno. Los que necesitan un turno de preparación, como Rayo Solar, no llegan a usarse. Los turnos que pasa dormido o congelado no cuentan, y al volver a salir al combate empieza por actuar.\nNo se puede cambiar con Abatidoras, Onda Simple ni Danza Amiga.",
+        "en": "Every second turn on which this Pokémon should attempt to use a move, it will instead do nothing (\"loaf around\").\nLoafing around interrupts moves that take multiple turns the same way paralysis, flinching, etc do. Most such moves, for example Bide or Rollout, are simply cut off upon loafing around. Attacks with a recharge turn, such as Hyper Beam, do not have to recharge; attacks with a preparation turn, such as Fly, do not end up being used. Moves that are forced over multiple turns and keep going through failure, such as Outrage, Uproar, or any move forced by Encore, keep going as usual.\nIf this Pokémon is confused, its confusion is not checked when loafing around; the Pokémon cannot hurt itself, and its confusion does not end or come closer to ending.\nIf this Pokémon attempts to move but fails, e.g. because of paralysis or Gravity, it still counts as having moved and will loaf around the next turn. If it does not attempt to move, e.g. because it is asleep or frozen, whatever it would have done will be postponed until its next attempt; that is, it will either loaf around or move as usual, depending on what it last did.\nThis ability cannot be changed with Worry Seed, but it can be disabled with Gastro Acid, changed with Role Play, or traded away with Skill Swap."
+      }
+    },
+    "turboblaze": {
+      "es": "Turbollama",
+      "en": "Turboblaze",
+      "desc": {
+        "es": "Sus movimientos no se ven afectados por la habilidad del objetivo.",
+        "en": "The Pokémon's moves are unimpeded by the Ability of the target."
+      },
+      "effect": {
+        "es": "Los movimientos de este Pokémon ignoran las habilidades que podrían dificultar o impedir su efecto sobre el objetivo.\nCuando entra en combate, se avisa a todos los entrenadores de que tiene esta habilidad.\nFunciona igual que Rompemoldes y Terravoltaje.",
+        "en": "This Pokémon's moves completely ignore abilities that could hinder or prevent their effect on the target.\nFor example, this Pokémon's moves ignore abilities that would fully negate them, such as Water Absorb; abilities that would prevent any of their effects, such as Clear Body, Shell Armor, or Sticky Hold; and abilities that grant any general protective benefit, such as Simple, Snow Cloak, or Thick Fat. If an ability could either hinder or help this Pokémon's moves, e.g. Dry Skin or Unaware, the ability is ignored either way.\nAbilities that do not fit this description, even if they could hinder moves in some other way, are not affected. For example, Cursed Body only affects potential future uses of the move, while Liquid Ooze and Shadow Tag can only hinder a move's effect on the user. This ablity cannot ignore type or form changes granted by abilities, for example Color Change or Forecast; nor effects that were caused by abilities but are no longer tied to an ability, such as the rain from Drizzle. This ability cannot ignore Multitype at all.\nAn ability ignored by this ability is only nullified while the move is being used. For example, this Pokémon's moves can paralyze a Pokémon with Limber, but Limber will activate and heal the paralysis immediately thereafter, and this Pokémon's Spikes are not affected by this ability after they have been placed.\nWhen this Pokémon enters battle, all participating trainers are notified that it has this ability.\nThis ability functions identically to Mold Breaker and Teravolt."
       }
     },
     "unaware": {
@@ -1531,6 +1924,18 @@
       "effect": {
         "es": "Mientras este Pokémon está en combate, los rivales no pueden comerse las bayas que llevan.\nLos Pokémon afectados sí pueden usar Picadura o Picoteo para comerse la baya del objetivo.",
         "en": "Opposing Pokémon cannot eat held Berries while this Pokémon is in battle.\nAffected Pokémon can still use Bug Bite or Pluck to eat a target's Berry."
+      }
+    },
+    "victory-star": {
+      "es": "Tinovictoria",
+      "en": "Victory Star",
+      "desc": {
+        "es": "Aumenta su Precisión y la de sus aliados.",
+        "en": "Boosts the accuracy of the Pokémon and its allies."
+      },
+      "effect": {
+        "es": "Los movimientos de este Pokémon tienen 1,1× de precisión.\nNo afecta a los movimientos de debilitamiento instantáneo (Fisura, Guillotina, Perforador y Frío Polar).",
+        "en": "All friendly Pokémon's moves, including this Pokémon's own moves, have 1.1× their usual accuracy while this Pokémon is in battle."
       }
     },
     "vital-spirit": {
@@ -1593,6 +1998,42 @@
         "en": "Whenever a physical move hits this Pokémon, its Speed rises one stage and its Defense falls one stage.\nThis ability triggers on every hit of a multiple-hit move."
       }
     },
+    "white-smoke": {
+      "es": "Humo Blanco",
+      "en": "White Smoke",
+      "desc": {
+        "es": "El humo blanco que lo protege evita que otros Pokémon le reduzcan las características.",
+        "en": "The Pokémon is protected by its white smoke, which prevents other Pokémon from lowering its stats."
+      },
+      "effect": {
+        "es": "Otros Pokémon no pueden bajar las características de este Pokémon.\nNo evita las pérdidas que no sean modificadores de característica, como la reducción de Velocidad por parálisis, ni las que se causa él mismo.\nEn combate, esta habilidad funciona igual que Cuerpo Puro.",
+        "en": "This Pokémon cannot have its stats lowered by other Pokémon.\nThis ability does not prevent any stat losses other than stat modifiers, such as the Speed cut from paralysis; nor self-inflicted stat drops, such as the Special Attack drop from Overheat; nor opponent-triggered stat boosts, such as the Attack boost from Swagger. This Pokémon can still be passed negative stat modifiers through Guard Swap, Heart Swap, or Power Swap.\nThis ability functions identically to Clear Body in battle."
+      }
+    },
+    "wind-rider": {
+      "es": "Surcavientos",
+      "en": "Wind Rider",
+      "desc": {
+        "es": "Si sopla un Viento Afín o lo alcanza un movimiento que usa viento, aumenta su Ataque. Tampoco recibe daño de este último.",
+        "en": "Boosts the Pokémon’s Attack stat if Tailwind takes effect or if the Pokémon is hit by a wind move. The Pokémon also takes no damage from wind moves."
+      },
+      "effect": {
+        "es": "Cuando un movimiento de viento, como Tornado, Ventisca o Remolino, alcanza a este Pokémon, su Ataque sube un nivel y se anula cualquier otro efecto del movimiento sobre él.\nTambién sube un nivel cuando empieza a soplar Viento Afín en su lado, o si ya soplaba cuando sale al combate. La tormenta de arena no cuenta.",
+        "en": "Boosts the Pokémon’s Attack stat if Tailwind takes effect or if the Pokémon is hit by a wind move. The Pokémon also takes no damage from wind moves."
+      }
+    },
+    "wonder-guard": {
+      "es": "Superguarda",
+      "en": "Wonder Guard",
+      "desc": {
+        "es": "Gracias a un poder misterioso, solo le hacen daño los movimientos supereficaces.",
+        "en": "Its mysterious power only lets supereffective moves hit the Pokémon."
+      },
+      "effect": {
+        "es": "A este Pokémon solo le afectan los ataques supereficaces. Los que hacen un daño fijo, como Sísmico, cuentan según su tipo.\nNo evita los movimientos que no hacen daño, el daño indirecto, como el del clima, el veneno o las trampas, ni Forcejeo y los ataques sin tipo.\nNo se puede copiar con Imitación ni cambiar con Intercambio, pero sí copiar con Calco y anular con Bilis.",
+        "en": "This Pokémon is immune to damaging moves that are not super effective against it.\nMoves that inflict fixed damage, such as Night Shade or Seismic Toss, are considered super effective if their types are. Damage not directly dealt by moves, such as damage from weather, a status ailment, or Spikes, is not prevented.\nThis ability cannot be copied with Role Play or traded away with Skill Swap, but it can be copied with Trace, disabled with Gastro Acid, or changed with Worry Seed. This Pokémon can still use Role Play itself to lose this ability, but not Skill Swap.\nIf this Pokémon has a Substitute, this ability will block moves as usual and any moves not blocked will react to the Substitute as usual."
+      }
+    },
     "wonder-skin": {
       "es": "Piel Milagro",
       "en": "Wonder Skin",
@@ -1603,6 +2044,18 @@
       "effect": {
         "es": "Los movimientos que no hacen daño tienen exactamente un 50 % de precisión base contra este Pokémon.",
         "en": "Non-damaging moves have exactly 50% base accuracy against this Pokémon."
+      }
+    },
+    "zen-mode": {
+      "es": "Modo Daruma",
+      "en": "Zen Mode",
+      "desc": {
+        "es": "Cambia de forma si sus PS se ven reducidos a la mitad o menos.",
+        "en": "Changes the Pokémon’s shape when its HP drops to half or less."
+      },
+      "effect": {
+        "es": "Al final de cada turno, Darmanitan cambia a su Modo Daruma si le queda la mitad de sus PS o menos, y vuelve a su forma normal si tiene más.\nEn Modo Daruma es de tipo Fuego y Psíquico, más lento y con menos Ataque, pero con mucho más Ataque Especial y más defensas. Al dejar el combate vuelve a su forma normal. Esta habilidad no se puede copiar, cambiar ni anular.",
+        "en": "This Pokémon switches between Standard Mode and Zen Mode after each turn depending on its HP. Below 50% of its maximum HP, it switches to Zen Mode, and at 50% or above, it switches to Standard Mode.\nThis Pokémon returns to Standard Mode upon leaving battle or losing this ability. This ability has no effect if this Pokémon is not a Darmanitan."
       }
     }
   },
@@ -1956,6 +2409,19 @@
       "desc": {
         "es": "Cura todos los problemas de estado del equipo con un suave aroma.",
         "en": "The user releases a soothing scent that heals all status conditions affecting the user’s party."
+      }
+    },
+    "aromatic-mist": {
+      "es": "Niebla Aromática",
+      "en": "Aromatic Mist",
+      "type": "fairy",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 20,
+      "desc": {
+        "es": "Consigue aumentar la Defensa Especial de un aliado con una fragancia misteriosa.",
+        "en": "The user boosts the Sp. Def stat of an ally Pokémon by using a mysterious aroma."
       }
     },
     "assist": {

@@ -116,7 +116,16 @@ describe('HomeComponent', () => {
       '3 of 8 zones open',
     );
     setupResult.http.expectNone(`${ZONES_URL}/seen`);
-    expect(snapshotHtml(element)).toMatchSnapshot();
+    // The part of the Pokédex depends on how many species there are, so it is not in the snapshot
+    const percent = Math.round((2 / SPECIES_COUNT) * 100);
+    const progress = element.querySelector('[data-testid="progress"]')!;
+    expect(progress.querySelector<HTMLElement>('.pg-bar i')?.style.width).toBe(`${percent}%`);
+    expect(progress.querySelector('p b')?.textContent).toBe(`${percent} %`);
+    expect(
+      snapshotHtml(element)
+        .replace(`width: ${percent}%`, 'width: {percent}%')
+        .replace(`${percent} %`, '{percent} %'),
+    ).toMatchSnapshot();
   });
 
   it('shows the gym leaders off, with no way in and no medals', async () => {

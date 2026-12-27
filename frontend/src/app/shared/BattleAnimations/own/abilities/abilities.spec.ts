@@ -18,51 +18,6 @@ const WAITING = [
   'unnerve',
 ];
 
-/** Those that already have their rules in the battles, but no Pokémon until its generation comes */
-const NO_POKEMON_YET = [
-  // Generation 3
-  'air-lock',
-  'color-change',
-  'forecast',
-  'heavy-metal',
-  'minus',
-  'normalize',
-  'poison-heal',
-  'protean',
-  'pure-power',
-  'rough-skin',
-  'simple',
-  'solid-rock',
-  'stall',
-  'storm-drain',
-  'toxic-boost',
-  'truant',
-  'white-smoke',
-  'wind-rider',
-  'wonder-guard',
-  // Generation 4
-  'bad-dreams',
-  'flare-boost',
-  'flower-gift',
-  'heatproof',
-  'klutz',
-  'motor-drive',
-  'multitype',
-  'sharpness',
-  'slow-start',
-  'snow-warning',
-  // Generation 5
-  'defeatist',
-  'illusion',
-  'iron-barbs',
-  'mummy',
-  'slush-rush',
-  'teravolt',
-  'turboblaze',
-  'victory-star',
-  'zen-mode',
-];
-
 /** Where the Pokémon of a battle are at 1024 × 476: the rival, by the measures of `.foe` */
 const YOU: Fighter = { x: 128, y: 172, h: 124, foot: 234, mx: 166, my: 136, k: 1.24 };
 const RIVAL: Fighter = { x: 379, y: 85.7, h: 91.5, foot: 131.5, mx: 348, my: 80, k: 0.92 };
@@ -106,7 +61,7 @@ describe('the own animations of the abilities', () => {
   it('are those of every ability of the game that does something, and each one sounds', () => {
     const known = Object.keys(catalog.abilities).filter((id) => !WAITING.includes(id));
     expect(Object.keys(ABILITIES)).toHaveLength(161);
-    expect(Object.keys(ABILITIES).sort()).toEqual([...known, ...NO_POKEMON_YET].sort());
+    expect(Object.keys(ABILITIES).sort()).toEqual(known.sort());
 
     for (const { duration, sounds } of Object.values<OwnMove>(ABILITIES)) {
       expect(sounds.length).toBeGreaterThan(0);

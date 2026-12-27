@@ -96,8 +96,16 @@ internal fun suitableItems(pokemon: NewPokemon): Map<String, Int> = with(Holder(
         if (ability in GLAD_OF_IT) listOf("lum-berry", GLAD_OF_IT.getValue(ability)).forEach(::remove)
         // Nothing it holds is of any use to it
         if (ability == KLUTZ) clear()
+        if (self.stats.hp == 1) OF_NO_USE_AT_ONE_HP.forEach(::remove)
     }
 }
+
+/** What Shedinja has no use for: any hit ends it, so it is never hurt nor has anything to recover */
+private val OF_NO_USE_AT_ONE_HP: Set<String> = FLAVOURS.keys + TYPE_BERRIES.values + setOf(
+    "leftovers", "shell-bell", "big-root", "assault-vest", "weakness-policy", "sitrus-berry", "oran-berry", "enigma-berry",
+    "chilan-berry", "salac-berry", "liechi-berry", "petaya-berry", "lansat-berry", "starf-berry", "ganlon-berry",
+    "apicot-berry", "kee-berry", "maranga-berry",
+)
 
 /** The berry that would cure each one of what it is better with */
 private val GLAD_OF_IT =

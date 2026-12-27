@@ -145,7 +145,7 @@ describe('BattleComponent in the league', () => {
     } else {
       start.flush(battle);
     }
-    if (resumed) {
+    if (resumed && !refused) {
       await Promise.resolve();
       await Promise.resolve();
       http.expectOne(GYMS_URL).flush(league);
@@ -310,4 +310,10 @@ describe('BattleComponent in the league', () => {
       expect(navigate).toHaveBeenCalledWith('/leaders/league', { replaceUrl: true });
     },
   );
+
+  it('goes back to the league when the battle reloaded is no longer there', async () => {
+    const { fixture, navigate } = await open({ resumed: true, refused: 'NO_BATTLE' });
+    await until(fixture, () => navigate.mock.calls.length > 0);
+    expect(navigate).toHaveBeenCalledWith('/leaders/league');
+  });
 });

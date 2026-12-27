@@ -458,7 +458,7 @@ export class BattleComponent implements CanLeave {
       // What was being played cannot be had back
       if (ongoing) {
         this.forget();
-        void this.router.navigateByUrl('/');
+        void this.router.navigateByUrl(this.league ? this.exitLink : '/');
       } else if (this.store.error() === 'badTeam') {
         // Who cannot go is told where the team is chosen
         void this.router.navigateByUrl(this.teamLink, { replaceUrl: true });

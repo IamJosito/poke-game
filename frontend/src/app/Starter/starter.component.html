@@ -1,0 +1,296 @@
+<ng-template #stage>
+  <div
+    class="flex h-full min-h-[480px] flex-col gap-3 p-3 md:min-h-[560px] md:gap-3.5 md:px-6 md:pb-5 md:pt-[18px]"
+    data-choosing
+  >
+    <div class="pg-ph">
+      <div class="min-w-0 flex-1">
+        <h2 class="starter-title">{{ 'starter.title' | translate }}</h2>
+        <p class="pg-mut m-0 max-md:text-[13px]">
+          {{ (phone ? 'starter.introShort' : 'starter.intro') | translate }}
+        </p>
+      </div>
+      @if (!phone) {
+        <ng-container [ngTemplateOutlet]="regionBar" />
+      }
+    </div>
+    @if (phone) {
+      <ng-container [ngTemplateOutlet]="regionBar" />
+    }
+
+    <div
+      class="pg-scene stage min-h-0 flex-1"
+      [class]="selected() ? 'stage-lit stage-' + selected()!.type : 'stage-none'"
+    >
+      <span class="stage-colour stage-of-none"></span>
+      <span class="stage-colour stage-of-grass"></span>
+      <span class="stage-colour stage-of-fire"></span>
+      <span class="stage-colour stage-of-water"></span>
+      <span class="spotlight"></span>
+      @if (ready()) {
+        @for (starter of starters(); track starter.id) {
+          <button
+            type="button"
+            class="starter"
+            [class]="'starter-' + placeOf(starter)"
+            [attr.aria-pressed]="selected() === starter"
+            [attr.aria-label]="
+              'starter.option'
+                | translate: { name: nameOf(starter), type: (typeKey(starter) | translate) }
+            "
+            [attr.data-starter]="starter.id"
+            (click)="select(starter)"
+          >
+            <app-starter-sprite [pokemonId]="starter.id" [scale]="phone ? 3 : 5" />
+          </button>
+        }
+      }
+      <div class="caption" role="status">
+        @if (selected(); as starter) {
+          <b>{{ name() }}</b>
+          <span>{{
+            'starter.isOfType' | translate: { type: (typeKey(starter) | translate) }
+          }}</span>
+        } @else {
+          <b>{{ 'starter.who' | translate }}</b>
+          <span>{{ 'starter.tap' | translate }}</span>
+        }
+      </div>
+      <!-- White until the sprites are here, and a flash with each region -->
+      @if (ready()) {
+        @for (shown of [region()]; track shown) {
+          <span class="flash"></span>
+        }
+      } @else {
+        <span class="flash flash-held" data-waiting></span>
+      }
+    </div>
+
+    @if (phone) {
+      <ng-container [ngTemplateOutlet]="chooseButton" />
+    } @else {
+      <div class="pg-panel flex shrink-0 items-center justify-between gap-3 !px-[18px] !py-3">
+        <p class="pg-mut m-0">{{ 'starter.once' | translate }}</p>
+        <ng-container [ngTemplateOutlet]="chooseButton" />
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #regionBar>
+  <div
+    class="pg-seg shrink-0"
+    [class.pg-full]="phone"
+    role="group"
+    [attr.aria-label]="'starter.regions' | translate"
+  >
+    @for (item of regions(); track item.key) {
+      <button
+        type="button"
+        class="max-md:!min-h-10 max-md:!px-0.5"
+        [attr.aria-pressed]="region() === $index"
+        [attr.data-region]="$index"
+        (click)="openRegion($index)"
+      >
+        {{ item.key | translate }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #chooseButton>
+  <button
+    type="button"
+    class="pg-btn pg-lg shrink-0 md:w-60 md:!px-2"
+    [class.pg-full]="phone"
+    [disabled]="!selected()"
+    data-choose
+    (click)="confirming.set(true)"
+  >
+    {{
+      selected()
+        ? ('starter.chooseIt' | translate: { name: name() })
+        : ('starter.choose' | translate)
+    }}
+  </button>
+</ng-template>
+
+<!-- The Poké Ball and what comes out of it, in the frame of the games -->
+<ng-template #opening>
+  <app-game-frame
+    [heading]="'starter.heading' | translate"
+    [subtitle]="'starter.subtitle' | translate"
+    [phoneSubtitle]="'starter.subtitle' | translate"
+    [phone]="phone"
+    [noBack]="true"
+    scene="pg-bosque"
+  >
+    <div frameScene class="contents">
+      <div class="night"></div>
+      <div class="middle" [class.middle-phone]="phone">
+        <span
+          class="pg-rays"
+          style="inset: -60px"
+          [style.opacity]="phase() === 'done' ? 1 : 0.7"
+          aria-hidden="true"
+        ></span>
+        @if (phase() === 'done') {
+          @if (copy(); as copy) {
+            <span class="relative" [class.comes-out]="burst()">
+              <app-starter-sprite
+                class="pg-flota"
+                [pokemonId]="copy.pokemonId"
+                [shiny]="!!copy.shiny"
+                [scale]="phone ? 4 : 6"
+                [label]="copy.shiny ? ('starter.shinyName' | translate: { name: name() }) : name()"
+                data-came-out
+              />
+            </span>
+            @if (copy.shiny) {
+              @for (star of stars; track $index) {
+                <span class="star" [style.left.%]="star[0]" [style.top.%]="star[1]">
+                  <svg
+                    viewBox="0 0 24 24"
+                    [attr.width]="star[2]"
+                    [attr.height]="star[2]"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </span>
+              }
+            }
+          }
+        } @else {
+          <span class="glow"></span>
+          <!-- It floats until the server has answered, and then it opens -->
+          <img
+            src="/assets/ui/sprites/logo-pokeball.png"
+            alt=""
+            class="ball pg-pixel"
+            [class]="copy() ? 'ball-opens' : 'pg-flota'"
+            data-ball
+          />
+        }
+      </div>
+      @if (phase() === 'done') {
+        @if (copy()?.shiny) {
+          <span
+            class="pg-tag pg-vi absolute left-1/2 top-4 -translate-x-1/2 !text-base"
+            data-shiny
+            >{{ 'starter.shiny' | translate }}</span
+          >
+        }
+        <span class="pg-tag pg-gold stamp">{{ 'starter.yours' | translate }}</span>
+        @if (burst()) {
+          <span class="flash" aria-hidden="true"></span>
+        }
+      }
+    </div>
+
+    @if (phase() === 'done') {
+      <div class="pg-out" role="status" data-result>
+        <div class="flex min-w-0 items-center md:w-[220px] md:shrink-0 max-md:min-h-12">
+          <div class="min-w-0">
+            <h2 class="m-0 text-[20px] font-extrabold leading-tight md:text-[22px]">
+              {{ name() }}
+            </h2>
+            <p class="pg-mut m-0 text-[13px] leading-[1.2] md:leading-[1.3]">
+              @if (copy()?.box; as box) {
+                {{ 'starter.inBox' | translate: { box } }}
+              } @else {
+                {{ 'starter.chosen' | translate }}
+              }
+            </p>
+          </div>
+        </div>
+        <dl class="cells">
+          <div class="pg-well">
+            <dt class="pg-mut">{{ 'starter.level' | translate }}</dt>
+            <dd class="tabular-nums">{{ copy()!.level }}</dd>
+          </div>
+          <div class="pg-well">
+            <dt class="pg-mut">{{ 'starter.type' | translate }}</dt>
+            <dd><app-type-label class="justify-center" [type]="selected()!.type" /></dd>
+          </div>
+          <div class="pg-well">
+            <dt class="pg-mut">{{ 'starter.region' | translate }}</dt>
+            <dd>{{ regionName()! | translate }}</dd>
+          </div>
+          <div class="pg-well">
+            <dt class="pg-mut">{{ 'starter.color' | translate }}</dt>
+            <dd>
+              {{ (copy()!.shiny ? 'starter.colorShiny' : 'starter.colorNormal') | translate }}
+            </dd>
+          </div>
+        </dl>
+        <div class="grid gap-2 max-md:grid-cols-2 md:w-[216px] md:shrink-0 md:gap-2.5">
+          <a
+            class="pg-btn !min-h-12 !px-2 max-md:order-2 max-md:!text-[15px]"
+            routerLink="/"
+            data-start
+            >{{ 'starter.start' | translate }}</a
+          >
+          <a
+            class="pg-btn pg-lt !min-h-12 !px-2 max-md:!text-[15px]"
+            [routerLink]="['/box', copy()!.id]"
+            data-see
+            >{{ 'starter.seeData' | translate }}</a
+          >
+        </div>
+      </div>
+    } @else {
+      <div class="pg-say !grid-cols-[minmax(0,1fr)]" role="status">
+        <div>{{ 'starter.opening' | translate }}</div>
+      </div>
+      <div class="pg-act">
+        <button
+          type="button"
+          class="pg-btn pg-sec pg-w2 !text-[19px]"
+          [class.pg-h2]="!phone"
+          [disabled]="!copy()"
+          data-skip
+          (click)="finish()"
+        >
+          {{ 'starter.skip' | translate }}
+          <app-pg-icon name="arrow" [size]="22" />
+        </button>
+      </div>
+    }
+  </app-game-frame>
+</ng-template>
+
+@if (phone && phase() !== 'choosing') {
+  <!-- The whole screen on a phone, as the games: no title bar and no tabs -->
+  <div class="pg-screen block h-[var(--svh)] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
+    <ng-container [ngTemplateOutlet]="opening" />
+  </div>
+} @else {
+  <app-screen
+    [heading]="(phase() === 'choosing' ? 'starter.title' : 'starter.heading') | translate"
+  >
+    <ng-container [ngTemplateOutlet]="phase() === 'choosing' ? stage : opening" />
+  </app-screen>
+}
+
+@if (confirming()) {
+  <app-confirm-dialog
+    [heading]="'starter.confirmTitle' | translate: { name: name() }"
+    [message]="'starter.confirmText' | translate"
+    [confirmLabel]="'starter.choose' | translate"
+    [warning]="false"
+    [stretched]="true"
+    (confirmed)="choose()"
+    (cancelled)="confirming.set(false)"
+  >
+    <div class="pg-well flex items-center justify-between gap-2.5">
+      <b class="text-lg">{{ name() }}</b>
+      <span class="pg-mut">{{
+        'starter.confirmType' | translate: { type: (typeKey(selected()!) | translate) }
+      }}</span>
+    </div>
+  </app-confirm-dialog>
+}

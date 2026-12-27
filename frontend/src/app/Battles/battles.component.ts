@@ -13,7 +13,6 @@ import { TranslationKey } from '../i18n/translations';
 import { ballCount, BallInventoryService } from '../Minigames/CircleCatch/ball-inventory.service';
 import { ballSpriteUrl } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { LanguageService } from '../services/language.service';
-import { FirstPokemonService } from '../services/first-pokemon.service';
 import { MEDAL_COUNT, MEDALS_WON } from '../services/medals';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
@@ -44,8 +43,7 @@ const WILD_POKEMON = 418;
 
 /**
  * The Pokémon battles, at /battles: the tall grass, the trainers and the tournament. Without an
- * account only the tall grass is open, to catch with the minigames. An account with no Pokémon
- * catches its first one there too.
+ * account only the tall grass is open, to catch with the minigames.
  */
 @Component({
   selector: 'app-battles',
@@ -70,15 +68,12 @@ export class BattlesComponent {
   private readonly inventory = inject(BallInventoryService);
   private readonly language = inject(LanguageService);
   private readonly medals = inject(MEDALS_WON);
-  private readonly firstPokemon = inject(FirstPokemonService);
 
   /** The rare item pending to choose is on screen */
   protected readonly choosing = signal(false);
 
   protected readonly options = computed((): Option[] => {
     const account = this.authStore.isLoggedIn();
-    const first = account && this.firstPokemon.missing() === true;
-    const zones = account && !first;
     const count = this.zones.count();
     const streak = this.zones.list()?.streak;
     const champion = this.medals() >= MEDAL_COUNT;
@@ -86,15 +81,15 @@ export class BattlesComponent {
       {
         id: 'wild',
         heading: 'zones.wild',
-        text: first ? 'battles.wildFirst' : account ? 'battles.wildText' : 'battles.wildGuest',
+        text: account ? 'battles.wildText' : 'battles.wildGuest',
         scene: 'pg-pradera',
         art: spriteUrl(WILD_POKEMON),
         tag:
-          zones && count
+          account && count
             ? { text: this.language.translate('battles.zones', count), look: 'pg-dk' }
             : null,
-        action: zones ? 'battles.chooseZone' : 'battles.catch',
-        link: zones ? '/battles/wild' : '/minigames',
+        action: account ? 'battles.chooseZone' : 'battles.catch',
+        link: account ? '/battles/wild' : '/minigames',
       },
       {
         id: 'trainers',
@@ -151,7 +146,6 @@ export class BattlesComponent {
   });
 
   constructor() {
-    effect(() => this.firstPokemon.request());
     effect(() => {
       if (this.authStore.isLoggedIn()) {
         // Only read: the zones stay new until they are seen in their own screen

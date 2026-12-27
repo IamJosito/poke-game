@@ -4,6 +4,7 @@ import { adminGuard } from './Admin/admin.guard';
 import { visitorCaptureGuard } from './Minigames/visitor-capture.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
 import { reputationGuard } from './shared/Reputation/reputation.guard';
+import { starterPageGuard, withStarter } from './Starter/starter.guard';
 
 /** One of the screens to log in, sign up or recover the password */
 function authPage(form: 'login' | 'register' | 'forgot'): Route {
@@ -16,7 +17,7 @@ function authPage(form: 'login' | 'register' | 'forgot'): Route {
   };
 }
 
-export const routes: Routes = [
+export const routes: Routes = withStarter([
   {
     path: '',
     title: 'titles.home',
@@ -26,6 +27,13 @@ export const routes: Routes = [
   { path: 'login', ...authPage('login') },
   { path: 'login/forgot', ...authPage('forgot') },
   { path: 'register', ...authPage('register') },
+  {
+    // Where an account chooses its starter, once; until then the other pages lead here
+    path: 'starter',
+    title: 'titles.starter',
+    canActivate: [starterPageGuard],
+    loadComponent: () => import('./Starter/starter.component').then((m) => m.StarterComponent),
+  },
   {
     path: 'pokedex',
     title: 'titles.pokedex',
@@ -175,4 +183,4 @@ export const routes: Routes = [
     loadChildren: () => import('./Admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   { path: '**', redirectTo: '' },
-];
+]);

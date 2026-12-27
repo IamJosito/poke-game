@@ -18,7 +18,8 @@ import { snapshotHtml } from '../testing/html';
 import { inventoryOf } from '../testing/inventory';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
-import { BattleComponent, ONGOING_KEY } from './battle.component';
+import { BattleComponent } from './battle.component';
+import { ONGOING_KEY } from './ongoing-battle';
 import { BattleDirector } from './battle-director';
 import { fakeImages } from '../testing/image';
 

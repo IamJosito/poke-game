@@ -11,6 +11,7 @@ import { GameFrameComponent } from './game-frame';
       heading="Combate"
       subtitle="Contra Joven Ramón · Racha ×2"
       [phone]="phone"
+      [noBack]="noBack"
       scene="pg-noc"
       label="La escena"
     >
@@ -22,13 +23,15 @@ import { GameFrameComponent } from './game-frame';
 })
 class HostComponent {
   phone = false;
+  noBack = false;
 }
 
 describe('GameFrameComponent', () => {
-  function setup(phone: boolean) {
+  function setup(phone: boolean, noBack = false) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.phone = phone;
+    fixture.componentInstance.noBack = noBack;
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -45,6 +48,12 @@ describe('GameFrameComponent', () => {
     expect(element.querySelector('.pg-blk [data-testid="in-block"]')).not.toBeNull();
     expect(element.querySelector('[data-testid="back"]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('has no way back on a phone where there is none', () => {
+    const element = setup(true, true);
+    expect(element.querySelector('.pg-gm h1')!.textContent).toBe('Combate');
+    expect(element.querySelector('[data-testid="back"]')).toBeNull();
   });
 
   it('takes the whole screen on a phone, with the way back next to the title', () => {

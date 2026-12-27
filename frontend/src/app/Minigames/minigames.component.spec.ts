@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
+import { CAPTURES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
@@ -10,9 +10,8 @@ import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
-import { settle } from '../testing/inventory';
 import { MinigamesComponent } from './minigames.component';
-import { captureResultOf, capturesOf, copyOf, flushEncounter } from '../testing/captures';
+import { captureResultOf, flushEncounter } from '../testing/captures';
 import { fakeImages } from '../testing/image';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
@@ -139,42 +138,5 @@ describe('MinigamesComponent', () => {
     http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
     expect(element.querySelector('[data-search]')).not.toBeNull();
-  });
-
-  it('lets an account finish the round of its first Pokémon, and then goes to the battles', async () => {
-    storeSession();
-    const { element, http } = setup();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    const answerCopies = (copies: ReturnType<typeof copyOf>[]) =>
-      http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
-    TestBed.inject(CaptureStore).loadCopies();
-    TestBed.tick();
-    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
-    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
-    answerCopies([]);
-    await settle();
-    TestBed.tick();
-    element.querySelector<HTMLButtonElement>('[data-search]')!.click();
-    TestBed.tick();
-    await flushEncounter(http, { pokemonId: 1 });
-    flushPokemonDetail(http, 1);
-    await settle();
-    TestBed.tick();
-    expect(element.querySelector('app-circle-catch')).not.toBeNull();
-
-    const catching = TestBed.inject(CaptureStore).capture('encounter-1', 1);
-    http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(captureResultOf());
-    await catching;
-    TestBed.tick();
-    answerCopies([copyOf()]);
-    await settle();
-    TestBed.tick();
-    // The copy is there, but the round is still on screen
-    expect(element.querySelector('app-circle-catch')).not.toBeNull();
-    expect(navigate).not.toHaveBeenCalled();
-
-    element.querySelector<HTMLButtonElement>('[data-testid="back"]')!.click();
-    TestBed.tick();
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('/battles', { replaceUrl: true });
   });
 });

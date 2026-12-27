@@ -48,7 +48,10 @@ val UNIQUE_POKEMON: Set<Int> = Pokedex.species.filter { it.legendary }.mapTo(mut
 /** How many Pokémon fit in one Box of the Box screen: 6 columns by 5 rows. */
 const val BOX_SIZE = 30
 
-/** Every user has all their Boxes from the start */
+/**
+ * Every user has all their Boxes from the start. Only a starter can be past the last one, when nothing
+ * else fits: that Box is there while it has something, and nothing can be put in it.
+ */
 const val BOXES = 40
 
 /** How many copies the team holds. */
@@ -587,7 +590,12 @@ internal fun quantityOf(userId: Long, pokemonId: Int): Int {
  * 30 to 59 in Box 2... The slots of the copies in [leftBehind] count as free.
  */
 internal fun freePositions(userId: Long, leftBehind: Set<Long> = emptySet()): ArrayDeque<Int> {
-    val taken = PokemonCopies
+    val taken = takenPositions(userId, leftBehind)
+    return ArrayDeque((0 until BOXES * BOX_SIZE).filter { it !in taken })
+}
+
+private fun takenPositions(userId: Long, leftBehind: Set<Long> = emptySet()): Set<Int> =
+    PokemonCopies
         .select(PokemonCopies.id, PokemonCopies.boxNumber, PokemonCopies.boxSlot)
         .where { PokemonCopies.userId eq userId }
         .filter { it[PokemonCopies.id] !in leftBehind }
@@ -596,8 +604,6 @@ internal fun freePositions(userId: Long, leftBehind: Set<Long> = emptySet()): Ar
             positionOf(box, checkNotNull(row[PokemonCopies.boxSlot]))
         }
         .toHashSet()
-    return ArrayDeque((0 until BOXES * BOX_SIZE).filter { it !in taken })
-}
 
 private fun positionOf(box: Int, slot: Int) = (box - 1) * BOX_SIZE + slot
 
@@ -752,6 +758,28 @@ fun addCopy(
         it[PokemonCopies.fromAdmin] = fromAdmin
     }[PokemonCopies.id]
     return SaveResult(owned + 1, copyId)
+}
+
+/**
+ * Gives the starter the user chose: in the team if there is a place, or else in the first free slot of
+ * the Boxes, past the last one when they are full. It is no capture, so it pays nothing and counts for no
+ * ranking. Answers its id. Inside a transaction only.
+ */
+fun addStarter(userId: Long, pokemon: NewPokemon): Long {
+    val trainer = lock(userId)
+    val place = teamOf(userId).size.takeIf { it < TEAM_SIZE }
+    val position = if (place == null) {
+        val taken = takenPositions(userId)
+        generateSequence(0) { it + 1 }.first { it !in taken }
+    } else {
+        null
+    }
+    return PokemonCopies.insert {
+        it.fill(userId, pokemon, position)
+        it[teamSlot] = place
+        it[countsForRanking] = false
+        it[originalTrainer] = trainer
+    }[PokemonCopies.id]
 }
 
 /**

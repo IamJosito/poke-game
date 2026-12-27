@@ -33,6 +33,8 @@ export class ConfirmDialogComponent {
   readonly icon = input<PgIconName | null>(null);
   /** A narrower dialog for a short question; on phones the two buttons share its width */
   readonly compact = input(false);
+  /** On phones the two buttons share the width, as in a compact one */
+  readonly stretched = input(false);
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
 

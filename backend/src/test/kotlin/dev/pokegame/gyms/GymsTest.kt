@@ -17,7 +17,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The last species of generation 5 */
-private const val LAST_SPECIES = 649
+internal const val LAST_SPECIES = 649
 
 /** What a leader had in their games though it is of another type */
 private val CLASSICS = setOf("whitney" to "clefairy", "clair" to "gyarados")
@@ -87,7 +87,7 @@ class GymsTest {
             val levels = leader.team.map { it.level }
             assertEquals(levels.sorted(), levels, leader.id)
             assertTrue(levels.last() > levels[4], leader.id)
-            assertEquals(levels.first(), leader.requiredLevel)
+            assertEquals(levels.first(), gyms.requiredLevel(leader))
         }
         for (medal in 1..MEDALS) {
             val leaders = gyms.leadersOf(medal)

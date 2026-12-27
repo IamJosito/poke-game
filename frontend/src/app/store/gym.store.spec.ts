@@ -87,6 +87,20 @@ describe('GymStore', () => {
     expect(store.find('roark')!.leader.beaten).toBe(true);
   });
 
+  it('leaves the hard mode as it was after a win or a change of the league', async () => {
+    const { store, http } = setup();
+    const loading = store.load();
+    const gyms = championsOf(runOf());
+    http.expectOne(GYMS_URL).flush(gyms);
+    await loading;
+
+    store.won('roark', gymWinOf({ medal: null, opened: null }));
+    store.leagueFighting();
+
+    expect(store.league()!.run!.battle).toBe(true);
+    expect(store.gyms()!.hard).toEqual(gyms.hard);
+  });
+
   it('remembers that the eight medals are complete until it has been told', () => {
     const { store } = setup();
     store.won('giovanni', gymWinOf({ medal: 8, opened: null, allMedals: true }));

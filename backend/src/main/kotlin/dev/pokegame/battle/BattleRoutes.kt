@@ -7,12 +7,13 @@ import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.KeptCatch
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.toResponse
+import dev.pokegame.gyms.GymDifficulty
+import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.GymRewardResponse
-import dev.pokegame.gyms.Gyms
 import dev.pokegame.gyms.HallEntryResponse
 import dev.pokegame.gyms.LEAGUE_BATTLES
-import dev.pokegame.gyms.League
 import dev.pokegame.gyms.LeagueRivalResponse
+import dev.pokegame.gyms.gymDifficulty
 import dev.pokegame.gyms.toResponse
 import dev.pokegame.items.ItemGain
 import dev.pokegame.items.REPEATED_RARE_PAY
@@ -43,7 +44,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * [zone] is where to fight; only the modes with zones have any. Against a gym, who the [leader] is and the
- * [team], the ids of the copies that fight, in their order
+ * [team], the ids of the copies that fight, in their order. The [difficulty] is that of the gym or of the league,
+ * normal without it.
  */
 @Serializable
 data class StartBattleRequest(
@@ -51,6 +53,7 @@ data class StartBattleRequest(
     val zone: String? = null,
     val leader: String? = null,
     val team: List<Long> = emptyList(),
+    val difficulty: String? = null,
 )
 
 /** The levels of the Pokémon of a zone */
@@ -133,6 +136,8 @@ data class CombatantResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val sprite: String? = null,
     /** Only of the player: a disguised rival is told as who it looks like */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val disguise: Disguise? = null,
+    /** Only when it fights at a lower [level]: the one it has out of here, which the experience is of */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val realLevel: Int? = null,
 )
 
 /** What a stat was and is now, apart from its stages; of the rival only which one it is */
@@ -213,6 +218,8 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueBattleResponse? = null,
     /** Only in the tournament */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentBattleResponse? = null,
+    /** Normal or hard, only of a gym or of the league */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gymDifficulty: String? = null,
 )
 
 /** Who a battle of the tournament is against, by their [index] in it; [woman] as in `/api/tournament` */
@@ -322,6 +329,8 @@ data class GymWinResponse(
     val opened: Int?,
     val reward: GymRewardResponse,
     val allMedals: Boolean,
+    /** Whose medals they are: normal or hard */
+    val difficulty: String,
 )
 
 /**
@@ -338,6 +347,7 @@ data class LeagueEndResponse(
     val champion: Boolean,
     val hallOfFame: HallEntryResponse?,
     val nextRivals: List<LeagueRivalResponse>?,
+    val difficulty: String,
 )
 
 /** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare], [caught], [gym], [league] and [tournament] only come with the one that ends the battle */
@@ -366,7 +376,7 @@ private val ZONE_MODES = setOf(BattleMode.STORY, BattleMode.WILD)
 fun Route.battleRoutes(
     battles: BattleRepository,
     zones: BattleZones,
-    gyms: Gyms,
+    gyms: GymLeagues,
     sessions: SessionRepository,
     prices: PriceRepository,
 ) {
@@ -380,13 +390,14 @@ fun Route.battleRoutes(
             if (request.zone != null && (zone == null || mode !in ZONE_MODES)) {
                 return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such zone in that mode", "NO_ZONE")
             }
+            val difficulty = call.gymDifficulty(request.difficulty) ?: return@post
             val result = when (mode) {
                 BattleMode.GYM -> {
-                    val leader = request.leader?.let(gyms::leader)
+                    val leader = request.leader?.let(gyms[difficulty]::leader)
                         ?: return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such leader", "NO_LEADER")
-                    battles.startGym(userId, leader, request.team)
+                    battles.startGym(userId, leader, request.team, difficulty)
                 }
-                BattleMode.LEAGUE -> battles.startLeague(userId)
+                BattleMode.LEAGUE -> battles.startLeague(userId, difficulty)
                 BattleMode.TOURNAMENT -> battles.startTournament(userId)
                 else -> battles.start(userId, mode, zone)
             }
@@ -397,7 +408,8 @@ fun Route.battleRoutes(
             val userId = call.requireUserId(sessions) ?: return@get
             val mode = call.request.queryParameters["mode"]?.let(BattleMode::of)
                 ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse(NO_MODE))
-            val battle = battles.current(userId, mode) ?: return@get call.respondNotFound()
+            val difficulty = call.gymDifficulty(call.request.queryParameters["difficulty"]) ?: return@get
+            val battle = battles.current(userId, mode, difficulty) ?: return@get call.respondNotFound()
             call.respond(battle.toResponse())
         }
 
@@ -434,7 +446,7 @@ fun Route.battleRoutes(
             call.respond(
                 AbandonResponse(
                     left.berries.map { it.toResponse() },
-                    left.league?.toResponse(gyms.league),
+                    left.league?.toResponse(gyms, left.difficulty),
                     left.tournament?.toResponse(),
                 ),
             )
@@ -446,7 +458,7 @@ fun Route.battleRoutes(
             val request = runCatching { call.receive<TurnRequest>() }.getOrNull()
                 ?: return@post call.respondInvalidAction()
             when (val result = battles.play(userId, id, request.version, request.action, prices.current())) {
-                is PlayResult.Played -> call.respond(result.toResponse(gyms.league))
+                is PlayResult.Played -> call.respond(result.toResponse(gyms))
                 PlayResult.NotFound -> call.respondNotFound()
                 PlayResult.Ended ->
                     call.respondCoded(HttpStatusCode.Conflict, "That battle is over", "BATTLE_ENDED")
@@ -480,6 +492,8 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
             "Choose from 1 to ${BattleConfig.TEAM_SIZE} different Pokémon of yours",
             "BAD_TEAM",
         )
+        StartResult.HardClosed ->
+            respondCoded(HttpStatusCode.Conflict, "Win the 8 medals in normal first", "HARD_CLOSED")
         StartResult.MedalClosed ->
             respondCoded(HttpStatusCode.Conflict, "Beat a leader of the medal before first", "MEDAL_CLOSED")
         StartResult.LevelTooLow ->
@@ -526,7 +540,7 @@ private suspend fun ApplicationCall.respondNotFound() =
 private suspend fun ApplicationCall.respondInvalidAction() =
     respondCoded(HttpStatusCode.BadRequest, "That action is not allowed", "INVALID_ACTION")
 
-private fun PlayResult.Played.toResponse(all: League) =
+private fun PlayResult.Played.toResponse(gyms: GymLeagues) =
     TurnResponse(
         events.asSeen(),
         battle.toResponse(),
@@ -536,27 +550,29 @@ private fun PlayResult.Played.toResponse(all: League) =
         items?.ifEmpty { null }?.map { WonItemResponse(it.index, it.itemId, it.money) },
         rare?.let { it.standing.toResponse(it.won) },
         caught?.toResponse(),
-        gym?.toResponse(),
-        league?.toResponse(all),
+        gym?.toResponse(battle.state.rules.gymDifficulty),
+        league?.toResponse(gyms, battle.state.rules.gymDifficulty),
         tournament?.toResponse(),
     )
 
-private fun LeagueResult.toResponse(league: League) = LeagueEndResponse(
+private fun LeagueResult.toResponse(gyms: GymLeagues, difficulty: GymDifficulty) = LeagueEndResponse(
     end.won,
     end.number,
     end.firstWin,
     end.reward?.copy(money = checkNotNull(money))?.toResponse(item?.money),
     champion = end.entry != null,
-    end.entry?.toResponse(league),
-    end.nextRivals?.map { it.toResponse(league) },
+    end.entry?.toResponse(gyms[difficulty].league),
+    end.nextRivals?.map { it.toResponse(gyms[difficulty].league) },
+    difficulty.id,
 )
 
-private fun LeaderWin.toResponse() = GymWinResponse(
+private fun LeaderWin.toResponse(difficulty: GymDifficulty) = GymWinResponse(
     win.firstWin,
     win.medal,
     win.opened,
     win.reward.copy(money = money).toResponse(item?.money),
     win.allMedals,
+    difficulty.id,
 )
 
 private fun KeptCatch.toResponse() =
@@ -605,6 +621,7 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
         val category = checkNotNull(state.rules.trainer)
         TournamentBattleResponse(it.round, TournamentRivalResponse(it.rival, it.name, category, it.woman))
     },
+    gymDifficulty = state.rules.gymDifficulty.id.takeIf { leader != null || leagueRival != null },
 )
 
 /** The Pokémon lent for the tournament, as they start each battle */
@@ -627,8 +644,8 @@ private fun Team.told(state: BattleState, side: SideId) = SideResponse(
             pokemon.nickname,
             pokemon.gender,
             pokemon.level,
-            pokemon.experience,
-            Pokedex.experienceToNext(pokemon.pokemonId, pokemon.level, pokemon.experience),
+            it.progress.experience,
+            Pokedex.experienceToNext(pokemon.pokemonId, it.progress.level, it.progress.experience),
             it.hp,
             it.stats.hp,
             it.status,
@@ -661,6 +678,7 @@ private fun Team.told(state: BattleState, side: SideId) = SideResponse(
             it.alteredStats(own = side == SideId.PLAYER),
             it.form?.sprite,
             if (index == active) disguiseOf(it) else null,
+            it.real?.level,
         )
     },
     state.side(side).hazards,

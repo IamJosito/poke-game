@@ -22,6 +22,8 @@ export type User = {
   showLastSeen?: boolean;
   /** Missing until they beat the Champion */
   hallOfFame?: HallOfFame;
+  /** The same in the hard mode */
+  hardHallOfFame?: HallOfFame;
 };
 
 /** What an account may do. Only an ADMIN sees the admin panel */

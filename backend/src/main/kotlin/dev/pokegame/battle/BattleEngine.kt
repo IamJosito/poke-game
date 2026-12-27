@@ -24,7 +24,7 @@ object BattleEngine {
             "Each side needs from 1 to ${BattleConfig.TEAM_SIZE} Pokémon"
         }
         val state = BattleState(
-            Team(player.map(::combatant)),
+            Team(player.map { combatant(it, rules.levelCap) }),
             Team(rival.map(::combatant)),
             rules,
             eatenBerries = emptySet(),

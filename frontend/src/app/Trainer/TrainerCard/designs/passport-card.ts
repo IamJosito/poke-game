@@ -1,5 +1,6 @@
 import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { MedalComponent } from '../../../shared/Medal/medal';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
 import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
@@ -17,7 +18,13 @@ function machineLine(text: string): string {
   templateUrl: './passport-card.html',
   styleUrl: './passport-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, NgTemplateOutlet, TranslatePipe, ReputationBarComponent],
+  imports: [
+    MedalComponent,
+    NgOptimizedImage,
+    NgTemplateOutlet,
+    TranslatePipe,
+    ReputationBarComponent,
+  ],
 })
 export class PassportCardComponent extends CardDesign {
   /** The two lines at the foot of a passport, made of the data of the trainer */

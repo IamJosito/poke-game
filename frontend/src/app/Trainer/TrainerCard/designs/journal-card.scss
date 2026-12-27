@@ -190,6 +190,11 @@
     font-size: 13px;
     color: #8a6a45;
   }
+  .won {
+    border: 3px solid #fff;
+    background: #fffaf0;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  }
 
   $shapes: (
     1: (

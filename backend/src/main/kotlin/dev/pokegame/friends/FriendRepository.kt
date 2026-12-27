@@ -3,10 +3,14 @@ package dev.pokegame.friends
 import dev.pokegame.captures.latestSpeciesOf
 import dev.pokegame.captures.speciesCountOf
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.gyms.GymDifficulty
+import dev.pokegame.gyms.beatenLeaders
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.levelsOf
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.users.Users
+import java.time.Clock
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -24,8 +28,6 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
-import java.time.Clock
-import java.time.Instant
 
 /** How many friends a user can have. */
 const val MAX_FRIENDS = 50
@@ -66,6 +68,8 @@ data class FriendCard(
     val caught: Int,
     /** The species caught most recently, the latest first */
     val team: List<Int>,
+    /** The ids of the gym leaders they have beaten, which give their medals */
+    val beatenLeaders: Set<String>,
     val reputation: ReputationState,
 )
 
@@ -235,6 +239,7 @@ class FriendRepository(private val database: Database, private val clock: Clock 
                     cardStyle = it[Users.cardStyle],
                     caught = speciesCountOf(friendId),
                     team = latestSpeciesOf(friendId, CARD_TEAM),
+                    beatenLeaders = beatenLeaders(friendId, GymDifficulty.NORMAL),
                     reputation = reputationOf(friendId),
                 )
             }

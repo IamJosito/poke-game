@@ -91,5 +91,7 @@ export type FriendCard = {
   caught: number;
   /** The species caught most recently, the latest first, six at most */
   team: number[];
+  /** The numbers of the gym medals they have won, from 1 */
+  medals: number[];
   reputation: Reputation;
 };

@@ -4,6 +4,7 @@ import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../model
 import { StatValues } from '../models/capture.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { Earnings } from '../models/wallet.model';
+import { GymWin } from '../models/gym.model';
 import { Rarity } from '../Minigames/rarity';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
 
@@ -176,6 +177,17 @@ export type WildView = {
   };
 };
 
+/** How a battle against a gym leader ended */
+export type GymView = {
+  leader: string;
+  medal: number;
+  /** What it gave; null when it was lost */
+  win: GymWin | null;
+  /** How many of the Pokémon of the leader fainted, out of `all` */
+  beaten: number;
+  all: number;
+};
+
 export type ResultView = {
   outcome: 'WON' | 'LOST' | 'CAUGHT';
   trainer: boolean;
@@ -189,6 +201,8 @@ export type ResultView = {
   rare?: { wins: number; of: number };
   /** Only against a wild one that could be caught, unless it won */
   wild?: WildView;
+  /** Only against a gym leader */
+  gym?: GymView;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };

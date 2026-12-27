@@ -68,13 +68,17 @@
           <span>
             {{
               'cardLeaguePass.progress'
-                | translate: { earned: medalsEarned, total: medalCount, percent: 0 }
+                | translate: { earned: medalsEarned(), total: medalCount, percent: medalPercent() }
             }}
           </span>
         </p>
         <ul class="steps">
-          @for (slot of medals; track slot) {
-            <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"></li>
+          @for (slot of medals(); track slot.number) {
+            <li
+              role="img"
+              [class.won]="slot.won"
+              [attr.aria-label]="slot.label | translate: { number: slot.number }"
+            ></li>
           }
         </ul>
         @if (reputation(); as rep) {

@@ -24,6 +24,7 @@ import { BattleService } from '../services/battle.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { GymStore } from './gym.store';
 import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
 import { ReputationStore } from './reputation.store';
@@ -31,10 +32,20 @@ import { WalletStore } from './wallet.store';
 
 /**
  * `noTeam`: nobody to fight with; `zoneClosed` and `noZone`: the zone asked for is not open yet, or
- * there is none like that; `noBall`: none of the ball to throw; `gone`: this battle is over for the
+ * there is none like that; `medalClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
+ * Pokémon chosen cannot fight them; `noBall`: none of the ball to throw; `gone`: this battle is over for the
  * server; `failed`: retry
  */
-export type BattleError = 'noTeam' | 'zoneClosed' | 'noZone' | 'noBall' | 'gone' | 'failed';
+export type BattleError =
+  | 'noTeam'
+  | 'zoneClosed'
+  | 'noZone'
+  | 'medalClosed'
+  | 'noLeader'
+  | 'badTeam'
+  | 'noBall'
+  | 'gone'
+  | 'failed';
 
 export const BATTLE_SPEED_KEY = 'pokegame.battleSpeed';
 export const BATTLE_SPEEDS = [1, 1.5, 2] as const;
@@ -71,6 +82,13 @@ const CODES: Partial<Record<string, BattleError>> = {
   NO_TEAM: 'noTeam',
   ZONE_CLOSED: 'zoneClosed',
   NO_ZONE: 'noZone',
+  MEDAL_CLOSED: 'medalClosed',
+  NO_LEADER: 'noLeader',
+  BAD_TEAM: 'badTeam',
+  LEVEL_TOO_LOW: 'badTeam',
+  COPY_WORKING: 'badTeam',
+  COPY_RESERVED: 'badTeam',
+  ITEM_REPEATED: 'badTeam',
   NO_BALL: 'noBall',
 };
 
@@ -94,6 +112,7 @@ export const BattleStore = signalStore(
     _wallet: inject(WalletStore),
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
+    _gyms: inject(GymStore),
     _heldItems: inject(HeldItemStore),
     _inventory: inject(InventoryStore),
     _auth: inject(AuthStore),
@@ -177,6 +196,15 @@ export const BattleStore = signalStore(
         patchState(store, { battle });
         return battle;
       },
+      /** The same against a gym leader, with the last team chosen */
+      async startGym(leader: string): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() =>
+          firstValueFrom(store._service.startGym(leader, store._gyms.team())),
+        );
+        patchState(store, { battle });
+        return battle;
+      },
       /** The unfinished battle the server keeps; null when there is none to go on with */
       async resume(mode: BattleMode): Promise<Battle | null> {
         patchState(store, { battle: null });
@@ -241,7 +269,14 @@ export const BattleStore = signalStore(
             battle: answer.battle,
             ...(answer.rare ? { rare: answer.rare } : {}),
           });
-          if (answer.rare?.won && answer.rare.won.money === undefined) {
+          if (answer.gym) {
+            store._gyms.won(battle.leader!, answer.gym);
+          }
+          const prize = answer.gym?.reward.item;
+          if (
+            (answer.rare?.won && answer.rare.won.money === undefined) ||
+            (prize && prize.money === null)
+          ) {
             void store._heldItems.refresh();
           }
           const eaten = answer.events.some(

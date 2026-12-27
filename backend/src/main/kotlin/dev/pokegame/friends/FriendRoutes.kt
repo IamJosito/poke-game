@@ -2,6 +2,7 @@ package dev.pokegame.friends
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.gyms.Gyms
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.PlayerActivity
 import dev.pokegame.notices.tabName
@@ -93,6 +94,8 @@ data class FriendCardResponse(
     val caught: Int,
     /** The species caught most recently, the latest first, six at most */
     val team: List<Int>,
+    /** The numbers of the gym medals they have won, from 1 */
+    val medals: List<Int>,
     val reputation: ReputationResponse,
 )
 
@@ -114,6 +117,7 @@ fun Route.friendRoutes(
     hub: NoticeHub,
     live: LiveTrades,
     battles: LiveBattles,
+    gyms: Gyms,
 ) {
     route("/api/friends") {
         get {
@@ -249,6 +253,7 @@ fun Route.friendRoutes(
                     card.cardStyle,
                     card.caught,
                     card.team,
+                    gyms.medals(card.beatenLeaders).sorted(),
                     card.reputation.toResponse(),
                 ),
             )

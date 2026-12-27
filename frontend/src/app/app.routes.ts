@@ -157,6 +157,17 @@ export const routes: Routes = withStarter([
       import('./BattleZones/battle-zones.component').then((m) => m.BattleZonesComponent),
   },
   {
+    path: 'leaders',
+    title: 'titles.leaders',
+    loadComponent: () => import('./Leaders/leaders.component').then((m) => m.LeadersComponent),
+  },
+  {
+    path: 'leaders/:leader/team',
+    title: 'titles.chooseTeam',
+    loadComponent: () =>
+      import('./Leaders/leader-team.component').then((m) => m.LeaderTeamComponent),
+  },
+  {
     path: 'shop',
     title: 'titles.shop',
     loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),

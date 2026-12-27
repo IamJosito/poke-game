@@ -614,7 +614,8 @@
     "cardDesign": "Diseño de la tarjeta",
     "inUse": "En uso ✓",
     "addDesign": "Añadir al carrito · {price}",
-    "useDesign": "Usar este diseño"
+    "useDesign": "Usar este diseño",
+    "wonMedal": "Medalla {number}"
   },
   "cardJournal": {
     "title": "Mi aventura",
@@ -2105,7 +2106,7 @@
     "hpLeft": "{name} · {percent} % de PS",
     "weakerNote": "Cuantos menos PS le queden, más fácil será capturarlo.",
     "backToBattle": "Volver al combate",
-    "toBattle": "Al combate",
+    "toBattle": "¡A combatir!",
     "throwShort": "Lanza la ball",
     "throwAt": "¡Lanza la ball a {name}!",
     "hpTag": "{percent} % de PS",
@@ -2121,7 +2122,9 @@
     "leaveWild": "Si sales ahora, el Pokémon salvaje se escapará.",
     "ballLabel": "{name}, quedan {count}",
     "notKept": "No se guarda",
-    "rivalLeft": "Le quedan {count} de {all} Pokémon"
+    "rivalLeft": "Le quedan {count} de {all} Pokémon",
+    "leaveGym": "Si sales ahora, pierdes el combate y no consigues nada. Podrás volver a retar a {name}.",
+    "tryAgain": "Reintentar"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -2153,7 +2156,9 @@
     "zoneClosed": "Esta zona todavía está cerrada. Se abre al subir tu reputación.",
     "noZone": "Esta zona no existe.",
     "gone": "Este combate ya ha terminado.",
-    "failed": "No se ha podido conectar con el combate."
+    "failed": "No se ha podido conectar con el combate.",
+    "medalClosed": "Los líderes de esta medalla todavía están bloqueados. Vence antes a uno de la anterior.",
+    "noLeader": "Este líder no existe."
   },
   "battleNote": {
     "current": "En combate",
@@ -2172,7 +2177,8 @@
     "EASY": "Dificultad fácil",
     "NORMAL": "Dificultad normal",
     "HARD": "Dificultad difícil",
-    "VERY_HARD": "Dificultad muy difícil"
+    "VERY_HARD": "Dificultad muy difícil",
+    "BOSS": "Dificultad de jefe"
   },
   "battleWoman": {
     "versus": "Contra la {trainer}",
@@ -3127,7 +3133,8 @@
     "open": "¡Abierto!",
     "seeTournament": "Ver el torneo",
     "guestTitle": "Combatir necesita una cuenta",
-    "guestText": "La experiencia, las medallas y las recompensas se guardan en ella."
+    "guestText": "La experiencia, las medallas y las recompensas se guardan en ella.",
+    "tournamentSoon": "Ya tienes las 8 medallas. El torneo llegará pronto."
   },
   "starter": {
     "title": "Elige tu Pokémon inicial",
@@ -3163,5 +3170,107 @@
     "seeData": "Ver datos",
     "failed": "No se ha podido elegir el Pokémon. Inténtalo de nuevo.",
     "already": "Ya habías elegido tu Pokémon inicial."
+  },
+  "battleLeader": {
+    "versus": "Contra {trainer}",
+    "challenge": "¡{trainer} te desafía!",
+    "sentOut": "{trainer} sacó a {name}.",
+    "withdraws": "{trainer} retira a {name}.",
+    "beaten": "¡Has derrotado a {trainer}!",
+    "lostTo": "{name} te ha vencido."
+  },
+  "gyms": {
+    "intro": "Elige a quién retar: basta con vencer a uno para abrir la siguiente medalla.",
+    "mode": "Modo",
+    "normal": "Normal",
+    "hard": "Difícil",
+    "hardLocked": "Difícil, bloqueado",
+    "guest": "Inicia sesión para retar a los líderes: las medallas se guardan en tu cuenta.",
+    "loading": "Cargando los líderes…",
+    "loadFailed": "No se han podido cargar los líderes",
+    "list": "Lista de líderes, del más fuerte al más débil",
+    "medal": "Medalla {number}",
+    "medalMissing": "Medalla {number}, sin conseguir",
+    "won": "Conseguida",
+    "open": "Abierta",
+    "locked": "Bloqueada",
+    "label": "{name}, tipo {type}, nivel {min} a {max}",
+    "labelBeaten": "{name}, tipo {type}, nivel {min} a {max}, vencido",
+    "labelLocked": "{name}, tipo {type}, nivel {min} a {max}, bloqueado",
+    "levels": "Nv. {min}–{max}",
+    "leaderOf": "Líder · Medalla {number}",
+    "of": "{trainer} · Medalla {number}",
+    "team": "Equipo",
+    "teamCount": "{count} Pokémon",
+    "levelsRow": "Niveles",
+    "range": "{min} a {max}",
+    "minimum": "Nivel mínimo",
+    "firstWin": "La primera victoria da la medalla y un premio grande.",
+    "firstPrize": "Ya tienes esta medalla, pero la primera victoria da un premio grande.",
+    "repeatText": "Ya tienes su medalla. Si repites, ganas experiencia y algo de dinero.",
+    "before": "Vence antes a un líder de la medalla {number}.",
+    "chooseTeam": "Elegir equipo",
+    "repeat": "Repetir combate",
+    "blocked": "Bloqueado",
+    "league": "Alto Mando y Campeón",
+    "leagueLocked": "Con las 8 medallas",
+    "seeLeaders": "Ver líderes",
+    "seeMedals": "Ver medallas",
+    "again": "Repetir",
+    "medalHeading": "Medalla",
+    "medalWon": "¡Medalla {number} conseguida!",
+    "firstVictory": "Primera victoria",
+    "beaten": "¡Has vencido a {name}!",
+    "beatenAgain": "Has vuelto a vencer a {name}.",
+    "opened": "Se abre la medalla {number}.",
+    "alreadyWon": "Ya tenías la medalla {number}.",
+    "lastMedal": "¡Ya tienes las 8 medallas!",
+    "prize": "Premio",
+    "prizeRepeated": "Premio repetido",
+    "rivalsBeaten": "Rivales vencidos",
+    "rivalsCount": "{count} de {all}",
+    "pending": "Pendiente",
+    "allTitle": "¡Tienes las 8 medallas!",
+    "leagueText": "Cinco combates seguidos.",
+    "hardTitle": "Modo difícil",
+    "hardText": "Otra liga, con medallas nuevas y mejores recompensas.",
+    "tournamentText": "16 participantes con equipos al azar.",
+    "goOn": "Seguir"
+  },
+  "teamPicker": {
+    "title": "Elige tu equipo",
+    "intro": "De tu equipo o de la Caja. Pulsa un Pokémon para añadirlo o quitarlo.",
+    "against": "Contra {name} · nivel mínimo {level}",
+    "rule": "Cada Pokémon tiene que llegar al nivel {level}, el del más débil de {name}. Puedes ir con menos de 6.",
+    "yourTeam": "Tu equipo",
+    "add": "Añadir",
+    "remove": "Quitar a {name}, nivel {level}",
+    "copy": "{name}, nivel {level}",
+    "inTeam": "En tu equipo",
+    "box": "Caja {number}",
+    "previous": "Caja anterior",
+    "next": "Caja siguiente",
+    "empty": "Esta caja está vacía.",
+    "loading": "Cargando tus Pokémon…",
+    "fight": "Combatir",
+    "working": "Trabajando",
+    "reserved": "Reservado",
+    "tooLow": "{name} tiene nivel {level}: necesita el {needed}.",
+    "isWorking": "{name} está trabajando en la granja.",
+    "isReserved": "{name} espera la respuesta de un amigo o está combatiendo.",
+    "full": "Ya vas con 6 Pokémon. Quita uno para añadir otro.",
+    "none": "Elige al menos un Pokémon.",
+    "itemRepeated": "{first} y {second} llevan el mismo objeto: {item}. Quita a uno o cámbiale el objeto en la Caja.",
+    "copyLow": "{name}, nivel {level}, no llega al nivel mínimo",
+    "copyWorking": "{name}, nivel {level}, trabajando en la granja",
+    "copyReserved": "{name}, nivel {level}, reservado para un amigo"
+  },
+  "battleLeaders": {
+    "versus": "Contra {trainer}",
+    "challenge": "¡{trainer} te desafían!",
+    "sentOut": "{trainer} sacaron a {name}.",
+    "withdraws": "{trainer} retiran a {name}.",
+    "beaten": "¡Has derrotado a {trainer}!",
+    "lostTo": "{name} te han vencido."
   }
 }

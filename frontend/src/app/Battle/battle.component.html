@@ -3,7 +3,7 @@
     <!-- Only hidden while a ball is thrown, so everything on the scene stays as it was -->
     <app-game-frame
       [class.hidden]="!!throws.ball()"
-      [heading]="(wild ? 'battle.tallGrass' : 'battle.headingShort') | translate"
+      [heading]="heading() | translate"
       [subtitle]="subtitle()"
       [phoneSubtitle]="phoneSubtitle()"
       [scene]="scene()"
@@ -13,9 +13,16 @@
     >
       <!-- Each block has a single node, or it would not reach its place in the header -->
       @if (phone) {
-        <app-speed-selector frameEnd [class.hidden]="!!caught()" />
+        <app-speed-selector frameEnd [class.hidden]="!!caught() || medal() !== null" />
       } @else if (!wild) {
-        <button type="button" frameEnd class="pg-btn pg-sec pg-s" data-abandon (click)="exit()">
+        <button
+          type="button"
+          frameEnd
+          class="pg-btn pg-sec pg-s"
+          [class.hidden]="medal() !== null"
+          data-abandon
+          (click)="exit()"
+        >
           {{ 'battle.leave' | translate }}
         </button>
       } @else if (fleeing(); as way) {
@@ -58,6 +65,9 @@
               }
             </div>
           }
+          @if (medal(); as number) {
+            <app-gym-medal [number]="number" [scene]="scene()" [phone]="phone" />
+          }
         } @else if (authStore.isLoggedIn() && !store.error()) {
           <div class="bt-wait" data-loading>
             <img
@@ -93,7 +103,7 @@
         >
           <p class="m-0 text-[18px]">{{ reason | translate }}</p>
           <a [routerLink]="exitLink" class="pg-btn pg-lg" data-zones>{{
-            'battle.seeZones' | translate
+            (gym ? 'gyms.seeLeaders' : 'battle.seeZones') | translate
           }}</a>
         </section>
       } @else if (store.error(); as error) {
@@ -114,6 +124,15 @@
               [result]="result"
               [wild]="result.wild"
               [exitLink]="exitLink"
+              [ready]="director.menu() === 'over'"
+              [phone]="phone"
+              (again)="start()"
+            />
+          } @else if (!director.evolution() && result.gym) {
+            <app-gym-result
+              [result]="result"
+              [gym]="result.gym"
+              [teamLink]="teamLink"
               [ready]="director.menu() === 'over'"
               [phone]="phone"
               (again)="start()"
@@ -276,11 +295,7 @@
       <app-battle-rares [won]="wonRare()" (closed)="raresShown.set(false)" />
     }
     @if (leaving()) {
-      <app-leave-dialog
-        [text]="wild ? ('battle.leaveWild' | translate) : null"
-        (left)="abandon()"
-        (stayed)="stay()"
-      />
+      <app-leave-dialog [text]="leaveText()" (left)="abandon()" (stayed)="stay()" />
     }
   </div>
 </ng-template>
@@ -291,10 +306,7 @@
     <ng-container [ngTemplateOutlet]="content" />
   </div>
 } @else {
-  <app-screen
-    [heading]="(wild ? 'battle.tallGrass' : 'battle.headingShort') | translate"
-    [guestNotice]="false"
-  >
+  <app-screen [heading]="heading() | translate" [guestNotice]="false">
     <ng-container [ngTemplateOutlet]="content" />
   </app-screen>
 }

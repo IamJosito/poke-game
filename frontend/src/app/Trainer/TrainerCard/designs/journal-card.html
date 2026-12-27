@@ -101,12 +101,20 @@
       <div class="right">
         <section>
           <h3 class="label">
-            {{ 'cardJournal.stickers' | translate: { earned: medalsEarned, total: medalCount } }}
+            {{ 'cardJournal.stickers' | translate: { earned: medalsEarned(), total: medalCount } }}
           </h3>
           <ul class="stickers">
-            @for (slot of medals; track slot) {
-              <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }">
-                {{ slot }}
+            @for (slot of medals(); track slot.number) {
+              <li
+                role="img"
+                [class.won]="slot.won"
+                [attr.aria-label]="slot.label | translate: { number: slot.number }"
+              >
+                @if (slot.won) {
+                  <app-medal [number]="slot.number" [size]="50" />
+                } @else {
+                  {{ slot.number }}
+                }
               </li>
             }
           </ul>

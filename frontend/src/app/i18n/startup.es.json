@@ -25,7 +25,9 @@
     "reputation": "Reputación | PokeGame",
     "tallGrass": "Hierba alta | PokeGame",
     "trainers": "Entrenadores | PokeGame",
-    "battles": "Batallas Pokémon | PokeGame"
+    "battles": "Batallas Pokémon | PokeGame",
+    "leaders": "Líderes de Gimnasio | PokeGame",
+    "chooseTeam": "Elige tu equipo | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

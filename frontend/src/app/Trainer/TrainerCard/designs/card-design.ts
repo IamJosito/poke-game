@@ -23,6 +23,8 @@ export type TrainerCardData = {
   sprite: { url: string; name: string; artist: string | null };
   /** The species caught most recently, the latest first, six at most */
   team: TeamMember[];
+  /** The numbers of the gym medals won, from 1 */
+  medals: readonly number[];
   /** The reputation of the account; `null` or missing for a visitor */
   reputation?: Reputation | null;
 };
@@ -31,7 +33,7 @@ export const STAR_COUNT = 5;
 
 /**
  * What all the designs of the trainer card share: the same inputs and outputs, so the card
- * swaps one for another. Stars, medals and play time are not counted yet: they show empty.
+ * swaps one for another. Stars and play time are not counted yet: they show empty.
  */
 @Directive()
 export abstract class CardDesign {
@@ -50,8 +52,22 @@ export abstract class CardDesign {
   protected readonly stars: readonly boolean[] = Array.from({ length: STAR_COUNT }, () => false);
   /** The reputation of the account; a visitor has none, so the block is left out */
   protected readonly reputation = computed(() => this.data().reputation ?? null);
-  protected readonly medalsEarned = 0;
-  protected readonly medals = Array.from({ length: MEDAL_COUNT }, (_, index) => index + 1);
+  protected readonly medalsEarned = computed(() => this.data().medals.length);
+  /** Share of the way to the league, from 0 to 100 */
+  protected readonly medalPercent = computed(() =>
+    Math.round((this.medalsEarned() / MEDAL_COUNT) * 100),
+  );
+  /** The place of each medal, won or not, with what a screen reader says of it */
+  protected readonly medals = computed(() =>
+    Array.from({ length: MEDAL_COUNT }, (_, index) => {
+      const won = this.data().medals.includes(index + 1);
+      return {
+        number: index + 1,
+        won,
+        label: won ? ('trainer.wonMedal' as const) : ('trainer.lockedMedal' as const),
+      };
+    }),
+  );
   protected readonly starCount = STAR_COUNT;
   protected readonly medalCount = MEDAL_COUNT;
 

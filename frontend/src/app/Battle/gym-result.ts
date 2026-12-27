@@ -1,0 +1,146 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  ViewEncapsulation,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslationKey } from '../i18n/translations';
+import { LanguageService } from '../services/language.service';
+import { BoldTextComponent } from '../shared/BoldText/bold-text';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../shared/HeldItems/held-item-names';
+import { LeaderAvatarComponent } from '../shared/LeaderSprite/leader-avatar';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { formatAmount } from '../shared/Reputation/format-amount';
+import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { GymStore } from '../store/gym.store';
+import { findGymLeader } from '../Trainer/catalog/rivals';
+import { GymView, ResultView } from './battle-view';
+import { leaderName, leaderText } from './trainer-presentation';
+
+type Cell = { key: string; label: TranslationKey; number?: number; value: string };
+
+/**
+ * What came of the battle against a gym leader, in the block under the scene: the first win with its
+ * big prize, any other one, or a defeat
+ */
+@Component({
+  selector: 'app-gym-result',
+  templateUrl: './gym-result.html',
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    BoldTextComponent,
+    HeldItemIconComponent,
+    LeaderAvatarComponent,
+    PgIconComponent,
+    RouterLink,
+    TranslatePipe,
+  ],
+  host: { class: 'pg-out', role: 'status', 'data-bt': 'card', '[class.pg-tight]': 'tight()' },
+})
+export class GymResultComponent {
+  private readonly language = inject(LanguageService);
+  private readonly items = inject(HeldItemNames);
+  private readonly medals = inject(GymStore).medals;
+
+  readonly result = input.required<ResultView>();
+  readonly gym = input.required<GymView>();
+  /** Where the team against that leader is chosen */
+  readonly teamLink = input.required<string>();
+  /** The buttons wait, dimmed, until everything has been told */
+  readonly ready = input(false);
+  readonly phone = input(false);
+  /** Once more, with the same team */
+  readonly again = output<void>();
+
+  protected readonly ending = computed((): 'first' | 'again' | 'lost' => {
+    const { win } = this.gym();
+    return win ? (win.firstWin ? 'first' : 'again') : 'lost';
+  });
+  protected readonly face = computed(() => findGymLeader(this.gym().leader));
+
+  protected readonly title = computed(() => {
+    const ending = this.ending();
+    return this.language.translate(
+      ending === 'first' ? 'gyms.beaten' : ending === 'again' ? 'battle.won' : 'battle.lost',
+      { name: this.name() },
+    );
+  });
+  protected readonly text = computed(() => {
+    const { leader, medal, win } = this.gym();
+    const text = this.language.translate.bind(this.language);
+    if (!win) {
+      return text(leaderText(leader, 'lostTo'), { name: this.name() });
+    }
+    if (!win.firstWin) {
+      return text('gyms.beatenAgain', { name: this.name() });
+    }
+    if (win.medal === null) {
+      return text('gyms.alreadyWon', { number: medal });
+    }
+    // The last one opens no other
+    return win.opened === null
+      ? text('gyms.lastMedal')
+      : text('gyms.opened', { number: win.opened });
+  });
+
+  protected readonly cells = computed((): Cell[] => {
+    const { beaten, all, medal, win } = this.gym();
+    const { experience, reputation, money } = this.result();
+    if (!win) {
+      return [
+        {
+          key: 'rivals',
+          label: 'gyms.rivalsBeaten',
+          value: this.language.translate('gyms.rivalsCount', { count: beaten, all }),
+        },
+        // Lost against another leader of a medal that is won already
+        ...(this.medals().includes(medal)
+          ? []
+          : [
+              {
+                key: 'medal',
+                label: 'gyms.medal' as const,
+                number: medal,
+                value: this.language.translate('gyms.pending'),
+              },
+            ]),
+      ];
+    }
+    const { item } = win.reward;
+    return [
+      { key: 'experience', label: 'battle.experience', value: `+${this.amount(experience)}` },
+      ...(win.firstWin
+        ? [{ key: 'reputation', label: 'battle.reputation' as const, value: `+${reputation}` }]
+        : []),
+      { key: 'money', label: 'battle.money', value: `+₽${this.amount(money)}` },
+      ...(item
+        ? [
+            {
+              key: 'prize',
+              label:
+                item.money === null ? ('gyms.prize' as const) : ('gyms.prizeRepeated' as const),
+              value:
+                item.money === null ? this.items.item(item.id) : `+₽${this.amount(item.money)}`,
+            },
+          ]
+        : []),
+    ];
+  });
+
+  /** On phones the berries only fit with everything closer together */
+  protected readonly tight = computed(() => this.phone() && !!this.result().berries);
+
+  private name(): string {
+    return leaderName(this.gym().leader, this.language).toLocaleUpperCase();
+  }
+
+  private amount(value: number): string {
+    return formatAmount(value, this.language.language());
+  }
+}

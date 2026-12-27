@@ -23,13 +23,12 @@ export const HOME_ITEM = {
   icon: 'home',
 } satisfies NavItem;
 
-/** The gym leaders cannot be fought yet. With its path here, the menu and the main menu open it */
-export const LEADERS_ITEM: NavItem = {
-  path: null,
+export const LEADERS_ITEM = {
+  path: '/leaders',
   label: 'nav.leaders',
   short: 'nav.leadersShort',
   icon: 'medal',
-};
+} satisfies NavItem;
 
 export const BATTLES_ITEM = {
   path: '/battles',
@@ -97,7 +96,8 @@ export function isCurrent(url: string, { path }: NavItem): boolean {
 /** The page of the menu a battle, a capture without an account or the starter belongs to, or the same address */
 function menuPageOf(url: string): string {
   if (isInside(url, '/battle')) {
-    return /[?&]mode=arcade(?![^&#])/.test(url) ? '/arcade' : '/battles';
+    const mode = /[?&]mode=([^&#]*)/.exec(url)?.[1];
+    return mode === 'arcade' ? '/arcade' : mode === 'gym' ? LEADERS_ITEM.path : '/battles';
   }
   if (isInside(url, '/minigames')) {
     return '/battles';

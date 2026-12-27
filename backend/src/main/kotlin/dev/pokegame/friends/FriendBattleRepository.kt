@@ -3,6 +3,7 @@ package dev.pokegame.friends
 import dev.pokegame.captures.CopyGrowth
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.addBattleExperience
+import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.reputation.ReputationState
@@ -10,6 +11,10 @@ import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
+import java.time.Clock
+import java.time.Instant
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Op
@@ -28,10 +33,6 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
-import java.time.Clock
-import java.time.Instant
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.toJavaDuration
 
 /**
  * What beating a friend gives, the same in both modes and without a limit. The best story battle,
@@ -165,7 +166,9 @@ class FriendBattleRepository(private val database: Database, private val clock: 
                 addToWallet(userId, Money(money.toLong())),
                 if (won) awardReputation(userId, reputation) else reputationOf(userId),
                 battle.progress[userId].orEmpty().mapNotNull {
-                    addBattleExperience(userId, it.copyId, it.gained, it.from, it.to, it.ability)
+                    addBattleExperience(userId, it.copyId, it.gained, it.from, it.to, it.ability)?.run {
+                        copy(shed = evolvedFrom?.let { from -> giveShed(userId, copyId, from) })
+                    }
                 },
                 historyOf(userId, friendId).total,
             )

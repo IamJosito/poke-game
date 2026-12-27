@@ -48,6 +48,17 @@ class WildGeneratorTest {
     }
 
     @Test
+    fun `those that evolve by happiness or a condition are met from the level they evolve at`() {
+        val random = Random(3)
+        fun met(level: Int) = List(20_000) { generateWild(wildLimits(100), null, random = random, level = level).pokemonId }.toSet()
+
+        // Espeon, Honchkrow, Weavile, Tangrowth and Yanmega
+        val evolved = setOf(196, 430, 461, 465, 469)
+        assertEquals(emptySet(), met(24) intersect evolved)
+        assertEquals(evolved, met(25) intersect evolved)
+    }
+
+    @Test
     fun `the legendaries of every generation come out, but not those already owned`() {
         val limits = wildLimits(100)
         val random = Random(5)

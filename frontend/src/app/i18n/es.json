@@ -2044,6 +2044,7 @@
     "streak": "Racha",
     "evolving": "¿Qué? ¡{name} está evolucionando!",
     "evolved": "¡Enhorabuena! Tu {name} ha evolucionado a {evolution}.",
+    "shed": "¡Además, un {name} ha aparecido en tu Caja!",
     "hasEvolved": "¡Ha evolucionado!",
     "moveLabelNoMax": "{name}, tipo {type}, PP {pp}",
     "transformed": "{name} se ha transformado en {rival}.",

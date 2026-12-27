@@ -87,6 +87,7 @@ export function apiEvolutionChain(): ApiEvolutionChain {
     ...evolvesTo: ApiEvolutionChain['chain'][]
   ): ApiEvolutionChain['chain'] => ({
     species: resource('pokemon-species', `pokemon${id}`, id),
+    evolution_details: [{}],
     evolves_to: evolvesTo,
   });
   return { chain: link(999999, link(1, link(2), link(3))) };

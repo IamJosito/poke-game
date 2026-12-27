@@ -903,8 +903,8 @@ fun teamCopies(userId: Long): List<PokemonCopy> = copiesOf(userId).filter { it.t
  * Keeps what a battle gave that copy: its level, the experience inside it and its species, which
  * changes on evolving from [from], when [ability] may come with it. Nothing happens when the user no
  * longer has it as it was: it waits for the answer of a friend, or evolved meanwhile. It never goes
- * back: a battle against a friend may have left it further while this one waited. Inside a
- * transaction only.
+ * back: a battle against a friend may have left it further while this one waited. Answers whether it
+ * was kept. Inside a transaction only.
  */
 fun saveBattleProgress(
     userId: Long,
@@ -914,13 +914,13 @@ fun saveBattleProgress(
     level: Int,
     experience: Int,
     ability: String?,
-) {
-    if (copyId in offeredCopiesOf(userId)) return
+): Boolean {
+    if (copyId in offeredCopiesOf(userId)) return false
     val asItWas = (PokemonCopies.id eq copyId) and owned(userId, from)
     val now = PokemonCopies
         .select(PokemonCopies.level, PokemonCopies.experience)
         .where { asItWas }
-        .singleOrNull() ?: return
+        .singleOrNull() ?: return false
     val (oldLevel, oldExperience) = now[PokemonCopies.level] to now[PokemonCopies.experience]
     val further = level > oldLevel || (level == oldLevel && experience > oldExperience)
     PokemonCopies.update({ asItWas }) {
@@ -931,9 +931,26 @@ fun saveBattleProgress(
         }
         if (ability != null) it[PokemonCopies.ability] = ability
     }
+    return true
 }
 
-/** What a copy got in a battle. [evolvedFrom] is what it was before, if it evolved. */
+/**
+ * Gives what a copy leaves behind on evolving [from] a species that sheds, as Shedinja from Nincada: in the
+ * Boxes, with the level, the nature and the colours of the copy, and nothing else of it. It is no
+ * capture, so it pays nothing and counts for no ranking. Answers its species, or null when nothing is left
+ * behind or there is no room. Inside a transaction only, once the evolution is saved.
+ */
+fun giveShed(userId: Long, copyId: Long, from: Int): Int? {
+    val shed = Pokedex.shedBy(from)?.id ?: return null
+    val copy = PokemonCopies.selectAll().where { PokemonCopies.id eq copyId }.single()
+    val level = copy[PokemonCopies.level]
+    // Its level may be under the lowest one its species is met at
+    val pokemon = newPokemon(shed, copy[PokemonCopies.shiny], level, details = PokemonDetails(nature = copy[PokemonCopies.nature]))
+        .copy(level = level, moves = Pokedex.movesAt(shed, level))
+    return shed.takeIf { addCopy(userId, pokemon, countsForRanking = false).copyId != null }
+}
+
+/** What a copy got in a battle. [evolvedFrom] is what it was before, if it evolved, and [shed] what it left behind then. */
 data class CopyGrowth(
     val copyId: Long,
     val pokemonId: Int,
@@ -942,6 +959,7 @@ data class CopyGrowth(
     val fromLevel: Int,
     val level: Int,
     val experience: Int,
+    val shed: Int? = null,
 )
 
 /**

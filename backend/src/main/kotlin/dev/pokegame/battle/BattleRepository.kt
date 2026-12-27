@@ -4,6 +4,7 @@ import dev.pokegame.arcade.saveBattleRun
 import dev.pokegame.captures.KeptCatch
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.PokemonCopy
+import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.holdAnother
 import dev.pokegame.captures.keepCatch
 import dev.pokegame.captures.meetWild
@@ -26,6 +27,8 @@ import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import dev.pokegame.wallet.lockWallet
+import java.time.Clock
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -40,8 +43,6 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
-import java.time.Clock
-import kotlin.random.Random
 
 private object Battles : Table("battles") {
     val id = long("id").autoIncrement()
@@ -288,8 +289,9 @@ class BattleRepository(
         var items: List<WonItem>? = null
         var rare: RareWin? = null
         var caught: KeptCatch? = null
+        var events = result.events
         if (result.state.phase == Phase.ENDED) {
-            saveTeam(userId, row.copyIds(), result)
+            val evolved = saveTeam(userId, row.copyIds(), result)
             berries = replaceBerries(userId, row.copyIds(), result.state)
             items = result.state.spoils().map { (index, item) ->
                 WonItem(index, item, gainItem(userId, item, prices).money)
@@ -304,6 +306,10 @@ class BattleRepository(
                 val ball = (action as? Action.ThrowBall)?.ball
                 caught = keepCatch(userId, wild, ranked, result.state.itemOfCaught(), prices, clock.instant(), ball)
             }
+            // After the one that was caught, which goes first if there is room for one only
+            events = events.map {
+                if (it is BattleEvent.Evolved && it in evolved) it.copy(shed = giveShed(userId, row.copyIds()[it.index], it.from)) else it
+            }
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)
             if (mode == BattleMode.STORY) {
@@ -315,7 +321,7 @@ class BattleRepository(
             }
         }
         val battle = battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
-        PlayResult.Played(battle, result.events, balance, reputation, berries, items, rare, caught)
+        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught)
     }
 
     /** With what its zone adds, which is kept in its rules */
@@ -351,16 +357,17 @@ class BattleRepository(
         null
     }
 
-    /** Evolving only happens on the last turn, so only then may the ability have changed */
-    private fun saveTeam(userId: Long, copyIds: List<Long>, last: TurnResult) {
+    /** Evolving only happens on the last turn, so only then may the ability have changed. Answers the evolutions that were kept */
+    private fun saveTeam(userId: Long, copyIds: List<Long>, last: TurnResult): List<BattleEvent.Evolved> {
         val evolved = last.events.filterIsInstance<BattleEvent.Evolved>()
             .filter { it.side == SideId.PLAYER }
             .associateBy { it.index }
-        copyIds.zip(last.state.player.members).forEachIndexed { index, (copyId, member) ->
+        return copyIds.zip(last.state.player.members).mapIndexedNotNull { index, (copyId, member) ->
             val pokemon = member.pokemon
             val from = evolved[index]?.from ?: pokemon.pokemonId
             val ability = pokemon.ability.takeIf { index in evolved }
-            saveBattleProgress(userId, copyId, from, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
+            val kept = saveBattleProgress(userId, copyId, from, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
+            evolved[index].takeIf { kept }
         }
     }
 

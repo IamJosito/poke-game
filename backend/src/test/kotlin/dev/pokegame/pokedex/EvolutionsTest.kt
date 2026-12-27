@@ -39,7 +39,7 @@ class EvolutionsTest {
         // A baby of its own generation, or no baby at all, does count
         assertEquals(20, Pokedex.minLevel(237))
         assertEquals(12, Pokedex.minLevel(176))
-        assertEquals(listOf(32, 12, 12, 12), listOf(169, 242, 196, 197).map(Pokedex::minLevel))
+        assertEquals(listOf(32, 25, 25, 25), listOf(169, 242, 196, 197).map(Pokedex::minLevel))
         // Lucario came with Riolu, so it does need it; and Azumarill and Roserade follow those that keep theirs
         assertEquals(listOf(2, 12), listOf(447, 448).map(Pokedex::minLevel))
         assertEquals(listOf(18, 30), listOf(184, 407).map(Pokedex::minLevel))
@@ -78,9 +78,9 @@ class EvolutionsTest {
     fun `who asks for something the game has not evolves as by happiness`() {
         // A place, a move, an item at some time of the day or somebody in the team, with the level each one does it at
         val conditions = listOf(
-            Triple(82, 462, 40), Triple(299, 476, 12), Triple(108, 463, 12), Triple(114, 465, 12), Triple(190, 424, 12),
-            Triple(193, 469, 12), Triple(221, 473, 43), Triple(438, 185, 12), Triple(439, 122, 12), Triple(207, 472, 12),
-            Triple(215, 461, 12), Triple(440, 113, 12), Triple(458, 226, 12),
+            Triple(82, 462, 40), Triple(299, 476, 25), Triple(108, 463, 25), Triple(114, 465, 25), Triple(190, 424, 25),
+            Triple(193, 469, 25), Triple(221, 473, 43), Triple(438, 185, 12), Triple(439, 122, 12), Triple(207, 472, 25),
+            Triple(215, 461, 25), Triple(MURKROW, 430, 25), Triple(440, 113, 12), Triple(458, 226, 12),
         )
         for ((from, to, level) in conditions) {
             assertEquals(listOf(emptyList(), listOf(to)), listOf(level - 1, level).map { evolutionsAt(from, it) }, "$from")
@@ -94,16 +94,16 @@ class EvolutionsTest {
         assertEquals(listOf(291), evolutionsAt(290, MAX_LEVEL))
         assertEquals(listOf(282), evolutionsAt(281, MAX_LEVEL))
         assertEquals(listOf(362), evolutionsAt(361, MAX_LEVEL))
-        // With a stone, like Honchkrow
-        for (id in listOf(198, 200, 176, 271, 274, 300, 315)) assertEquals(emptyList(), evolutionsAt(id, MAX_LEVEL), "$id")
+        // With a stone, all but Murkrow, which is above
+        for (id in listOf(200, 176, 271, 274, 300, 315)) assertEquals(emptyList(), evolutionsAt(id, MAX_LEVEL), "$id")
     }
 
     @Test
-    fun `happiness is a level, ten above the lowest one of the species, and stones and trades are none`() {
+    fun `happiness is a level, ten above the lowest one of the species but not before 25, and stones and trades are none`() {
         assertEquals(listOf(emptyList(), listOf(169)), listOf(31, 32).map { evolutionsAt(42, it) })
-        assertEquals(listOf(emptyList(), listOf(242)), listOf(11, 12).map { evolutionsAt(113, it) })
+        assertEquals(listOf(emptyList(), listOf(242)), listOf(24, 25).map { evolutionsAt(113, it) })
         assertEquals(listOf(emptyList(), listOf(PIKACHU)), listOf(11, 12).map { evolutionsAt(PICHU, it) })
-        assertEquals(listOf(emptyList(), listOf(196, 197, 470, 471)), listOf(11, 12).map { evolutionsAt(EEVEE, it) })
+        assertEquals(listOf(emptyList(), listOf(196, 197, 470, 471)), listOf(24, 25).map { evolutionsAt(EEVEE, it) })
         assertEquals(listOf(emptyList(), listOf(106, 107, 237)), listOf(19, 20).map { evolutionsAt(TYROGUE, it) })
         assertEquals(listOf(emptyList(), listOf(80)), listOf(36, 37).map { evolutionsAt(79, it) })
         for (id in listOf(PIKACHU, 44, 61, 95, 117, 123, 137, 191)) {
@@ -122,6 +122,26 @@ class EvolutionsTest {
             assertEquals(listOf(later).filter(Pokedex::has), evolutionsOf(id))
             assertEquals(Pokedex.has(later), evolutionsOf(id).isNotEmpty())
         }
+    }
+
+    @Test
+    fun `by happiness or a condition nobody but a baby evolves before level 25, nor is what comes of it met before`() {
+        val evolved = Pokedex.species.filter { it.evolution?.trigger in setOf(EVOLVES_BY_HAPPINESS, EVOLVES_BY_CONDITION) }
+        val (ofBabies, rest) = evolved.partition { Pokedex.species(it.evolution!!.from).baby }
+        assertEquals(setOf(12), ofBabies.map { species -> (1..MAX_LEVEL).first { species in Pokedex.evolutionsAt(species.evolution!!.from, it) } }.toSet())
+        for (species in rest) {
+            val level = maxOf(25, Pokedex.minLevel(species.evolution!!.from) + 10)
+            assertEquals(level, Pokedex.minLevel(species.id), species.name)
+            assertEquals(level, (1..MAX_LEVEL).first { species in Pokedex.evolutionsAt(species.evolution!!.from, it) }, species.name)
+        }
+        // Lopunny, Swoobat and Leavanny
+        assertEquals(listOf(25, 25, 30), listOf(428, 528, 542).map(Pokedex::minLevel))
+    }
+
+    @Test
+    fun `only Nincada leaves something behind, and it is no evolution`() {
+        assertEquals(listOf(290 to 292), Pokedex.species.mapNotNull { species -> Pokedex.shedBy(species.id)?.let { species.id to it.id } })
+        assertEquals(30, Pokedex.minLevel(292))
     }
 
     @Test

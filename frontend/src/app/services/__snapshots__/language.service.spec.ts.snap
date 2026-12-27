@@ -1904,6 +1904,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "battle.streak: ",
   "battle.evolving: {name}",
   "battle.evolved: {evolution},{name}",
+  "battle.shed: {name}",
   "battle.hasEvolved: ",
   "battle.moveLabelNoMax: {name},{pp},{type}",
   "battle.transformed: {name},{rival}",

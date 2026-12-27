@@ -186,8 +186,12 @@ export const GymStore = signalStore(
         patchState(store, { drawn: false, loss: null });
         return true;
       },
-      /** A battle of the league is halfway from now on, until it ends */
+      /**
+       * A battle of the league is halfway from now on, until it ends. The defeat before it and the draw
+       * are old news, even if the player came back to the battle without going through them
+       */
       leagueFighting(): void {
+        patchState(store, { drawn: false, loss: null });
         setLeague(({ run }) => ({ run: run && { ...run, battle: true, blocked: null } }));
       },
       /** What the end of a battle of the league has changed, at once */

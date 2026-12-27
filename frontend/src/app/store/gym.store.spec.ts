@@ -178,6 +178,20 @@ describe('GymStore', () => {
     expect(store.drawn()).toBe(true);
   });
 
+  it('forgets the defeat and the draw to be seen once the next battle starts', async () => {
+    const { store } = await inLeague(runOf({ battle: true }));
+    store.leagueEnded(leagueLossOf(1));
+    // Back to the battle from the defeat, without asking for another draw
+    store.leagueFighting();
+    store.leagueEnded(leagueWinOf({ number: 1 }));
+    expect(store.loss()).toBeNull();
+    expect(store.league()!.run).toMatchObject({ wins: 1, rivals: NEXT_RIVALS });
+
+    store.drawAgain();
+    store.leagueFighting();
+    expect(store.drawn()).toBe(false);
+  });
+
   it('leaves the league, also when the server had already left it', async () => {
     const { store, http } = await inLeague();
     const failed = store.leaveLeague();

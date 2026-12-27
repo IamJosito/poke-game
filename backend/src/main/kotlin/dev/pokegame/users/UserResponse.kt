@@ -28,6 +28,8 @@ data class UserResponse(
     val showLastSeen: Boolean,
     /** What the trainer card tells of the Hall of Fame; not there until they beat the Champion */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val hallOfFame: HallOfFameResponse? = null,
+    /** The same in the hard mode */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hardHallOfFame: HallOfFameResponse? = null,
 )
 
 fun User.toResponse() = UserResponse(
@@ -43,4 +45,5 @@ fun User.toResponse() = UserResponse(
     alwaysShiny,
     showLastSeen,
     hallOfFame,
+    hardHallOfFame,
 )

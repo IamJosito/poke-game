@@ -314,12 +314,20 @@ class AdminResourcesTest {
         exec(dataSource, "INSERT INTO owned_cosmetics (user_id, cosmetic_id) VALUES (2, 'theme:forest'), (2, 'soundStyle:calma')")
         exec(dataSource, "UPDATE users SET theme = 'forest', sound_style = 'calma', card_style = 'classic', language = 'es', starter_pack_given = true WHERE id = 2")
 
-        exec(dataSource, "INSERT INTO league_runs (user_id, difficulty, rivals, copy_ids, started_at) VALUES (2, 'normal', '', '1', now())")
+        exec(dataSource, "INSERT INTO league_runs (user_id, difficulty, rivals, copy_ids, started_at) VALUES (2, 'normal', '', '1', now()), (2, 'hard', '', '1', now())")
+        exec(
+            dataSource,
+            "INSERT INTO battles (user_id, mode, difficulty, copy_ids, state) VALUES (2, 'gym', 'normal', '1', '{}'), (2, 'gym', 'hard', '1', '{}')",
+        )
+        exec(dataSource, "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) VALUES (2, 'normal', 'brock', now()), (2, 'hard', 'brock', now())")
 
         exec(dataSource, "INSERT INTO tournament_runs (user_id, state, started_at) VALUES (2, '{}', now())")
 
         assertEquals("204", post(ash, "/api/admin/users/2/reset"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM league_runs"))
+        assertEquals(0, count(dataSource, "SELECT count(*) FROM battles"))
+        // The medals are kept, those of the hard mode too
+        assertEquals(2, count(dataSource, "SELECT count(*) FROM gym_wins"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM tournament_runs"))
         assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
         assertEquals(0, count(dataSource, "SELECT count(*) FROM pokemon_copies WHERE user_id = 2"))

@@ -40,12 +40,16 @@ data class ChampionReward(val money: Int, val reputation: Int, val item: String,
 data class LeagueRewards(val battles: List<Int>, val repeatBattles: List<Int>, val champion: ChampionReward)
 
 /** The Elite Four and the Champion: five battles in a row against rivals of any region. */
-class League(rivals: LeagueRivals, private val rewards: LeagueRewards) {
+class League(
+    rivals: LeagueRivals,
+    private val rewards: LeagueRewards,
+    difficulty: GymDifficulty = GymDifficulty.NORMAL,
+) {
     val eliteFour: List<LeagueRival> = rivals.eliteFour
     val champions: List<LeagueRival> = rivals.champions
     private val byKey = (eliteFour + champions).associateBy { it.key }
 
-    /** Only one for the five battles: the level of the weakest Pokémon of all those that can come out */
+    /** Only one for the five battles: the level of the weakest Pokémon of all those that can come out, unless there is a cap */
     val requiredLevel: Int
 
     init {
@@ -63,7 +67,7 @@ class League(rivals: LeagueRivals, private val rewards: LeagueRewards) {
         val money = rewards.battles + rewards.repeatBattles + rewards.champion.run { listOf(money, reputation, repeatMoney) }
         require(money.all { it > 0 }) { "a reward of the league is empty" }
         require(HeldItemCatalog.isObject(rewards.champion.item)) { "the item of the Champion is unknown" }
-        requiredLevel = all.minOf { it.minLevel }
+        requiredLevel = if (difficulty.levelCap == null) all.minOf { it.minLevel } else ANY_LEVEL
     }
 
     fun rival(key: String): LeagueRival = byKey.getValue(key)
@@ -71,7 +75,7 @@ class League(rivals: LeagueRivals, private val rewards: LeagueRewards) {
     fun isChampion(rival: LeagueRival): Boolean = champions.any { it.key == rival.key }
 
     /**
-     * Four different ones of any region, from the weakest to the strongest, and then a Champion. Nobody comes out
+     * Four different ones of any region, from the weakest to the strongest, if they are not all alike, and then a Champion. Nobody comes out
      * twice, not even who is in the league of two regions.
      */
     fun draw(random: Random): List<LeagueRival> {

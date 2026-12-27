@@ -72,8 +72,10 @@ data class FriendCard(
     val team: List<Int>,
     /** The ids of the gym leaders they have beaten, which give their medals */
     val beatenLeaders: Set<String>,
+    val beatenHardLeaders: Set<String>,
     val reputation: ReputationState,
     val hallOfFame: HallOfFameResponse?,
+    val hardHallOfFame: HallOfFameResponse?,
 )
 
 sealed interface AddFriendResult {
@@ -243,8 +245,10 @@ class FriendRepository(private val database: Database, private val clock: Clock 
                     caught = speciesCountOf(friendId),
                     team = latestSpeciesOf(friendId, CARD_TEAM),
                     beatenLeaders = beatenLeaders(friendId, GymDifficulty.NORMAL),
+                    beatenHardLeaders = beatenLeaders(friendId, GymDifficulty.HARD),
                     reputation = reputationOf(friendId),
-                    hallOfFame = hallOfFameOf(friendId),
+                    hallOfFame = hallOfFameOf(friendId, GymDifficulty.NORMAL),
+                    hardHallOfFame = hallOfFameOf(friendId, GymDifficulty.HARD),
                 )
             }
     }

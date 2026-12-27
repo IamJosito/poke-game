@@ -97,4 +97,7 @@ export type FriendCard = {
   reputation: Reputation;
   /** Missing until they beat the Champion */
   hallOfFame?: HallOfFame;
+  /** The same two of the hard mode */
+  hardMedals: number[];
+  hardHallOfFame?: HallOfFame;
 };

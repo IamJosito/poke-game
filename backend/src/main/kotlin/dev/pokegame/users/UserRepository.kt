@@ -1,5 +1,6 @@
 package dev.pokegame.users
 
+import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.HallOfFameResponse
 import dev.pokegame.gyms.hallOfFameOf
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,8 @@ data class User(
     val showLastSeen: Boolean = true,
     /** Null until they beat the Champion */
     val hallOfFame: HallOfFameResponse? = null,
+    /** The same in the hard mode */
+    val hardHallOfFame: HallOfFameResponse? = null,
 )
 
 class UserRepository(private val database: Database) {
@@ -118,7 +121,8 @@ class UserRepository(private val database: Database) {
         role = Role.of(this[Users.role]),
         alwaysShiny = this[Users.alwaysShiny],
         showLastSeen = this[Users.showLastSeen],
-        hallOfFame = hallOfFameOf(this[Users.id]),
+        hallOfFame = hallOfFameOf(this[Users.id], GymDifficulty.NORMAL),
+        hardHallOfFame = hallOfFameOf(this[Users.id], GymDifficulty.HARD),
     )
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

@@ -74,6 +74,7 @@ class MigrationTest {
                 battles.copy_ids character varying not null
                 battles.state text not null
                 battles.run_wins integer not null
+                battles.difficulty character varying not null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null

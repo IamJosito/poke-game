@@ -99,6 +99,7 @@ export const GymStore = signalStore(
         const { medals, tiers, league } = gyms.normal;
         patchState(store, {
           gyms: {
+            ...gyms,
             normal: {
               // It opens with the last medal
               league: { ...league, open: league.open || win.allMedals },

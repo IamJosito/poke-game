@@ -55,8 +55,8 @@ import dev.pokegame.friends.liveOriginsOf
 import dev.pokegame.friends.liveRoutes
 import dev.pokegame.friends.offerRoutes
 import dev.pokegame.friends.tellFriendsOfPresence
+import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.GymRepository
-import dev.pokegame.gyms.Gyms
 import dev.pokegame.gyms.gymRoutes
 import dev.pokegame.health.healthRoutes
 import dev.pokegame.idle.Farm
@@ -176,7 +176,7 @@ fun Application.configureApi(
     val admins = AdminRepository(database, clock, noticeHub)
     val prices = PriceRepository(database, clock, noticeHub)
     val zones = BattleZones.load()
-    val gyms = Gyms.load()
+    val gyms = GymLeagues.load()
     val tournament = Tournament.load()
     val battles = BattleRepository(database, zones, gyms, tournament, random, clock)
     val registration = Registration(

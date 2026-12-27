@@ -9,6 +9,12 @@ import kotlinx.serialization.json.Json
 /** How many medals there are */
 const val MEDALS = 8
 
+/** The level asked for where none is */
+internal const val ANY_LEVEL = 1
+
+/** Where its tables are in `resources/gyms` */
+private val GymDifficulty.folder: String get() = if (this == GymDifficulty.NORMAL) "" else "$id/"
+
 /** One of the Pokémon of a leader, always the same: the [species] by its name in the Pokédex. */
 @Serializable
 data class LeaderPokemon(
@@ -31,9 +37,6 @@ data class GymLeader(
 ) {
     val minLevel: Int get() = team.minOf { it.level }
     val maxLevel: Int get() = team.maxOf { it.level }
-
-    /** The level each Pokémon of the player must have: that of the weakest one of the leader */
-    val requiredLevel: Int get() = minLevel
 }
 
 /** What beating a leader pays, apart from the experience; [itemId] is an item to hold. */
@@ -49,10 +52,15 @@ data class GymRewards(val medals: List<MedalReward>, val items: Map<String, Stri
 
 /**
  * The gym leaders, from the weakest to the strongest, the [league] that comes after them and what they all
- * pay, read from `resources/gyms` so they can be tuned without touching the logic.
+ * pay in a [difficulty], read from `resources/gyms` so they can be tuned without touching the logic.
  */
-class Gyms(val leaders: List<GymLeader>, private val rewards: GymRewards, leagueRivals: LeagueRivals) {
-    val league = League(leagueRivals, rewards.league)
+class Gyms(
+    val leaders: List<GymLeader>,
+    private val rewards: GymRewards,
+    leagueRivals: LeagueRivals,
+    private val difficulty: GymDifficulty = GymDifficulty.NORMAL,
+) {
+    val league = League(leagueRivals, rewards.league, difficulty)
 
     init {
         require(leaders.distinctBy { it.id }.size == leaders.size) { "two leaders have the same id" }
@@ -69,6 +77,9 @@ class Gyms(val leaders: List<GymLeader>, private val rewards: GymRewards, league
     }
 
     fun leader(id: String): GymLeader? = leaders.find { it.id == id }
+
+    /** The level each Pokémon of the player must have: that of the weakest one of the leader, unless it is they who are capped */
+    fun requiredLevel(leader: GymLeader): Int = if (difficulty.levelCap == null) leader.minLevel else ANY_LEVEL
 
     fun leadersOf(medal: Int): List<GymLeader> = leaders.filter { it.medal == medal }
 
@@ -95,12 +106,26 @@ class Gyms(val leaders: List<GymLeader>, private val rewards: GymRewards, league
         /** Whether the leaders of [medal] can be fought: those of the first one always, the rest after the one before */
         fun isOpen(medal: Int, medals: Set<Int>): Boolean = medal == 1 || medal - 1 in medals
 
-        fun load(): Gyms = Gyms(read("leaders"), read("rewards"), read("league"))
+        fun load(difficulty: GymDifficulty = GymDifficulty.NORMAL): Gyms = Gyms(
+            read(difficulty, "leaders"),
+            read(difficulty, "rewards"),
+            read(difficulty, "league"),
+            difficulty,
+        )
 
-        private inline fun <reified T> read(name: String): T = Json.decodeFromString(
-            checkNotNull(Gyms::class.java.getResourceAsStream("/gyms/$name.json")) {
+        private inline fun <reified T> read(difficulty: GymDifficulty, name: String): T = Json.decodeFromString(
+            checkNotNull(Gyms::class.java.getResourceAsStream("/gyms/${difficulty.folder}$name.json")) {
                 "$name.json is missing"
             }.use { it.readBytes().decodeToString() },
         )
+    }
+}
+
+/** The gyms of each difficulty: the same leaders with other teams, medals and rewards */
+class GymLeagues(private val all: Map<GymDifficulty, Gyms>) {
+    operator fun get(difficulty: GymDifficulty): Gyms = all.getValue(difficulty)
+
+    companion object {
+        fun load(): GymLeagues = GymLeagues(GymDifficulty.entries.associateWith { Gyms.load(it) })
     }
 }

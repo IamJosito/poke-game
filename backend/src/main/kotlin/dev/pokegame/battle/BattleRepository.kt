@@ -503,8 +503,9 @@ class BattleRepository(
 
     /**
      * Gives up that battle, which saves nothing of it: a story one ends the streak and an arcade
-     * one the series, which is then ranked; one of the league goes back to the first, as losing it, and one of the tournament ends it. The
-     * berries eaten in it are gone, and replaced as in any other ending. One that is over is left as it is. Null when the user has no such battle.
+     * one the series, which is then ranked; one of the league goes back to the first, as losing it, and one of
+     * the tournament ends it. The berries eaten in it are gone, and replaced as in any other ending. One that is
+     * over is left as it is. Null when the user has no such battle.
      */
     suspend fun abandon(userId: Long, battleId: Long): Abandoned? = query {
         lock(userId)

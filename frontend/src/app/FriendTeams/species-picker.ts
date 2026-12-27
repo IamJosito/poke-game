@@ -15,6 +15,7 @@ import { CommonCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { SpriteListDirective, SpritePlaceDirective } from '../shared/SpriteList/sprite-list';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { POKEMON_TYPES } from '../shared/TypeLabel/type-style';
 import { PokemonStore } from '../store/pokemon.store';
@@ -48,7 +49,13 @@ function plain(text: string): string {
   templateUrl: './species-picker.html',
   styleUrl: './species-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, PgIconComponent, TranslatePipe],
+  imports: [
+    NgOptimizedImage,
+    PgIconComponent,
+    SpriteListDirective,
+    SpritePlaceDirective,
+    TranslatePipe,
+  ],
 })
 export class SpeciesPickerComponent {
   protected readonly pokemonStore = inject(PokemonStore);

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { fakeImages } from '../testing/image';
-import { IMAGE_TIMEOUT_MS, ImagePreloaderService } from './image-preloader.service';
+import { PageClock } from '../shared/Standby/page-clock';
+import { ARRIVAL_MS, IMAGE_TIMEOUT_MS, ImagePreloaderService } from './image-preloader.service';
 
 describe('ImagePreloaderService', () => {
   afterEach(() => {
@@ -69,6 +70,30 @@ describe('ImagePreloaderService', () => {
     await finished;
 
     expect(urls()).toEqual(['a']);
+  });
+
+  it('waits for what is about to be seen, but not forever', async () => {
+    vi.useFakeTimers();
+    const { service, images } = setup();
+    const clock = TestBed.inject(PageClock);
+    const seen = vi.fn();
+
+    void service.arrival(['front', 'back'], clock).then(() => seen('both'));
+    images[0].load();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen).not.toHaveBeenCalled();
+    expect(service.has('front')).toBe(true);
+    expect(service.has('back')).toBe(false);
+    images[1].load();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen).toHaveBeenCalledWith('both');
+
+    void service.arrival(['slow'], clock).then(() => seen('none'));
+    await vi.advanceTimersByTimeAsync(ARRIVAL_MS - 1);
+    expect(seen).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(seen).toHaveBeenLastCalledWith('none');
+    expect(service.has('slow')).toBe(false);
   });
 
   it('creates real images by default', () => {

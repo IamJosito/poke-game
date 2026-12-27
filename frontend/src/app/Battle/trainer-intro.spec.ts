@@ -17,6 +17,7 @@ import { BattleComponent, ONGOING_KEY } from './battle.component';
 import { BattleDirector } from './battle-director';
 import { TrainerIntroComponent } from './trainer-intro';
 import { presentationOf, TrainerPresentation, trainerText } from './trainer-presentation';
+import { fakeImages } from '../testing/image';
 
 const LEADER: TrainerPresentation = {
   name: 'MISTY',
@@ -172,6 +173,7 @@ describe('BattleComponent with a trainer', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         { provide: CALM_MOTION, useValue: () => calm },
         { provide: NO_MOTION, useValue: () => calm },
         { provide: PHONE_SCREEN, useValue: () => phone },

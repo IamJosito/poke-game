@@ -38,7 +38,7 @@ describe('ReflexCatchComponent', () => {
   } = {}) {
     storeSession();
     vi.spyOn(Math, 'random').mockReturnValue(0);
-    const { images, provider } = fakeImages({ automatic });
+    const { images, provider } = fakeImages({ cached: automatic });
     const confetti = { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -182,14 +182,20 @@ describe('ReflexCatchComponent', () => {
     const game = await setup({ automatic: false });
     await game.meet();
     const button = () => game.find<HTMLButtonElement>('[data-start]')!;
+    const names = () => game.images.map(({ src }) => src.split('/').at(-1));
 
-    expect(game.images.map(({ src }) => src.split('/').at(-1))).toEqual(['1.png', '100.png']);
-    expect(button().disabled).toBe(true);
-    expect(game.message()).toBe('Loading details...');
+    // The Pokémon does not appear without its own
+    expect(names()).toEqual(['1.png']);
+    expect(game.encounter.wild()).toBeNull();
 
     game.images[0].load();
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(names()).toEqual(['1.png', '100.png']);
+    });
     await game.fixture.whenStable();
     expect(button().disabled).toBe(true);
+    expect(game.message()).toBe('Loading details...');
 
     game.images[1].load();
     await vi.waitFor(() => {

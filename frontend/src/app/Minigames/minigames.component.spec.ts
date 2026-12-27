@@ -13,6 +13,7 @@ import { storeSession } from '../testing/session';
 import { settle } from '../testing/inventory';
 import { MinigamesComponent } from './minigames.component';
 import { captureResultOf, capturesOf, copyOf, flushEncounter } from '../testing/captures';
+import { fakeImages } from '../testing/image';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
 
@@ -25,7 +26,12 @@ describe('MinigamesComponent', () => {
   beforeEach(() => {
     storeSession(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
+      ],
     });
   });
 

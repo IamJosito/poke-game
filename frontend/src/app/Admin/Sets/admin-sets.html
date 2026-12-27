@@ -100,7 +100,12 @@
         <li class="pg-li !min-h-14" [attr.data-starting-line]="line.key">
           <span class="flex w-10 justify-center" aria-hidden="true">
             @if (line.sprite) {
-              <img [src]="line.sprite" alt="" class="h-9 w-9 [image-rendering:pixelated]" />
+              <img
+                [src]="line.sprite"
+                alt=""
+                loading="lazy"
+                class="h-9 w-9 [image-rendering:pixelated]"
+              />
             } @else {
               <span class="text-2xl font-extrabold">{{ line.symbol }}</span>
             }

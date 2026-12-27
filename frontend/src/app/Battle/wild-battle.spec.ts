@@ -20,6 +20,7 @@ import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { BattleComponent, ONGOING_KEY } from './battle.component';
 import { BattleDirector } from './battle-director';
+import { fakeImages } from '../testing/image';
 
 const TURN = `${BATTLES_URL}/7/turn`;
 
@@ -122,6 +123,7 @@ describe('BattleComponent against a wild Pokémon', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap({ mode: 'wild' }) } },

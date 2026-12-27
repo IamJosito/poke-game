@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, model } fr
 import { isLocked, PokemonCopy } from '../../../models/capture.model';
 import { CaptureStore } from '../../../store/capture.store';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
+import { SpriteListDirective, SpritePlaceDirective } from '../../SpriteList/sprite-list';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { MiniSpriteComponent } from './mini-sprite';
 import { SpeciesNames } from './trade-names';
@@ -18,6 +19,7 @@ import { SpeciesNames } from './trade-names';
       <ng-container [ngTemplateOutlet]="legend" />
     }
     <div
+      appSpriteList
       class="-mx-1 overflow-auto p-1"
       [class.fill]="fill()"
       [style.height.px]="height()"
@@ -37,6 +39,8 @@ import { SpeciesNames } from './trade-names';
           @for (copy of copies(); track copy.id) {
             @let locked = isLocked(copy);
             <button
+              appSpritePlace
+              #place="spritePlace"
               type="button"
               class="pg-slot !px-0.5 !py-1 disabled:cursor-not-allowed"
               [class.pg-sel]="selected()?.id === copy.id"
@@ -54,12 +58,16 @@ import { SpeciesNames } from './trade-names';
                   <app-pg-icon [name]="locked ? 'lock' : 'workshop'" [size]="12" />
                 </span>
               }
-              <app-mini-sprite
-                [pokemonId]="copy.pokemonId"
-                [shiny]="!!copy.shiny"
-                [size]="spriteSize()"
-                [style.opacity]="locked || copy.working ? 0.5 : null"
-              />
+              <span class="flex shrink-0 justify-center" [style.height.px]="spriteSize()">
+                @if (place.near()) {
+                  <app-mini-sprite
+                    [pokemonId]="copy.pokemonId"
+                    [shiny]="!!copy.shiny"
+                    [size]="spriteSize()"
+                    [style.opacity]="locked || copy.working ? 0.5 : null"
+                  />
+                }
+              </span>
               <span class="max-w-full shrink-0 truncate">{{ names.of(copy.pokemonId) }}</span>
               <small class="whitespace-nowrap tabular-nums">{{
                 locked
@@ -93,7 +101,14 @@ import { SpeciesNames } from './trade-names';
     </ng-template>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MiniSpriteComponent, NgTemplateOutlet, PgIconComponent, TranslatePipe],
+  imports: [
+    MiniSpriteComponent,
+    NgTemplateOutlet,
+    PgIconComponent,
+    SpriteListDirective,
+    SpritePlaceDirective,
+    TranslatePipe,
+  ],
   styles: `
     @media (min-width: 768px) {
       .fill {

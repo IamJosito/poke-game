@@ -127,13 +127,17 @@
           >
             <div editorHeader class="-mb-0.5 flex flex-col gap-2.5">
               <div class="flex h-14 items-center gap-2 md:gap-3.5">
-                <img
-                  [ngSrc]="shown.sprite"
-                  [alt]="shown.name"
-                  width="96"
-                  height="96"
-                  class="pg-pixel h-14 w-14 shrink-0 object-contain"
-                />
+                <!-- A new image per Pokémon, so the previous one never shows under the new name -->
+                @for (url of [shown.sprite]; track url) {
+                  <img
+                    [ngSrc]="url"
+                    loading="eager"
+                    [alt]="shown.name"
+                    width="96"
+                    height="96"
+                    class="pg-pixel h-14 w-14 shrink-0 object-contain"
+                  />
+                }
                 <div class="min-w-0 flex-1">
                   <h2 class="m-0 truncate" data-name>{{ shown.name }}</h2>
                   <div class="mt-0.5 flex gap-1.5" data-types>

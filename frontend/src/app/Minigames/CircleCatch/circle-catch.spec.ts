@@ -32,6 +32,7 @@ import { flushEffects } from '../../testing/effects';
 import { flushInventory, inventoryOf, settle } from '../../testing/inventory';
 import { INVENTORY_URL } from '../../services/inventory.service';
 import { Inventory } from '../../models/inventory.model';
+import { fakeImages } from '../../testing/image';
 
 describe('CircleCatchComponent', () => {
   afterEach(() => {
@@ -102,6 +103,7 @@ describe('CircleCatchComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeImages({ cached: true }).provider,
         provideRouter([]),
         WildEncounter,
         { provide: CaptureAnimator, useValue: animator },

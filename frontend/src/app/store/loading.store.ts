@@ -113,10 +113,9 @@ export const LoadingStore = signalStore(
       }
       patchState(store, { progress: DATA_PROGRESS });
 
-      const pokemons = pokemonStore.pokemons();
-      // The artworks are left out, as they weigh too much together: each one arrives with its Pokémon
+      // Nothing of the species themselves, which are too many together: each page brings the sprites
+      // it is about to show, and whatever plays with a Pokémon waits for its images
       const urls = [
-        ...pokemons.map(({ spriteUrl }) => spriteUrl),
         // The scenes of the home and the access screens
         ...['dia', 'noche', 'mapa', 'ghost'].map((name) => `assets/ui/${name}.png`),
         // So a landscape and the types are there the moment a Pokémon appears

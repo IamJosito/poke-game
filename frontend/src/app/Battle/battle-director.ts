@@ -94,8 +94,6 @@ const READ_MS = 520;
 export const COINS = 7;
 const SIDES: SideId[] = ['PLAYER', 'RIVAL'];
 const STRUGGLE = 'struggle';
-/** The most that a new look is waited for, at x1: then it comes when it can */
-const LOOK_MS = 800;
 
 /** How long the banner of an ability or an item stays, at x1 */
 const BANNER_MS = 3000;
@@ -464,6 +462,8 @@ export class BattleDirector {
       this.resetSide('PLAYER');
       this.resetSide('RIVAL');
       this.hide(['foe', 'me', 'foebox', 'mebox']);
+      const sprites = this.bring(SIDES.map((side) => this.lookOf(side)));
+      sprites.catch(ignoreStop);
       const top = this.el('wipeT');
       const bottom = this.el('wipeB');
       this.play('whoosh');
@@ -476,6 +476,7 @@ export class BattleDirector {
       );
       const rival = this.sideName('RIVAL');
       if (wild) {
+        await sprites;
         const image = this.image('RIVAL');
         gsap.set(image, { scale: 1, x: 380, filter: 'brightness(0.15)' });
         await this.go(
@@ -492,6 +493,7 @@ export class BattleDirector {
         await this.say('battle.wild', { name: rival });
       } else if (presented) {
         await this.introduce(presented);
+        await sprites;
         await this.leaveAndSendOut(presented.name);
       } else {
         const trainer = this.trainerName();
@@ -547,6 +549,7 @@ export class BattleDirector {
       // The evolutions are told after the result, as in the games
       const evolutions = events.filter((event) => event.type === 'evolution');
       const rewards = events.find((event) => event.type === 'rewards') ?? null;
+      evolutions.forEach((event) => void this.fetch(this.evolutionImages(event)));
       const asked = await this.tellAll(answer);
       if (battle.phase === 'ENDED') {
         this.turns.clear();
@@ -1694,16 +1697,27 @@ export class BattleDirector {
     }
   }
 
+  /** The sprite of the Pokémon of a side, as it is or with these `changes` */
+  private lookOf(side: SideId, changes: Partial<BattleMember> = {}): string {
+    return spriteOf({ ...this.active(side), ...changes }, { back: side === 'PLAYER' });
+  }
+
+  private fetch(urls: string[]): Promise<void> {
+    return this.images.preload(urls, { concurrency: urls.length });
+  }
+
+  /** Waits for the sprites of what is about to be seen, but not forever */
+  private bring(urls: string[]): Promise<void> {
+    return this.hold(this.images.arrival(urls, this.clock));
+  }
+
   /** The new look of a Pokémon, with these `changes`, comes out of a flash once its sprite is there to be seen */
   private async changeLook(
     side: SideId,
     changes: Partial<BattleMember>,
     show = () => this.patch(side, changes),
   ): Promise<void> {
-    const look = spriteOf({ ...this.active(side), ...changes }, { back: side === 'PLAYER' });
-    const late = this.wait(LOOK_MS);
-    late.catch(ignoreStop);
-    await this.hold(Promise.race([this.images.preload([look], { concurrency: 1 }), late]));
+    await this.bring([this.lookOf(side, changes)]);
     show();
     this.render();
     await this.go(
@@ -1849,6 +1863,8 @@ export class BattleDirector {
     const old = this.active(side);
     const trainer = this.trainerName();
     this.takeDoll(side);
+    const next = (side === 'PLAYER' ? this.shown()!.player : this.shown()!.rival).members[to];
+    void this.fetch([this.lookOf(side, { ...next, transformedInto: undefined, sprite, disguise })]);
     if (old.hp > 0) {
       await (side === 'PLAYER'
         ? this.say('battle.comeBack', { name: this.name(old) })
@@ -2001,6 +2017,7 @@ export class BattleDirector {
   /** The ball flies, opens, the Pokémon appears and its box slides in */
   private async sendOut(side: SideId, said: Promise<void>): Promise<void> {
     said.catch(ignoreStop);
+    await this.bring([this.lookOf(side)]);
     await this.throwBall(side);
     await this.appear(this.image(side));
     if (side === 'RIVAL') {
@@ -2131,6 +2148,7 @@ export class BattleDirector {
     }
     const result = this.result();
     for (const evolution of evolutions) {
+      await this.bring(this.evolutionImages(evolution));
       this.result.set(null);
       await this.evolve(evolution);
     }
@@ -2375,12 +2393,26 @@ export class BattleDirector {
     }
   }
 
+  private evolutionSprites({ index, from, to }: EventOf<'evolution'>): {
+    from: string;
+    to: string;
+  } {
+    const { shiny } = this.shown()!.player.members[index];
+    return { from: battleSprite(from, { shiny }), to: battleSprite(to, { shiny }) };
+  }
+
+  /** Those of the evolution and, for the battlefield behind it, the new one from the back */
+  private evolutionImages(event: EventOf<'evolution'>): string[] {
+    const { from, to } = this.evolutionSprites(event);
+    const { shiny } = this.shown()!.player.members[event.index];
+    return [from, to, battleSprite(event.to, { shiny, back: true })];
+  }
+
   /** The silhouettes take turns ever faster, and the new species is revealed. It cannot be stopped */
   private async evolve(event: EventOf<'evolution'>): Promise<void> {
     const member = this.shown()!.player.members[event.index];
     const view: EvolutionView = {
-      from: battleSprite(event.from, { shiny: member.shiny }),
-      to: battleSprite(event.to, { shiny: member.shiny }),
+      ...this.evolutionSprites(event),
       done: false,
       fromName: (member.nickname || this.species(event.from)).toLocaleUpperCase(),
       toName: this.species(event.to).toLocaleUpperCase(),

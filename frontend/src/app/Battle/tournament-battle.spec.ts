@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -250,7 +251,8 @@ describe('BattleComponent in the tournament', () => {
     http.expectNone(CAPTURES_URL);
     http.expectNone(HELD_ITEMS_URL);
     // A reload here goes back to the bracket rather than on to the next battle
-    expect(sessionStorage.getItem(ONGOING_KEY)).not.toBeNull();
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+    expect(TestBed.inject(Location).path()).toBe('/battles/tournament/bracket');
     expect(snapshotHtml(find('app-tournament-result')!)).toMatchSnapshot();
   });
 

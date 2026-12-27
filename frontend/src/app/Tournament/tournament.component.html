@@ -2,7 +2,7 @@
   <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'tournament.intro' | translate }}</p>
 
   <div
-    class="flex h-full flex-col p-3 text-[15px] font-medium leading-[1.3] md:min-h-[600px] md:px-6 md:pb-5 md:pt-3.5"
+    class="flex flex-col p-3 text-[15px] font-medium leading-[1.3] md:h-full md:min-h-[600px] md:px-6 md:pb-5 md:pt-3.5"
   >
     @if (store.tournament()) {
       <div
@@ -17,7 +17,7 @@
             class="pg-pixel absolute bottom-3.5 left-1/2 h-24 w-24 -translate-x-1/2 md:bottom-10 md:h-48 md:w-48"
           />
         </div>
-        <div class="flex min-h-0 flex-col gap-3 md:gap-3.5">
+        <div class="flex flex-col gap-3 md:gap-3.5">
           <section class="pg-card flex flex-col gap-2.5 md:gap-3">
             <div>
               @for (rule of rules; track rule.label) {

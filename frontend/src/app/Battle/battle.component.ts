@@ -13,7 +13,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { loadHeldItems } from '../catalog/held-items';
@@ -157,6 +157,7 @@ export class BattleComponent implements CanLeave {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly location = inject(Location);
   private readonly clock = inject(PageClock);
 
   protected readonly throws = inject(BattleThrow);
@@ -720,9 +721,12 @@ export class BattleComponent implements CanLeave {
       (total, event) => total + (event.type === 'experience' ? event.amount : 0),
       0,
     );
-    // A reload in the result of the tournament goes back to its bracket, not on to the next battle
-    if (answer.battle.phase === 'ENDED' && !this.tournament) {
+    if (answer.battle.phase === 'ENDED') {
       this.forget();
+      if (this.tournament) {
+        // A reload in the result, or going back to it, finds the bracket rather than the next battle
+        this.location.replaceState(TOURNAMENT_BRACKET_PATH);
+      }
     } else {
       this.remember();
     }

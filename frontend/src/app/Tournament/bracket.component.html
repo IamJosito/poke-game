@@ -4,26 +4,25 @@
       {{ roundKey('final', round()) | translate }}
     }
   </p>
-  @if (store.run(); as run) {
-    @if (!phone()) {
-      <div screenTitle class="flex items-center gap-3">
-        @if (news() === null) {
-          <span class="flex items-center gap-2.5" data-rival
-            ><span class="pg-mut">{{ 'tournament.yourRival' | translate }}</span
-            ><b>{{ rival() }}</b></span
-          >
-          <a class="pg-btn" routerLink="/battle" [queryParams]="{ mode: 'tournament' }" data-battle>
-            <app-pg-icon name="fight" [size]="18" />{{
-              (run.battle ? 'tournament.goOnBattle' : 'tournament.fight') | translate
-            }}
-          </a>
-        } @else {
-          <button type="button" class="pg-btn pg-sec" (click)="store.seen()" data-skip>
-            {{ 'league.skip' | translate }}<app-pg-icon name="arrow" [size]="18" />
-          </button>
-        }
-      </div>
-    }
+  <!-- A single node, or it would not reach its place in the header -->
+  @if (phone() ? null : store.run(); as run) {
+    <div screenTitle class="flex items-center gap-3">
+      @if (news() === null) {
+        <span class="flex items-center gap-2.5" data-rival
+          ><span class="pg-mut">{{ 'tournament.yourRival' | translate }}</span
+          ><b>{{ rival() }}</b></span
+        >
+        <a class="pg-btn" routerLink="/battle" [queryParams]="{ mode: 'tournament' }" data-battle>
+          <app-pg-icon name="fight" [size]="18" />{{
+            (run.battle ? 'tournament.goOnBattle' : 'tournament.fight') | translate
+          }}
+        </a>
+      } @else {
+        <button type="button" class="pg-btn pg-sec" (click)="store.seen()" data-skip>
+          {{ 'league.skip' | translate }}<app-pg-icon name="arrow" [size]="18" />
+        </button>
+      }
+    </div>
   }
 
   <div

@@ -1,4 +1,9 @@
 <app-screen [heading]="'teamPicker.title' | translate" backLink="/leaders" [backQuery]="query()">
+  @if (cap()) {
+    <span screenHeadingNote class="pg-tag pg-gold ml-2 align-middle" data-hard>{{
+      'gyms.hard' | translate
+    }}</span>
+  }
   @if (league(); as league) {
     <p screenSubtitle class="pg-mut m-0 text-[13px] md:hidden" data-against>
       {{

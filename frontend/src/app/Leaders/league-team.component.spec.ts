@@ -135,6 +135,7 @@ describe('LeagueTeamComponent', () => {
     const gyms = hardGymsOf(LEADERS_BY_MEDAL);
     const { byUrl, text, enter, stable, store } = await setup({ gyms, hard: true });
     expect(text('[data-count]')).toBe('2 / 6');
+    expect(text('[data-hard]')).toBe('Hard');
     expect(text('[data-chosen]')).toContain('60 → 50');
     expect(text('[data-note]')).toContain('Those above level 50 battle at level 50.');
     expect(text('app-league-facts')).toContain('Maximum level50');

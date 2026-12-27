@@ -13,7 +13,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { loadHeldItems } from '../catalog/held-items';
@@ -51,6 +51,8 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
 import { InventoryStore } from '../store/inventory.store';
+import { TournamentStore } from '../store/tournament.store';
+import { defeatText, roundKey, TOURNAMENT_BRACKET_PATH } from '../Tournament/rounds';
 import { STARTER_PAGE, StarterStore } from '../store/starter.store';
 import { BallPickerComponent } from './ball-picker';
 import { BattleDirector, COINS } from './battle-director';
@@ -79,12 +81,16 @@ import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
+import { TournamentResultComponent } from './tournament-result';
+import { TournamentVictoryComponent } from './tournament-victory';
 import {
   faceOf,
   GYM_SCENE,
   LEAGUE_SCENE,
   leaderName,
   leagueTitle,
+  rivalOf,
+  TOURNAMENT_SCENE,
   trainerText,
 } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
@@ -92,7 +98,7 @@ import { WildResultComponent } from './wild-result';
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
 
-/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild|gym|league`, with `&zone=` or, in a gym, `&leader=` */
+/** The battle screen, reached by URL: `/battle?mode=story|arcade|wild|gym|league|tournament`, with `&zone=` or, in a gym, `&leader=` */
 @Component({
   selector: 'app-battle',
   templateUrl: './battle.component.html',
@@ -135,6 +141,8 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     GymMedalComponent,
     GymResultComponent,
     HpBoxComponent,
+    TournamentResultComponent,
+    TournamentVictoryComponent,
     WildResultComponent,
   ],
 })
@@ -149,6 +157,7 @@ export class BattleComponent implements CanLeave {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly location = inject(Location);
   private readonly clock = inject(PageClock);
 
   protected readonly throws = inject(BattleThrow);
@@ -156,6 +165,7 @@ export class BattleComponent implements CanLeave {
   private readonly species = signal<PokedexCatalog | null>(null);
   private readonly inventory = inject(InventoryStore);
   private readonly starter = inject(StarterStore);
+  private readonly tournaments = inject(TournamentStore);
 
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly mode: BattleMode = modeOf(this.query.get('mode'));
@@ -171,24 +181,33 @@ export class BattleComponent implements CanLeave {
   protected readonly gym = this.mode === 'gym';
   /** One of the five of the Elite Four and the Champion, which waits when it is left */
   protected readonly league = this.mode === 'league';
+  /** One of the tournament, with Pokémon that are lent, which waits as well */
+  protected readonly tournament = this.mode === 'tournament';
+  /** Leaving it is not giving it up */
+  protected readonly waits = this.league || this.tournament;
   protected readonly rarityKey = rarityKey;
   protected readonly phone = inject(PHONE_SCREEN)();
-  /** Where the way out goes: the league, the leaders, the zones of what is fought, or the Arcade */
-  protected readonly exitLink = this.league
-    ? '/leaders/league'
-    : this.gym
-      ? '/leaders'
-      : this.mode === 'arcade'
-        ? '/arcade'
-        : this.wild
-          ? '/battles/wild'
-          : '/battles/trainers';
+  /** Where the way out goes: the bracket, the league, the leaders, the zones of what is fought, or the Arcade */
+  protected readonly exitLink = this.tournament
+    ? TOURNAMENT_BRACKET_PATH
+    : this.league
+      ? '/leaders/league'
+      : this.gym
+        ? '/leaders'
+        : this.mode === 'arcade'
+          ? '/arcade'
+          : this.wild
+            ? '/battles/wild'
+            : '/battles/trainers';
   protected readonly scene = computed(() => {
     if (this.gym) {
       return GYM_SCENE;
     }
     if (this.league) {
       return LEAGUE_SCENE;
+    }
+    if (this.tournament) {
+      return TOURNAMENT_SCENE;
     }
     const zone = this.zone();
     return zone && this.store.error() !== 'noZone' ? `pg-${zone}` : this.director.scene();
@@ -269,11 +288,18 @@ export class BattleComponent implements CanLeave {
   protected readonly champion = computed(() =>
     this.director.evolution() ? null : (this.director.result()?.league?.end.hallOfFame ?? null),
   );
-  /** There is nothing to give up any more, and the medal or the Hall of Fame are all there is to see */
-  protected readonly crowned = computed(() => this.medal() !== null || !!this.champion());
+  /** The tournament has just been won, which does too */
+  protected readonly cup = computed(() => !!this.director.result()?.tournament?.end.champion);
+  /** There is nothing to give up any more, and the medal, the Hall of Fame or the trophy are all there is to see */
+  protected readonly crowned = computed(
+    () => this.medal() !== null || !!this.champion() || this.cup(),
+  );
   protected readonly heading = computed((): TranslationKey => {
     if (this.champion()) {
       return 'league.hall';
+    }
+    if (this.cup()) {
+      return 'battles.tournament';
     }
     if (this.medal() !== null) {
       return this.phone ? 'gyms.medalHeading' : 'nav.leaders';
@@ -285,6 +311,9 @@ export class BattleComponent implements CanLeave {
     const { leader, league } = this.store.battle() ?? {};
     if (league) {
       return this.language.translate('league.leaveBattle');
+    }
+    if (this.tournament) {
+      return this.language.translate('tournament.leaveBattle');
     }
     return leader
       ? this.language.translate('battle.leaveGym', { name: leaderName(leader, this.language) })
@@ -346,8 +375,15 @@ export class BattleComponent implements CanLeave {
     if (!battle.trainer) {
       return null;
     }
+    if (battle.tournament && this.cup()) {
+      return this.language.translate(roundKey('final', battle.tournament.round));
+    }
     const trainer = this.director.trainerLabel();
     const versus = this.language.translate(trainerText(battle, 'versus'), { trainer });
+    if (battle.tournament) {
+      const round = this.language.translate(roundKey('short', battle.tournament.round));
+      return `${versus} · ${this.language.translate('battles.tournament')} · ${round}`;
+    }
     if (battle.league) {
       const { champion, number } = battle.league;
       const title = this.language.translate(leagueTitle(champion, faceOf(battle.league).woman));
@@ -370,6 +406,11 @@ export class BattleComponent implements CanLeave {
     if (battle.league) {
       const name = faceOf(battle.league).name[this.language.language()];
       return `${name} · ${this.language.translate('league.of', { number: battle.league.number })}`;
+    }
+    if (battle.tournament) {
+      const round = this.language.translate(roundKey('short', battle.tournament.round));
+      const name = rivalOf(battle.tournament).name[this.language.language()];
+      return this.cup() ? round : `${name} · ${round}`;
     }
     if (battle.leader) {
       return this.language.translate('gyms.of', {
@@ -458,7 +499,7 @@ export class BattleComponent implements CanLeave {
       // What was being played cannot be had back
       if (ongoing) {
         this.forget();
-        void this.router.navigateByUrl(this.league ? this.exitLink : '/');
+        void this.router.navigateByUrl(this.waits ? this.exitLink : '/');
       } else if (this.store.error() === 'badTeam') {
         // Who cannot go is told where the team is chosen
         void this.router.navigateByUrl(this.teamLink, { replaceUrl: true });
@@ -468,9 +509,9 @@ export class BattleComponent implements CanLeave {
       }
       return;
     }
-    // One of the league may have been left halfway, even in another session
-    const halfway = this.league && battle.version > 1;
-    if (halfway) {
+    // One of the league or the tournament may have been left halfway, even in another session
+    const halfway = this.waits && battle.version > 1;
+    if (halfway && this.league) {
       this.gained = leagueGained(battle);
     }
     this.zone.set(battle.zone ?? null);
@@ -509,6 +550,9 @@ export class BattleComponent implements CanLeave {
     if (this.league) {
       return this.store.startLeague();
     }
+    if (this.tournament) {
+      return this.store.startTournament();
+    }
     return this.gym
       ? this.store.startGym(this.asked.leader ?? '')
       : this.store.start(this.mode, this.zone());
@@ -539,7 +583,7 @@ export class BattleComponent implements CanLeave {
     this.answerLeave(false);
   }
 
-  /** Out of a battle of the league, which the server keeps as it is */
+  /** Out of a battle of the league or the tournament, which the server keeps as it is */
   protected pause(): void {
     this.abandoned = true;
     this.forget();
@@ -559,6 +603,10 @@ export class BattleComponent implements CanLeave {
     }
     this.abandoned = true;
     void this.tellBerries(berries, members);
+    const loss = this.tournament ? this.tournaments.loss() : null;
+    if (loss) {
+      this.toasts.success(defeatText(loss, this.language));
+    }
     this.forget();
     // Nothing goes on behind what was opened
     this.director.destroy();
@@ -675,6 +723,10 @@ export class BattleComponent implements CanLeave {
     );
     if (answer.battle.phase === 'ENDED') {
       this.forget();
+      if (this.tournament) {
+        // A reload in the result, or going back to it, finds the bracket rather than the next battle
+        this.location.replaceState(TOURNAMENT_BRACKET_PATH);
+      }
     } else {
       this.remember();
     }

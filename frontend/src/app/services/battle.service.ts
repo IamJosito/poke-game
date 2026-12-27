@@ -48,6 +48,11 @@ export class BattleService {
     return this.http.post<Battle>(BATTLES_URL, { mode: 'league' });
   }
 
+  /** The battle of the round of the tournament, or that one as it is if it is halfway. 409 `NO_TOURNAMENT` in none */
+  startTournament(): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, { mode: 'tournament' });
+  }
+
   turn(id: Battle['id'], version: number, action: BattleAction): Observable<TurnResponse> {
     return this.http.post<TurnResponse>(`${BATTLES_URL}/${id}/turn`, { version, action });
   }
@@ -57,7 +62,7 @@ export class BattleService {
     return this.http.get<Battle>(`${BATTLES_URL}/current`, { params: { mode } });
   }
 
-  /** Gives it up, and tells how the berries eaten in it were left; one of the league is lost */
+  /** Gives it up, and tells how the berries eaten in it were left; one of the league or of the tournament is lost */
   abandon(id: Battle['id']): Observable<AbandonedBattle> {
     return this.http.delete<AbandonedBattle>(`${BATTLES_URL}/${id}`);
   }

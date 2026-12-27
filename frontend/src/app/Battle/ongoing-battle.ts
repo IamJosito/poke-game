@@ -25,19 +25,21 @@ export function leagueGained(battle: Battle): number {
   return kept?.id === battle.id ? kept.gained : 0;
 }
 
+/** Those an address can ask for, besides the story */
+const MODES = ['arcade', 'wild', 'gym', 'league', 'tournament'] as const;
+
 export function modeOf(asked: string | null): BattleMode {
-  return asked === 'arcade' || asked === 'wild' || asked === 'gym' || asked === 'league'
-    ? asked
-    : 'story';
+  return MODES.find((mode) => mode === asked) ?? 'story';
 }
 
-/** What an address asks for besides the mode: the zone or, in a gym, the leader. The Arcade and the league have none */
+/** What an address asks for besides the mode: the zone or, in a gym, the leader. The Arcade, the league and the tournament have none */
 export function placeOf(
   mode: BattleMode,
   asked: { get(name: string): string | null },
 ): Pick<Ongoing, 'zone' | 'leader'> {
   const name = mode === 'gym' ? 'leader' : 'zone';
-  const place = mode === 'arcade' || mode === 'league' ? null : asked.get(name);
+  const place =
+    mode === 'arcade' || mode === 'league' || mode === 'tournament' ? null : asked.get(name);
   return place ? { [name]: place } : {};
 }
 

@@ -44,11 +44,12 @@ export type RivalFace = Pick<LeagueRival, 'name' | 'sprite' | 'box' | 'woman'> &
   type: PokemonType | null;
 };
 
-/** A class of nameless trainers; with several sprites, any of them will do */
+/** A class of nameless trainers. With several sprites, a man's and a woman's; `boxes` are as the `box` of a leader, one per sprite */
 export type NpcRival = {
   id: string;
   name: Record<Language, string>;
   sprites: string[];
+  boxes: LeagueRival['box'][];
 };
 
 /** The designs of the trainer card, each one drawn by its own component */

@@ -1,0 +1,57 @@
+// The trophy of the tournament, with its light behind and the team around
+.bt-cup::before {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgb(255 220 120 / 0.15),
+    rgb(8 12 34 / 0.8) 75%
+  ) !important;
+}
+.bt-cup > .pg-rays {
+  left: 50%;
+  top: 44%;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+}
+.bt-cup-mon {
+  position: absolute;
+  margin-left: -73px;
+}
+.bt-cup-trophy {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  z-index: 2;
+  margin-left: -112px;
+}
+.bt-cup-trophy img {
+  width: 224px;
+  height: 224px;
+  max-width: none;
+}
+.pg-gm .bt-cup > .pg-rays {
+  width: 400px;
+  height: 400px;
+  margin: -200px 0 0 -200px;
+}
+.pg-gm .bt-cup-mon {
+  margin-left: -52px;
+}
+.pg-gm .bt-cup-trophy {
+  top: 30%;
+  margin-left: -64px;
+}
+.pg-gm .bt-cup-trophy img {
+  width: 128px;
+  height: 128px;
+}
+// Stopped by the page when nothing moves
+:root:not([data-motion='reduced']) .bt-cup-mon {
+  animation: btCupIn 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+@keyframes btCupIn {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}

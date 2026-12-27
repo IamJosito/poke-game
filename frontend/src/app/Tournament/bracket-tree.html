@@ -1,0 +1,64 @@
+@for (column of columns(); track column.key) {
+  <section class="contents" [attr.aria-label]="roundKey('final', column.round) | translate">
+    <b
+      class="pg-over absolute top-0 whitespace-nowrap text-center !text-[12px]"
+      [style.left.px]="column.left"
+      [style.width.px]="column.width"
+      [style.color]="column.round === round() ? 'var(--gold)' : null"
+      [attr.data-head]="column.round"
+      >{{ roundKey('short', column.round) | translate }}</b
+    >
+    @for (battle of column.battles; track $index) {
+      <div
+        class="absolute z-[2] flex flex-col gap-1.5"
+        [style.left.px]="column.left"
+        [style.top.px]="battle.top"
+        [attr.data-round]="column.round"
+      >
+        @for (slot of battle.slots; track $index) {
+          <app-entrant-slot
+            class="h-[30px]"
+            [style.width.px]="column.width"
+            [slot]="slot"
+            [size]="column.size"
+          />
+        }
+      </div>
+      @for (line of battle.lines; track $index) {
+        <i
+          class="absolute bg-[var(--line2)]"
+          [style.left.px]="line.left"
+          [style.top.px]="line.top"
+          [style.width.px]="line.width"
+          [style.height.px]="line.height"
+        ></i>
+      }
+      @for (line of battle.won; track $index) {
+        <i
+          class="absolute z-[1] bg-[var(--gold)]"
+          [style.left.px]="line.left"
+          [style.top.px]="line.top"
+          [style.width.px]="line.width"
+          [style.height.px]="line.height"
+          data-won
+        ></i>
+      }
+    }
+  </section>
+}
+<section
+  class="pg-panel absolute left-[434px] top-[168px] z-[2] flex h-[224px] w-[152px] flex-col items-center justify-between gap-1.5 !border-[var(--gold)] !px-2.5 !py-3"
+  data-round="4"
+>
+  <img
+    src="/assets/ui/sprites/trofeo.png"
+    alt=""
+    width="64"
+    height="64"
+    class="pg-pixel h-16 w-16"
+  />
+  <b class="text-[17px]">{{ 'tournamentRounds.final4' | translate }}</b>
+  <app-entrant-slot class="h-[34px] w-[124px]" [slot]="final()[0]" size="none" />
+  <b class="pg-mut text-[13px]">{{ 'tournament.versus' | translate }}</b>
+  <app-entrant-slot class="h-[34px] w-[124px]" [slot]="final()[1]" size="none" />
+</section>

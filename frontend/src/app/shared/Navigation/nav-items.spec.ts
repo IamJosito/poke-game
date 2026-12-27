@@ -18,6 +18,7 @@ describe('navigation', () => {
     ['/battle?mode=arcade#top', 'nav.arcade'],
     ['/battle?mode=gym&leader=misty', 'nav.leaders'],
     ['/battle?mode=league', 'nav.leaders'],
+    ['/battle?mode=tournament', 'nav.battles'],
     ['/leaders', 'nav.leaders'],
     ['/leaders/misty/team', 'nav.leaders'],
     ['/minigames', 'nav.battles'],

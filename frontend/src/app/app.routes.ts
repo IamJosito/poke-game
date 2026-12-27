@@ -157,6 +157,23 @@ export const routes: Routes = withStarter([
       import('./BattleZones/battle-zones.component').then((m) => m.BattleZonesComponent),
   },
   {
+    path: 'battles/tournament',
+    title: 'titles.tournament',
+    loadComponent: () =>
+      import('./Tournament/tournament.component').then((m) => m.TournamentComponent),
+  },
+  {
+    path: 'battles/tournament/team',
+    title: 'titles.tournament',
+    loadComponent: () =>
+      import('./Tournament/tournament-team.component').then((m) => m.TournamentTeamComponent),
+  },
+  {
+    path: 'battles/tournament/bracket',
+    title: 'titles.tournament',
+    loadComponent: () => import('./Tournament/bracket.component').then((m) => m.BracketComponent),
+  },
+  {
     path: 'leaders',
     title: 'titles.leaders',
     loadComponent: () => import('./Leaders/leaders.component').then((m) => m.LeadersComponent),

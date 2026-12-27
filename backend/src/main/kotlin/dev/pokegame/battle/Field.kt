@@ -100,8 +100,11 @@ internal fun WeatherState.seen() = copy(turns = turns?.let { turnsSeen(it, exten
 
 internal fun TerrainState.seen() = copy(turns = turnsSeen(turns, extendedBy), extendedBy = null)
 
-/** The same events, with the turns the player is told of */
-internal fun List<BattleEvent>.withSeenTurns(): List<BattleEvent> = map {
+/** The same events, as the player is told of them */
+internal fun List<BattleEvent>.asSeen(): List<BattleEvent> = withSeenTurns().withIllusions()
+
+/** With the turns the player is told of */
+private fun List<BattleEvent>.withSeenTurns(): List<BattleEvent> = map {
     when (it) {
         is WeatherChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
         is TerrainChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
@@ -135,9 +138,12 @@ data class Conditions(
     val soaked: Boolean = false,
 )
 
-/** Cloud Nine leaves the weather there, without its effects */
+/** Abilities that leave the weather there, without its effects */
+private val CALMING = setOf("cloud-nine", "air-lock")
+
+/** The weather only counts while nobody calms it */
 fun BattleState.conditions(): Conditions {
-    val calm = SideId.entries.any { side -> team(side).current.let { !it.fainted && it.ability == "cloud-nine" } }
+    val calm = SideId.entries.any { side -> team(side).current.let { !it.fainted && it.ability in CALMING } }
     return Conditions(
         weather?.id?.takeUnless { calm },
         terrain?.id,
@@ -218,6 +224,7 @@ internal fun BattleTurn.setWeather(weather: Weather, side: SideId): Boolean {
     val extendedBy = side.takeIf { turns != null && extendsUnseen(side, turns) }
     state = state.copy(weather = WeatherState(weather, turns, extendedBy))
     emit(WeatherChanged(FieldPhase.START, weather, turns, extendedBy))
+    settleForms()
     return true
 }
 
@@ -241,6 +248,7 @@ internal fun BattleTurn.settleWeather(leaving: SideId? = null) {
 private fun BattleTurn.endWeather(weather: Weather) {
     state = state.copy(weather = null)
     emit(WeatherChanged(FieldPhase.END, weather))
+    settleForms()
 }
 
 internal fun BattleTurn.countWeather() {

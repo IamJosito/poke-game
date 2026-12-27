@@ -81,7 +81,7 @@ export class HpBoxComponent {
       };
     }),
   );
-  protected readonly gender = computed(() => genderSign(this.member()));
+  protected readonly gender = computed(() => genderSign(this.member().disguise ?? this.member()));
   protected readonly ratio = computed(() => this.member().hp / this.member().maxHp);
   protected readonly barClass = computed(() => hpClass(this.ratio()));
 

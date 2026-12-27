@@ -7,6 +7,7 @@ import {
   hpClass,
   likelyAbilities,
   likelyMoves,
+  spriteOf,
   statRows,
 } from './battle-view';
 import { statsOf } from '../testing/battle';
@@ -20,6 +21,18 @@ describe('battle view', () => {
       battleSprite(650),
       battleSprite(650, { shiny: true }),
     ]).toMatchSnapshot();
+  });
+
+  it('draws a Pokémon as it is seen: turned into another one, in disguise or in another form', () => {
+    const look = { pokemonId: 6, shiny: true };
+    const all = [
+      memberOf({ sprite: '10013' }),
+      memberOf({ sprite: '10013', disguise: look }),
+      memberOf({ disguise: { ...look, sprite: '493-fire' }, transformedInto: look }),
+      memberOf({ disguise: { ...look, sprite: '493-fire' } }),
+    ];
+    expect(all.map((member) => spriteOf(member, { back: true }))).toMatchSnapshot();
+    expect(spriteOf(all[1], { plain: true })).not.toContain('shiny');
   });
 
   it('knows the moves of the player and guesses those of the rival', async () => {

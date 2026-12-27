@@ -4,7 +4,7 @@ import { K, ofAbility } from '../pieces';
 import { X } from '../shortcuts';
 import { emblem, strikesBack } from './signs';
 
-/** The abilities that come with the Pokémon of generation 5, none of them in the game yet */
+/** The abilities that come with the Pokémon of generation 5, which nobody has yet */
 export default {
   defeatist: ofAbility(
     1.5,

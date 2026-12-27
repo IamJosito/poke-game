@@ -24,6 +24,7 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     val lock = active(side).lock
     if (lock?.kind == LockKind.RECHARGE) {
         update(side) { it.copy(lock = null) }
+        rested(side)
         message(MessageKey.RECHARGING, side)
         return
     }
@@ -138,7 +139,7 @@ private fun BattleTurn.absorbed(side: SideId, move: Move): Boolean {
     val ability = defender.abilityAgainst(active(side))
     if (move.id == THOUSAND_ARROWS && ability == "levitate") return false
     val rules = ABILITIES[ability] ?: return false
-    if (rules.immuneTo?.invoke(move, defender) != true) return false
+    if (!rules.takes(move, active(side), defender, conditions.weather)) return false
     announce(target)
     rules.absorbed(this, target)
     return true
@@ -181,6 +182,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
         message(MessageKey.FAILED, side)
         return false
     }
+    if (!taken && move.id !in FORESEEN && !hopeless(side, move)) takeTypeOf(side, move)
     if (!taken && snatched(side, move)) return false
     if (move.id in FORESEEN) {
         return foresee(side, move)
@@ -274,6 +276,14 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean, tak
             unwrap()?.let { attack(side, move.copy(power = it)) } ?: healWithPresent(side, targetSide, move)
         else -> attack(side, move)
     }
+}
+
+/** Whether [move] has nobody to be used on, or the weather does not even let it begin */
+private fun BattleTurn.hopeless(side: SideId, move: Move): Boolean {
+    if (!move.aimed || targetsSelf(move, active(side))) return false
+    val target = active(side.other)
+    // Psychic Terrain only looks after its target
+    return target.fainted || conditions.stops(move.copy(priority = 0), target)
 }
 
 /** Struggle is not in the Pokédex; nothing but Protect looks at it as a move */
@@ -466,11 +476,20 @@ private fun BattleTurn.hits(side: SideId, move: Move): Int {
     return loadDice(side, rolled)
 }
 
+/** How effective [move] would be on who the target of [side] looks like, which with no Illusion is itself */
+private fun BattleTurn.guessedMultiplier(side: SideId, move: Move): Double {
+    val team = state.team(side.other)
+    val target = team.current.guise?.let { team.current.lookingLike(team.members[it]) } ?: team.current
+    return multiplierOf(move, active(side), target, conditions.weather)
+}
+
 /** False when the target is immune */
 private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
     val target = side.other
     val multiplier = multiplierOf(move, active(side), active(target), conditions.weather)
+    if (multiplier != guessedMultiplier(side, move)) update(target) { it.copy(volatiles = it.volatiles + Volatile.SUSPECTED) }
     if (multiplier == 0.0) {
+        if (active(side).ability == NORMALIZE && normalizes(move.id)) learn(side)
         if (savedByBalloon(move, active(side), active(target))) {
             activateItem(target, spent = false)
         } else {
@@ -639,7 +658,10 @@ private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed, blo
     if (!drags) specialEffect(side, move, landed.total, direct)
     val dragged = drags && !active(target).staysPut(user) && state.team(target).bench.isNotEmpty()
     if (direct) answer(target, blow.copy(drags = dragged), Answer.AFTER_MOVE)
-    if (direct && !sheer && !dragged) pickPocket(target, move)
+    if (direct && !sheer && !dragged) {
+        pickPocket(target, move)
+        blendIn(target, move.type)
+    }
     if (!sheer) {
         ringBell(side, landed.dealt)
         // Whoever gives itself up is already gone

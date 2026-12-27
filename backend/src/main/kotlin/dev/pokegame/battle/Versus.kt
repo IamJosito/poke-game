@@ -12,6 +12,7 @@ import dev.pokegame.battle.BattleEvent.Evolved
 import dev.pokegame.battle.BattleEvent.Experience
 import dev.pokegame.battle.BattleEvent.Fainted
 import dev.pokegame.battle.BattleEvent.HazardChanged
+import dev.pokegame.battle.BattleEvent.FormChanged
 import dev.pokegame.battle.BattleEvent.Heal
 import dev.pokegame.battle.BattleEvent.Item
 import dev.pokegame.battle.BattleEvent.ItemMoved
@@ -31,6 +32,7 @@ import dev.pokegame.battle.BattleEvent.SubstituteChanged
 import dev.pokegame.battle.BattleEvent.Switched
 import dev.pokegame.battle.BattleEvent.TerrainChanged
 import dev.pokegame.battle.BattleEvent.Transformed
+import dev.pokegame.battle.BattleEvent.Unmasked
 import dev.pokegame.battle.BattleEvent.WeatherChanged
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -100,14 +102,14 @@ private fun BattleState.rivalSeen(): SideResponse {
 
 /**
  * What happened as [side] sees it, without the progress of the Pokémon of the other one, which tells
- * their stats, nor what would give away an item nobody has seen
+ * their stats, nor what would give away an item nobody has seen or an Illusion
  */
 fun List<BattleEvent>.viewFor(side: SideId): List<BattleEvent> =
     (if (side == SideId.PLAYER) this else map { it.mirrored() }).filterNot {
         (it is Experience && it.side == SideId.RIVAL) ||
             (it is LevelUp && it.side == SideId.RIVAL) ||
             (it is Evolved && it.side == SideId.RIVAL)
-    }.withSeenTurns()
+    }.asSeen()
 
 /** The same battle with the sides the other way round */
 internal fun BattleState.mirrored(): BattleState = copy(
@@ -174,7 +176,9 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is StagesSet -> copy(side = side.other)
     is Fainted -> copy(side = side.other)
     is Transformed -> copy(side = side.other)
-    is Switched -> copy(side = side.other)
+    is Switched -> copy(side = side.other).also { it.arrival = arrival }
+    is FormChanged -> copy(side = side.other)
+    is Unmasked -> copy(side = side.other)
     is SubstituteChanged -> copy(side = side.other)
     is Revived -> copy(side = side.other)
     is Experience -> copy(side = side.other)

@@ -261,8 +261,11 @@ object Pokedex {
     }
 
     /** The stats at [level] with every IV at 31, as Pokémon Champions works them out. */
-    fun stats(id: Int, level: Int, natureId: String, points: StatBlock): StatBlock {
-        val base = species(id).baseStats
+    fun stats(id: Int, level: Int, natureId: String, points: StatBlock): StatBlock =
+        stats(species(id).baseStats, level, natureId, points)
+
+    /** The same of one whose base stats are [base], as those of a form may not be the ones of its species */
+    fun stats(base: StatBlock, level: Int, natureId: String, points: StatBlock): StatBlock {
         val nature = naturesById.getValue(natureId)
         fun scaled(value: Int) = (2 * value + IVS) * level / 100
         // In tenths, so 1.1 and 0.9 are rounded down without the errors of decimals

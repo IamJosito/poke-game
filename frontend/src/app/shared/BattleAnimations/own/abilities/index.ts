@@ -30,7 +30,7 @@ export const ABILITIES = {
   ...protect,
   ...heal,
   ...presence,
-  // Those of the Pokémon of the next generations, which nobody has until their rules are in the game
+  // Those of the Pokémon of the next generations, which nobody has yet
   ...gen2,
   ...gen3,
   ...gen4,

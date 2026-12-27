@@ -113,6 +113,15 @@ enum class Volatile {
 
     /** Whoever knocks it out with a move loses the PP of it, until it acts again */
     GRUDGING,
+
+    /** A Truant one that has just done something, so it loses its next turn */
+    LOAFING,
+
+    /** Its Protean has already changed its type since it came out */
+    RECOLOURED,
+
+    /** Disguised by its Illusion, something has not affected it as it should have, so the rival no longer believes it */
+    SUSPECTED,
     ;
 
     /** Only there while a move is being used */
@@ -138,6 +147,8 @@ data class Transformation(
     val ability: String,
     val moves: List<BattleMove>,
     val stats: StatBlock,
+    /** The one it was in, which is what it looks like */
+    val form: Form? = null,
 )
 
 /** Mimic, as it was in [slot] before turning into another move */
@@ -282,16 +293,34 @@ data class Combatant(
     val shed: Int = 0,
     /** Ends of turn left in the air because of a Telekinesis */
     val lifted: Int = 0,
+    /** The other forms its species has in a battle, by their id: see [BattleForms] */
+    val forms: Map<String, Form> = emptyMap(),
+    /** The one it is in, if it is not its own, and its stats out of it when that one has others */
+    val form: Form? = null,
+    val formless: StatBlock? = null,
+    /**
+     * The member of its team its Illusion makes it look like. Once back it is still there, for as long as
+     * the other side has no way to know that it was not that one: see [disguise]
+     */
+    val guise: Int? = null,
+    /** Ends of turn left until a Slow Start gets going */
+    val slowTurns: Int = 0,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
 
     /** The one that works */
-    val ability: String get() = if (suppressed || abilityGone) NO_ABILITY else baseAbility
+    val ability: String
+        get() = if ((suppressed || abilityGone) && baseAbility !in PERMANENT) NO_ABILITY else baseAbility
+
+    /** Those it has by itself or a move has given it, without any it has besides them */
+    val ownTypes: List<String>
+        get() = typeOverride ?: (if (transformed == null) form else transformed.form)?.types
+            ?: Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
 
     val types: List<String>
         get() {
-            val types = typeOverride ?: Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
+            val types = ownTypes
             val now = if (Volatile.ROOSTING in volatiles) {
                 types.filter { it != "flying" }.ifEmpty { listOf("normal") }
             } else {
@@ -308,8 +337,8 @@ data class Combatant(
     val bound: Boolean
         get() = held || rooted || Volatile.CORNERED in volatiles || Volatile.OCTOLOCKED in volatiles
 
-    /** The stats it has by itself, also while transformed or sharing them */
-    val ownStats: StatBlock get() = transformed?.stats ?: naturalStats ?: stats
+    /** The stats it has by itself, also while transformed, in another form or sharing them */
+    val ownStats: StatBlock get() = transformed?.stats ?: formless ?: naturalStats ?: stats
 
     fun stage(stat: Stat): Int = stages[stat] ?: 0
 
@@ -382,7 +411,10 @@ data class Combatant(
         addedType = null,
         shed = 0,
         lifted = 0,
-    )
+        form = null,
+        formless = null,
+        slowTurns = 0,
+    ).inItsForm()
 }
 
 /** A Pokémon ready to fight, with its HP and PP full and without the moves the battles cannot play */
@@ -391,7 +423,14 @@ fun combatant(pokemon: NewPokemon): Combatant {
         .ifEmpty { Pokedex.movesAt(pokemon.pokemonId, pokemon.level) }
     val stats = Pokedex.stats(pokemon.pokemonId, pokemon.level, pokemon.nature, pokemon.points)
     val slots = moves.map { BattleMove(it, Pokedex.move(it).pp, Pokedex.move(it).pp) }
-    return Combatant(pokemon, stats, stats.hp, slots, heldItem = pokemon.heldItem)
+    return Combatant(
+        pokemon,
+        stats,
+        stats.hp,
+        slots,
+        heldItem = pokemon.heldItem,
+        forms = BattleForms.of(pokemon.pokemonId),
+    ).inItsForm()
 }
 
 @Serializable

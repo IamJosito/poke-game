@@ -347,7 +347,7 @@ export class BattleComponent implements CanLeave {
   }
 
   protected teamNames(): string[] {
-    return this.director.shown()!.player.members.map((member) => this.director.name(member));
+    return this.director.shown()!.player.members.map((member) => this.director.trueName(member));
   }
 
   protected async start(): Promise<void> {

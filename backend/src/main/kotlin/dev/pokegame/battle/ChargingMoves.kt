@@ -152,8 +152,10 @@ private val LONG_KNOWN = setOf("solar-beam", "sky-attack", "dig", "dive")
  * reach it is spared a hit meanwhile, so it is worth more
  */
 internal fun discounted(move: Move, amount: Int, user: Combatant, conditions: Conditions): Int = when {
-    move.id !in BattleConfig.CHARGING || move.id in LONG_KNOWN || user.lock != null -> amount
+    move.id !in BattleConfig.CHARGING || (move.id in LONG_KNOWN && user.ability != TRUANT) || user.lock != null -> amount
     readyAtOnce(move.id, user, conditions) || (move.id != SKY_DROP && user.carries("power-herb")) -> amount
+    // It would lose the turn it strikes in
+    user.ability == TRUANT -> 0
     move.id in BattleConfig.HIDING -> amount * 2 / 3
     else -> amount / 2
 }

@@ -252,7 +252,7 @@ private val StatBlock.power: Int get() = attack + specialAttack
 
 /** Whether nothing [by] does can lower the stats of this one, which with Contrary even go up */
 internal fun Combatant.unshakeable(by: Combatant): Boolean =
-    ability == "clear-body" || carries(CLEAR_AMULET) || (rulesAgainst(by)?.stages ?: 1) < 0
+    ability == "clear-body" || ability == "white-smoke" || carries(CLEAR_AMULET) || (rulesAgainst(by)?.stages ?: 1) < 0
 
 /** Whether there is no use at all in the rival using [move], one of this file, now */
 internal fun pointlessToAlter(state: BattleState, move: Move): Boolean {

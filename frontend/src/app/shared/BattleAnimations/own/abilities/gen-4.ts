@@ -5,7 +5,7 @@ import { SCENERIES } from '../scenery';
 import { X } from '../shortcuts';
 import { emblem, rises } from './signs';
 
-/** The abilities that come with the Pokémon of generation 4, none of them in the game yet */
+/** The abilities that come with the Pokémon of generation 4, which nobody has yet */
 export default {
   'bad-dreams': ofAbility(
     1.6,

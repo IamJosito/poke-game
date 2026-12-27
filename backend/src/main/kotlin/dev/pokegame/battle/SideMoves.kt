@@ -274,6 +274,7 @@ internal fun BattleTurn.raise(side: SideId, barrier: Barrier): Boolean {
         )
     }
     emit(BarrierChanged(side, barrier, BarrierPhase.START))
+    if (barrier == Barrier.TAILWIND && active(side).ability == WIND_RIDER) trigger(side, Stat.ATTACK, 1)
     return true
 }
 
@@ -594,7 +595,7 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
     if (move.id == PARTING_SHOT || move.id == CHILLY_RECEPTION) return worthwhileToLeave(state, move)
     if (move.id in COPY_MOVES || move.id in CALLING_MOVES) return worthwhileToCopy(state, move)
     if (move.id in ITEM_MOVES || move.id == MAGIC_ROOM || move.id == TEATIME) return worthwhileWithItems(state, move)
-    fun Combatant.hitsPhysically() = stats.attack * (if (ability == "huge-power") 2 else 1) >= stats.specialAttack
+    fun Combatant.hitsPhysically() = stats.attack * (if (ability in POWERFUL) 2 else 1) >= stats.specialAttack
     BARRIER_MOVES[move.id]?.let {
         return when (it) {
             Barrier.REFLECT -> foe.hitsPhysically()

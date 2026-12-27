@@ -128,7 +128,7 @@ private val DRIVES = mapOf("douse-drive" to "water", "shock-drive" to "electric"
 private val MASKS = mapOf("wellspring-mask" to "water", "hearthflame-mask" to "fire", "cornerstone-mask" to "rock")
 
 /** The type of the plate [item] is */
-private fun typeOfPlate(item: String): String? =
+internal fun typeOfPlate(item: String): String? =
     item.takeIf { it.endsWith("-plate") }?.let { plate -> BOOSTERS.entries.first { plate in it.value }.key }
 
 /** This move as [user] would use it now: Fling, Natural Gift and the like are what their user holds */
@@ -137,7 +137,8 @@ internal fun Move.inHandsOf(user: Combatant): Move = when (id) {
     "multi-attack" -> user.workingItem?.takeIf { it.endsWith("-memory") }?.let { copy(type = it.removeSuffix("-memory")) }
     "techno-blast" -> user.workingItem?.let(DRIVES::get)?.let { copy(type = it) }
     "ivy-cudgel" -> user.workingItem?.takeIf { user.itemRules != null }?.let(MASKS::get)?.let { copy(type = it) }
-    FLING -> user.workingItem?.let(::thrownPower)?.let { copy(power = it) }
+    // Not even what a Klutz gets right can be thrown by it, nor the plate that is part of a Multitype
+    FLING -> user.workingItem?.takeUnless { user.ability == KLUTZ || user.melds(it) }?.let(::thrownPower)?.let { copy(power = it) }
     NATURAL_GIFT -> user.workingItem?.let(::giftOf)?.let { (type, power) -> copy(type = type, power = power) }
     else -> null
 } ?: this

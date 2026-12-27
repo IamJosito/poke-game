@@ -7,7 +7,7 @@ import { BallDefinition } from '../Minigames/CircleCatch/balls/ball.model';
 import { BattleThrowTarget, CatchEncounter } from '../Minigames/CircleCatch/battle-target';
 import { Battle, BattleMember, ThrowName } from '../models/battle.model';
 import { Pokemon } from '../models/pokemon.model';
-import { battleSprite } from './battle-view';
+import { spriteOf } from './battle-view';
 
 /** Sends a throw and gives what came of it, or `null` when it could not be thrown */
 type Thrower = (ball: BallDefinition, quality: ThrowName) => Promise<ThrowOutcome | null>;
@@ -65,8 +65,7 @@ export class BattleThrow implements CatchEncounter, BattleThrowTarget {
   /** As it is seen on the battlefield, also when it has turned into another one */
   readonly image = computed(() => {
     const member = this.rival();
-    const seen = member?.transformedInto ?? member;
-    return seen ? battleSprite(seen.pokemonId, { shiny: seen.shiny }) : '';
+    return member ? spriteOf(member) : '';
   });
   readonly hp = computed(() => {
     const member = this.rival();

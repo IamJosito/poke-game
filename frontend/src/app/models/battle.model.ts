@@ -132,6 +132,15 @@ export type BattleMoveSlot = {
   block?: MoveBlock;
 };
 
+/** Who a Pokémon of the player looks like with its Illusion, which the rival does not know is not that one */
+export type Disguise = {
+  pokemonId: number;
+  shiny: boolean;
+  nickname?: string | null;
+  gender?: 'male' | 'female' | null;
+  sprite?: string;
+};
+
 export type BattleMember = {
   pokemonId: number;
   shiny: boolean;
@@ -147,7 +156,11 @@ export type BattleMember = {
   /** It cannot be changed, though Teleport still works */
   trapped: boolean;
   /** Who it has turned into with Transform; only the sprite changes */
-  transformedInto?: { pokemonId: number; shiny: boolean } | null;
+  transformedInto?: { pokemonId: number; shiny: boolean; sprite?: string } | null;
+  /** The sprite of the form it is in, when it is not its own */
+  sprite?: string;
+  /** Only in the active one of the player */
+  disguise?: Disguise;
   /** Only those that are not 0, from -6 to 6 */
   stages?: Partial<Record<BattleStat, number>>;
   /** What it holds now; that of the rival is only told once it has been seen */
@@ -417,7 +430,12 @@ export type MessageKey =
   | 'COURTS_CHANGED'
   | 'HAPPY_HOUR'
   | 'CELEBRATED'
-  | 'INSTRUCTED';
+  | 'INSTRUCTED'
+  | 'BURSTING_AURA'
+  | 'BLAZING_AURA'
+  | 'LOAFING'
+  | 'SLOW_START'
+  | 'SLOW_START_ENDED';
 
 export type DamageSource =
   | 'MOVE'
@@ -497,7 +515,29 @@ export type BattleEvent =
   | { type: 'stages'; side: SideId; stages: Partial<Record<BattleStat, number>> }
   | { type: 'statChange'; side: SideId; stat: BattleStat; change: number; stage: number }
   | { type: 'fainted'; side: SideId; cause?: 'self-destruct' | 'explosion' | null }
-  | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean }
+  | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean; sprite?: string }
+  /** It is in another form now, or in its own one without `sprite`; `ability` is what has done it, if it has no banner */
+  | {
+      type: 'form';
+      side: SideId;
+      form?: string;
+      sprite?: string;
+      types: PokemonType[];
+      ability?: string;
+    }
+  /** Its Illusion is over: it really is the member at `index`, and this is how it is */
+  | {
+      type: 'unmasked';
+      side: SideId;
+      index: number;
+      pokemonId: number;
+      shiny: boolean;
+      nickname?: string;
+      gender?: 'male' | 'female';
+      types: PokemonType[];
+      hp: number;
+      maxHp: number;
+    }
   | {
       type: 'switch';
       side: SideId;
@@ -508,6 +548,14 @@ export type BattleEvent =
       confused?: boolean;
       /** It comes out behind the Substitute of the one it replaces */
       substitute?: boolean;
+      /** How that of the rival is as it comes out */
+      hp?: number;
+      maxHp?: number;
+      status?: StatusId;
+      /** The one of the form it comes out in */
+      sprite?: string;
+      /** Only of the player */
+      disguise?: Disguise;
     }
   /** Something happens to the Substitute in front of the Pokémon of a side */
   | { type: 'substitute'; side: SideId; phase: 'start' | 'hit' | 'broken' }

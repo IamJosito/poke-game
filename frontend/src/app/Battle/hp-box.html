@@ -10,9 +10,10 @@
   <span class="flex min-w-0 items-center gap-1.5">
     <span class="truncate" data-name>{{ name() }}</span>
     @if (gender()) {
-      <span [style.color]="member().gender === 'female' ? '#c4417c' : '#2a5cb8'">{{
-        gender()
-      }}</span>
+      <span
+        [style.color]="(member().disguise ?? member()).gender === 'female' ? '#c4417c' : '#2a5cb8'"
+        >{{ gender() }}</span
+      >
     }
     <span class="flex shrink-0 gap-1" data-types>
       @for (type of types(); track type.id) {

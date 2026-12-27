@@ -15,9 +15,9 @@ import { currentUrl } from '../Navigation/current-url';
 import {
   ADMIN_ITEM,
   ADVENTURE_ITEMS,
-  BATTLES_ITEM,
   isCurrent,
   isInside,
+  LEADERS_ITEM,
   NavItem,
   POKEMON_ITEMS,
   RESOURCES_ITEMS,
@@ -37,7 +37,7 @@ import { MoreSheetComponent } from '../MoreSheet/more-sheet';
 /** The five tabs of the bottom bar of a phone; «More» opens a sheet instead of a page */
 const TABS = [
   { id: 'home', label: 'nav.home', icon: 'home', path: '/' },
-  { id: 'adventure', label: 'nav.groupAdventure', icon: 'story', path: BATTLES_ITEM.path },
+  { id: 'adventure', label: 'nav.groupAdventure', icon: 'story', path: LEADERS_ITEM.path },
   { id: 'pokemon', label: 'nav.groupPokemon', icon: 'box', path: '/box' },
   { id: 'resources', label: 'nav.groupResources', icon: 'bag', path: '/shop' },
 ] as const;

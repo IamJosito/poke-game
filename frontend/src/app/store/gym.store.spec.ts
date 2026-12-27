@@ -1,0 +1,112 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { GYMS_URL } from '../services/gym.service';
+import { MEDALS_WON } from '../services/medals';
+import { SessionStorageService } from '../services/session-storage.service';
+import { gymsOf, gymWinOf } from '../testing/gyms';
+import { ASH_SESSION, storeSession } from '../testing/session';
+import { GymStore } from './gym.store';
+
+describe('GymStore', () => {
+  afterEach(() => localStorage.clear());
+
+  function setup(loggedIn = true) {
+    storeSession(loggedIn ? ASH_SESSION : null);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const store = TestBed.inject(GymStore);
+    TestBed.tick();
+    return { store, http: TestBed.inject(HttpTestingController), won: TestBed.inject(MEDALS_WON) };
+  }
+
+  it('loads the leaders and counts the medals for the rest of the game', async () => {
+    const { store, http, won } = setup();
+    expect(won()).toBe(0);
+    const loading = store.load();
+    http.expectOne(GYMS_URL).flush(gymsOf('brock', 'roark', 'misty'));
+    await loading;
+
+    expect(store.medals()).toEqual([1, 2]);
+    expect(won()).toBe(2);
+    expect(store.find('misty')!.tier.medal).toBe(2);
+    expect(store.find('nobody')).toBeNull();
+  });
+
+  it('asks for nothing without an account', async () => {
+    const { store, http } = setup(false);
+    await store.load();
+    http.expectNone(GYMS_URL);
+  });
+
+  it('keeps what it knew when it cannot be asked for again', async () => {
+    const { store, http, won } = setup();
+    const first = store.load();
+    http.expectOne(GYMS_URL).flush(gymsOf('brock'));
+    await first;
+    const second = store.load();
+    expect(won()).toBe(1);
+    http.expectOne(GYMS_URL).flush('boom', { status: 500, statusText: 'Error' });
+    await second;
+
+    expect(store.failed()).toBe(true);
+    expect(won()).toBe(1);
+  });
+
+  it('notes down a win at once, which an answer that left before does not take back', async () => {
+    const { store, http, won } = setup();
+    const first = store.load();
+    http.expectOne(GYMS_URL).flush(gymsOf());
+    await first;
+    const late = store.load();
+    const answer = http.expectOne(GYMS_URL);
+    store.see('brock');
+    store.won('brock', gymWinOf());
+    expect(store.seen()).toBeNull();
+    answer.flush(gymsOf());
+    await late;
+
+    expect(won()).toBe(1);
+    expect(store.find('brock')!.leader.beaten).toBe(true);
+    expect(store.tiers().map(({ open }) => open)).toEqual([true, true, ...Array(6).fill(false)]);
+    expect(store.tiers()[0].won).toBe(true);
+
+    store.won('roark', gymWinOf({ medal: null, opened: null }));
+    expect(store.medals()).toEqual([1]);
+    expect(store.find('roark')!.leader.beaten).toBe(true);
+  });
+
+  it('remembers that the eight medals are complete until it has been told', () => {
+    const { store } = setup();
+    store.won('giovanni', gymWinOf({ medal: 8, opened: null, allMedals: true }));
+    store.won('giovanni', gymWinOf({ firstWin: false, medal: null, opened: null }));
+    expect(store.allMedals()).toBe(true);
+    store.medalsTold();
+    expect(store.allMedals()).toBe(false);
+  });
+
+  it('remembers the last team of each account', () => {
+    const { store } = setup();
+    expect(store.team()).toEqual([]);
+    store.keepTeam([3, 1]);
+    expect(store.team()).toEqual([3, 1]);
+
+    const user = { ...ASH_SESSION.user, id: 99 };
+    TestBed.inject(SessionStorageService).save({ ...ASH_SESSION, token: 'other', user });
+    expect(store.team()).toEqual([]);
+    store.keepTeam([7]);
+    localStorage.setItem('pokegame.gymTeam.99', '{broken');
+    expect(store.team()).toEqual([]);
+  });
+
+  it('forgets the medals of who logs out', async () => {
+    const { store, http, won } = setup();
+    const loading = store.load();
+    http.expectOne(GYMS_URL).flush(gymsOf('brock'));
+    await loading;
+    TestBed.inject(SessionStorageService).clear();
+    TestBed.tick();
+    expect(won()).toBe(0);
+  });
+});

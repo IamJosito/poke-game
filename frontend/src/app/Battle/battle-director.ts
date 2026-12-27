@@ -27,6 +27,7 @@ import {
   WeatherId,
   WonItem,
 } from '../models/battle.model';
+import { GymWin } from '../models/gym.model';
 import { CaughtItem } from '../models/capture.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
@@ -65,6 +66,7 @@ import {
   battleSprite,
   BerryView,
   EvolutionView,
+  GymView,
   expPercent,
   leavingText,
   ResultView,
@@ -78,6 +80,7 @@ import {
 import { MoveTurns } from './move-turns';
 import {
   BATTLE_SCENE,
+  leaderName,
   npcName,
   presentationOf,
   TrainerPresentation,
@@ -494,7 +497,7 @@ export class BattleDirector {
       } else if (presented) {
         await this.introduce(presented);
         await sprites;
-        await this.leaveAndSendOut(presented.name);
+        await this.leaveAndSendOut(this.trainerName());
       } else {
         const trainer = this.trainerName();
         await this.say(this.versus('challenge'), { trainer });
@@ -646,15 +649,19 @@ export class BattleDirector {
     this.busy.set(false);
   }
 
-  /** Who is fought, as it is said in the messages */
+  /** Who is fought, as the titles say it: in the messages a leader is not in capitals */
   trainerLabel(): string {
-    return this.trainerName();
+    const battle = this.shown();
+    return battle?.leader ? npcName(battle, this.language)! : this.trainerName();
   }
 
   private trainerName(): string {
     const battle = this.shown();
     if (!battle?.trainer) {
       return battle?.friend ?? '';
+    }
+    if (battle.leader) {
+      return leaderName(battle.leader, this.language);
     }
     return npcName(battle, this.language) ?? this.text(`battleTrainers.${battle.trainer}`);
   }
@@ -2182,7 +2189,12 @@ export class BattleDirector {
     const { battle } = answer;
     const won = battle.outcome === 'WON';
     const { caught } = answer;
-    if (answer.berries?.length || answer.items?.length || caught?.heldItem) {
+    if (
+      answer.berries?.length ||
+      answer.items?.length ||
+      caught?.heldItem ||
+      answer.gym?.reward.item
+    ) {
       // Their names are in it
       await this.hold(loadHeldItems().catch(() => []));
     }
@@ -2210,6 +2222,7 @@ export class BattleDirector {
         : {}),
       ...(lines.length ? { berries: lines } : {}),
       ...(battle.mode === 'wild' && (won || caught) ? { wild: this.wildView(battle, caught) } : {}),
+      ...(battle.leader ? { gym: gymView(battle, answer.gym) } : {}),
     };
     this.result.set(view);
     this.render();
@@ -2229,7 +2242,9 @@ export class BattleDirector {
       this.settle(answer);
     } else if (won) {
       await this.pay(answer, card, view.money);
-      if (trainer) {
+      if (battle.leader) {
+        this.play('record');
+      } else if (trainer) {
         this.result.set({
           ...view,
           streak: battle.streak,
@@ -2926,8 +2941,18 @@ function ownItem(
   );
 }
 
-function musicOf({ friend, trainer }: Battle): Music {
-  return friend ? 'friend' : trainer ? 'trainer' : 'wild';
+function musicOf({ friend, leader, trainer }: Battle): Music {
+  return friend ? 'friend' : leader ? 'leader' : trainer ? 'trainer' : 'wild';
+}
+
+function gymView({ leader, medal, rival }: Battle, win?: GymWin): GymView {
+  return {
+    leader: leader!,
+    medal: medal!,
+    win: win ?? null,
+    beaten: rival.members.filter(({ hp }) => hp <= 0).length,
+    all: rival.members.length,
+  };
 }
 
 /** The battle without what the entry abilities show on screen */

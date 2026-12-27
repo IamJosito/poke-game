@@ -107,6 +107,7 @@ export const PG_ICONS = {
   unfold: [{ path: 'M6 9l6 6 6-6' }],
   fold: [{ path: 'M6 15l6-6 6 6' }],
   previous: [{ path: 'M15 5l-7 7 7 7' }],
+  repeat: [{ path: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6' }],
   clock: [{ circle: [12, 12, 8.5] }, { path: 'M12 7v5l3.500 2' }],
 } satisfies Record<string, Shape[]>;
 

@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { GymDifficultyComponent } from '../shared/GymDifficulty/gym-difficulty';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -36,6 +37,7 @@ import { TrainerCardDataService } from './TrainerCard/trainer-card-data';
     PgIconComponent,
     CharacterPickerComponent,
     CardFaceComponent,
+    GymDifficultyComponent,
   ],
 })
 export class TrainerCardPageComponent {

@@ -36,7 +36,9 @@ export class PlayerActivity {
       return 'battle';
     }
     // The name the server has for being around the battles without fighting yet
-    return ['battles', 'minigames'].includes(this.section()) ? 'story' : this.game.arcade();
+    return ['battles', 'leaders', 'minigames'].includes(this.section())
+      ? 'story'
+      : this.game.arcade();
   });
 
   private sending = false;

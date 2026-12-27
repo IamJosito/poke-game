@@ -212,7 +212,7 @@ fun Application.configureApi(
         adminRoutes(users, sessions, AdminAccess(admins, heldItems, LoginLimiter(clock), clock))
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
-        friendRoutes(friends, friendGroups, offers, sessions, noticeHub, liveTrades, liveBattles)
+        friendRoutes(friends, friendGroups, offers, sessions, noticeHub, liveTrades, liveBattles, gyms)
         friendGroupRoutes(friendGroups, sessions, noticeHub)
         challengeRoutes(liveBattles, sessions)
         friendBattleRoutes(friendBattles, sessions)

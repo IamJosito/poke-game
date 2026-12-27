@@ -1,0 +1,23 @@
+<div
+  class="pg-scene picture pg-gimnasio relative shrink-0"
+  [class]="medal() === null ? 'h-[190px]' : 'h-[228px]'"
+>
+  <app-leader-sprite
+    class="absolute left-1/2 -translate-x-1/2"
+    [class]="medal() === null ? 'bottom-[18px]' : 'bottom-[22px]'"
+    [leader]="face()"
+    [scale]="medal() === null ? 2 : 2.5"
+  />
+</div>
+<div class="flex items-center justify-between gap-2.5" aria-live="polite">
+  <div class="min-w-0">
+    <h2 class="m-0" [class]="medal() === null ? '!text-[24px]' : '!text-[25px]'">
+      {{ name() }}
+    </h2>
+    @if (medal(); as number) {
+      <p class="pg-mut m-0">{{ 'gyms.leaderOf' | translate: { number } }}</p>
+    }
+  </div>
+  <app-type-label [type]="leader().type" />
+</div>
+<app-leader-numbers [leader]="leader()" />

@@ -15,7 +15,7 @@ import rivals from './rivals.json';
  */
 export const RIVAL_SPRITES: readonly RivalSprite[] = rivalSprites.sprites as RivalSprite[];
 /** The 40 gym leaders: by region, and by badge in each one */
-export const GYM_LEADERS: readonly GymLeader[] = rivals.leaders as GymLeader[];
+export const GYM_LEADERS: readonly GymLeader[] = rivals.leaders as unknown as GymLeader[];
 /** The four of each region, in the order they are fought in the games */
 export const ELITE_FOUR: readonly LeagueRival[] = rivals.eliteFour as LeagueRival[];
 export const CHAMPIONS: readonly LeagueRival[] = rivals.champions as LeagueRival[];

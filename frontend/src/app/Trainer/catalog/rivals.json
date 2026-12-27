@@ -9,7 +9,8 @@
         "es": "Brock",
         "en": "Brock"
       },
-      "sprite": "brock"
+      "sprite": "brock",
+      "box": [19, 14, 44, 51]
     },
     {
       "id": "misty",
@@ -20,7 +21,8 @@
         "es": "Misty",
         "en": "Misty"
       },
-      "sprite": "misty"
+      "sprite": "misty",
+      "box": [14, 5, 51, 72]
     },
     {
       "id": "lt-surge",
@@ -31,7 +33,8 @@
         "es": "Lt. Surge",
         "en": "Lt. Surge"
       },
-      "sprite": "ltsurge"
+      "sprite": "ltsurge",
+      "box": [9, 0, 65, 80]
     },
     {
       "id": "erika",
@@ -42,7 +45,8 @@
         "es": "Erika",
         "en": "Erika"
       },
-      "sprite": "erika"
+      "sprite": "erika",
+      "box": [16, 6, 43, 73]
     },
     {
       "id": "koga",
@@ -53,7 +57,8 @@
         "es": "Koga",
         "en": "Koga"
       },
-      "sprite": "koga"
+      "sprite": "koga",
+      "box": [2, 6, 76, 66]
     },
     {
       "id": "sabrina",
@@ -64,7 +69,8 @@
         "es": "Sabrina",
         "en": "Sabrina"
       },
-      "sprite": "sabrina"
+      "sprite": "sabrina",
+      "box": [15, 3, 52, 76]
     },
     {
       "id": "blaine",
@@ -75,7 +81,8 @@
         "es": "Blaine",
         "en": "Blaine"
       },
-      "sprite": "blaine"
+      "sprite": "blaine",
+      "box": [25, 0, 33, 80]
     },
     {
       "id": "giovanni",
@@ -86,7 +93,8 @@
         "es": "Giovanni",
         "en": "Giovanni"
       },
-      "sprite": "giovanni"
+      "sprite": "giovanni",
+      "box": [22, 0, 39, 80]
     },
     {
       "id": "falkner",
@@ -97,7 +105,8 @@
         "es": "Pegaso",
         "en": "Falkner"
       },
-      "sprite": "falkner"
+      "sprite": "falkner",
+      "box": [4, 7, 65, 63]
     },
     {
       "id": "bugsy",
@@ -108,7 +117,8 @@
         "es": "Antón",
         "en": "Bugsy"
       },
-      "sprite": "bugsy"
+      "sprite": "bugsy",
+      "box": [8, 11, 63, 67]
     },
     {
       "id": "whitney",
@@ -119,7 +129,8 @@
         "es": "Blanca",
         "en": "Whitney"
       },
-      "sprite": "whitney"
+      "sprite": "whitney",
+      "box": [17, 5, 42, 69]
     },
     {
       "id": "morty",
@@ -130,7 +141,8 @@
         "es": "Morti",
         "en": "Morty"
       },
-      "sprite": "morty"
+      "sprite": "morty",
+      "box": [16, 0, 39, 80]
     },
     {
       "id": "chuck",
@@ -141,7 +153,8 @@
         "es": "Aníbal",
         "en": "Chuck"
       },
-      "sprite": "chuck"
+      "sprite": "chuck",
+      "box": [3, 5, 69, 74]
     },
     {
       "id": "jasmine",
@@ -152,7 +165,8 @@
         "es": "Yasmina",
         "en": "Jasmine"
       },
-      "sprite": "jasmine"
+      "sprite": "jasmine",
+      "box": [18, 1, 33, 78]
     },
     {
       "id": "pryce",
@@ -163,7 +177,8 @@
         "es": "Fredo",
         "en": "Pryce"
       },
-      "sprite": "pryce"
+      "sprite": "pryce",
+      "box": [24, 4, 35, 75]
     },
     {
       "id": "clair",
@@ -174,7 +189,8 @@
         "es": "Débora",
         "en": "Clair"
       },
-      "sprite": "clair"
+      "sprite": "clair",
+      "box": [9, 3, 59, 76]
     },
     {
       "id": "roxanne",
@@ -185,7 +201,8 @@
         "es": "Petra",
         "en": "Roxanne"
       },
-      "sprite": "roxanne"
+      "sprite": "roxanne",
+      "box": [20, 10, 39, 67]
     },
     {
       "id": "brawly",
@@ -196,7 +213,8 @@
         "es": "Marcial",
         "en": "Brawly"
       },
-      "sprite": "brawly"
+      "sprite": "brawly",
+      "box": [23, 1, 36, 78]
     },
     {
       "id": "wattson",
@@ -207,7 +225,8 @@
         "es": "Erico",
         "en": "Wattson"
       },
-      "sprite": "wattson"
+      "sprite": "wattson",
+      "box": [20, 5, 42, 72]
     },
     {
       "id": "flannery",
@@ -218,7 +237,8 @@
         "es": "Candela",
         "en": "Flannery"
       },
-      "sprite": "flannery"
+      "sprite": "flannery",
+      "box": [12, 16, 56, 64]
     },
     {
       "id": "norman",
@@ -229,7 +249,8 @@
         "es": "Norman",
         "en": "Norman"
       },
-      "sprite": "norman"
+      "sprite": "norman",
+      "box": [15, 4, 46, 74]
     },
     {
       "id": "winona",
@@ -240,7 +261,8 @@
         "es": "Alana",
         "en": "Winona"
       },
-      "sprite": "winona"
+      "sprite": "winona",
+      "box": [22, 2, 39, 76]
     },
     {
       "id": "tate-liza",
@@ -251,7 +273,8 @@
         "es": "Vito y Leti",
         "en": "Tate & Liza"
       },
-      "sprite": "tateandliza-gen6"
+      "sprite": "tateandliza-gen6",
+      "box": [9, 2, 61, 76]
     },
     {
       "id": "wallace",
@@ -262,7 +285,8 @@
         "es": "Plubio",
         "en": "Wallace"
       },
-      "sprite": "wallace"
+      "sprite": "wallace",
+      "box": [8, 19, 70, 60]
     },
     {
       "id": "roark",
@@ -273,7 +297,8 @@
         "es": "Roco",
         "en": "Roark"
       },
-      "sprite": "roark"
+      "sprite": "roark",
+      "box": [20, 5, 42, 74]
     },
     {
       "id": "gardenia",
@@ -284,7 +309,8 @@
         "es": "Gardenia",
         "en": "Gardenia"
       },
-      "sprite": "gardenia"
+      "sprite": "gardenia",
+      "box": [17, 6, 43, 73]
     },
     {
       "id": "maylene",
@@ -295,7 +321,8 @@
         "es": "Brega",
         "en": "Maylene"
       },
-      "sprite": "maylene"
+      "sprite": "maylene",
+      "box": [19, 19, 48, 60]
     },
     {
       "id": "crasher-wake",
@@ -306,7 +333,8 @@
         "es": "Mananti",
         "en": "Crasher Wake"
       },
-      "sprite": "crasherwake"
+      "sprite": "crasherwake",
+      "box": [4, 1, 73, 79]
     },
     {
       "id": "fantina",
@@ -317,7 +345,8 @@
         "es": "Fantina",
         "en": "Fantina"
       },
-      "sprite": "fantina"
+      "sprite": "fantina",
+      "box": [7, 0, 65, 80]
     },
     {
       "id": "byron",
@@ -328,7 +357,8 @@
         "es": "Acerón",
         "en": "Byron"
       },
-      "sprite": "byron"
+      "sprite": "byron",
+      "box": [22, 1, 40, 79]
     },
     {
       "id": "candice",
@@ -339,7 +369,8 @@
         "es": "Inverna",
         "en": "Candice"
       },
-      "sprite": "candice"
+      "sprite": "candice",
+      "box": [21, 1, 44, 78]
     },
     {
       "id": "volkner",
@@ -350,7 +381,8 @@
         "es": "Lectro",
         "en": "Volkner"
       },
-      "sprite": "volkner"
+      "sprite": "volkner",
+      "box": [14, 1, 38, 78]
     },
     {
       "id": "cheren",
@@ -361,7 +393,8 @@
         "es": "Cheren",
         "en": "Cheren"
       },
-      "sprite": "cheren-gen5bw2"
+      "sprite": "cheren-gen5bw2",
+      "box": [26, 2, 31, 76]
     },
     {
       "id": "roxie",
@@ -372,7 +405,8 @@
         "es": "Hiedra",
         "en": "Roxie"
       },
-      "sprite": "roxie"
+      "sprite": "roxie",
+      "box": [2, 3, 74, 68]
     },
     {
       "id": "burgh",
@@ -383,7 +417,8 @@
         "es": "Camus",
         "en": "Burgh"
       },
-      "sprite": "burgh"
+      "sprite": "burgh",
+      "box": [9, 20, 62, 60]
     },
     {
       "id": "elesa",
@@ -394,7 +429,8 @@
         "es": "Camila",
         "en": "Elesa"
       },
-      "sprite": "elesa-gen5bw2"
+      "sprite": "elesa-gen5bw2",
+      "box": [6, 15, 70, 64]
     },
     {
       "id": "clay",
@@ -405,7 +441,8 @@
         "es": "Yakón",
         "en": "Clay"
       },
-      "sprite": "clay"
+      "sprite": "clay",
+      "box": [15, 6, 49, 73]
     },
     {
       "id": "skyla",
@@ -416,7 +453,8 @@
         "es": "Gerania",
         "en": "Skyla"
       },
-      "sprite": "skyla"
+      "sprite": "skyla",
+      "box": [17, 5, 46, 75]
     },
     {
       "id": "drayden",
@@ -427,7 +465,8 @@
         "es": "Lirio",
         "en": "Drayden"
       },
-      "sprite": "drayden"
+      "sprite": "drayden",
+      "box": [20, 1, 40, 79]
     },
     {
       "id": "marlon",
@@ -438,7 +477,8 @@
         "es": "Ciprián",
         "en": "Marlon"
       },
-      "sprite": "marlon"
+      "sprite": "marlon",
+      "box": [8, 9, 68, 63]
     }
   ],
   "eliteFour": [

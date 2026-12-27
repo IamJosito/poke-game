@@ -235,6 +235,9 @@ $small-cut: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 10
     background: rgba(94, 242, 255, 0.16);
     clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   }
+  .won {
+    background: rgba(94, 242, 255, 0.45);
+  }
 }
 
 .team {

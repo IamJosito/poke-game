@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
 import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
+import { MedalComponent } from '../../../shared/Medal/medal';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
 
@@ -13,6 +14,7 @@ import { CardDesign } from './card-design';
   styleUrl: './classic-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MedalComponent,
     NgOptimizedImage,
     NgTemplateOutlet,
     PgIconComponent,

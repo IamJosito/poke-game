@@ -25,6 +25,15 @@ export const serverRoutes: ServerRoute[] = [
     path: 'battles',
     renderMode: RenderMode.Client,
   },
+  // The medals and the Pokémon are the ones of the account, which only the browser knows
+  {
+    path: 'leaders/**',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'leaders',
+    renderMode: RenderMode.Client,
+  },
   // Only an account chooses a starter, which only the browser has
   {
     path: 'starter',

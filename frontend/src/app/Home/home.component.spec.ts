@@ -82,7 +82,7 @@ describe('HomeComponent', () => {
   it('invites a visitor to log in or sign up and keeps the cards of the sections', async () => {
     const { element, links, router } = await setup();
 
-    expect(links()).toEqual(['/battles', '/arcade', '/idle', '/training']);
+    expect(links()).toEqual(['/leaders', '/battles', '/arcade', '/idle', '/training']);
     expect(element.querySelector('[data-testid="progress"]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
 
@@ -128,14 +128,13 @@ describe('HomeComponent', () => {
     ).toMatchSnapshot();
   });
 
-  it('shows the gym leaders off, with no way in and no medals', async () => {
+  it('leads to the gym leaders, with no medals yet', async () => {
     const { element } = await setup();
     const card = element.querySelector('[data-mode="leaders"]')!;
 
-    expect(card.querySelector('a')).toBeNull();
-    const button = card.querySelector<HTMLButtonElement>('[data-testid="play-leaders"]')!;
-    expect(button.disabled).toBe(true);
-    expect(button.textContent?.trim()).toBe('Coming soon');
+    const link = card.querySelector('[data-testid="play-leaders"]')!;
+    expect(link.getAttribute('href')).toBe('/leaders');
+    expect(link.textContent?.trim()).toBe('See leaders');
     expect(card.querySelector('[data-testid="medals"]')!.getAttribute('aria-label')).toBe(
       '0 of 8 badges',
     );

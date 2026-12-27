@@ -227,6 +227,11 @@ class FriendBattleRewardsTest {
         one.say("""{"type":"forfeit"}""")
         one.until("battle") { it.view.string("phase") == "ENDED" }
         assertEquals("false", copies(ash).single()["reserved"].toString())
+        // With another one, as nobody can release or give away the last
+        sql(
+            "INSERT INTO pokemon_copies (user_id, pokemon_id, box_number, box_slot, level, nature, ability, moves) " +
+                "VALUES (1, 10, 9, 9, 5, 'hardy', 'shield-dust', 'tackle')",
+        )
         // Protected first and unprotected later, so everything after it can be done
         assertEquals(List(9) { it }.map { true }, uses(copyId).map { it in 200..204 })
     }

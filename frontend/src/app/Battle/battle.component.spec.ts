@@ -17,7 +17,11 @@ import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
-import { BattleComponent, ONGOING_KEY } from './battle.component';
+import { BattleComponent } from './battle.component';
+import { STARTER_URL } from '../services/starter.service';
+import { StarterStore } from '../store/starter.store';
+import { starterChoice } from '../testing/starter';
+import { ONGOING_KEY } from './ongoing-battle';
 import { BattleDirector } from './battle-director';
 import { fakeImages } from '../testing/image';
 import { ImagePreloaderService } from '../services/image-preloader.service';
@@ -1054,6 +1058,22 @@ describe('BattleComponent', () => {
     await play(fixture, director);
 
     expect(director.menu()).toBe('main');
+  });
+
+  it('starts no other battle until the starter is chosen', async () => {
+    const { turn, click, http } = await started();
+    const known = TestBed.inject(StarterStore).whenKnown();
+    http.expectOne(STARTER_URL).flush(starterChoice(false));
+    await known;
+    await turn(
+      [{ type: 'end', outcome: 'LOST' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST', streak: 0 }),
+    );
+
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await click('[data-again]');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/starter');
+    http.expectNone(BATTLES_URL);
   });
 
   it('asks before leaving a battle, and goes on when the player stays', async () => {

@@ -14,6 +14,7 @@ import dev.pokegame.wallet.WalletRepository
 import dev.pokegame.wallet.WalletResponse
 import dev.pokegame.wallet.toResponse as walletResponse
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -267,6 +268,7 @@ fun Route.captureRoutes(
                 ReleaseManyResult.PROTECTED -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
                 ReleaseManyResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
                 ReleaseManyResult.RESERVED -> call.respondReserved()
+                ReleaseManyResult.LAST -> call.respondLast()
             }
         }
 
@@ -339,14 +341,19 @@ fun Route.captureRoutes(
                 ReleaseCopyResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
                 ReleaseCopyResult.Working -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
                 ReleaseCopyResult.Reserved -> call.respondReserved()
+                ReleaseCopyResult.Last -> call.respondLast()
             }
         }
 
     }
 }
 
-private suspend fun CaptureRepository.copyList(userId: Long) =
-    CopyListResponse(findCopies(userId).map { it.toResponse() }, BOX_SIZE, BOXES)
+private suspend fun CaptureRepository.copyList(userId: Long): CopyListResponse {
+    val copies = findCopies(userId)
+    // A starter chosen with the Boxes full is past the last one
+    val boxes = maxOf(BOXES, copies.maxOfOrNull { it.boxNumber ?: 0 } ?: 0)
+    return CopyListResponse(copies.map { it.toResponse() }, BOX_SIZE, boxes)
+}
 
 /** Why a training body cannot be valid whatever the copy, or null. */
 internal fun trainingError(request: TrainingRequest): String? {
@@ -375,6 +382,12 @@ private const val NO_SUCH_BOX = "That Box does not exist"
 private const val PROTECTED_COPY = "A protected copy cannot be released"
 private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"
 private const val WORKING_MOVE = "A Pokémon working on the farm cannot be moved"
+
+/** Nobody is left with no Pokémon: without one there is no way to battle nor to catch another. */
+internal suspend fun ApplicationCall.respondLast() = respond(
+    HttpStatusCode.Conflict,
+    CodedErrorResponse("An account cannot be left with no Pokémon", "LAST_POKEMON"),
+)
 
 /** A copy that waits for the answer of a friend, or fights one, cannot be used. */
 private suspend fun RoutingCall.respondReserved() = respond(

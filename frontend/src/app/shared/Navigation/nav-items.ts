@@ -94,19 +94,23 @@ export function isCurrent(url: string, { path }: NavItem): boolean {
   return path !== null && isInside(menuPageOf(url), path);
 }
 
-/** The page of the menu a battle or a capture without an account belongs to, or the same address */
+/** The page of the menu a battle, a capture without an account or the starter belongs to, or the same address */
 function menuPageOf(url: string): string {
   if (isInside(url, '/battle')) {
     return /[?&]mode=arcade(?![^&#])/.test(url) ? '/arcade' : '/battles';
   }
-  return isInside(url, '/minigames') ? '/battles' : url;
+  if (isInside(url, '/minigames')) {
+    return '/battles';
+  }
+  // The starter is what an account finds instead of the main menu
+  return isInside(url, '/starter') ? '/' : url;
 }
 
 /** The tab of the bottom bar an address belongs to */
 export type TabId = 'home' | 'adventure' | 'pokemon' | 'resources' | 'more';
 
 export function tabOf(url: string): TabId | null {
-  if (isInside(url, '/')) {
+  if (isCurrent(url, HOME_ITEM)) {
     return 'home';
   }
   const inside = (items: readonly NavItem[]) => items.some((item) => isCurrent(url, item));

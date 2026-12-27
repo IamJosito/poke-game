@@ -1,4 +1,4 @@
-import { ADVENTURE_ITEMS, isCurrent, isInside, tabOf } from './nav-items';
+import { ADVENTURE_ITEMS, HOME_ITEM, isCurrent, isInside, tabOf } from './nav-items';
 
 describe('navigation', () => {
   it('knows when an address is a page or inside it, ignoring the query', () => {
@@ -26,6 +26,9 @@ describe('navigation', () => {
 
   it('gives each address its tab of the bar of a phone', () => {
     expect(tabOf('/')).toBe('home');
+    expect(tabOf('/starter')).toBe('home');
+    expect(isCurrent('/starter', HOME_ITEM)).toBe(true);
+    expect(isCurrent('/box', HOME_ITEM)).toBe(false);
     expect(tabOf('/minigames')).toBe('adventure');
     expect(tabOf('/idle/mine')).toBe('adventure');
     expect(tabOf('/battle?mode=story')).toBe('adventure');

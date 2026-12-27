@@ -37,6 +37,8 @@ export class GameFrameComponent {
   readonly phone = input(false);
   /** Where the round «Back» button of a phone goes */
   readonly backLink = input('/');
+  /** There is no way back, so a phone has no «Back» button */
+  readonly noBack = input(false);
   /** On wide screens the round «Back» button is shown too, as the minigames do */
   readonly backButton = input(false);
   /** The «Back» button asks for it with `back` instead of going to `backLink` */

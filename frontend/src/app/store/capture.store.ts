@@ -87,11 +87,12 @@ const initialState: CaptureState = {
   lastHeldItem: null,
 };
 
-/** The API answers 409 when what was going to be released is protected or working */
+/** The API answers 409 when what was going to be released is protected, working or the last one */
 function releaseError(error: unknown): TranslationKey {
-  return error instanceof HttpErrorResponse && error.status === 409
-    ? 'errors.releaseBlocked'
-    : 'errors.release';
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
+    return 'errors.release';
+  }
+  return error.error?.code === 'LAST_POKEMON' ? 'errors.releaseLast' : 'errors.releaseBlocked';
 }
 
 /** What the API says of a change of the copies that cannot be done */
@@ -194,6 +195,21 @@ export const CaptureStore = signalStore(
     loadError: computed((): TranslationKey | null =>
       _resource.error() ? 'errors.loadCaptures' : null,
     ),
+  })),
+  withMethods(({ copies, copiesLoaded, _session }) => ({
+    /**
+     * Whether an account would be left with no Pokémon without those ones, which the API does not
+     * allow. A visitor can always catch another one
+     */
+    leavesNone(leaving: readonly PokemonCopy[]): boolean {
+      const ids = new Set(leaving.map(({ id }) => id));
+      return (
+        _session.token() !== null &&
+        copiesLoaded() &&
+        ids.size > 0 &&
+        copies().every(({ id }) => ids.has(id))
+      );
+    },
   })),
   withComputed(({ capturedCounts }) => ({
     capturedIds: computed((): ReadonlySet<number> => new Set(capturedCounts().keys())),

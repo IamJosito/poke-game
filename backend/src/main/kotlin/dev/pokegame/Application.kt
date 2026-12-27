@@ -76,6 +76,8 @@ import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
 import dev.pokegame.keepalive.keepAlive
+import dev.pokegame.starter.StarterRepository
+import dev.pokegame.starter.starterRoutes
 import dev.pokegame.users.UserRepository
 import dev.pokegame.users.trainerRoutes
 import dev.pokegame.wallet.WalletRepository
@@ -179,6 +181,7 @@ fun Application.configureApi(
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets, prices)
         encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
+        starterRoutes(StarterRepository(database, random), sessions)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)

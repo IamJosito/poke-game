@@ -45,7 +45,9 @@
     [class]="
       compact()
         ? 'max-md:[&>button]:min-h-12 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5'
-        : null
+        : stretched()
+          ? 'max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1'
+          : null
     "
   >
     <button type="button" class="pg-btn pg-lt" (click)="cancelled.emit()">

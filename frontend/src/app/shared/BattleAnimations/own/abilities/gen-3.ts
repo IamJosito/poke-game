@@ -4,7 +4,7 @@ import { K, ofAbility } from '../pieces';
 import { X } from '../shortcuts';
 import { emblem, rejects, rises, strikesBack } from './signs';
 
-/** The abilities that come with the Pokémon of generation 3, none of them in the game yet */
+/** The abilities that come with the Pokémon of generation 3, which nobody has yet */
 export default {
   'air-lock': ofAbility(1.6, 2440, [[0.03, 'typeFlying']], (_t, s) => {
     K.rings('viento', { t0: 0.1, n: 4, R1: 300, len: 0.8, sq: 0.6 });

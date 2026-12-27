@@ -30,6 +30,7 @@ object BattleEngine {
             eatenBerries = emptySet(),
         )
         val turn = BattleTurn(state, random)
+        SideId.entries.forEach(turn::disguise)
         turn.enterAll()
         turn.eatBerries()
         turn.settleItems()
@@ -409,20 +410,22 @@ object BattleEngine {
         }
         val speeds = bySpeed()
         val moving = speeds.filter { actions.getValue(it) is Action.UseMove }
+        // Nothing makes a Stall go even later, so it does not matter what it holds
+        fun stalls(side: SideId) = active(side).ability == STALL
         val rushing = rushing(moving)
         // The sort is stable, so sides of the same priority stay in the order of their speed
         fun place(side: SideId) = when (side) {
             in rushing -> 1
-            in moving -> itemOrder(side)
+            in moving -> if (stalls(side)) -1 else itemOrder(side)
             else -> 0
         }
         fun sorted(place: (SideId) -> Int) =
             speeds.sortedWith(compareByDescending(::priority).thenByDescending(place))
         val order = sorted(::place)
         // Seen only when it would have gone before without it
-        moving.filter { itemOrder(it) < 0 && active(it).lock?.kind != LockKind.RECHARGE }
+        moving.filter { place(it) < 0 && active(it).lock?.kind != LockKind.RECHARGE }
             .filter { slowed -> sorted { if (it == slowed) 0 else place(it) } != order }
-            .forEach { activateItem(it, spent = false) }
+            .forEach { if (stalls(it)) learn(it) else activateItem(it, spent = false) }
         if (moving.size == 2 && priority(moving.first()) == priority(moving.last())) noticeSpeed(moving.first())
         return order
     }
@@ -466,6 +469,7 @@ object BattleEngine {
      * the battle stops until they choose who comes out; the AI does it at once.
      */
     private fun BattleTurn.settleItems() {
+        settleForms()
         while (!ended && state.phase == Phase.CHOOSING && state.replacing.isEmpty()) {
             copyRaises()
             val side = leaver() ?: return

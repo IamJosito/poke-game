@@ -63,9 +63,14 @@ data class MoveResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val block: BlockResponse? = null,
 )
 
-/** What a transformed Pokémon looks like */
+/** What a transformed Pokémon looks like; [sprite] is that of the form the other one was in, if it was in any */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class TransformedResponse(val pokemonId: Int, val shiny: Boolean)
+data class TransformedResponse(
+    val pokemonId: Int,
+    val shiny: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val sprite: String? = null,
+)
 
 /** One member of a side; the moves of the rival are not told */
 @OptIn(ExperimentalSerializationApi::class)
@@ -106,6 +111,10 @@ data class CombatantResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val ability: String? = null,
     /** The stats a move has swapped or shared */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val altered: List<AlteredResponse> = emptyList(),
+    /** The sprite of the form it is in, when it is not its own */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val sprite: String? = null,
+    /** Only of the player: a disguised rival is told as who it looks like */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val disguise: Disguise? = null,
 )
 
 /** What a stat was and is now, apart from its stages; of the rival only which one it is */
@@ -286,7 +295,7 @@ fun Route.battleRoutes(
             }
             when (val result = battles.start(userId, mode, zone)) {
                 is StartResult.Started -> {
-                    val events = result.battle.events.withSeenTurns()
+                    val events = result.battle.events.asSeen()
                     call.respond(HttpStatusCode.Created, result.battle.toResponse().copy(events = events))
                 }
                 StartResult.NoTeam ->
@@ -368,7 +377,7 @@ private suspend fun ApplicationCall.respondInvalidAction() =
 
 private fun PlayResult.Played.toResponse() =
     TurnResponse(
-        events.withSeenTurns(),
+        events.asSeen(),
         battle.toResponse(),
         balance?.toResponse(),
         reputation?.toResponse(),
@@ -417,7 +426,10 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     state.rooms,
 )
 
-internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
+internal fun Team.toResponse(state: BattleState, side: SideId): SideResponse =
+    if (side == SideId.PLAYER) told(state, side) else seen().told(state, side)
+
+private fun Team.told(state: BattleState, side: SideId) = SideResponse(
     active,
     members.mapIndexed { index, it ->
         val showMoves = side == SideId.PLAYER
@@ -449,7 +461,7 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
                 emptyList()
             },
             if (index == active) state.trapped(side) else it.trapped,
-            it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny) },
+            it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny, into.form?.sprite) },
             it.stages.filterValues { stage -> stage != 0 },
             it.heldItem.takeIf { _ -> side == SideId.PLAYER || it.itemSeen },
             it.spentItem,
@@ -460,6 +472,8 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.aloft,
             it.abilityOverride,
             it.alteredStats(own = side == SideId.PLAYER),
+            it.form?.sprite,
+            if (index == active) disguiseOf(it) else null,
         )
     },
     state.side(side).hazards,

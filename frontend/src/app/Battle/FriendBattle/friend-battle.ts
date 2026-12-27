@@ -176,7 +176,7 @@ export class FriendBattleComponent implements CanLeave {
       : null;
   });
   protected readonly teamNames = computed(
-    () => this.view()?.battle.player.members.map((member) => this.director.name(member)) ?? [],
+    () => this.view()?.battle.player.members.map((member) => this.director.trueName(member)) ?? [],
   );
   /** Someone has to come out: there is no way back from choosing who */
   protected readonly replacing = computed(() => {

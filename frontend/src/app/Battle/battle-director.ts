@@ -33,6 +33,7 @@ import { BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { rarityOf } from '../Minigames/rarity';
 import { CELEBRATIONS } from '../Minigames/RoundEnd/victory-animator';
 import { captureRateOf } from '../Minigames/wild-weights';
+import { ImagePreloaderService } from '../services/image-preloader.service';
 import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
@@ -67,6 +68,7 @@ import {
   expPercent,
   leavingText,
   ResultView,
+  spriteOf,
   STAT_NAMES,
   statRows,
   StatsView,
@@ -92,6 +94,9 @@ const READ_MS = 520;
 export const COINS = 7;
 const SIDES: SideId[] = ['PLAYER', 'RIVAL'];
 const STRUGGLE = 'struggle';
+/** The most that a new look is waited for, at x1: then it comes when it can */
+const LOOK_MS = 800;
+
 /** How long the banner of an ability or an item stays, at x1 */
 const BANNER_MS = 3000;
 /** How long a weather or a terrain takes to fade away, at x1 */
@@ -262,6 +267,7 @@ type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 export class BattleDirector {
   private readonly document = inject(DOCUMENT);
   private readonly language = inject(LanguageService);
+  private readonly images = inject(ImagePreloaderService);
   private readonly animations = inject(BattleAnimationsService);
   private readonly feedback = inject(FeedbackService);
   private readonly money = inject(MoneyEffectsService);
@@ -362,8 +368,14 @@ export class BattleDirector {
     }
   }
 
+  /** The one it is known by on the battlefield, which with an Illusion is not its own */
   name(member: BattleMember): string {
-    return (member.nickname || this.species(member.pokemonId)).toLocaleUpperCase();
+    return this.trueName(member.disguise ?? member);
+  }
+
+  /** Its own one, for what only the player sees */
+  trueName({ nickname, pokemonId }: Pick<BattleMember, 'nickname' | 'pokemonId'>): string {
+    return (nickname || this.species(pokemonId)).toLocaleUpperCase();
   }
 
   /** What the battle asks while it waits, which tells when Teleport has nobody to change to */
@@ -745,6 +757,12 @@ export class BattleDirector {
       case 'transform':
         await this.transform(event);
         return 0;
+      case 'form':
+        await this.changeForm(event);
+        return 0;
+      case 'unmasked':
+        await this.unmask(event);
+        return 0;
       case 'switch':
         await this.switch(event);
         return 0;
@@ -789,6 +807,13 @@ export class BattleDirector {
       } else {
         told += 1 + (await this.useItem(own, after.slice(told + 1)));
       }
+    }
+    // It takes the type of the move before using it, and then it may miss
+    const [ability, change] = after.slice(told);
+    if (ability?.type === 'ability' && ability.ability === 'protean' && ability.side === side) {
+      await this.useAbility(ability, [change]);
+      await this.tellMessage(change as EventOf<'message'>, []);
+      told += 2;
     }
     const rest = after.slice(told);
     if (rest[0]?.type === 'message' && rest[0].key === 'POWDER_EXPLODED') {
@@ -1080,7 +1105,7 @@ export class BattleDirector {
     const id = ++this.bannerId;
     this.banners.update((banners) => [
       ...banners.filter((banner) => banner.side !== side),
-      { id, side, name, ability, icon: battleSprite(this.active(side).pokemonId) },
+      { id, side, name, ability, icon: spriteOf(this.active(side), { plain: true }) },
     ]);
     this.later(BANNER_MS, () =>
       this.banners.update((banners) => banners.filter((banner) => banner.id !== id)),
@@ -1630,7 +1655,7 @@ export class BattleDirector {
     const battle = this.shown()!;
     const member = (side === 'PLAYER' ? battle.player : battle.rival).members[index];
     this.play('statup');
-    await this.say('battle.revived', { name: this.name(member) });
+    await this.say('battle.revived', { name: this.trueName(member) });
   }
 
   /** The arrows over the Pokémon, and then the chip in its box */
@@ -1658,10 +1683,28 @@ export class BattleDirector {
   }
 
   /** Takes the look of the one in front; the box stays as it was */
-  private async transform({ side, pokemonId, shiny }: EventOf<'transform'>): Promise<void> {
+  private async transform({ side, pokemonId, shiny, sprite }: EventOf<'transform'>): Promise<void> {
     const name = this.sideName(side);
     const { types } = this.active(this.other(side));
-    this.patch(side, { transformedInto: { pokemonId, shiny }, types });
+    await this.changeLook(side, { transformedInto: { pokemonId, shiny, sprite }, types });
+    // The player is told when the menu comes back
+    if (side === 'RIVAL') {
+      const rival = this.species(pokemonId).toLocaleUpperCase();
+      await this.say('battle.transformed', { name, rival });
+    }
+  }
+
+  /** The new look of a Pokémon, with these `changes`, comes out of a flash once its sprite is there to be seen */
+  private async changeLook(
+    side: SideId,
+    changes: Partial<BattleMember>,
+    show = () => this.patch(side, changes),
+  ): Promise<void> {
+    const look = spriteOf({ ...this.active(side), ...changes }, { back: side === 'PLAYER' });
+    const late = this.wait(LOOK_MS);
+    late.catch(ignoreStop);
+    await this.hold(Promise.race([this.images.preload([look], { concurrency: 1 }), late]));
+    show();
     this.render();
     await this.go(
       gsap
@@ -1672,11 +1715,62 @@ export class BattleDirector {
           { filter: 'brightness(1)', duration: this.calm() ? 0.01 : 0.4 },
         ),
     );
-    // The player is told when the menu comes back
-    if (side === 'RIVAL') {
-      const rival = this.species(pokemonId).toLocaleUpperCase();
-      await this.say('battle.transformed', { name, rival });
+  }
+
+  /** It takes another form, or its own one back, as the weather or its HP ask for */
+  private async changeForm({ side, sprite, types, ability }: EventOf<'form'>): Promise<void> {
+    if (ability) {
+      await this.showAbility(side, ability, []);
     }
+    await this.changeLook(side, { sprite, types });
+    await this.say('battle.formChanged', { name: this.sideName(side) });
+  }
+
+  /**
+   * Its Illusion is over. That of the rival was where the one it looked like is, so the two change their
+   * places in the team, each one as it is
+   */
+  private async unmask(event: EventOf<'unmasked'>): Promise<void> {
+    const { side, index, pokemonId, shiny, nickname, gender, types, hp, maxHp } = event;
+    await this.showAbility(side, 'illusion', []);
+    const bare = {
+      pokemonId,
+      shiny,
+      nickname,
+      gender,
+      types,
+      hp,
+      maxHp,
+      sprite: undefined,
+      disguise: undefined,
+    };
+    await this.changeLook(side, bare, () => {
+      const battle = this.shown()!;
+      const team = side === 'PLAYER' ? 'player' : 'rival';
+      const { active, members } = battle[team];
+      const seen = members[active];
+      const look = {
+        pokemonId: seen.pokemonId,
+        shiny: seen.shiny,
+        nickname: seen.nickname,
+        gender: seen.gender,
+      };
+      this.shown.set({
+        ...battle,
+        [team]: {
+          ...battle[team],
+          active: index,
+          members: members.map((member, place) =>
+            place === index
+              ? { ...seen, ...bare }
+              : place === active
+                ? { ...members[index], ...look }
+                : member,
+          ),
+        },
+      });
+    });
+    await this.say('battle.unmasked', { name: this.sideName(side) });
   }
 
   /** How it flew has been seen in the throw: what is left is the wild one gone, or out again */
@@ -1746,6 +1840,11 @@ export class BattleDirector {
     stages = {},
     confused = false,
     substitute = false,
+    hp,
+    maxHp,
+    status,
+    sprite,
+    disguise,
   }: EventOf<'switch'>): Promise<void> {
     const old = this.active(side);
     const trainer = this.trainerName();
@@ -1758,13 +1857,23 @@ export class BattleDirector {
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
     // Whoever leaves the battle is itself again
-    this.patch(side, { transformedInto: undefined, stages: {}, lasting: [], substitute: false });
+    this.patch(side, {
+      transformedInto: undefined,
+      disguise: undefined,
+      stages: {},
+      lasting: [],
+      substitute: false,
+    });
     this.drop(this.other(side), TIED);
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
     // Baton Pass leaves some on the next one, and Shed Tail its Substitute
-    this.patch(side, { stages, confused, substitute });
+    this.patch(side, { stages, confused, substitute, sprite, disguise });
+    if (hp !== undefined && maxHp !== undefined) {
+      // It may not be who was thought to be there
+      this.patch(side, { hp, maxHp, status: status ?? null });
+    }
     const member = this.active(side);
     if (side === 'PLAYER') {
       this.exp.set(expPercent(member.experience, member.experienceToNext));
@@ -1911,7 +2020,7 @@ export class BattleDirector {
     const levels = rest.some((next) => next.type === 'levelUp' && next.index === event.index);
     this.gained += event.amount;
     this.float(this.el('mebox'), `+${event.amount} EXP`, 'gold', 36);
-    const said = this.say('battle.gained', { name: this.name(member), amount: event.amount });
+    const said = this.say('battle.gained', { name: this.trueName(member), amount: event.amount });
     said.catch(ignoreStop);
     const bar = { v: this.exp() };
     const total = member.experience + member.experienceToNext;
@@ -1985,11 +2094,11 @@ export class BattleDirector {
     }
     await this.go(timeline);
     this.float(box, this.text('battle.floatLevel', { level }), 'gold', 40);
-    await this.say('battle.levelUp', { name: this.name(member), level });
+    await this.say('battle.levelUp', { name: this.trueName(member), level });
     await this.showStats({
       kind: 'level',
       title: this.text('battle.floatLevel', { level }),
-      subtitle: `${this.name(member)}: ${this.text('battle.statsUpShort')}`,
+      subtitle: `${this.trueName(member)}: ${this.text('battle.statsUpShort')}`,
       rows: statRows(before, after),
     });
     const bar = { v: 0 };
@@ -2788,22 +2897,27 @@ function musicOf({ friend, trainer }: Battle): Music {
 
 /** The battle without what the entry abilities show on screen */
 function beforeEntry(battle: Battle): Battle {
-  const clean = (team: Battle['player'], hidden: boolean) => ({
+  const formed = (battle.events ?? []).flatMap((event) =>
+    event.type === 'form' ? event.side : [],
+  );
+  const clean = (team: Battle['player'], side: SideId) => ({
     ...team,
-    members: team.members.map((member) => ({
+    members: team.members.map((member, index) => ({
       ...member,
       // That of the rival is not known until it is told, as Frisk does
-      ...(hidden && { heldItem: undefined }),
+      ...(side === 'RIVAL' && { heldItem: undefined }),
       stages: {},
       lasting: [],
       transformedInto: undefined,
+      // The one it is in from before stays: that of a plate
+      ...(formed.includes(side) && index === team.active && { sprite: undefined }),
       // What has been spent on the way in is still held until it is told
       ...(battle.events?.length && member.spentItem
         ? { heldItem: member.spentItem, spentItem: undefined }
         : {}),
     })),
   });
-  return { ...battle, player: clean(battle.player, false), rival: clean(battle.rival, true) };
+  return { ...battle, player: clean(battle.player, 'PLAYER'), rival: clean(battle.rival, 'RIVAL') };
 }
 
 /** What is left on a side once these are gone */

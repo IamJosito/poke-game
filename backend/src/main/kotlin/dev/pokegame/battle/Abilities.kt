@@ -8,6 +8,30 @@ internal const val NO_ABILITY = "none"
 private const val CONTACT_CHANCE = 30
 private const val TECHNICIAN_POWER = 60
 
+/** Part of its maximum HP that touching a Rough Skin, and sleeping in front of Bad Dreams, takes away */
+private const val SKIN_PART = 8
+private const val DREAMS_PART = 8
+
+internal const val FLOWER_GIFT = "flower-gift"
+internal const val MUMMY = "mummy"
+internal const val NORMALIZE = "normalize"
+internal const val POISON_HEAL = "poison-heal"
+internal const val PROTEAN = "protean"
+internal const val SLOW_START = "slow-start"
+internal const val STALL = "stall"
+internal const val TRUANT = "truant"
+internal const val WIND_RIDER = "wind-rider"
+internal const val WONDER_GUARD = "wonder-guard"
+
+/** Those that nothing changes, takes away nor keeps from working */
+internal val PERMANENT = setOf(MULTITYPE, ZEN_MODE)
+
+/** Those that go through the abilities in the way */
+private val PIERCING = setOf("mold-breaker", "teravolt", "turboblaze")
+
+/** Those that double the Attack */
+internal val POWERFUL = setOf("huge-power", "pure-power")
+
 /** A hit being worked out, as the abilities that change the damage see it */
 internal data class Strike(
     val attacker: Combatant,
@@ -19,6 +43,8 @@ internal data class Strike(
     val weather: Weather? = null,
     /** The move it is of, if any */
     val move: String? = null,
+    /** Whether it is the Defense, and not the Special Defense, that takes it */
+    val onDefense: Boolean = physical,
 )
 
 /** A damaging move of [attacker] that has just hit the holder of an ability */
@@ -46,6 +72,8 @@ internal class AbilityRules(
     val blocksIntimidate: Boolean = false,
     /** Whether a move of the other side does nothing to it, and what it gets instead */
     val immuneTo: ((Move, Combatant) -> Boolean)? = null,
+    /** The same, when it also depends on who uses it, who comes first, and on the weather */
+    val wards: ((Move, Combatant, Combatant, Weather?) -> Boolean)? = null,
     val absorbed: BattleTurn.(SideId) -> Unit = { message(MessageKey.NO_EFFECT, it) },
     /** The type it powers up with little HP left */
     val pinch: String? = null,
@@ -68,23 +96,30 @@ internal class AbilityRules(
     val bounces: Boolean = false,
     /** Nothing drags it out of the battle */
     val anchored: Boolean = false,
+    /** The form it gives to the species that have others */
+    val shape: Shape? = null,
 )
+
+/** Whether it takes [move], used by [attacker] on [holder], instead of being hit by it */
+internal fun AbilityRules.takes(move: Move, attacker: Combatant, holder: Combatant, weather: Weather?): Boolean =
+    immuneTo?.invoke(move, holder) == true || wards?.invoke(move, attacker, holder, weather) == true
 
 /** Those a Mold Breaker goes through */
 private val BREAKABLE = setOf(
-    "battle-armor", "big-pecks", "clear-body", "contrary", "damp", "dry-skin", "filter", "flash-fire",
-    "friend-guard", "hyper-cutter", "illuminate", "immunity", "inner-focus", "insomnia", "keen-eye",
-    "leaf-guard", "levitate", "light-metal", "lightning-rod", "limber", "magic-bounce", "magma-armor", "marvel-scale", "multiscale", "oblivious",
-    "overcoat", "own-tempo", "sand-veil", "sap-sipper", "shell-armor", "shield-dust", "simple", "snow-cloak", "soundproof",
-    "sticky-hold", "sturdy", "suction-cups", "tangled-feet", "telepathy", "thick-fat", "unaware", "vital-spirit", "volt-absorb",
-    "water-absorb", "water-veil", "wonder-skin",
+    "battle-armor", "big-pecks", "clear-body", "contrary", "damp", "dry-skin", "filter", "flash-fire", FLOWER_GIFT,
+    "friend-guard", "heatproof", "heavy-metal", "hyper-cutter", "illuminate", "immunity", "inner-focus", "insomnia", "keen-eye",
+    "leaf-guard", "levitate", "light-metal", "lightning-rod", "limber", "magic-bounce", "magma-armor", "marvel-scale",
+    "motor-drive", "multiscale", "oblivious",
+    "overcoat", "own-tempo", "sand-veil", "sap-sipper", "shell-armor", "shield-dust", "simple", "snow-cloak", "solid-rock", "soundproof",
+    "sticky-hold", "storm-drain", "sturdy", "suction-cups", "tangled-feet", "telepathy", "thick-fat", "unaware", "vital-spirit", "volt-absorb",
+    "water-absorb", "water-veil", "white-smoke", WIND_RIDER, WONDER_GUARD, "wonder-skin",
 )
 
 /** The ability of this one while [attacker] uses a move on it */
 internal fun Combatant.abilityAgainst(attacker: Combatant): String =
     if (attacker.piercing && ability in BREAKABLE && !shieldedAbility) NO_ABILITY else ability
 
-private val Combatant.piercing: Boolean get() = ability == "mold-breaker" || Volatile.PIERCING in volatiles
+private val Combatant.piercing: Boolean get() = ability in PIERCING || Volatile.PIERCING in volatiles
 
 internal val Combatant.rules: AbilityRules? get() = ABILITIES[ability]
 
@@ -139,8 +174,12 @@ private fun drinks(type: String, taken: (Strike) -> Double = { 1.0 }) = AbilityR
 )
 
 /** Takes a move of [type], which raises its [stat] */
-private fun growsOn(type: String, stat: Stat) = AbilityRules(
-    immuneTo = { move, _ -> move.type == type },
+private fun growsOn(type: String, stat: Stat) = growsOn(stat) { it.type == type }
+
+/** The same with any move that [feeds] it */
+private fun growsOn(stat: Stat, entry: (BattleTurn.(SideId) -> Unit)? = null, feeds: (Move) -> Boolean) = AbilityRules(
+    entry = entry,
+    immuneTo = { move, _ -> feeds(move) },
     absorbed = { side ->
         if (active(side).canRaise(stat)) boost(side, listOf(stat to 1), side) else message(MessageKey.NO_EFFECT, side)
     },
@@ -150,6 +189,22 @@ private fun growsOn(type: String, stat: Stat) = AbilityRules(
 private fun raisesWhenHit(stat: Stat, triggers: (Hit) -> Boolean) = AbilityRules(
     damaged = { side, hit -> if (triggers(hit)) trigger(side, stat, 1) },
 )
+
+/** Its attacks are stronger with [status], the [physical] ones or the rest */
+private fun strongerWith(statuses: Set<Status>, physical: Boolean) =
+    AbilityRules(attack = { if (it.physical == physical && it.attacker.status in statuses) 1.5 else 1.0 })
+
+/** Whoever touches it loses HP */
+private fun pricks() = AbilityRules(
+    damaged = { side, hit -> if (touches(active(hit.attacker), hit.move)) prick(side, hit.attacker, SKIN_PART) },
+)
+
+private fun doublesAttack() = AbilityRules(attack = { if (it.usesAttack) 2.0 else 1.0 })
+
+/** A physical hit with its own Attack, and not with the Defense that a Body Press hits with */
+private val Strike.usesAttack: Boolean get() = physical && move != BODY_PRESS
+
+private fun toughens() = AbilityRules(taken = { if (it.multiplier > 1) 0.75 else 1.0 })
 
 private fun announces(key: MessageKey) = AbilityRules(
     entry = { side ->
@@ -195,11 +250,13 @@ private val BY_ID = listOf(
     "rock-head", "run-away", "serene-grace", "shed-skin", "shell-armor", "shield-dust", "skill-link",
     "sniper", "stench", "steadfast", "synchronize", "tangled-feet", "tinted-lens", "unaware",
     "wonder-skin",
+    // The turn, the types and the poison
+    POISON_HEAL, PROTEAN, STALL, "color-change", "victory-star",
     // Weather
     "chlorophyll", "swift-swim", "leaf-guard", "hydration", "rain-dish", "ice-body", "snow-cloak", "sand-veil",
-    "sand-rush",
+    "sand-rush", "slush-rush",
     // Items
-    "gluttony", "harvest", "light-metal", PICKPOCKET, "pickup", STICKY_HOLD, "unburden",
+    "gluttony", "harvest", "heavy-metal", KLUTZ, "light-metal", PICKPOCKET, "pickup", STICKY_HOLD, "unburden",
     // Only for Gear Up, as there are no doubles
     "minus", "plus",
 )
@@ -254,7 +311,7 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     put("inner-focus", AbilityRules(blocksIntimidate = true))
     put("scrappy", AbilityRules(blocksIntimidate = true))
 
-    put("clear-body", AbilityRules(blocksDrops = Stat.entries.toSet()))
+    listOf("clear-body", "white-smoke").forEach { put(it, AbilityRules(blocksDrops = Stat.entries.toSet())) }
     put("big-pecks", keepsStats(Stat.DEFENSE))
     put("hyper-cutter", keepsStats(Stat.ATTACK))
     put("keen-eye", keepsStats(Stat.ACCURACY))
@@ -287,7 +344,7 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     put("grassy-surge", brings(Terrain.GRASSY))
     put("misty-surge", brings(Terrain.MISTY))
     put("psychic-surge", brings(Terrain.PSYCHIC))
-    put("cloud-nine", AbilityRules(entry = { announce(it) }))
+    listOf("cloud-nine", "air-lock").forEach { put(it, AbilityRules(entry = { side -> announce(side) })) }
     put(
         "solar-power",
         AbilityRules(attack = { if (!it.physical && it.weather?.sunny == true) 1.5 else 1.0 }),
@@ -303,6 +360,14 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     )
     put("lightning-rod", growsOn("electric", Stat.SPECIAL_ATTACK))
     put("sap-sipper", growsOn("grass", Stat.ATTACK))
+    put("storm-drain", growsOn("water", Stat.SPECIAL_ATTACK))
+    put("motor-drive", growsOn("electric", Stat.SPEED))
+    put(
+        WIND_RIDER,
+        growsOn(Stat.ATTACK, entry = { if (Barrier.TAILWIND in state.side(it).barriers) trigger(it, Stat.ATTACK, 1) }) {
+            MoveFlags.has(it.id, "wind")
+        },
+    )
     put(
         "flash-fire",
         AbilityRules(
@@ -314,10 +379,23 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
 
     put("guts", AbilityRules(attack = { if (it.physical && it.attacker.status != null) 1.5 else 1.0 }))
     put("hustle", AbilityRules(attack = { if (it.physical) 1.5 else 1.0 }))
-    // It is the Defense that a Body Press hits with
-    put("huge-power", AbilityRules(attack = { if (it.physical && it.move != BODY_PRESS) 2.0 else 1.0 }))
+    POWERFUL.forEach { put(it, doublesAttack()) }
+    put("toxic-boost", strongerWith(setOf(Status.POISON, Status.BAD_POISON), physical = true))
+    put("flare-boost", strongerWith(setOf(Status.BURN), physical = false))
+    put("sharpness", AbilityRules(attack = { if (it.move != null && MoveFlags.has(it.move, "slicing")) 1.5 else 1.0 }))
+    put(NORMALIZE, AbilityRules(attack = { if (normalizes(it.move)) 1.2 else 1.0 }))
+    put("defeatist", AbilityRules(attack = { if (it.attacker.halfway() && it.move != BODY_PRESS) 0.5 else 1.0 }))
+    put(
+        SLOW_START,
+        AbilityRules(
+            entry = { startSlowly(it) },
+            attack = { if (it.usesAttack && it.attacker.slowed) 0.5 else 1.0 },
+            turnEnd = { speedUp(it) },
+        ),
+    )
     put("thick-fat", AbilityRules(taken = { if (it.type == "fire" || it.type == "ice") 0.5 else 1.0 }))
-    put("filter", AbilityRules(taken = { if (it.multiplier > 1) 0.75 else 1.0 }))
+    put("heatproof", AbilityRules(taken = { if (it.type == "fire") 0.5 else 1.0 }))
+    listOf("filter", "solid-rock").forEach { put(it, toughens()) }
     put("multiscale", AbilityRules(taken = { if (it.defender.hp >= it.defender.stats.hp) 0.5 else 1.0 }))
     // Its boost is to the defense, which is worked out on the damage
     put("marvel-scale", AbilityRules(taken = { if (it.physical && it.defender.status != null) 2.0 / 3 else 1.0 }))
@@ -354,4 +432,29 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     put("mold-breaker", announces(MessageKey.MOLD_BREAKER))
     put("pressure", announces(MessageKey.PRESSURE))
     put("neutralizing-gas", AbilityRules(entry = { releaseGas(it) }))
+    put("teravolt", announces(MessageKey.BURSTING_AURA))
+    put("turboblaze", announces(MessageKey.BLAZING_AURA))
+
+    listOf("rough-skin", "iron-barbs").forEach { put(it, pricks()) }
+    put(MUMMY, AbilityRules(damaged = { side, hit -> wrap(side, hit) }))
+    put(WONDER_GUARD, AbilityRules(wards = ::wardsOff))
+    put(TRUANT, AbilityRules(entry = { side -> if (active(side).acted && side !in arrived && hasActed(side)) loaf(side) }))
+    put(
+        "bad-dreams",
+        AbilityRules(turnEnd = { if (active(it.other).status == Status.SLEEP) prick(it, it.other, DREAMS_PART) }),
+    )
+
+    put("forecast", AbilityRules(shape = SHAPES["forecast"]))
+    put(MULTITYPE, AbilityRules(shape = SHAPES[MULTITYPE]))
+    put(ZEN_MODE, AbilityRules(shape = SHAPES[ZEN_MODE], turnEnd = { settleForm(it, atTurnEnd = true) }))
+    put(
+        FLOWER_GIFT,
+        AbilityRules(
+            shape = SHAPES[FLOWER_GIFT],
+            attack = { if (it.usesAttack && it.attacker.blossoms(it.weather)) 1.5 else 1.0 },
+            // Its boost is to the Special Defense, which is worked out on the damage
+            taken = { if (!it.onDefense && it.defender.blossoms(it.weather)) 2.0 / 3 else 1.0 },
+        ),
+    )
+    put(ILLUSION, AbilityRules(damaged = { side, _ -> unmask(side) }))
 }

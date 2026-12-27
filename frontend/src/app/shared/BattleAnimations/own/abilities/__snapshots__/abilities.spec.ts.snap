@@ -125,11 +125,6 @@ exports[`the own animations of the abilities > last and sound as designed 1`] = 
   "suction-cups 1.3: typeFairy 0.03",
   "super-luck 1.4: typeGrass 0.03",
   "telepathy 1.4: typeFairy 0.03",
-]
-`;
-
-exports[`the own animations of the abilities > last and sound as designed those that are not on yet 1`] = `
-[
   "air-lock 1.6: typeFlying 0.03",
   "color-change 1.4: typePsychic 0.03",
   "forecast 1.6: typeIce 0.03",

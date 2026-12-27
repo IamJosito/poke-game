@@ -2048,6 +2048,8 @@
     "moveLabelNoMax": "{name}, tipo {type}, PP {pp}",
     "transformed": "{name} se ha transformado en {rival}.",
     "transformedAsk": "{name} se ha transformado en {rival}. ¿Qué debería hacer {name}?",
+    "formChanged": "¡{name} ha cambiado de forma!",
+    "unmasked": "¡La ilusión de {name} se ha desvanecido!",
     "teleported": "{name} usó TELETRANSPORTE. Elige un Pokémon.",
     "ejected": "¡{name} vuelve! Elige un Pokémon.",
     "leaving": "{name} vuelve tras usar {move}. Elige un Pokémon.",
@@ -2381,7 +2383,12 @@
     "COURTS_CHANGED": "¡{name} ha intercambiado los efectos de los dos lados del terreno de combate!",
     "HAPPY_HOUR": "¡Se respira alegría por todas partes!",
     "CELEBRATED": "¡Felicidades de parte de {name}!",
-    "INSTRUCTED": "¡{name} sigue el Mandato y repite {move}!"
+    "INSTRUCTED": "¡{name} sigue el Mandato y repite {move}!",
+    "BURSTING_AURA": "¡{name} desprende un aura chisporroteante!",
+    "BLAZING_AURA": "¡{name} desprende un aura llameante!",
+    "LOAFING": "¡{name} está holgazaneando!",
+    "SLOW_START": "¡{name} no logra dar lo mejor de sí!",
+    "SLOW_START_ENDED": "¡{name} por fin puede dar lo mejor de sí!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",

@@ -190,7 +190,7 @@ internal fun worthwhileToHaunt(state: BattleState, move: Move): Boolean {
     val shaky = self.moves.map { Pokedex.move(it.id) }.any { !it.knocksOut && it.power != null && (it.accuracy ?: 100) <= 70 }
     return when (move.id) {
         ATTRACT, NIGHTMARE, OCTOLOCK, TORMENT, in IDENTIFYING, MIRACLE_EYE -> true
-        ELECTRIFY -> effectiveness("electric", self.types) == 0.0 || self.ability in setOf("volt-absorb", "lightning-rod")
+        ELECTRIFY -> effectiveness("electric", self.types) == 0.0 || self.ability in setOf("volt-absorb", "lightning-rod", "motor-drive")
         HEAL_BLOCK -> foe.moves.any { MoveFlags.has(it.id, "heal") } || foe.seeds(self)
         POWDER -> last?.type == "fire"
         SPIDER_WEB -> foe.wearsOut || foe.perish > 0

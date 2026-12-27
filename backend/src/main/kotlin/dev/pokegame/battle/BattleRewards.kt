@@ -27,6 +27,14 @@ private fun Combatant.restated(): Combatant {
     val fighting = stats.copy(hp = own.hp)
     return when {
         transformed != null -> copy(stats = fighting, hp = left, transformed = transformed.copy(stats = own))
+        // What a form has of its own grows too, unless something has altered it
+        formless != null -> copy(
+            stats = form?.baseStats?.takeIf { naturalStats == null }
+                ?.let { Pokedex.stats(it, pokemon.level, pokemon.nature, pokemon.points).copy(hp = own.hp) } ?: fighting,
+            hp = left,
+            formless = own,
+            naturalStats = naturalStats?.copy(hp = own.hp),
+        )
         naturalStats != null -> copy(stats = fighting, hp = left, naturalStats = own)
         else -> copy(stats = own, hp = left)
     }
@@ -87,7 +95,7 @@ internal fun BattleTurn.evolve(side: SideId) {
                 checkNotNull(evolution.level) <= member.pokemon.level
         } ?: continue
         val ability = evolvedAbility(member.pokemon.ability, from, to.id)
-        val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability)).restated()
+        val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability), forms = BattleForms.of(to.id)).restated()
         val members = team.members.mapIndexed { i, other -> if (i == index) evolved else other }
         setTeam(side, team.copy(members = members))
         emit(BattleEvent.Evolved(index, from, to.id, member.ownStats, evolved.ownStats, side))

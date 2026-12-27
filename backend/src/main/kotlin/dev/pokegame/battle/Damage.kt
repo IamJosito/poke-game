@@ -16,6 +16,9 @@ private const val SPORT_POWER = 1352
 /** Snow Cloak and Sand Veil, out of 4096 */
 private const val VEIL_ACCURACY = 3277
 
+/** Victory Star, out of 4096 */
+private const val VICTORY_ACCURACY = 4506
+
 /** Gravity, out of 4096 */
 private const val GRAVITY_ACCURACY = 6840
 private const val SUNNY_STORM_ACCURACY = 50
@@ -34,8 +37,9 @@ fun Combatant.speed(conditions: Conditions = Conditions()): Int {
     val hastened = (ability == "chlorophyll" && weather?.sunny == true) ||
         (ability == "swift-swim" && weather?.rainy == true) ||
         (ability == "sand-rush" && weather == Weather.SANDSTORM) ||
+        (ability == "slush-rush" && weather.frosty) ||
         (ability == "unburden" && heldItem == null && Volatile.UNBURDENED in volatiles)
-    val staged = stagedBy(stats.speed, stage(Stat.SPEED), 2) * if (hastened) 2 else 1
+    val staged = stagedBy(stats.speed, stage(Stat.SPEED), 2).let { if (hastened) it * 2 else if (slowed) it / 2 else it }
     val speed = (staged * (itemRules?.speed?.invoke(this) ?: 1.0)).toInt()
     return when {
         ability == "quick-feet" && status != null -> speed * 3 / 2
@@ -110,6 +114,7 @@ fun hitChance(
     val stage = (accuracyStage - evasion).coerceIn(-BattleConfig.MAX_STAGE, BattleConfig.MAX_STAGE)
     var chance = stagedBy(accuracy, stage, 3)
     if (Volatile.HEAVY in attacker.volatiles) chance = chance * GRAVITY_ACCURACY / 4096
+    if (own == "victory-star") chance = chance * VICTORY_ACCURACY / 4096
     if (own == "compound-eyes") chance = chance * 13 / 10
     if (own == "hustle" && move.damageClass == "physical") chance = chance * 4 / 5
     if (other == "tangled-feet" && defender.confusion > 0) chance /= 2
@@ -194,9 +199,10 @@ fun damage(
     if (physical && attacker.status == Status.BURN && own != "guts" && move != FACADE) total /= 2
     if (!plain) {
         total = (total * fieldBoost(type, attacker, defender, conditions, steams = move == HYDRO_STEAM)).toInt()
-        val strike = Strike(attacker, defender, type, physical, multiplier, conditions.over(attacker), move)
+        val strike = Strike(attacker, defender, type, physical, multiplier, conditions.over(attacker), move, hitsDefense)
         total = (total * (ABILITIES[own]?.attack?.invoke(strike) ?: 1.0)).toInt()
-        total = (total * (ABILITIES[other]?.taken?.invoke(strike) ?: 1.0)).toInt()
+        val taken = strike.copy(weather = conditions.over(defender))
+        total = (total * (ABILITIES[other]?.taken?.invoke(taken) ?: 1.0)).toInt()
         if (own == "tinted-lens" && multiplier < 1) total *= 2
     }
     if (softened) total /= 2

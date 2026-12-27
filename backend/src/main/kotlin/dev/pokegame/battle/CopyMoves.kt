@@ -116,7 +116,9 @@ private val NOT_BY_INSTRUCT = BOSS_MOVES + CALLING_MOVES + BattleConfig.CHARGING
     )
 
 /** Abilities neither Role Play, Doodle nor Entrainment can copy */
-internal val UNCOPYABLE = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
+internal val UNCOPYABLE = PERMANENT + setOf(
+    "trace", "imposter", "neutralizing-gas", "forecast", FLOWER_GIFT, ILLUSION, WONDER_GUARD, NO_ABILITY,
+)
 
 internal val DEFENSES = setOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE)
 internal val ATTACKS = setOf(Stat.ATTACK, Stat.SPECIAL_ATTACK)
@@ -204,7 +206,7 @@ private val Combatant.firstType: String
 
 /** It fails for a type it already has */
 internal fun BattleTurn.changeType(side: SideId, type: String): Boolean {
-    if (type in active(side).types) return false
+    if (type in active(side).types || active(side).setInItsTypes) return false
     update(side) { it.retyped(listOf(type)) }
     emit(Message(MessageKey.TYPE_CHANGED, side, pokemonType = type))
     return true
@@ -226,7 +228,7 @@ private fun BattleTurn.resist(side: SideId): Boolean {
 private fun BattleTurn.reflectType(side: SideId): Boolean {
     val added = active(side.other).addedType
     val types = active(side.other).copy(addedType = null).types.filter { it != NO_TYPE }
-    if (types.isEmpty() && added == null) return false
+    if ((types.isEmpty() && added == null) || active(side).setInItsTypes) return false
     update(side) { it.copy(typeOverride = types.ifEmpty { listOf("normal") }, addedType = added) }
     message(MessageKey.TYPE_COPIED, side)
     return true
@@ -256,7 +258,8 @@ private fun BattleTurn.copyStages(side: SideId): Boolean {
     return true
 }
 
-internal fun canPlay(self: Combatant, foe: Combatant): Boolean =
+/** Whether [self] may have the ability of [foe] */
+internal fun canPlay(self: Combatant, foe: Combatant): Boolean = self.baseAbility !in PERMANENT &&
     foe.baseAbility !in UNCOPYABLE && foe.baseAbility != self.baseAbility
 
 /** The ability it copies goes off as if it had just come out; null when its own Ability Shield stops it */
@@ -314,7 +317,7 @@ internal fun pointlessToCopy(state: BattleState, move: Move): Boolean {
         "power-swap" -> foe.sum(ATTACKS) <= self.sum(ATTACKS)
         "psych-up" -> foe.stages.values.sum() <= self.stages.values.sum()
         "reflect-type" -> foe.types.toSet() == self.types.toSet() || foe.types.all { it == NO_TYPE }
-        "role-play" -> self.shieldedAbility || !canPlay(self, foe) || foe.baseAbility in WITHOUT_EFFECT
+        "role-play" -> self.shieldedAbility || !canPlay(self, foe) || foe.baseAbility in WITHOUT_EFFECT || foe.baseAbility in HINDERING
         MIMIC -> learnt(self, foe) == null
         else -> false
     }

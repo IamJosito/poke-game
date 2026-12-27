@@ -5,7 +5,7 @@ import { SCENERIES } from '../scenery';
 import { X } from '../shortcuts';
 import { emblem, rejects, rises } from './signs';
 
-/** The abilities that come with the Pokémon of generation 2, none of them in the game yet */
+/** The abilities that come with the Pokémon of generation 2, which nobody has yet */
 export default {
   contrary: ofAbility(1.4, 4906, [[0.03, 'typeGrass']], (t, s, A) => {
     K.dk(0.25);

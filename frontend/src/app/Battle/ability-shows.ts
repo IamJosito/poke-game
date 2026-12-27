@@ -9,6 +9,7 @@ const SHOWS: Partial<Record<AbilityId, BattleEvent['type']>> = {
   drought: 'weather',
   drizzle: 'weather',
   'sand-stream': 'weather',
+  'snow-warning': 'weather',
 
   static: 'statusApplied',
   'flame-body': 'statusApplied',
@@ -17,6 +18,9 @@ const SHOWS: Partial<Record<AbilityId, BattleEvent['type']>> = {
   'cute-charm': 'message',
   aftermath: 'damage',
   'liquid-ooze': 'damage',
+  'rough-skin': 'damage',
+  'iron-barbs': 'damage',
+  'bad-dreams': 'damage',
 
   intimidate: 'statChange',
   download: 'statChange',
@@ -32,6 +36,9 @@ const SHOWS: Partial<Record<AbilityId, BattleEvent['type']>> = {
   'sap-sipper': 'statChange',
   'speed-boost': 'statChange',
   moody: 'statChange',
+  'storm-drain': 'statChange',
+  'motor-drive': 'statChange',
+  'wind-rider': 'statChange',
 
   blaze: 'boost',
   torrent: 'boost',
@@ -44,6 +51,7 @@ const SHOWS: Partial<Record<AbilityId, BattleEvent['type']>> = {
   'dry-skin': 'heal',
   'rain-dish': 'heal',
   'ice-body': 'heal',
+  'poison-heal': 'heal',
   'natural-cure': 'statusCured',
   'shed-skin': 'statusCured',
   hydration: 'statusCured',

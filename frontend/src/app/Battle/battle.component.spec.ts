@@ -485,6 +485,135 @@ describe('BattleComponent', () => {
     expect(messages).toMatchSnapshot();
   });
 
+  it('changes form in a flash, with the banner of its ability or with its animation alone', async () => {
+    const { turn, messages, element, director } = await started();
+    const banners = bannersOf(director);
+    const played = vi.spyOn(TestBed.inject(BattleAnimationsService), 'playAbility');
+    const after = battleOf({ version: 2 });
+    after.player.members[0] = memberOf({ sprite: '10013', types: ['fire'] });
+    after.rival.members[0] = memberOf({ pokemonId: 19, sprite: '10017', types: ['psychic'] });
+
+    await turn(
+      [
+        { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'forecast' },
+        { type: 'form', side: 'PLAYER', form: 'sunny', sprite: '10013', types: ['fire'] },
+        {
+          type: 'form',
+          side: 'RIVAL',
+          form: 'zen',
+          sprite: '10017',
+          types: ['psychic'],
+          ability: 'zen-mode',
+        },
+      ],
+      after,
+    );
+
+    const image = (side: string) =>
+      element.querySelector(`[data-bt="${side}"] img`)!.getAttribute('src');
+    expect(image('me')).toContain('animated/back/10013.gif');
+    expect(image('foe')).toContain('animated/10017.gif');
+    expect(banners).toHaveLength(1);
+    expect(played.mock.calls.map(([ability]) => ability)).toEqual(['forecast', 'zen-mode']);
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('takes the type of its move with Protean before using it, also when it then misses', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const done = (id: string) => (messages.push(`[${id}]`), Promise.resolve(true));
+    vi.spyOn(animations, 'playAbility').mockImplementation(done);
+    vi.spyOn(animations, 'playMove').mockImplementation(done);
+    const changes: BattleEvent[] = [
+      { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'protean' },
+      { type: 'message', side: 'PLAYER', key: 'TYPE_CHANGED', pokemonType: 'fire' },
+    ];
+    const types: string[] = [];
+    const patched = vi.spyOn(director.shown, 'set');
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'ember' },
+      ...changes,
+      { type: 'damage', side: 'RIVAL', amount: 4, hp: 28, source: 'MOVE' },
+      { type: 'move', side: 'PLAYER', move: 'ember' },
+      ...changes,
+      { type: 'miss', side: 'PLAYER' },
+    ]);
+    patched.mock.calls.forEach(([battle]) => types.push(battle!.player.members[0].types.join()));
+
+    expect(types).toContain('fire');
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('shows its own one in disguise as who it looks like, but for its team, until it is found out', async () => {
+    const { turn, messages, element, director } = await started();
+    const disguise = { pokemonId: 16, shiny: false, nickname: 'Real', gender: 'male' } as const;
+    const sent = battleOf({ version: 2 });
+    sent.player.active = 1;
+    sent.player.members[1] = { ...sent.player.members[1], disguise };
+
+    await turn([{ type: 'switch', side: 'PLAYER', from: 0, to: 1, disguise }], sent);
+    const image = () => element.querySelector('[data-bt="me"] img')!.getAttribute('src');
+    expect(image()).toContain('back/16.');
+    expect(element.querySelector('[data-bt="mebox"] [data-name]')!.textContent).toBe('REAL');
+    const own = director.shown()!.player.members[1];
+    expect(director.name(own)).toBe('REAL');
+    expect(director.trueName(own)).not.toBe('REAL');
+
+    const found = battleOf({ version: 3 });
+    found.player.active = 1;
+    const { pokemonId, shiny, types, hp, maxHp } = own;
+    await turn(
+      [{ type: 'unmasked', side: 'PLAYER', index: 1, pokemonId, shiny, types, hp, maxHp }],
+      found,
+    );
+    expect(image()).toContain(`back/${pokemonId}.`);
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('puts a rival found out in its place, and who it looked like back in its own', async () => {
+    const { turn, element, director } = await started();
+    const played = vi.spyOn(TestBed.inject(BattleAnimationsService), 'playAbility');
+    const teams: unknown[] = [];
+    const set = director.shown.set.bind(director.shown);
+    vi.spyOn(director.shown, 'set').mockImplementation((battle) => {
+      set(battle);
+      const { active, members } = battle!.rival;
+      teams.push(
+        [active, ...members.map((it) => `${it.nickname ?? it.pokemonId} ${it.hp}`)].join(),
+      );
+    });
+    const after = battleOf({ version: 2 });
+
+    await turn(
+      [
+        // Its HP come with it, as it may not be who was there
+        { type: 'switch', side: 'RIVAL', from: 0, to: 1, hp: 11, maxHp: 44, status: 'BURN' },
+        {
+          type: 'unmasked',
+          side: 'RIVAL',
+          index: 0,
+          pokemonId: 92,
+          shiny: false,
+          nickname: 'Liar',
+          types: ['ghost'],
+          hp: 9,
+          maxHp: 36,
+        },
+        { type: 'damage', side: 'RIVAL', amount: 1, hp: 8, source: 'BURN' },
+      ],
+      after,
+    );
+
+    expect(played).toHaveBeenCalledWith(
+      'illusion',
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect([...new Set(teams)]).toMatchSnapshot();
+    expect(element.querySelector('[data-bt="foebox"]')).not.toBeNull();
+  });
+
   it('asks who comes out after Teleport, with the moves behind and no way to close', async () => {
     const { turn, element, director } = await started({ phone: true });
     const after = battleOf({ version: 2, phase: 'REPLACING' });

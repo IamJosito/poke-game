@@ -44,6 +44,31 @@ describe('shownBy', () => {
     expect(shownBy('pickpocket', [stolen])).toEqual([stolen]);
   });
 
+  it('takes what those of generations 3 to 5 already show', () => {
+    const hurt: BattleEvent = {
+      type: 'damage',
+      side: 'RIVAL',
+      amount: 5,
+      hp: 40,
+      source: 'ABILITY',
+    };
+    const heal: BattleEvent = { type: 'heal', side: 'PLAYER', amount: 5, hp: 40 };
+    const snow: BattleEvent = { type: 'weather', phase: 'start', id: 'snow', turns: 5 };
+    for (const ability of ['rough-skin', 'iron-barbs', 'bad-dreams']) {
+      expect(shownBy(ability, [hurt, hurt])).toEqual([hurt]);
+    }
+    for (const ability of ['storm-drain', 'motor-drive', 'wind-rider']) {
+      expect(shownBy(ability, [stat(1)])).toEqual([stat(1)]);
+      expect(shownBy(ability, [stat(0)])).toEqual([]);
+    }
+    expect(shownBy('poison-heal', [heal])).toEqual([heal]);
+    expect(shownBy('snow-warning', [snow])).toEqual([snow]);
+    // What they do is told by an event that shows nothing by itself
+    for (const ability of ['truant', 'mummy', 'protean', 'forecast']) {
+      expect(shownBy(ability, [hurt])).toEqual([]);
+    }
+  });
+
   it('leaves the stat that Contrary turns the other way round in front of an Intimidate', () => {
     expect(shownBy('intimidate', [stat(1)])).toEqual([]);
   });

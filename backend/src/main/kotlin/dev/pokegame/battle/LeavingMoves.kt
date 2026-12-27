@@ -82,7 +82,9 @@ internal fun BattleTurn.bringBack(side: SideId, index: Int) {
     )
     setTeam(side, team.copy(members = team.members.mapIndexed { at, it -> if (at == index) back else it }))
     state = state.copy(reviving = state.reviving - side)
-    emit(Revived(side, index, back.hp))
+    val after = state.team(side)
+    val seen = after.seenIndex(index).takeIf { it != index }?.let { SeenPlace(it, after.seen().members[it].hp) }
+    emit(Revived(side, index, back.hp, seen))
 }
 
 /** It is for whoever is out at the end of the next turn. Only one at once for each side */

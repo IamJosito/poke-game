@@ -14,8 +14,32 @@ export const LAST_ANIMATED = 649;
 
 export const BALL_URL = `${SPRITES_URL}/items/poke-ball.png`;
 
-export function battleSprite(id: number, { back = false, shiny = false } = {}): string {
+/** What tells how a Pokémon is drawn: `sprite` is that of its form, when it is not its own */
+type Look = { pokemonId: number; shiny: boolean; sprite?: string };
+
+/** As it is seen on the battlefield: turned into another one, in disguise or in another form */
+export function lookOf(member: BattleMember): Look {
+  return member.transformedInto ?? member.disguise ?? member;
+}
+
+/** The sprite of a Pokémon as it is seen on the battlefield */
+export function spriteOf(member: BattleMember, { back = false, plain = false } = {}): string {
+  const { pokemonId, shiny, sprite } = lookOf(member);
+  return battleSprite(pokemonId, { back, shiny: shiny && !plain, sprite });
+}
+
+export function battleSprite(
+  id: number,
+  {
+    back = false,
+    shiny = false,
+    sprite,
+  }: { back?: boolean; shiny?: boolean; sprite?: string } = {},
+): string {
   const folder = `${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}`;
+  if (sprite) {
+    return `${ANIMATED_URL}/${folder}${sprite}.gif`;
+  }
   return id <= LAST_ANIMATED
     ? `${ANIMATED_URL}/${folder}${id}.gif`
     : `${SPRITES_URL}/pokemon/${folder}${id}.png`;
@@ -58,7 +82,7 @@ export function expPercent(experience: number, toNext: number): number {
   return total > 0 ? Math.round((experience / total) * 1000) / 10 : 0;
 }
 
-export function genderSign(member: BattleMember): string {
+export function genderSign(member: Pick<BattleMember, 'gender'>): string {
   return member.gender === 'male' ? '♂' : member.gender === 'female' ? '♀' : '';
 }
 

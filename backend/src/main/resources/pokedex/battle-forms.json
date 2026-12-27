@@ -1,0 +1,32 @@
+{
+  "351": [
+    {"id": "sunny", "types": ["fire"], "sprite": "10013"},
+    {"id": "rainy", "types": ["water"], "sprite": "10014"},
+    {"id": "snowy", "types": ["ice"], "sprite": "10015"}
+  ],
+  "421": [
+    {"id": "sunshine", "types": ["grass"], "sprite": "421-sunshine"}
+  ],
+  "493": [
+    {"id": "fighting", "types": ["fighting"], "sprite": "493-fighting"},
+    {"id": "flying", "types": ["flying"], "sprite": "493-flying"},
+    {"id": "poison", "types": ["poison"], "sprite": "493-poison"},
+    {"id": "ground", "types": ["ground"], "sprite": "493-ground"},
+    {"id": "rock", "types": ["rock"], "sprite": "493-rock"},
+    {"id": "bug", "types": ["bug"], "sprite": "493-bug"},
+    {"id": "ghost", "types": ["ghost"], "sprite": "493-ghost"},
+    {"id": "steel", "types": ["steel"], "sprite": "493-steel"},
+    {"id": "fire", "types": ["fire"], "sprite": "493-fire"},
+    {"id": "water", "types": ["water"], "sprite": "493-water"},
+    {"id": "grass", "types": ["grass"], "sprite": "493-grass"},
+    {"id": "electric", "types": ["electric"], "sprite": "493-electric"},
+    {"id": "psychic", "types": ["psychic"], "sprite": "493-psychic"},
+    {"id": "ice", "types": ["ice"], "sprite": "493-ice"},
+    {"id": "dragon", "types": ["dragon"], "sprite": "493-dragon"},
+    {"id": "dark", "types": ["dark"], "sprite": "493-dark"},
+    {"id": "fairy", "types": ["fairy"], "sprite": "493-fairy"}
+  ],
+  "555": [
+    {"id": "zen", "types": ["fire", "psychic"], "sprite": "10017", "baseStats": {"hp": 105, "attack": 30, "defense": 105, "specialAttack": 140, "specialDefense": 105, "speed": 55}}
+  ]
+}

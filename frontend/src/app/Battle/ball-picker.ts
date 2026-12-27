@@ -17,7 +17,7 @@ import { LanguageService } from '../services/language.service';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { BALLS_ON_SALE } from '../Shop/shop-catalog';
-import { battleSprite, hpPercent } from './battle-view';
+import { hpPercent, spriteOf } from './battle-view';
 
 /**
  * The balls to throw at the wild Pokémon, with how many there are of each: those the trainer has and,
@@ -45,8 +45,7 @@ export class BallPickerComponent {
 
   protected readonly percent = computed(() => hpPercent(this.rival()));
   protected readonly image = computed(() => {
-    const { pokemonId, shiny } = this.rival().transformedInto ?? this.rival();
-    return battleSprite(pokemonId, { shiny });
+    return spriteOf(this.rival());
   });
   protected readonly rows = computed(() => {
     const counts = this.inventory.counts();

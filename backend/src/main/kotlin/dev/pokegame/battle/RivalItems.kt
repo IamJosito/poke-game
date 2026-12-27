@@ -93,8 +93,15 @@ internal fun suitableItems(pokemon: NewPokemon): Map<String, Int> = with(Holder(
         if (ability == "harvest") HARVESTED.forEach { put(it, getValue(it) + 30) }
         // They would do the opposite, or undo what it is glad of
         if (ability == "contrary") STAT_ITEMS.forEach(::remove)
+        if (ability in GLAD_OF_IT) listOf("lum-berry", GLAD_OF_IT.getValue(ability)).forEach(::remove)
+        // Nothing it holds is of any use to it
+        if (ability == KLUTZ) clear()
     }
 }
+
+/** The berry that would cure each one of what it is better with */
+private val GLAD_OF_IT =
+    mapOf(POISON_HEAL to "pecha-berry", "toxic-boost" to "pecha-berry", "flare-boost" to "rawst-berry")
 
 private typealias Suits = MutableMap<String, Int>
 
@@ -145,7 +152,9 @@ private fun Suits.strengtheners(holder: Holder) = with(holder) {
         }
         if (special > 0 && moves.any { MoveFlags.has(it.id, "sound") }) put("throat-spray", 34)
     }
-    if (ability == "guts" && physical > 0 && "fire" !in types) put("flame-orb", 70)
+    if (((ability == "guts" && physical > 0) || (ability == "flare-boost" && special > 0)) && "fire" !in types) put("flame-orb", 70)
+    val poisonable = "poison" !in types && "steel" !in types
+    if (poisonable && (ability == POISON_HEAL || (ability == "toxic-boost" && physical > 0))) put("toxic-orb", 90)
 }
 
 /** What lengthens or improves what it brings, and what keeps it safe */

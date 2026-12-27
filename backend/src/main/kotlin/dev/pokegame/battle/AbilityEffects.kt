@@ -19,7 +19,7 @@ internal fun moveOf(id: String): Move = Pokedex.move(id)
 internal fun BattleTurn.announce(side: SideId) {
     val holder = active(side)
     learn(side)
-    emit(BattleEvent.Ability(side, holder.pokemon.pokemonId, holder.ability))
+    emit(BattleEvent.Ability(side, seenSpecies(side), holder.ability))
 }
 
 /** The other side gets to know that the active Pokémon of [side] has, or had, [ability] */
@@ -36,6 +36,7 @@ internal fun BattleTurn.enterAll() {
     val order = bySpeed().sortedByDescending { active(it).ability == "neutralizing-gas" }
     order.forEach(::runEntry)
     order.forEach(::announceTrap)
+    settleForms()
 }
 
 /** What happens once the Pokémon of [side] has come out */
@@ -54,6 +55,7 @@ internal fun BattleTurn.sentOut(side: SideId) {
     if (active(other).entryPending) runEntry(other)
     announceTrap(side)
     announceTrap(other)
+    settleForms()
 }
 
 /** The entry ability of [side], which may have been waiting for somebody to be in front */
@@ -99,8 +101,9 @@ internal fun BattleTurn.releaseGas(side: SideId) {
     message(MessageKey.NEUTRALIZING_GAS, side)
     val other = side.other
     if (active(other).baseAbility != "neutralizing-gas" && !shieldsAbility(other)) {
-        update(other) { it.copy(suppressed = true, entryPending = false) }
+        update(other) { it.copy(suppressed = true, entryPending = false, slowTurns = 0) }
         settleWeather()
+        unmask(other)
     }
 }
 
@@ -309,7 +312,8 @@ internal fun BattleTurn.download(side: SideId) {
     trigger(side, if (weakerSpecial) Stat.SPECIAL_ATTACK else Stat.ATTACK, 1)
 }
 
-private val UNTRACEABLE = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
+/** Wonder Guard is the only one that Trace copies and the moves do not */
+private val UNTRACEABLE = UNCOPYABLE - "wonder-guard"
 
 internal fun BattleTurn.trace(side: SideId) {
     val ability = active(side.other).ability
@@ -359,7 +363,7 @@ internal fun BattleTurn.anticipate(side: SideId) {
 }
 
 internal fun BattleTurn.impersonate(side: SideId) {
-    if (active(side).transformed != null || active(side.other).run { transformed != null || substitute > 0 }) return
+    if (active(side).transformed != null || active(side.other).run { transformed != null || substitute > 0 || guise != null }) return
     announce(side)
     transform(side)
 }
@@ -418,4 +422,108 @@ internal fun BattleTurn.afterHit(side: SideId, hit: Hit) {
     ) {
         afflict(hit.attacker, side, Status.POISON)
     }
+}
+
+/** Whether a Wonder Guard keeps [move] off [holder]: any attack that is not super effective, but for those without a type */
+internal fun wardsOff(move: Move, attacker: Combatant, holder: Combatant, weather: Weather?): Boolean =
+    move.damageClass != "status" && move.type in TYPES && multiplierOf(move, attacker, holder, weather) <= 1
+
+/** The ability of [side] takes one [part] of its maximum HP from [target] */
+internal fun BattleTurn.prick(side: SideId, target: SideId, part: Int) {
+    val victim = active(target)
+    if (victim.fainted) return
+    // Which is not told, but shows
+    if (victim.ability == "magic-guard") return learn(target)
+    announce(side)
+    hurt(target, maxOf(victim.stats.hp / part, 1), DamageSource.ABILITY)
+}
+
+/** Whoever touches a Mummy has its ability from then on, unless it cannot lose its own */
+internal fun BattleTurn.wrap(side: SideId, hit: Hit) {
+    val target = hit.attacker
+    val attacker = active(target)
+    if (!touches(attacker, hit.move) || attacker.fainted) return
+    if (attacker.baseAbility == MUMMY || attacker.baseAbility in PERMANENT) return
+    announce(side)
+    if (shieldsAbility(target)) return
+    loseAbility(target, BattleEvent.Message(MessageKey.ABILITY_CHANGED, target, ability = MUMMY)) {
+        it.copy(abilityOverride = MUMMY)
+    }
+    learn(target, MUMMY)
+}
+
+/** A Truant one is going to lose its next turn */
+internal fun BattleTurn.loaf(side: SideId) = update(side) { it.copy(volatiles = it.volatiles + Volatile.LOAFING) }
+
+/** Whether the Truant of [side] makes it lose this turn. If it does not, it will lose the next one */
+internal fun BattleTurn.loafs(side: SideId): Boolean {
+    if (active(side).ability != TRUANT) return false
+    if (Volatile.LOAFING !in active(side).volatiles) {
+        loaf(side)
+        return false
+    }
+    rested(side)
+    announce(side)
+    message(MessageKey.LOAFING, side)
+    return true
+}
+
+/** It has already lost a turn, to its Truant or to something else that lets it rest */
+internal fun BattleTurn.rested(side: SideId) = update(side) { it.copy(volatiles = it.volatiles - Volatile.LOAFING) }
+
+/** Whether its Truant is going to make it lose its turn */
+internal val Combatant.loafing: Boolean get() = ability == TRUANT && Volatile.LOAFING in volatiles
+
+/** Ends of turn a Slow Start lasts, without that of the turn it comes out in the middle of */
+internal const val SLOW_TURNS = 5
+
+/** Whether its Slow Start still halves its Attack and its Speed */
+internal val Combatant.slowed: Boolean get() = ability == SLOW_START && slowTurns > 0
+
+internal fun BattleTurn.startSlowly(side: SideId) {
+    update(side) { it.copy(slowTurns = SLOW_TURNS) }
+    announce(side)
+    message(MessageKey.SLOW_START, side)
+}
+
+/** At the end of each turn, a Slow Start gets closer to its end */
+internal fun BattleTurn.speedUp(side: SideId) {
+    if (side in arrived || !active(side).slowed) return
+    update(side) { it.copy(slowTurns = it.slowTurns - 1) }
+    if (active(side).slowTurns == 0) message(MessageKey.SLOW_START_ENDED, side)
+}
+
+/** The ability of [side] leaves it with [type] alone; false when it already was so */
+private fun BattleTurn.dye(side: SideId, type: String): Boolean {
+    if (type !in TYPES || active(side).types == listOf(type) || active(side).setInItsTypes) return false
+    announce(side)
+    update(side) { it.retyped(listOf(type)) }
+    emit(BattleEvent.Message(MessageKey.TYPE_CHANGED, side, pokemonType = type))
+    return true
+}
+
+/** Protean takes the type of the [move] that [side] is about to use, once each time it comes out */
+internal fun BattleTurn.takeTypeOf(side: SideId, move: Move) {
+    val user = active(side)
+    if (user.ability != PROTEAN || Volatile.RECOLOURED in user.volatiles) return
+    if (dye(side, move.type)) update(side) { it.copy(volatiles = it.volatiles + Volatile.RECOLOURED) }
+}
+
+/** Color Change takes the [type] of the move that has just hit [side], when it is over */
+internal fun BattleTurn.blendIn(side: SideId, type: String) {
+    val target = active(side)
+    if (target.ability == "color-change" && !target.fainted && type !in target.types) dye(side, type)
+}
+
+/** The poison that would hurt [side] heals it instead, if it has a Poison Heal; false when it has not */
+internal fun BattleTurn.healByPoison(side: SideId): Boolean {
+    val holder = active(side)
+    if (holder.ability != POISON_HEAL) return false
+    if (holder.hurt) {
+        announce(side)
+        heal(side, maxOf(holder.stats.hp / 8, 1))
+    } else {
+        learn(side)
+    }
+    return true
 }

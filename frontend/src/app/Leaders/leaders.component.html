@@ -1,6 +1,6 @@
 <app-screen [heading]="(phone() ? 'nav.leadersShort' : 'nav.leaders') | translate" backLink="/">
   <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'gyms.intro' | translate }}</p>
-  <app-gym-difficulty screenTitle />
+  <app-gym-difficulty screenTitle [locked]="!store.hardOpen()" />
 
   <div
     class="flex h-full flex-col gap-3 p-3 text-[15px] font-medium leading-[1.3] max-md:pb-0 md:min-h-[520px] md:px-6 md:pb-5 md:pt-3.5"
@@ -12,6 +12,8 @@
           {{ 'common.logIn' | translate }}
         </button>
       </section>
+    } @else if (closed()) {
+      <app-hard-closed [phone]="phone()" />
     } @else if (chosen(); as chosen) {
       <div
         class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[minmax(0,1fr)] md:gap-4"
@@ -72,7 +74,7 @@
                               max: leader.maxLevel,
                             }
                     "
-                    (click)="store.see(leader.id)"
+                    (click)="store.see(leader.id, difficulty())"
                     [attr.data-leader]="leader.id"
                   >
                     <span class="relative leading-[0]">
@@ -93,7 +95,13 @@
                     <small
                       class="whitespace-nowrap !text-[11px] leading-[1.1] tabular-nums md:!text-[12px]"
                       >{{
-                        'gyms.levels' | translate: { min: leader.minLevel, max: leader.maxLevel }
+                        (leader.minLevel === leader.maxLevel ? 'battle.level' : 'gyms.levels')
+                          | translate
+                            : {
+                                level: leader.minLevel,
+                                min: leader.minLevel,
+                                max: leader.maxLevel,
+                              }
                       }}</small
                     >
                   </button>
@@ -142,12 +150,14 @@
           <app-league-card
             class="max-md:order-first"
             [league]="league()!"
+            [hard]="hard()"
             [phone]="phone()"
             [text]="leagueText() | translate"
           >
             <a
               class="pg-btn pg-full max-md:!min-h-11 md:!min-h-12 md:!text-[18px]"
               [routerLink]="league()!.run ? '/leaders/league' : '/leaders/league/team'"
+              [queryParams]="query()"
               data-enter-league
             >
               {{ (league()!.run ? 'league.continue' : 'gyms.chooseTeam') | translate
@@ -158,6 +168,7 @@
           <app-leader-card
             class="max-md:order-first"
             [leader]="chosen.leader"
+            [hard]="hard()"
             [medal]="chosen.tier.medal"
             [phone]="phone()"
             [text]="text().key | translate: { number: text().number }"
@@ -166,6 +177,7 @@
               <a
                 class="pg-btn pg-full max-md:!min-h-11 md:!min-h-12 md:!text-[18px]"
                 [routerLink]="['/leaders', chosen.leader.id, 'team']"
+                [queryParams]="query()"
                 data-choose-team
               >
                 @if (chosen.leader.beaten) {

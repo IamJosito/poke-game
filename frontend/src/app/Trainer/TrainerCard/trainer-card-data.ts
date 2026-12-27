@@ -1,7 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { SPECIES_COUNT } from '../../catalog/species';
 import { FriendCard } from '../../models/friend.model';
-import { HallOfFame } from '../../models/gym.model';
+import { GymDifficulty, HallOfFame } from '../../models/gym.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { CaptureStore } from '../../store/capture.store';
@@ -73,6 +73,13 @@ export class TrainerCardDataService {
     };
   });
 
+  /** The same with the medals and the Hall of Fame of the hard league */
+  readonly hardData = computed((): TrainerCardData => ({
+    ...this.data(),
+    medals: this.gyms.hardMedals(),
+    hall: this.hall(this.user()?.hardHallOfFame),
+  }));
+
   /** Asks for what the card needs: what was bought, the money, the medals and the dates of the captures */
   load(): void {
     this.inventory.show();
@@ -82,8 +89,9 @@ export class TrainerCardDataService {
     void this.gyms.load();
   }
 
-  /** What the card of a friend shows. Their team comes once the Pokémon are loaded */
-  ofFriend(card: FriendCard): TrainerCardData {
+  /** What the card of a friend shows, with the medals of that league. Their team comes once the Pokémon are loaded */
+  ofFriend(card: FriendCard, difficulty: GymDifficulty): TrainerCardData {
+    const hard = difficulty === 'hard';
     return {
       name: card.username,
       trainerId: String(card.id).padStart(6, '0'),
@@ -93,8 +101,8 @@ export class TrainerCardDataService {
       startedAt: this.formatDate(card.createdAt),
       sprite: this.sprite(card.trainerSprite ?? DEFAULT_SPRITE_ID),
       team: this.members(card.team),
-      medals: card.medals,
-      hall: this.hall(card.hallOfFame),
+      medals: hard ? card.hardMedals : card.medals,
+      hall: this.hall(hard ? card.hardHallOfFame : card.hallOfFame),
       reputation: card.reputation,
     };
   }

@@ -49,8 +49,8 @@
     </div>
   } @else {
     <div class="pg-kv">
-      <span>{{ 'gyms.minimum' | translate }}</span>
-      <b>{{ league().requiredLevel }}</b>
+      <span>{{ (hard() ? 'gyms.maximum' : 'gyms.minimum') | translate }}</span>
+      <b>{{ hard() ? cap : league().requiredLevel }}</b>
     </div>
     @if (!phone()) {
       <div class="pg-kv">

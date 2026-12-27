@@ -2127,7 +2127,10 @@
     "notKept": "No se guarda",
     "rivalLeft": "Le quedan {count} de {all} Pokémon",
     "leaveGym": "Si sales ahora, pierdes el combate y no consigues nada. Podrás volver a retar a {name}.",
-    "tryAgain": "Reintentar"
+    "tryAgain": "Reintentar",
+    "levelFromTo": "¡Nivel {from} → {level}!",
+    "levelUpFrom": "¡{name} ha subido del nivel {from} al {level}!",
+    "statsUpCapped": "en este combate sigue a nivel {level}"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -2161,7 +2164,8 @@
     "gone": "Este combate ya ha terminado.",
     "failed": "No se ha podido conectar con el combate.",
     "medalClosed": "Los líderes de esta medalla todavía están bloqueados. Vence antes a uno de la anterior.",
-    "noLeader": "Este líder no existe."
+    "noLeader": "Este líder no existe.",
+    "hardClosed": "El modo difícil todavía está bloqueado. Consigue antes las 8 medallas en normal."
   },
   "battleNote": {
     "current": "En combate",
@@ -3238,7 +3242,19 @@
     "hardTitle": "Modo difícil",
     "hardText": "Otra liga, con medallas nuevas y mejores recompensas.",
     "tournamentText": "16 participantes con equipos al azar.",
-    "goOn": "Seguir"
+    "goOn": "Seguir",
+    "labelOne": "{name}, tipo {type}, nivel {min}",
+    "labelOneBeaten": "{name}, tipo {type}, nivel {min}, vencido",
+    "labelOneLocked": "{name}, tipo {type}, nivel {min}, bloqueado",
+    "teamItems": "{count} Pokémon, con objetos",
+    "rivalLevel": "Nivel del rival",
+    "upTo": "Nivel {level} como máximo",
+    "maximum": "Nivel máximo",
+    "firstWinHard": "La primera victoria da la medalla y una recompensa mejor que en normal.",
+    "medalWonHard": "¡Medalla {number} en difícil!",
+    "openedHard": "Se abre la medalla {number} en difícil.",
+    "lastMedalHard": "¡Ya tienes las 8 medallas de difícil!",
+    "hardClosed": "Consigue las 8 medallas en normal para abrirlo. Tiene su propia liga, con medallas nuevas y mejores recompensas."
   },
   "teamPicker": {
     "title": "Elige tu equipo",
@@ -3266,7 +3282,10 @@
     "itemRepeated": "{first} y {second} llevan el mismo objeto: {item}. Quita a uno o cámbiale el objeto en la Caja.",
     "copyLow": "{name}, nivel {level}, no llega al nivel mínimo",
     "copyWorking": "{name}, nivel {level}, trabajando en la granja",
-    "copyReserved": "{name}, nivel {level}, reservado para un amigo"
+    "copyReserved": "{name}, nivel {level}, reservado para un amigo",
+    "againstHard": "Contra {name} · nivel {level} como máximo",
+    "capRule": "Los que pasan del nivel {level} combaten a nivel {level}. Los que no llegan combaten con su nivel. Tus Pokémon guardados no cambian.",
+    "capRulePhone": "Los que pasan del nivel {level} bajan a {level}; los demás combaten con su nivel. Los guardados no cambian."
   },
   "battleLeaders": {
     "versus": "Contra {trainer}",
@@ -3347,7 +3366,11 @@
     "beatenCount": "{count} de 5 vencidos. Tu equipo se recupera.",
     "teamChanged": "Uno de esos Pokémon ya no puede ir. Revisa tu equipo.",
     "seeCard": "Ver tarjeta",
-    "failed": "No se ha podido conectar. Inténtalo de nuevo."
+    "failed": "No se ha podido conectar. Inténtalo de nuevo.",
+    "hardMode": "Liga en modo difícil",
+    "teamPhoneHard": "Los cinco combates · nivel {level} como máximo",
+    "teamRuleHard": "Los que pasan del nivel {level} combaten a nivel {level}. Los que no llegan combaten con su nivel. No podrás cambiar el equipo a mitad.",
+    "teamRuleHardPhone": "Los que pasan del nivel {level} bajan a {level}. Juegas los cinco combates con este equipo, sin cambiarlo."
   },
   "battleElite": {
     "versus": "Contra {trainer}",

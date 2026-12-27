@@ -1,6 +1,15 @@
 <app-screen [heading]="'trainer.cardTitle' | translate" backLink="/">
+  <div screenTitle class="flex items-center gap-2.5 max-md:hidden">
+    @if (data()) {
+      <ng-container *ngTemplateOutlet="league" />
+    }
+  </div>
+
   <div class="flex h-full flex-col gap-3 overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
     @if (data(); as shown) {
+      <div class="flex items-center justify-between gap-2.5 md:hidden">
+        <ng-container *ngTemplateOutlet="league" />
+      </div>
       <div class="card-frame card-face shrink-0" data-card [attr.data-layout-worn]="layout()">
         <app-card-face [layout]="layout()" [data]="shown" [readOnly]="true" />
       </div>
@@ -29,4 +38,9 @@
       </p>
     }
   </div>
+
+  <ng-template #league>
+    <h3 class="m-0">{{ 'trainer.medals' | translate }}</h3>
+    <app-gym-difficulty />
+  </ng-template>
 </app-screen>

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,6 +46,7 @@ const TEAM_PAGE = 0;
   styleUrl: './team-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     MiniSpriteComponent,
     PgIconComponent,
     SpriteListDirective,
@@ -62,6 +64,8 @@ export class TeamPickerComponent {
 
   /** The level every one of them must reach; null when any level will do */
   readonly minLevel = input<number | null>(null);
+  /** The level the ones above it fight at; null when each one fights at its own */
+  readonly cap = input<number | null>(null);
   /** The copies chosen the last time, to start with those that can still go */
   readonly last = input<readonly number[]>([]);
   /** What is told over the button while nothing is wrong */
@@ -160,6 +164,11 @@ export class TeamPickerComponent {
         void loadHeldItems().catch(() => []);
       }
     });
+  }
+
+  protected capped(copy: PokemonCopy): boolean {
+    const cap = this.cap();
+    return cap !== null && copy.level > cap;
   }
 
   protected nameOf(copy: PokemonCopy): string {

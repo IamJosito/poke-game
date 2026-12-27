@@ -1,12 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Gyms } from '../models/gym.model';
 import { GYMS_URL } from '../services/gym.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { GymStore } from '../store/gym.store';
-import { championsOf, gymsOf, gymWinOf, LEADERS_BY_MEDAL, runOf } from '../testing/gyms';
+import {
+  championsOf,
+  gymsOf,
+  gymWinOf,
+  hardGymsOf,
+  LEADERS_BY_MEDAL,
+  runOf,
+} from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -19,6 +26,7 @@ describe('LeadersComponent', () => {
     gyms = gymsOf('falkner', 'cheren', 'brock') as Gyms | null,
     loggedIn = true,
     phone = false,
+    hard = false,
   } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
@@ -29,6 +37,10 @@ describe('LeadersComponent', () => {
         { provide: PHONE_SCREEN, useValue: () => phone },
       ],
     });
+    const router = TestBed.inject(Router);
+    if (hard) {
+      await router.navigateByUrl('/?difficulty=hard');
+    }
     const fixture = TestBed.createComponent(LeadersComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -52,7 +64,12 @@ describe('LeadersComponent', () => {
       find(`[data-leader="${id}"]`)!.click();
       await fixture.whenStable();
     };
-    return { fixture, http, element, find, text, choose, answer };
+    const press = async (selector: string) => {
+      find(selector)!.click();
+      await settle();
+      await fixture.whenStable();
+    };
+    return { fixture, http, element, find, text, choose, answer, press, router };
   }
 
   it('shows the eight medals with their leaders, and the next one to beat', async () => {
@@ -73,7 +90,7 @@ describe('LeadersComponent', () => {
     // What cannot be played yet leads nowhere
     expect(text('[data-league]')).toContain('With the 8 badges');
     expect(find('[data-league] a, [data-league] button')).toBeNull();
-    expect(find<HTMLButtonElement>('[data-hard]')!.disabled).toBe(true);
+    expect(find('[data-hard]')!.getAttribute('aria-label')).toBe('Hard, locked');
     expect(snapshotHtml(find('[data-tier="1"]')!)).toMatchSnapshot();
     expect(snapshotHtml(find('[data-leader-card]')!)).toMatchSnapshot();
   });
@@ -122,8 +139,7 @@ describe('LeadersComponent', () => {
     expect(
       [...element.querySelectorAll('[data-opens]')].map((item) => item.getAttribute('data-opens')),
     ).toEqual(['league', 'hard', 'tournament']);
-    expect(text('[data-opens="league"]')).not.toContain('Coming soon');
-    expect(text('[data-opens="tournament"]')).not.toContain('Coming soon');
+    expect(text('[data-all-medals]')).not.toContain('Coming soon');
     expect(snapshotHtml(find('[data-all-medals]')!)).toMatchSnapshot();
 
     find('[data-go-on]')!.click();
@@ -175,5 +191,75 @@ describe('LeadersComponent', () => {
     find('[data-retry]')!.click();
     await answer(gymsOf());
     expect(find('[data-leader][aria-pressed=true]')!.getAttribute('data-leader')).toBe('brock');
+  });
+
+  describe('in hard', () => {
+    it.each([false, true])(
+      'says what is missing before the 8 medals (phone: %s)',
+      async (phone) => {
+        const gyms = gymsOf(...LEADERS_BY_MEDAL.slice(0, 7));
+        const { find, text, press, router } = await setup({ gyms, phone });
+        await press('[data-hard]');
+
+        expect(router.url).toBe('/?difficulty=hard');
+        expect(find('[data-hard]')!.getAttribute('aria-pressed')).toBe('true');
+        expect(text('[data-count]')).toBe('7 / 8 badges');
+        expect(find('[data-leaders]')).toBeNull();
+        expect(snapshotHtml(find('[data-hard-closed]')!)).toMatchSnapshot();
+
+        await press('[data-normal]');
+        expect(router.url).toBe('/');
+        expect(find('[data-leaders]')).not.toBeNull();
+      },
+    );
+
+    it('lists the same leaders at level 50, with medals of its own', async () => {
+      const { element, find, text, choose } = await setup({
+        gyms: hardGymsOf(['brock']),
+        hard: true,
+      });
+      const states = [...element.querySelectorAll('[data-tier]')].map((tier) =>
+        tier.getAttribute('data-state'),
+      );
+
+      expect(states).toEqual(['won', 'open', ...Array(6).fill('locked')]);
+      expect(find('[data-hard]')!.getAttribute('aria-label')).toBeNull();
+      expect(find('[data-hard] svg')).toBeNull();
+      expect(element.querySelectorAll('[data-beaten]')).toHaveLength(1);
+      const misty = find('[data-leader="misty"]')!;
+      expect(misty.getAttribute('aria-label')).toBe('Misty, Water type, level 50');
+      expect(misty.textContent).toContain('Lv. 50');
+      expect(text('[data-text]')).toBe(
+        'The first win gives the badge and a better reward than in normal.',
+      );
+      expect(find('[data-choose-team]')!.getAttribute('href')).toBe(
+        '/leaders/misty/team?difficulty=hard',
+      );
+      expect(text('[data-league]')).toContain('With the 8 badges');
+      expect(snapshotHtml(find('[data-leader-card]')!)).toMatchSnapshot();
+
+      await choose('roark');
+      expect(TestBed.inject(GymStore).seen('hard')).toBe('roark');
+      expect(TestBed.inject(GymStore).seen()).toBeNull();
+    });
+
+    it('goes back to the list of each one where it was left', async () => {
+      const { find, press, choose } = await setup({ gyms: hardGymsOf(['brock']) });
+      await choose('erika');
+      await press('[data-hard]');
+      const chosen = () => find('[data-leader][aria-pressed=true]')?.getAttribute('data-leader');
+      expect(chosen()).toBe('misty');
+      await press('[data-normal]');
+      expect(chosen()).toBe('erika');
+    });
+
+    it.each([
+      [null, '/leaders/league/team?difficulty=hard', 'Maximum level50'],
+      [runOf({ wins: 3 }), '/leaders/league?difficulty=hard', '3 of 5 beaten'],
+    ])('leads to its own league', async (run, link, told) => {
+      const { find, text } = await setup({ gyms: hardGymsOf(LEADERS_BY_MEDAL, run), hard: true });
+      expect(find('[data-enter-league]')!.getAttribute('href')).toBe(link);
+      expect(text('[data-league-card]')).toContain(told);
+    });
   });
 });

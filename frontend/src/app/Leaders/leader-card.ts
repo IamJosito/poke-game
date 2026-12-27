@@ -27,6 +27,8 @@ export class LeaderCardComponent {
 
   readonly leader = input.required<GymLeader>();
   readonly medal = input.required<number>();
+  /** In the hard league, where nobody fights above level 50 */
+  readonly hard = input(false);
   /** What is told over the button */
   readonly text = input('');
   readonly phone = input(false);

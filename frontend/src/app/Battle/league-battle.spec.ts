@@ -16,6 +16,8 @@ import { battleOf, memberOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
 import {
   championsOf,
+  hardGymsOf,
+  LEADERS_BY_MEDAL,
   leagueLossOf,
   leagueWinOf,
   LEAGUE_RIVALS,
@@ -100,7 +102,13 @@ describe('BattleComponent in the league', () => {
     fixture.detectChanges();
   }
 
-  async function open({ phone = false, resumed = false, refused = '', battle = BATTLE } = {}) {
+  async function open({
+    phone = false,
+    resumed = false,
+    refused = '',
+    battle = BATTLE,
+    known = true,
+  } = {}) {
     storeSession(ASH_SESSION);
     if (resumed) {
       sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'league', gained: 0 }));
@@ -114,7 +122,12 @@ describe('BattleComponent in the league', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { queryParamMap: convertToParamMap({ mode: 'league' }) },
+            snapshot: {
+              queryParamMap: convertToParamMap({
+                mode: 'league',
+                ...(battle.gymDifficulty === 'hard' ? { difficulty: 'hard' } : {}),
+              }),
+            },
           },
         },
         { provide: CALM_MOTION, useValue: () => true },
@@ -124,9 +137,11 @@ describe('BattleComponent in the league', () => {
       ],
     });
     const gyms = TestBed.inject(GymStore);
-    const league = championsOf(runOf({ wins: (battle.league?.number ?? 1) - 1 }));
-    // After a reload nobody has asked for it before the battle does
-    if (!resumed) {
+    const hard = battle.gymDifficulty === 'hard';
+    const run = runOf({ wins: (battle.league?.number ?? 1) - 1 });
+    const league = hard ? hardGymsOf(LEADERS_BY_MEDAL, run) : championsOf(run);
+    // After a reload, or by its address, nobody has asked for it before the battle does
+    if (known) {
       void gyms.load();
       TestBed.inject(HttpTestingController).expectOne(GYMS_URL).flush(league);
       await Promise.resolve();
@@ -145,7 +160,7 @@ describe('BattleComponent in the league', () => {
     } else {
       start.flush(battle);
     }
-    if (resumed && !refused) {
+    if (!known && !refused) {
       await Promise.resolve();
       await Promise.resolve();
       http.expectOne(GYMS_URL).flush(league);
@@ -285,8 +300,12 @@ describe('BattleComponent in the league', () => {
     },
   );
 
-  it.each([false, true])('leads to who has won after a defeat (reloaded: %s)', async (resumed) => {
-    const { fixture, find, navigate, http, gyms, director } = await fighting({ resumed });
+  it.each([
+    ['from its page', {}],
+    ['reloaded', { resumed: true, known: false }],
+    ['opened by its address', { known: false }],
+  ])('leads to who has won after a defeat, %s', async (_, options) => {
+    const { fixture, find, navigate, http, gyms, director } = await fighting(options);
     void fixture.componentInstance['act']({ type: 'move', move: 'scratch' });
     http.expectOne(`${BATTLES_URL}/7/turn`).flush({
       events: [],
@@ -312,8 +331,66 @@ describe('BattleComponent in the league', () => {
   );
 
   it('goes back to the league when the battle reloaded is no longer there', async () => {
-    const { fixture, navigate } = await open({ resumed: true, refused: 'NO_BATTLE' });
+    const { fixture, navigate } = await open({ resumed: true, known: false, refused: 'NO_BATTLE' });
     await until(fixture, () => navigate.mock.calls.length > 0);
     expect(navigate).toHaveBeenCalledWith('/leaders/league');
+  });
+
+  describe('in hard', () => {
+    const HARD: Battle = { ...BATTLE, gymDifficulty: 'hard' };
+
+    it.each([true, false])('is fought and lost apart (known: %s)', async (known) => {
+      const { fixture, http, start, navigate, gyms, text } = await fighting({
+        battle: HARD,
+        known,
+      });
+      expect(start.request.body).toEqual({ mode: 'league', difficulty: 'hard' });
+      expect(text('.pg-gh')).toContain('Elite Four · 1 of 5 · Hard');
+      expect(gyms.league('hard')!.run).not.toBeNull();
+      void fixture.componentInstance['act']({ type: 'move', move: 'scratch' });
+      http.expectOne(`${BATTLES_URL}/7/turn`).flush({
+        events: [],
+        battle: over('LOST', HARD),
+        wallet: { pokedollars: 0, shinyTokens: 0 },
+        reputation: { level: 1, points: 0, next: 100 },
+        league: { ...leagueLossOf(1), difficulty: 'hard' },
+      });
+      await until(fixture, () => navigate.mock.calls.length > 0);
+      expect(navigate).toHaveBeenCalledWith('/leaders/league?difficulty=hard');
+      expect(gyms.loss('hard')).toEqual({ rivals: LEAGUE_RIVALS, by: 0 });
+      expect(gyms.loss()).toBeNull();
+    });
+
+    it('keeps the experience of one left halfway in each league', async () => {
+      localStorage.setItem(LEAGUE_GAINED_KEY, JSON.stringify({ id: 3, gained: 50 }));
+      localStorage.setItem(`${LEAGUE_GAINED_KEY}.hard`, JSON.stringify({ id: 7, gained: 120 }));
+      const { fixture, director, text, find, end } = await open({
+        battle: { ...HARD, version: 4, turn: 3 },
+      });
+      await until(fixture, () => !director.busy() && director.menu() === 'main');
+      await end({ ...wonWith(leagueWinOf({ difficulty: 'hard' })), battle: over('WON', HARD) });
+      expect(text('[data-cell="experience"]')).toBe('Experience+120');
+      expect(find('[data-next]')!.getAttribute('href')).toBe('/leaders/league?difficulty=hard');
+      expect(localStorage.getItem(LEAGUE_GAINED_KEY)).toContain('50');
+    });
+
+    it('says which Hall of Fame it is', async () => {
+      const battle: Battle = { ...CHAMPION, gymDifficulty: 'hard' };
+      const { find, text, end } = await fighting({ battle });
+      const end5 = leagueWinOf({
+        number: 5,
+        champion: true,
+        difficulty: 'hard',
+        hallOfFame: {
+          enteredAt: '2026-12-27T00:00:00Z',
+          rivals: LEAGUE_RIVALS,
+          team: [{ pokemonId: 1, level: 62, shiny: false }],
+        },
+      });
+      await end({ ...wonWith(end5), battle: over('WON', battle) });
+      expect(text('.pg-gh')).toContain('League in hard mode');
+      expect(text('.pg-gh')).not.toContain('·');
+      expect(find('[data-card]')!.getAttribute('href')).toBe('/card?difficulty=hard');
+    });
   });
 });

@@ -24,7 +24,9 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
         class="pg-tag pg-gold absolute bottom-6 left-1/2 -translate-x-1/2 font-extrabold shadow-[0_4px_0_#8a5a05] [padding:5px_20px]"
         [class]="phone() ? 'text-[18px]' : 'text-[22px]'"
         data-stamp
-        >{{ 'gyms.medalWon' | translate: { number: number() } }}</span
+        >{{
+          (hard() ? 'gyms.medalWonHard' : 'gyms.medalWon') | translate: { number: number() }
+        }}</span
       >
     </div>
   `,
@@ -35,6 +37,8 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 })
 export class GymMedalComponent {
   readonly number = input.required<number>();
+  /** Of the hard league */
+  readonly hard = input(false);
   /** The background of the battle */
   readonly scene = input.required<string>();
   readonly phone = input(false);

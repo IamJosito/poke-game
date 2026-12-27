@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
 import { FriendsButtonComponent } from '../Friends/friends-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
@@ -74,6 +74,8 @@ export class ScreenComponent {
   readonly heading = input.required<string>();
   /** Route of the round «Back» button next to the title, which is hidden without it */
   readonly backLink = input<string | null>(null);
+  /** What the address of `backLink` asks for */
+  readonly backQuery = input<Params>({});
   /** The title is there even with no way back next to it */
   readonly titled = input(false);
   /** The «Back» button goes nowhere: it says `back`. For what is over a page without being one */

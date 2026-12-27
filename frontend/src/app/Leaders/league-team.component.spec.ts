@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { Gyms } from '../models/gym.model';
 import { COPIES_URL } from '../services/capture.service';
 import { GYMS_URL, LEAGUE_URL } from '../services/gym.service';
@@ -9,7 +9,7 @@ import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ToastService } from '../shared/Toast/toast.service';
 import { GymStore } from '../store/gym.store';
 import { copyOf } from '../testing/captures';
-import { championsOf, gymsOf, runOf } from '../testing/gyms';
+import { championsOf, gymsOf, hardGymsOf, LEADERS_BY_MEDAL, routeOf, runOf } from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -31,6 +31,7 @@ describe('LeagueTeamComponent', () => {
     gyms = championsOf() as Gyms | null,
     phone = false,
     loggedIn = true,
+    hard = false,
   } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
@@ -39,6 +40,7 @@ describe('LeagueTeamComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PHONE_SCREEN, useValue: () => phone },
+        { provide: ActivatedRoute, useValue: routeOf(hard ? { difficulty: 'hard' } : {}) },
       ],
     });
     const byUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -127,5 +129,35 @@ describe('LeagueTeamComponent', () => {
     expect(find('[data-retry]')).not.toBeNull();
     TestBed.resetTestingModule();
     expect((await setup({ loggedIn: false })).find('[data-guest]')).not.toBeNull();
+  });
+
+  it('enters the hard one with those of any level', async () => {
+    const gyms = hardGymsOf(LEADERS_BY_MEDAL);
+    const { byUrl, text, enter, stable, store } = await setup({ gyms, hard: true });
+    expect(text('[data-count]')).toBe('2 / 6');
+    expect(text('[data-chosen]')).toContain('60 → 50');
+    expect(text('[data-note]')).toContain('Those above level 50 battle at level 50.');
+    expect(text('app-league-facts')).toContain('Maximum level50');
+
+    const request = await enter();
+    expect(request.request.body).toEqual({ team: [1, 2], difficulty: 'hard' });
+    request.flush(runOf());
+    await stable();
+    expect(store.drawn('hard')).toBe(true);
+    expect(store.drawn()).toBe(false);
+    expect(byUrl).toHaveBeenCalledWith('/leaders/league?difficulty=hard', { replaceUrl: true });
+  });
+
+  it('asks again when the hard mode was closed', async () => {
+    const gyms = hardGymsOf(LEADERS_BY_MEDAL);
+    const { http, byUrl, text, enter, stable } = await setup({ gyms, hard: true, phone: true });
+    expect(text('[data-against]')).toBe('All five battles · level 50 at most');
+    expect(text('[data-note]')).toContain('go down to 50');
+    const request = await enter();
+    request.flush({ error: 'no', code: 'HARD_CLOSED' }, { status: 409, statusText: 'Conflict' });
+    await stable();
+    http.expectOne(GYMS_URL).flush(gymsOf());
+    await stable();
+    expect(byUrl).toHaveBeenCalledWith('/leaders?difficulty=hard', { replaceUrl: true });
   });
 });

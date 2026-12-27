@@ -10,8 +10,10 @@ import {
   ChosenRare,
   TurnResponse,
 } from '../models/battle.model';
+import { GymDifficulty } from '../models/gym.model';
 import { NamedApiResourceList } from '../models/pokeapi.model';
 import { toPokemonList } from '../transformer/pokemon.transformer';
+import { difficultyQuery } from './gym-difficulty';
 
 export const BATTLES_URL = '/api/battles';
 /** Every species, as a rival may be of any generation */
@@ -33,10 +35,19 @@ export class BattleService {
   /**
    * A new battle against a gym leader with those copies, in their order. 400 `NO_LEADER` and 409
    * `MEDAL_CLOSED` for the leader; 400 `BAD_TEAM` and 409 `LEVEL_TOO_LOW`, `COPY_WORKING`,
-   * `COPY_RESERVED` and `ITEM_REPEATED` for the team
+   * `COPY_RESERVED` and `ITEM_REPEATED` for the team; in hard, 409 `HARD_CLOSED` until it is open
    */
-  startGym(leader: string, team: readonly number[]): Observable<Battle> {
-    return this.http.post<Battle>(BATTLES_URL, { mode: 'gym', leader, team });
+  startGym(
+    leader: string,
+    team: readonly number[],
+    difficulty: GymDifficulty = 'normal',
+  ): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, {
+      mode: 'gym',
+      leader,
+      team,
+      ...difficultyQuery(difficulty),
+    });
   }
 
   /**
@@ -44,8 +55,8 @@ export class BattleService {
    * is. 409 `NO_RUN` out of the league, and `COPY_GONE`, `COPY_WORKING`, `COPY_RESERVED` and
    * `ITEM_REPEATED` for the team
    */
-  startLeague(): Observable<Battle> {
-    return this.http.post<Battle>(BATTLES_URL, { mode: 'league' });
+  startLeague(difficulty: GymDifficulty = 'normal'): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, { mode: 'league', ...difficultyQuery(difficulty) });
   }
 
   /** The battle of the round of the tournament, or that one as it is if it is halfway. 409 `NO_TOURNAMENT` in none */
@@ -57,9 +68,11 @@ export class BattleService {
     return this.http.post<TurnResponse>(`${BATTLES_URL}/${id}/turn`, { version, action });
   }
 
-  /** The unfinished battle of that mode, to go on after a reload */
-  current(mode: BattleMode): Observable<Battle> {
-    return this.http.get<Battle>(`${BATTLES_URL}/current`, { params: { mode } });
+  /** The unfinished battle of that mode, which in a gym and in the league are two, to go on after a reload */
+  current(mode: BattleMode, difficulty: GymDifficulty = 'normal'): Observable<Battle> {
+    return this.http.get<Battle>(`${BATTLES_URL}/current`, {
+      params: { mode, ...difficultyQuery(difficulty) },
+    });
   }
 
   /** Gives it up, and tells how the berries eaten in it were left; one of the league or of the tournament is lost */

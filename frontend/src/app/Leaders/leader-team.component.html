@@ -1,7 +1,10 @@
-<app-screen [heading]="'teamPicker.title' | translate" backLink="/leaders">
+<app-screen [heading]="'teamPicker.title' | translate" backLink="/leaders" [backQuery]="query()">
   @if (rival(); as rival) {
     <p screenSubtitle class="pg-mut m-0 text-[13px] md:hidden" data-against>
-      {{ 'teamPicker.against' | translate: { name: name(), level: rival.requiredLevel } }}
+      {{
+        (cap() ? 'teamPicker.againstHard' : 'teamPicker.against')
+          | translate: { name: name(), level: cap() ?? rival.requiredLevel }
+      }}
     </p>
   }
   <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'teamPicker.intro' | translate }}</p>
@@ -18,12 +21,16 @@
       </section>
     } @else if (rival(); as rival) {
       <app-team-picker
-        [minLevel]="rival.requiredLevel"
-        [last]="last"
-        [rule]="'teamPicker.rule' | translate: { name: name(), level: rival.requiredLevel }"
+        [minLevel]="cap() ? null : rival.requiredLevel"
+        [cap]="cap()"
+        [last]="last()"
+        [rule]="
+          (!cap() ? 'teamPicker.rule' : phone() ? 'teamPicker.capRulePhone' : 'teamPicker.capRule')
+            | translate: { name: name(), level: cap() ?? rival.requiredLevel }
+        "
         (fight)="fight($event)"
       >
-        <app-leader-facts [leader]="rival" />
+        <app-leader-facts [leader]="rival" [hard]="!!cap()" />
       </app-team-picker>
     } @else if (store.failed()) {
       <app-empty-state

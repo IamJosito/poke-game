@@ -22,6 +22,7 @@ import {
   TurnResponse,
 } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
+import { GymDifficulty } from '../models/gym.model';
 import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
@@ -34,7 +35,7 @@ import { WalletStore } from './wallet.store';
 
 /**
  * `noTeam`: nobody to fight with; `zoneClosed` and `noZone`: the zone asked for is not open yet, or
- * there is none like that; `medalClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
+ * there is none like that; `medalClosed`, `hardClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
  * Pokémon chosen cannot fight them; `noRun`: the player is not in the league or the tournament, or its team cannot go on; `noBall`: none of the ball to throw; `gone`: this battle is over for the
  * server; `failed`: retry
  */
@@ -43,6 +44,7 @@ export type BattleError =
   | 'zoneClosed'
   | 'noZone'
   | 'medalClosed'
+  | 'hardClosed'
   | 'noLeader'
   | 'badTeam'
   | 'noRun'
@@ -86,6 +88,7 @@ const CODES: Partial<Record<string, BattleError>> = {
   ZONE_CLOSED: 'zoneClosed',
   NO_ZONE: 'noZone',
   MEDAL_CLOSED: 'medalClosed',
+  HARD_CLOSED: 'hardClosed',
   NO_LEADER: 'noLeader',
   BAD_TEAM: 'badTeam',
   LEVEL_TOO_LOW: 'badTeam',
@@ -167,7 +170,7 @@ export const BattleStore = signalStore(
 
     /** Who was drawn is told after a defeat, and a battle opened by its address does not have it yet */
     function leagueKnown(): void {
-      if (!store._gyms.league()) {
+      if (!store._gyms.gyms()) {
         void store._gyms.load();
       }
     }
@@ -218,22 +221,23 @@ export const BattleStore = signalStore(
         return battle;
       },
       /** The same against a gym leader, with the last team chosen */
-      async startGym(leader: string): Promise<Battle | null> {
+      async startGym(leader: string, difficulty: GymDifficulty = 'normal'): Promise<Battle | null> {
         patchState(store, { battle: null });
         const battle = await ask(() =>
-          firstValueFrom(store._service.startGym(leader, store._gyms.team())),
+          firstValueFrom(store._service.startGym(leader, store._gyms.team(difficulty), difficulty)),
         );
         patchState(store, { battle });
         return battle;
       },
       /** The next battle of the league, or the one of it that was left halfway */
-      async startLeague(): Promise<Battle | null> {
+      async startLeague(difficulty: GymDifficulty = 'normal'): Promise<Battle | null> {
         patchState(store, { battle: null });
-        const battle = await ask(() => firstValueFrom(store._service.startLeague()));
+        const battle = await ask(() => firstValueFrom(store._service.startLeague(difficulty)));
         patchState(store, { battle, ...(store.error() === 'badTeam' ? { error: 'noRun' } : {}) });
         if (battle) {
+          // Before asking for it: what is noted here goes over an answer that was on its way
+          store._gyms.leagueFighting(difficulty);
           leagueKnown();
-          store._gyms.leagueFighting();
         }
         return battle;
       },
@@ -250,9 +254,9 @@ export const BattleStore = signalStore(
         return battle;
       },
       /** The unfinished battle the server keeps; null when there is none to go on with */
-      async resume(mode: BattleMode): Promise<Battle | null> {
+      async resume(mode: BattleMode, difficulty: GymDifficulty = 'normal'): Promise<Battle | null> {
         patchState(store, { battle: null });
-        const battle = await ask(() => firstValueFrom(store._service.current(mode)));
+        const battle = await ask(() => firstValueFrom(store._service.current(mode, difficulty)));
         patchState(store, { battle });
         if (battle && mode === 'league') {
           leagueKnown();

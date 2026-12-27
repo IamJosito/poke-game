@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { GymLeader } from '../models/gym.model';
+import { GymLeader, HARD_LEVEL } from '../models/gym.model';
 import { LanguageService } from '../services/language.service';
 import { LeaderSpriteComponent } from '../shared/LeaderSprite/leader-sprite';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -16,6 +16,10 @@ import { findGymLeader } from '../Trainer/catalog/rivals';
 })
 export class LeaderNumbersComponent {
   readonly leader = input.required<GymLeader>();
+  /** In the hard league: there is no level to reach, but one nobody goes over */
+  readonly hard = input(false);
+
+  protected readonly cap = HARD_LEVEL;
 }
 
 /** A gym leader in their gym and what they bring: the top of a card of a wide screen */
@@ -33,6 +37,7 @@ export class LeaderFactsComponent {
   readonly leader = input.required<GymLeader>();
   /** Told under the name; without it the scene is a bit lower, as where the team is chosen */
   readonly medal = input<number | null>(null);
+  readonly hard = input(false);
 
   protected readonly face = computed(() => findGymLeader(this.leader().id)!);
   protected readonly name = computed(() => this.face().name[this.language.language()]);

@@ -812,6 +812,24 @@
     "heading": "Patch notes",
     "updated": "PokeGame was updated to version {version}! This is what changed."
   },
+  "release170": {
+    "date": "December 27, 2026",
+    "pokemonTitle": "More Pokémon",
+    "pokemonGenerations": "There are now 649 Pokémon, from the first five generations, with their abilities and evolutions.",
+    "pokemonPokedex": "The Pokédex can be seen whole or by generation.",
+    "pokemonStarter": "Choose your starter from 15 Pokémon. If you already had an account, you get one too.",
+    "battlesTitle": "Pokémon Battles",
+    "battlesZones": "They replace the Story: fight wild Pokémon or trainers in eight zones, which open as your reputation grows.",
+    "battlesCatch": "Weaken wild Pokémon and throw them a Poké Ball in the middle of the battle: the less HP they have, the easier they are to catch.",
+    "battlesTournament": "With the 8 medals, enter the Random Tournament: 16 entrants with lent Pokémon.",
+    "gymsTitle": "Gym Leaders",
+    "gymsLeaders": "Challenge 40 leaders from five regions and win the 8 medals.",
+    "gymsLeague": "Then face the Elite Four and the Champion, five battles in a row, to enter the Hall of Fame.",
+    "gymsHard": "The 8 medals also open hard mode: everyone at level 50, with better teams, new medals and better rewards.",
+    "generalTitle": "And also",
+    "generalGuests": "Without an account you can now only catch Pokémon, and they are not kept when you log in or sign up.",
+    "generalLast": "You can no longer release or give away your last Pokémon."
+  },
   "release161": {
     "date": "December 26, 2026",
     "fixesTitle": "Fixes",

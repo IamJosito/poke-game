@@ -88,7 +88,9 @@ describe('The pages of the tournament', () => {
       expect(text('[data-final-prize]')).toBe('Champion ₽370 and a rare item');
       expect(find('[data-halfway]')).toBeNull();
       expect(snapshotHtml(element.querySelector('.pg-card')!)).toMatchSnapshot();
-      expect(snapshotHtml(find('[data-prizes]')!)).toMatchSnapshot();
+      expect(
+        [...element.querySelectorAll('[data-prizes] .pg-well b')].map((one) => one.textContent),
+      ).toEqual(['₽100', '₽140', '₽190', '₽370 and a rare item']);
 
       await press('[data-start]');
       http.expectOne({ method: 'POST', url: TOURNAMENT_URL }).flush(tournamentRunOf());

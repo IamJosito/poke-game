@@ -473,6 +473,8 @@ data class BattleRules(
     val zone: String? = null,
     /** The percentage of extra money of the streak there was when it started */
     val moneyBonus: Int = 0,
+    /** The id of the gym leader it is fought against, if any; it changes nothing by itself either */
+    val leader: String? = null,
 ) {
     /** Both sides are played by people, so nothing is decided for the rival */
     val versus: Boolean get() = opponent == OpponentKind.FRIEND

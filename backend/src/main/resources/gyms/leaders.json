@@ -1,0 +1,442 @@
+[
+  {
+    "id": "falkner", "medal": 1, "type": "flying", "region": "johto",
+    "team": [
+      { "species": "hoothoot", "level": 10, "nature": "modest", "ability": "insomnia", "moves": ["tackle", "peck", "confusion", "foresight"] },
+      { "species": "spearow", "level": 10, "nature": "jolly", "ability": "keen-eye", "moves": ["peck", "pursuit", "quick-attack", "leer"] },
+      { "species": "doduo", "level": 11, "nature": "adamant", "ability": "early-bird", "moves": ["peck", "fury-attack", "quick-attack", "growl"] },
+      { "species": "taillow", "level": 11, "nature": "jolly", "ability": "guts", "moves": ["aerial-ace", "quick-attack", "peck", "focus-energy"] },
+      { "species": "natu", "level": 12, "nature": "timid", "ability": "synchronize", "heldItem": "cheri-berry", "moves": ["peck", "teleport", "stored-power", "lucky-chant"] },
+      { "species": "pidgey", "level": 13, "nature": "adamant", "ability": "keen-eye", "heldItem": "oran-berry", "moves": ["aerial-ace", "quick-attack", "sand-attack", "roost"] }
+    ]
+  },
+  {
+    "id": "cheren", "medal": 1, "type": "normal", "region": "unova",
+    "team": [
+      { "species": "bidoof", "level": 10, "nature": "adamant", "ability": "simple", "moves": ["tackle", "rollout", "defense-curl", "growl"] },
+      { "species": "zigzagoon", "level": 11, "nature": "jolly", "ability": "gluttony", "moves": ["headbutt", "sand-attack", "tail-whip", "growl"] },
+      { "species": "minccino", "level": 11, "nature": "jolly", "ability": "technician", "moves": ["pound", "swift", "growl", "baby-doll-eyes"] },
+      { "species": "pidove", "level": 12, "nature": "adamant", "ability": "super-luck", "moves": ["gust", "quick-attack", "leer", "growl"] },
+      { "species": "patrat", "level": 12, "nature": "adamant", "ability": "keen-eye", "heldItem": "pecha-berry", "moves": ["bite", "tackle", "detect", "work-up"] },
+      { "species": "lillipup", "level": 13, "nature": "adamant", "ability": "vital-spirit", "heldItem": "oran-berry", "moves": ["return", "bite", "work-up", "odor-sleuth"] }
+    ]
+  },
+  {
+    "id": "brock", "medal": 1, "type": "rock", "region": "kanto",
+    "team": [
+      { "species": "kabuto", "level": 11, "nature": "adamant", "ability": "battle-armor", "moves": ["scratch", "absorb", "rock-tomb", "harden"] },
+      { "species": "rhyhorn", "level": 11, "nature": "adamant", "ability": "rock-head", "moves": ["tackle", "rock-tomb", "bulldoze", "tail-whip"] },
+      { "species": "omanyte", "level": 12, "nature": "modest", "ability": "shell-armor", "moves": ["water-gun", "rock-tomb", "bind", "withdraw"] },
+      { "species": "sudowoodo", "level": 12, "nature": "adamant", "ability": "sturdy", "moves": ["rock-throw", "low-kick", "flail", "fake-tears"] },
+      { "species": "geodude", "level": 13, "nature": "adamant", "ability": "sturdy", "heldItem": "passho-berry", "moves": ["rock-tomb", "bulldoze", "tackle", "defense-curl"] },
+      { "species": "onix", "level": 14, "nature": "adamant", "ability": "sturdy", "heldItem": "oran-berry", "moves": ["rock-tomb", "bind", "dragon-breath", "harden"] }
+    ]
+  },
+  {
+    "id": "roark", "medal": 1, "type": "rock", "region": "sinnoh",
+    "team": [
+      { "species": "bonsly", "level": 11, "nature": "adamant", "ability": "sturdy", "moves": ["rock-throw", "low-kick", "flail", "fake-tears"] },
+      { "species": "nosepass", "level": 12, "nature": "adamant", "ability": "sturdy", "moves": ["rock-throw", "shock-wave", "thunder-wave", "harden"] },
+      { "species": "shieldon", "level": 12, "nature": "impish", "ability": "sturdy", "moves": ["tackle", "rock-tomb", "metal-sound", "protect"] },
+      { "species": "geodude", "level": 13, "nature": "adamant", "ability": "sturdy", "moves": ["rock-tomb", "bulldoze", "tackle", "defense-curl"] },
+      { "species": "onix", "level": 13, "nature": "adamant", "ability": "sturdy", "heldItem": "passho-berry", "moves": ["rock-tomb", "bulldoze", "bind", "stealth-rock"] },
+      { "species": "cranidos", "level": 14, "nature": "adamant", "ability": "mold-breaker", "heldItem": "oran-berry", "moves": ["headbutt", "rock-tomb", "pursuit", "leer"] }
+    ]
+  },
+  {
+    "id": "roxanne", "medal": 1, "type": "rock", "region": "hoenn",
+    "team": [
+      { "species": "lunatone", "level": 12, "nature": "modest", "ability": "levitate", "moves": ["confusion", "tackle", "rock-throw", "harden"] },
+      { "species": "aron", "level": 12, "nature": "adamant", "ability": "sturdy", "moves": ["metal-claw", "rock-tomb", "tackle", "harden"] },
+      { "species": "lileep", "level": 13, "nature": "calm", "ability": "storm-drain", "moves": ["acid", "mega-drain", "constrict", "confuse-ray"] },
+      { "species": "anorith", "level": 13, "nature": "adamant", "ability": "battle-armor", "moves": ["rock-tomb", "metal-claw", "fury-cutter", "harden"] },
+      { "species": "geodude", "level": 14, "nature": "adamant", "ability": "sturdy", "moves": ["rock-tomb", "tackle", "mud-sport", "defense-curl"] },
+      { "species": "nosepass", "level": 15, "nature": "adamant", "ability": "sturdy", "heldItem": "oran-berry", "moves": ["rock-tomb", "shock-wave", "thunder-wave", "harden"] }
+    ]
+  },
+  {
+    "id": "bugsy", "medal": 2, "type": "bug", "region": "johto",
+    "team": [
+      { "species": "ledyba", "level": 16, "nature": "adamant", "ability": "swarm", "moves": ["mach-punch", "bug-bite", "supersonic", "aerial-ace"] },
+      { "species": "spinarak", "level": 16, "nature": "adamant", "ability": "insomnia", "moves": ["bug-bite", "poison-sting", "absorb", "string-shot"] },
+      { "species": "butterfree", "level": 17, "nature": "timid", "ability": "compound-eyes", "moves": ["bug-bite", "confusion", "stun-spore", "gust"] },
+      { "species": "beedrill", "level": 17, "nature": "jolly", "ability": "swarm", "moves": ["twineedle", "fury-attack", "pursuit", "poison-sting"] },
+      { "species": "yanma", "level": 18, "nature": "timid", "ability": "compound-eyes", "moves": ["gust", "bug-bite", "sonic-boom", "quick-attack"] },
+      { "species": "scyther", "level": 19, "nature": "adamant", "ability": "swarm", "heldItem": "oran-berry", "moves": ["fury-cutter", "wing-attack", "quick-attack", "leer"] }
+    ]
+  },
+  {
+    "id": "roxie", "medal": 2, "type": "poison", "region": "unova",
+    "team": [
+      { "species": "trubbish", "level": 16, "nature": "adamant", "ability": "aftermath", "moves": ["acid-spray", "double-slap", "thief", "toxic-spikes"] },
+      { "species": "foongus", "level": 17, "nature": "relaxed", "ability": "effect-spore", "moves": ["mega-drain", "venoshock", "astonish", "stun-spore"] },
+      { "species": "croagunk", "level": 17, "nature": "adamant", "ability": "dry-skin", "moves": ["revenge", "poison-sting", "feint-attack", "mud-slap"] },
+      { "species": "skorupi", "level": 18, "nature": "adamant", "ability": "battle-armor", "moves": ["poison-fang", "bug-bite", "bite", "knock-off"] },
+      { "species": "koffing", "level": 18, "nature": "bold", "ability": "levitate", "heldItem": "persim-berry", "moves": ["clear-smog", "assurance", "smokescreen", "will-o-wisp"] },
+      { "species": "venipede", "level": 20, "nature": "adamant", "ability": "speed-boost", "heldItem": "oran-berry", "moves": ["poison-tail", "pursuit", "screech", "bug-bite"] }
+    ]
+  },
+  {
+    "id": "brawly", "medal": 2, "type": "fighting", "region": "hoenn",
+    "team": [
+      { "species": "mankey", "level": 17, "nature": "jolly", "ability": "vital-spirit", "moves": ["karate-chop", "fury-swipes", "pursuit", "leer"] },
+      { "species": "riolu", "level": 17, "nature": "adamant", "ability": "inner-focus", "moves": ["low-sweep", "quick-attack", "bullet-punch", "feint"] },
+      { "species": "hitmonchan", "level": 18, "nature": "adamant", "ability": "iron-fist", "moves": ["mach-punch", "comet-punch", "fake-out", "pursuit"] },
+      { "species": "machop", "level": 18, "nature": "adamant", "ability": "guts", "moves": ["karate-chop", "low-sweep", "rock-tomb", "leer"] },
+      { "species": "meditite", "level": 19, "nature": "jolly", "ability": "pure-power", "heldItem": "cheri-berry", "moves": ["force-palm", "confusion", "detect", "meditate"] },
+      { "species": "makuhita", "level": 20, "nature": "adamant", "ability": "thick-fat", "heldItem": "oran-berry", "moves": ["force-palm", "fake-out", "knock-off", "bulk-up"] }
+    ]
+  },
+  {
+    "id": "misty", "medal": 2, "type": "water", "region": "kanto",
+    "team": [
+      { "species": "psyduck", "level": 17, "nature": "modest", "ability": "cloud-nine", "moves": ["water-pulse", "confusion", "disable", "fury-swipes"] },
+      { "species": "goldeen", "level": 18, "nature": "adamant", "ability": "water-veil", "moves": ["waterfall", "horn-attack", "peck", "supersonic"] },
+      { "species": "krabby", "level": 18, "nature": "adamant", "ability": "hyper-cutter", "moves": ["vice-grip", "metal-claw", "bubble-beam", "harden"] },
+      { "species": "horsea", "level": 19, "nature": "modest", "ability": "sniper", "moves": ["bubble-beam", "twister", "smokescreen", "focus-energy"] },
+      { "species": "poliwag", "level": 19, "nature": "timid", "ability": "water-absorb", "heldItem": "wacan-berry", "moves": ["bubble-beam", "hypnosis", "body-slam", "water-sport"] },
+      { "species": "staryu", "level": 21, "nature": "timid", "ability": "natural-cure", "heldItem": "oran-berry", "moves": ["water-pulse", "swift", "rapid-spin", "confuse-ray"] }
+    ]
+  },
+  {
+    "id": "gardenia", "medal": 2, "type": "grass", "region": "sinnoh",
+    "team": [
+      { "species": "cherubi", "level": 18, "nature": "modest", "ability": "chlorophyll", "moves": ["magical-leaf", "tackle", "growth", "morning-sun"] },
+      { "species": "carnivine", "level": 18, "nature": "adamant", "ability": "levitate", "moves": ["vine-whip", "bite", "sweet-scent", "growth"] },
+      { "species": "tangela", "level": 19, "nature": "bold", "ability": "leaf-guard", "moves": ["mega-drain", "bind", "stun-spore", "ancient-power"] },
+      { "species": "snover", "level": 19, "nature": "adamant", "ability": "snow-warning", "moves": ["magical-leaf", "ice-shard", "icy-wind", "leer"] },
+      { "species": "grotle", "level": 20, "nature": "adamant", "ability": "overgrow", "heldItem": "occa-berry", "moves": ["razor-leaf", "tackle", "bulldoze", "withdraw"] },
+      { "species": "roselia", "level": 22, "nature": "timid", "ability": "natural-cure", "heldItem": "oran-berry", "moves": ["magical-leaf", "venoshock", "leech-seed", "stun-spore"] }
+    ]
+  },
+  {
+    "id": "whitney", "medal": 3, "type": "normal", "region": "johto",
+    "team": [
+      { "species": "jigglypuff", "level": 22, "nature": "calm", "ability": "cute-charm", "moves": ["double-slap", "sing", "disarming-voice", "defense-curl"] },
+      { "species": "furret", "level": 22, "nature": "jolly", "ability": "frisk", "moves": ["headbutt", "quick-attack", "sucker-punch", "hone-claws"] },
+      { "species": "aipom", "level": 23, "nature": "jolly", "ability": "pickup", "heldItem": "silk-scarf", "moves": ["swift", "fury-swipes", "knock-off", "sand-attack"] },
+      { "species": "girafarig", "level": 23, "nature": "timid", "ability": "inner-focus", "moves": ["confusion", "swift", "agility", "stomp"] },
+      { "species": "clefairy", "level": 24, "nature": "calm", "ability": "magic-guard", "moves": ["disarming-voice", "metronome", "sing", "double-slap"] },
+      { "species": "miltank", "level": 25, "nature": "adamant", "ability": "scrappy", "heldItem": "oran-berry", "moves": ["stomp", "rollout", "defense-curl", "attract"] }
+    ]
+  },
+  {
+    "id": "lt-surge", "medal": 3, "type": "electric", "region": "kanto",
+    "team": [
+      { "species": "magnemite", "level": 22, "nature": "modest", "ability": "sturdy", "moves": ["thunder-shock", "sonic-boom", "thunder-wave", "supersonic"] },
+      { "species": "chinchou", "level": 23, "nature": "modest", "ability": "volt-absorb", "moves": ["water-pulse", "spark", "confuse-ray", "thunder-wave"] },
+      { "species": "electrike", "level": 23, "nature": "timid", "ability": "static", "moves": ["shock-wave", "bite", "quick-attack", "howl"] },
+      { "species": "voltorb", "level": 24, "nature": "timid", "ability": "static", "moves": ["charge-beam", "swift", "screech", "light-screen"] },
+      { "species": "electabuzz", "level": 24, "nature": "hasty", "ability": "static", "heldItem": "magnet", "moves": ["shock-wave", "low-kick", "quick-attack", "light-screen"] },
+      { "species": "pikachu", "level": 26, "nature": "timid", "ability": "static", "heldItem": "light-ball", "moves": ["shock-wave", "quick-attack", "double-team", "thunder-wave"] }
+    ]
+  },
+  {
+    "id": "wattson", "medal": 3, "type": "electric", "region": "hoenn",
+    "team": [
+      { "species": "plusle", "level": 23, "nature": "timid", "ability": "plus", "moves": ["spark", "swift", "quick-attack", "nasty-plot"] },
+      { "species": "minun", "level": 23, "nature": "calm", "ability": "minus", "moves": ["spark", "swift", "quick-attack", "thunder-wave"] },
+      { "species": "voltorb", "level": 24, "nature": "timid", "ability": "static", "moves": ["shock-wave", "rollout", "sonic-boom", "light-screen"] },
+      { "species": "flaaffy", "level": 24, "nature": "modest", "ability": "static", "heldItem": "magnet", "moves": ["shock-wave", "take-down", "cotton-spore", "confuse-ray"] },
+      { "species": "magnemite", "level": 25, "nature": "modest", "ability": "sturdy", "heldItem": "shuca-berry", "moves": ["shock-wave", "mirror-shot", "thunder-wave", "sonic-boom"] },
+      { "species": "manectric", "level": 26, "nature": "timid", "ability": "static", "heldItem": "sitrus-berry", "moves": ["shock-wave", "bite", "howl", "quick-attack"] }
+    ]
+  },
+  {
+    "id": "burgh", "medal": 3, "type": "bug", "region": "unova",
+    "team": [
+      { "species": "shelmet", "level": 23, "nature": "bold", "ability": "shell-armor", "moves": ["bug-bite", "mega-drain", "acid", "protect"] },
+      { "species": "karrablast", "level": 24, "nature": "adamant", "ability": "swarm", "moves": ["fury-cutter", "headbutt", "aerial-ace", "scary-face"] },
+      { "species": "joltik", "level": 24, "nature": "modest", "ability": "compound-eyes", "moves": ["electroweb", "bug-bite", "thunder-wave", "absorb"] },
+      { "species": "whirlipede", "level": 25, "nature": "impish", "ability": "speed-boost", "heldItem": "poison-barb", "moves": ["poison-tail", "bug-bite", "protect", "screech"] },
+      { "species": "dwebble", "level": 25, "nature": "adamant", "ability": "sturdy", "heldItem": "passho-berry", "moves": ["rock-slide", "bug-bite", "knock-off", "sand-attack"] },
+      { "species": "swadloon", "level": 27, "nature": "adamant", "ability": "chlorophyll", "heldItem": "sitrus-berry", "moves": ["razor-leaf", "bug-bite", "synthesis", "protect"] }
+    ]
+  },
+  {
+    "id": "maylene", "medal": 3, "type": "fighting", "region": "sinnoh",
+    "team": [
+      { "species": "croagunk", "level": 24, "nature": "adamant", "ability": "dry-skin", "moves": ["revenge", "poison-sting", "feint-attack", "mud-slap"] },
+      { "species": "breloom", "level": 24, "nature": "adamant", "ability": "effect-spore", "moves": ["mach-punch", "mega-drain", "headbutt", "leech-seed"] },
+      { "species": "monferno", "level": 25, "nature": "jolly", "ability": "blaze", "moves": ["mach-punch", "flame-wheel", "scratch", "taunt"] },
+      { "species": "meditite", "level": 25, "nature": "jolly", "ability": "telepathy", "moves": ["force-palm", "confusion", "detect", "rock-tomb"] },
+      { "species": "machop", "level": 26, "nature": "adamant", "ability": "guts", "moves": ["low-sweep", "karate-chop", "rock-tomb", "leer"] },
+      { "species": "lucario", "level": 28, "nature": "adamant", "ability": "inner-focus", "heldItem": "oran-berry", "moves": ["force-palm", "metal-claw", "quick-attack", "feint"] }
+    ]
+  },
+  {
+    "id": "morty", "medal": 4, "type": "ghost", "region": "johto",
+    "team": [
+      { "species": "misdreavus", "level": 27, "nature": "timid", "ability": "levitate", "moves": ["hex", "psybeam", "confuse-ray", "will-o-wisp"] },
+      { "species": "duskull", "level": 27, "nature": "impish", "ability": "levitate", "moves": ["shadow-sneak", "night-shade", "will-o-wisp", "disable"] },
+      { "species": "shuppet", "level": 28, "nature": "adamant", "ability": "insomnia", "moves": ["shadow-sneak", "knock-off", "feint-attack", "will-o-wisp"] },
+      { "species": "drifblim", "level": 28, "nature": "timid", "ability": "unburden", "heldItem": "spell-tag", "moves": ["ominous-wind", "gust", "minimize", "stockpile"] },
+      { "species": "sableye", "level": 29, "nature": "adamant", "ability": "keen-eye", "heldItem": "colbur-berry", "moves": ["shadow-claw", "feint-attack", "fake-out", "confuse-ray"] },
+      { "species": "haunter", "level": 30, "nature": "timid", "ability": "levitate", "heldItem": "sitrus-berry", "moves": ["shadow-ball", "sludge-bomb", "hypnosis", "night-shade"] }
+    ]
+  },
+  {
+    "id": "flannery", "medal": 4, "type": "fire", "region": "hoenn",
+    "team": [
+      { "species": "slugma", "level": 27, "nature": "modest", "ability": "flame-body", "moves": ["flame-burst", "ancient-power", "yawn", "amnesia"] },
+      { "species": "ponyta", "level": 28, "nature": "jolly", "ability": "flash-fire", "moves": ["flame-wheel", "tackle", "double-kick", "flame-charge"] },
+      { "species": "combusken", "level": 28, "nature": "adamant", "ability": "blaze", "moves": ["flame-charge", "double-kick", "aerial-ace", "rock-tomb"] },
+      { "species": "houndoom", "level": 29, "nature": "timid", "ability": "flash-fire", "heldItem": "charcoal", "moves": ["incinerate", "smog", "bite", "will-o-wisp"] },
+      { "species": "numel", "level": 29, "nature": "quiet", "ability": "own-tempo", "heldItem": "passho-berry", "moves": ["earth-power", "lava-plume", "amnesia", "rock-tomb"] },
+      { "species": "torkoal", "level": 31, "nature": "modest", "ability": "white-smoke", "heldItem": "sitrus-berry", "moves": ["flame-wheel", "body-slam", "protect", "amnesia"] }
+    ]
+  },
+  {
+    "id": "erika", "medal": 4, "type": "grass", "region": "kanto",
+    "team": [
+      { "species": "parasect", "level": 28, "nature": "careful", "ability": "effect-spore", "moves": ["bug-bite", "seed-bomb", "stun-spore", "poison-powder"] },
+      { "species": "jumpluff", "level": 28, "nature": "jolly", "ability": "chlorophyll", "moves": ["acrobatics", "mega-drain", "sleep-powder", "leech-seed"] },
+      { "species": "exeggcute", "level": 29, "nature": "modest", "ability": "chlorophyll", "moves": ["confusion", "bullet-seed", "leech-seed", "reflect"] },
+      { "species": "tangela", "level": 29, "nature": "bold", "ability": "regenerator", "heldItem": "miracle-seed", "moves": ["giga-drain", "knock-off", "stun-spore", "ancient-power"] },
+      { "species": "weepinbell", "level": 30, "nature": "adamant", "ability": "chlorophyll", "heldItem": "occa-berry", "moves": ["seed-bomb", "poison-jab", "knock-off", "sleep-powder"] },
+      { "species": "vileplume", "level": 31, "nature": "modest", "ability": "chlorophyll", "heldItem": "sitrus-berry", "moves": ["petal-blizzard", "acid", "moonlight", "stun-spore"] }
+    ]
+  },
+  {
+    "id": "crasher-wake", "medal": 4, "type": "water", "region": "sinnoh",
+    "team": [
+      { "species": "bibarel", "level": 28, "nature": "adamant", "ability": "simple", "moves": ["water-gun", "headbutt", "rollout", "yawn"] },
+      { "species": "marill", "level": 29, "nature": "adamant", "ability": "thick-fat", "moves": ["bubble-beam", "rollout", "defense-curl", "tail-whip"] },
+      { "species": "pelipper", "level": 29, "nature": "modest", "ability": "rain-dish", "moves": ["water-pulse", "wing-attack", "roost", "mist"] },
+      { "species": "gyarados", "level": 30, "nature": "adamant", "ability": "intimidate", "moves": ["bite", "water-pulse", "dragon-rage", "leer"] },
+      { "species": "quagsire", "level": 30, "nature": "relaxed", "ability": "water-absorb", "moves": ["mud-shot", "water-pulse", "slam", "yawn"] },
+      { "species": "floatzel", "level": 32, "nature": "jolly", "ability": "water-veil", "heldItem": "oran-berry", "moves": ["aqua-jet", "bite", "swift", "pursuit"] }
+    ]
+  },
+  {
+    "id": "elesa", "medal": 4, "type": "electric", "region": "unova",
+    "team": [
+      { "species": "pachirisu", "level": 29, "nature": "jolly", "ability": "pickup", "moves": ["spark", "quick-attack", "sweet-kiss", "charm"] },
+      { "species": "stunfisk", "level": 29, "nature": "bold", "ability": "static", "moves": ["mud-shot", "thunder-shock", "bounce", "yawn"] },
+      { "species": "joltik", "level": 30, "nature": "modest", "ability": "compound-eyes", "moves": ["electroweb", "bug-bite", "absorb", "string-shot"] },
+      { "species": "flaaffy", "level": 30, "nature": "modest", "ability": "static", "moves": ["shock-wave", "take-down", "confuse-ray", "cotton-spore"] },
+      { "species": "emolga", "level": 31, "nature": "jolly", "ability": "static", "moves": ["spark", "aerial-ace", "quick-attack", "double-team"] },
+      { "species": "zebstrika", "level": 33, "nature": "jolly", "ability": "lightning-rod", "heldItem": "oran-berry", "moves": ["spark", "flame-charge", "quick-attack", "pursuit"] }
+    ]
+  },
+  {
+    "id": "norman", "medal": 5, "type": "normal", "region": "hoenn",
+    "team": [
+      { "species": "spinda", "level": 32, "nature": "careful", "ability": "own-tempo", "moves": ["body-slam", "psybeam", "sucker-punch", "teeter-dance"] },
+      { "species": "delcatty", "level": 32, "nature": "jolly", "ability": "cute-charm", "moves": ["body-slam", "sucker-punch", "sing", "fake-out"] },
+      { "species": "kecleon", "level": 33, "nature": "careful", "ability": "color-change", "heldItem": "persim-berry", "moves": ["slash", "shadow-claw", "feint-attack", "ancient-power"] },
+      { "species": "zangoose", "level": 33, "nature": "jolly", "ability": "immunity", "moves": ["crush-claw", "shadow-claw", "poison-jab", "swords-dance"] },
+      { "species": "linoone", "level": 34, "nature": "jolly", "ability": "pickup", "heldItem": "silk-scarf", "moves": ["slash", "seed-bomb", "shadow-claw", "hone-claws"] },
+      { "species": "vigoroth", "level": 35, "nature": "jolly", "ability": "vital-spirit", "heldItem": "sitrus-berry", "moves": ["slash", "night-slash", "fury-swipes", "encore"] }
+    ]
+  },
+  {
+    "id": "chuck", "medal": 5, "type": "fighting", "region": "johto",
+    "team": [
+      { "species": "hitmonlee", "level": 32, "nature": "jolly", "ability": "limber", "moves": ["brick-break", "blaze-kick", "feint", "mega-kick"] },
+      { "species": "hitmontop", "level": 33, "nature": "adamant", "ability": "intimidate", "moves": ["triple-kick", "quick-attack", "pursuit", "rapid-spin"] },
+      { "species": "heracross", "level": 33, "nature": "adamant", "ability": "guts", "moves": ["brick-break", "aerial-ace", "rock-tomb", "fury-attack"] },
+      { "species": "machoke", "level": 34, "nature": "adamant", "ability": "guts", "moves": ["low-sweep", "vital-throw", "rock-tomb", "karate-chop"] },
+      { "species": "primeape", "level": 34, "nature": "jolly", "ability": "vital-spirit", "moves": ["karate-chop", "rock-tomb", "assurance", "swagger"] },
+      { "species": "poliwrath", "level": 36, "nature": "adamant", "ability": "water-absorb", "heldItem": "sitrus-berry", "moves": ["dynamic-punch", "bubble-beam", "hypnosis", "body-slam"] }
+    ]
+  },
+  {
+    "id": "clay", "medal": 5, "type": "ground", "region": "unova",
+    "team": [
+      { "species": "stunfisk", "level": 33, "nature": "bold", "ability": "static", "moves": ["mud-bomb", "spark", "bounce", "yawn"] },
+      { "species": "palpitoad", "level": 33, "nature": "modest", "ability": "water-absorb", "moves": ["bubble-beam", "mud-shot", "supersonic", "acid"] },
+      { "species": "krokorok", "level": 34, "nature": "jolly", "ability": "intimidate", "moves": ["bulldoze", "crunch", "rock-tomb", "torment"] },
+      { "species": "sandslash", "level": 34, "nature": "adamant", "ability": "sand-veil", "moves": ["dig", "crush-claw", "rock-tomb", "sand-attack"] },
+      { "species": "donphan", "level": 35, "nature": "adamant", "ability": "sturdy", "moves": ["bulldoze", "rollout", "slam", "knock-off"] },
+      { "species": "excadrill", "level": 37, "nature": "adamant", "ability": "mold-breaker", "heldItem": "sitrus-berry", "moves": ["dig", "metal-claw", "rock-slide", "hone-claws"] }
+    ]
+  },
+  {
+    "id": "fantina", "medal": 5, "type": "ghost", "region": "sinnoh",
+    "team": [
+      { "species": "froslass", "level": 33, "nature": "timid", "ability": "cursed-body", "moves": ["ominous-wind", "icy-wind", "confuse-ray", "astonish"] },
+      { "species": "spiritomb", "level": 34, "nature": "calm", "ability": "pressure", "moves": ["ominous-wind", "feint-attack", "confuse-ray", "spite"] },
+      { "species": "rotom", "level": 34, "nature": "modest", "ability": "levitate", "moves": ["hex", "shock-wave", "confuse-ray", "double-team"] },
+      { "species": "drifblim", "level": 35, "nature": "modest", "ability": "unburden", "moves": ["ominous-wind", "gust", "minimize", "stockpile"] },
+      { "species": "gengar", "level": 35, "nature": "timid", "ability": "cursed-body", "moves": ["shadow-punch", "venoshock", "confuse-ray", "night-shade"] },
+      { "species": "mismagius", "level": 37, "nature": "timid", "ability": "levitate", "heldItem": "sitrus-berry", "moves": ["shadow-ball", "psybeam", "magical-leaf", "growl"] }
+    ]
+  },
+  {
+    "id": "koga", "medal": 5, "type": "poison", "region": "kanto",
+    "team": [
+      { "species": "golbat", "level": 34, "nature": "jolly", "ability": "inner-focus", "moves": ["poison-fang", "wing-attack", "u-turn", "bite"] },
+      { "species": "arbok", "level": 34, "nature": "adamant", "ability": "intimidate", "moves": ["poison-jab", "crunch", "glare", "bulldoze"] },
+      { "species": "tentacruel", "level": 35, "nature": "calm", "ability": "clear-body", "moves": ["bubble-beam", "acid-spray", "supersonic", "toxic-spikes"] },
+      { "species": "venomoth", "level": 35, "nature": "timid", "ability": "shield-dust", "moves": ["psybeam", "signal-beam", "stun-spore", "venoshock"] },
+      { "species": "grimer", "level": 36, "nature": "adamant", "ability": "sticky-hold", "moves": ["sludge", "rock-slide", "shadow-sneak", "minimize"] },
+      { "species": "weezing", "level": 38, "nature": "bold", "ability": "levitate", "heldItem": "sitrus-berry", "moves": ["sludge-bomb", "assurance", "will-o-wisp", "smokescreen"] }
+    ]
+  },
+  {
+    "id": "winona", "medal": 6, "type": "flying", "region": "hoenn",
+    "team": [
+      { "species": "swellow", "level": 37, "nature": "jolly", "ability": "guts", "moves": ["aerial-ace", "quick-attack", "endeavor", "double-team"] },
+      { "species": "tropius", "level": 37, "nature": "calm", "ability": "chlorophyll", "moves": ["air-slash", "magical-leaf", "leech-seed", "roost"] },
+      { "species": "xatu", "level": 38, "nature": "timid", "ability": "magic-bounce", "moves": ["air-slash", "stored-power", "confuse-ray", "night-shade"] },
+      { "species": "pelipper", "level": 38, "nature": "modest", "ability": "rain-dish", "moves": ["water-pulse", "air-slash", "roost", "mist"] },
+      { "species": "skarmory", "level": 39, "nature": "impish", "ability": "sturdy", "moves": ["air-cutter", "steel-wing", "spikes", "sand-attack"] },
+      { "species": "altaria", "level": 40, "nature": "adamant", "ability": "natural-cure", "heldItem": "sitrus-berry", "moves": ["dragon-breath", "aerial-ace", "cotton-guard", "dragon-dance"] }
+    ]
+  },
+  {
+    "id": "jasmine", "medal": 6, "type": "steel", "region": "johto",
+    "team": [
+      { "species": "mawile", "level": 37, "nature": "adamant", "ability": "intimidate", "moves": ["iron-head", "bite", "feint-attack", "iron-defense"] },
+      { "species": "forretress", "level": 38, "nature": "relaxed", "ability": "sturdy", "heldItem": "occa-berry", "moves": ["gyro-ball", "bug-bite", "spikes", "rapid-spin"] },
+      { "species": "magneton", "level": 38, "nature": "modest", "ability": "sturdy", "moves": ["thunderbolt", "flash-cannon", "thunder-wave", "sonic-boom"] },
+      { "species": "skarmory", "level": 39, "nature": "impish", "ability": "sturdy", "moves": ["steel-wing", "air-cutter", "spikes", "sand-attack"] },
+      { "species": "scizor", "level": 39, "nature": "adamant", "ability": "swarm", "heldItem": "metal-coat", "moves": ["metal-claw", "wing-attack", "pursuit", "swords-dance"] },
+      { "species": "steelix", "level": 41, "nature": "adamant", "ability": "sturdy", "heldItem": "sitrus-berry", "moves": ["iron-tail", "dig", "rock-slide", "screech"] }
+    ]
+  },
+  {
+    "id": "byron", "medal": 6, "type": "steel", "region": "sinnoh",
+    "team": [
+      { "species": "lairon", "level": 38, "nature": "adamant", "ability": "rock-head", "moves": ["iron-head", "rock-tomb", "headbutt", "metal-sound"] },
+      { "species": "probopass", "level": 38, "nature": "modest", "ability": "sturdy", "moves": ["flash-cannon", "power-gem", "thunder-wave", "discharge"] },
+      { "species": "lucario", "level": 39, "nature": "adamant", "ability": "steadfast", "heldItem": "metal-coat", "moves": ["metal-claw", "brick-break", "bone-rush", "swords-dance"] },
+      { "species": "bronzong", "level": 39, "nature": "sassy", "ability": "levitate", "moves": ["gyro-ball", "extrasensory", "hypnosis", "confuse-ray"] },
+      { "species": "steelix", "level": 40, "nature": "impish", "ability": "sturdy", "moves": ["iron-tail", "dig", "rock-tomb", "stealth-rock"] },
+      { "species": "bastiodon", "level": 41, "nature": "impish", "ability": "sturdy", "heldItem": "sitrus-berry", "moves": ["iron-head", "ancient-power", "rock-slide", "earthquake"] }
+    ]
+  },
+  {
+    "id": "skyla", "medal": 6, "type": "flying", "region": "unova",
+    "team": [
+      { "species": "sigilyph", "level": 38, "nature": "timid", "ability": "magic-guard", "moves": ["air-slash", "psybeam", "light-screen", "roost"] },
+      { "species": "archeops", "level": 39, "nature": "jolly", "ability": "defeatist", "moves": ["acrobatics", "rock-tomb", "crunch", "quick-guard"] },
+      { "species": "unfezant", "level": 39, "nature": "adamant", "ability": "super-luck", "moves": ["air-slash", "quick-attack", "roost", "leer"] },
+      { "species": "swoobat", "level": 40, "nature": "timid", "ability": "simple", "moves": ["air-slash", "heart-stamp", "calm-mind", "attract"] },
+      { "species": "skarmory", "level": 40, "nature": "impish", "ability": "sturdy", "moves": ["air-cutter", "steel-wing", "spikes", "sand-attack"] },
+      { "species": "swanna", "level": 42, "nature": "modest", "ability": "big-pecks", "heldItem": "sitrus-berry", "moves": ["bubble-beam", "air-slash", "feather-dance", "roost"] }
+    ]
+  },
+  {
+    "id": "sabrina", "medal": 6, "type": "psychic", "region": "kanto",
+    "team": [
+      { "species": "hypno", "level": 39, "nature": "calm", "ability": "insomnia", "moves": ["psybeam", "hypnosis", "headbutt", "thunder-wave"] },
+      { "species": "slowbro", "level": 39, "nature": "bold", "ability": "own-tempo", "moves": ["water-pulse", "psybeam", "slack-off", "yawn"] },
+      { "species": "espeon", "level": 40, "nature": "timid", "ability": "synchronize", "moves": ["psybeam", "swift", "morning-sun", "quick-attack"] },
+      { "species": "exeggutor", "level": 40, "nature": "quiet", "ability": "chlorophyll", "moves": ["confusion", "seed-bomb", "leech-seed", "stomp"] },
+      { "species": "mr-mime", "level": 41, "nature": "timid", "ability": "filter", "moves": ["psybeam", "magical-leaf", "light-screen", "reflect"] },
+      { "species": "alakazam", "level": 43, "nature": "timid", "ability": "synchronize", "heldItem": "sitrus-berry", "moves": ["psychic", "recover", "reflect", "disable"] }
+    ]
+  },
+  {
+    "id": "pryce", "medal": 7, "type": "ice", "region": "johto",
+    "team": [
+      { "species": "sneasel", "level": 41, "nature": "jolly", "ability": "inner-focus", "moves": ["ice-shard", "feint-attack", "brick-break", "swords-dance"] },
+      { "species": "jynx", "level": 41, "nature": "timid", "ability": "dry-skin", "moves": ["ice-beam", "psychic", "lovely-kiss", "draining-kiss"] },
+      { "species": "cloyster", "level": 42, "nature": "adamant", "ability": "shell-armor", "moves": ["icicle-spear", "razor-shell", "protect", "spikes"] },
+      { "species": "lapras", "level": 42, "nature": "modest", "ability": "shell-armor", "moves": ["water-pulse", "ice-beam", "body-slam", "confuse-ray"] },
+      { "species": "dewgong", "level": 43, "nature": "calm", "ability": "thick-fat", "heldItem": "leftovers", "moves": ["aurora-beam", "surf", "rest", "sleep-talk"] },
+      { "species": "piloswine", "level": 44, "nature": "adamant", "ability": "oblivious", "heldItem": "sitrus-berry", "moves": ["avalanche", "bulldoze", "ice-shard", "ancient-power"] }
+    ]
+  },
+  {
+    "id": "candice", "medal": 7, "type": "ice", "region": "sinnoh",
+    "team": [
+      { "species": "glaceon", "level": 41, "nature": "modest", "ability": "snow-cloak", "moves": ["ice-beam", "bite", "barrier", "quick-attack"] },
+      { "species": "glalie", "level": 42, "nature": "jolly", "ability": "inner-focus", "moves": ["ice-fang", "crunch", "ice-shard", "protect"] },
+      { "species": "sneasel", "level": 42, "nature": "jolly", "ability": "inner-focus", "moves": ["ice-shard", "feint-attack", "quick-attack", "hone-claws"] },
+      { "species": "piloswine", "level": 43, "nature": "adamant", "ability": "thick-fat", "moves": ["ice-fang", "bulldoze", "ice-shard", "ancient-power"] },
+      { "species": "abomasnow", "level": 43, "nature": "quiet", "ability": "snow-warning", "heldItem": "occa-berry", "moves": ["seed-bomb", "ice-beam", "ice-shard", "leech-seed"] },
+      { "species": "froslass", "level": 45, "nature": "timid", "ability": "cursed-body", "heldItem": "sitrus-berry", "moves": ["ice-beam", "ominous-wind", "confuse-ray", "draining-kiss"] }
+    ]
+  },
+  {
+    "id": "blaine", "medal": 7, "type": "fire", "region": "kanto",
+    "team": [
+      { "species": "ninetales", "level": 42, "nature": "timid", "ability": "flash-fire", "moves": ["flamethrower", "extrasensory", "confuse-ray", "will-o-wisp"] },
+      { "species": "magcargo", "level": 42, "nature": "quiet", "ability": "flame-body", "moves": ["lava-plume", "rock-slide", "yawn", "ancient-power"] },
+      { "species": "flareon", "level": 43, "nature": "adamant", "ability": "flash-fire", "moves": ["fire-fang", "quick-attack", "bite", "facade"] },
+      { "species": "magmar", "level": 43, "nature": "timid", "ability": "flame-body", "heldItem": "charcoal", "moves": ["flamethrower", "low-kick", "confuse-ray", "psychic"] },
+      { "species": "rapidash", "level": 44, "nature": "jolly", "ability": "flash-fire", "moves": ["flame-wheel", "bounce", "stomp", "quick-attack"] },
+      { "species": "arcanine", "level": 46, "nature": "adamant", "ability": "intimidate", "heldItem": "sitrus-berry", "moves": ["fire-fang", "extreme-speed", "crunch", "bulldoze"] }
+    ]
+  },
+  {
+    "id": "tate-liza", "medal": 7, "type": "psychic", "region": "hoenn",
+    "team": [
+      { "species": "grumpig", "level": 42, "nature": "calm", "ability": "thick-fat", "moves": ["psybeam", "power-gem", "confuse-ray", "bounce"] },
+      { "species": "gardevoir", "level": 43, "nature": "timid", "ability": "trace", "moves": ["psychic", "magical-leaf", "will-o-wisp", "calm-mind"] },
+      { "species": "claydol", "level": 43, "nature": "relaxed", "ability": "levitate", "heldItem": "colbur-berry", "moves": ["bulldoze", "psybeam", "ancient-power", "cosmic-power"] },
+      { "species": "xatu", "level": 44, "nature": "timid", "ability": "synchronize", "moves": ["psychic", "air-slash", "confuse-ray", "night-shade"] },
+      { "species": "lunatone", "level": 44, "nature": "modest", "ability": "levitate", "moves": ["psychic", "rock-slide", "hypnosis", "calm-mind"] },
+      { "species": "solrock", "level": 46, "nature": "adamant", "ability": "levitate", "heldItem": "sitrus-berry", "moves": ["zen-headbutt", "rock-slide", "fire-spin", "will-o-wisp"] }
+    ]
+  },
+  {
+    "id": "drayden", "medal": 7, "type": "dragon", "region": "unova",
+    "team": [
+      { "species": "shelgon", "level": 43, "nature": "adamant", "ability": "rock-head", "moves": ["dragon-breath", "zen-headbutt", "crunch", "protect"] },
+      { "species": "altaria", "level": 43, "nature": "careful", "ability": "natural-cure", "moves": ["dragon-breath", "aerial-ace", "cotton-guard", "sing"] },
+      { "species": "gabite", "level": 44, "nature": "jolly", "ability": "sand-veil", "moves": ["dragon-claw", "bulldoze", "sand-tomb", "slash"] },
+      { "species": "druddigon", "level": 44, "nature": "adamant", "ability": "rough-skin", "moves": ["dragon-tail", "crunch", "slash", "rock-tomb"] },
+      { "species": "flygon", "level": 45, "nature": "jolly", "ability": "levitate", "moves": ["dragon-breath", "bulldoze", "rock-slide", "screech"] },
+      { "species": "fraxure", "level": 47, "nature": "jolly", "ability": "mold-breaker", "heldItem": "sitrus-berry", "moves": ["dragon-claw", "crunch", "dragon-dance", "slash"] }
+    ]
+  },
+  {
+    "id": "clair", "medal": 8, "type": "dragon", "region": "johto",
+    "team": [
+      { "species": "altaria", "level": 45, "nature": "adamant", "ability": "natural-cure", "moves": ["dragon-breath", "aerial-ace", "sing", "roost"] },
+      { "species": "shelgon", "level": 45, "nature": "adamant", "ability": "rock-head", "moves": ["dragon-claw", "zen-headbutt", "crunch", "protect"] },
+      { "species": "flygon", "level": 46, "nature": "jolly", "ability": "levitate", "moves": ["dragon-claw", "bulldoze", "screech", "crunch"] },
+      { "species": "gyarados", "level": 46, "nature": "adamant", "ability": "intimidate", "moves": ["aqua-tail", "bite", "ice-fang", "leer"] },
+      { "species": "dragonair", "level": 47, "nature": "calm", "ability": "shed-skin", "heldItem": "leftovers", "moves": ["dragon-breath", "thunder-wave", "slam", "aqua-tail"] },
+      { "species": "kingdra", "level": 48, "nature": "modest", "ability": "sniper", "heldItem": "sitrus-berry", "moves": ["surf", "dragon-pulse", "ice-beam", "smokescreen"] }
+    ]
+  },
+  {
+    "id": "wallace", "medal": 8, "type": "water", "region": "hoenn",
+    "team": [
+      { "species": "luvdisc", "level": 45, "nature": "timid", "ability": "swift-swim", "heldItem": "focus-sash", "moves": ["surf", "ice-beam", "sweet-kiss", "draining-kiss"] },
+      { "species": "seaking", "level": 46, "nature": "adamant", "ability": "lightning-rod", "moves": ["waterfall", "megahorn", "poison-jab", "aqua-ring"] },
+      { "species": "whiscash", "level": 46, "nature": "relaxed", "ability": "oblivious", "heldItem": "rindo-berry", "moves": ["earthquake", "waterfall", "zen-headbutt", "amnesia"] },
+      { "species": "sealeo", "level": 47, "nature": "calm", "ability": "thick-fat", "heldItem": "eviolite", "moves": ["surf", "ice-beam", "yawn", "body-slam"] },
+      { "species": "crawdaunt", "level": 47, "nature": "adamant", "ability": "hyper-cutter", "heldItem": "mystic-water", "moves": ["razor-shell", "night-slash", "swords-dance", "aqua-jet"] },
+      { "species": "milotic", "level": 49, "nature": "calm", "ability": "marvel-scale", "heldItem": "leftovers", "moves": ["surf", "ice-beam", "recover", "dragon-pulse"] }
+    ]
+  },
+  {
+    "id": "giovanni", "medal": 8, "type": "ground", "region": "kanto",
+    "team": [
+      { "species": "dugtrio", "level": 46, "nature": "jolly", "ability": "sand-veil", "moves": ["earthquake", "slash", "sucker-punch", "rock-tomb"] },
+      { "species": "marowak", "level": 46, "nature": "adamant", "ability": "rock-head", "moves": ["bone-rush", "headbutt", "fire-punch", "rock-slide"] },
+      { "species": "nidoqueen", "level": 47, "nature": "modest", "ability": "poison-point", "moves": ["earth-power", "sludge-bomb", "crunch", "body-slam"] },
+      { "species": "nidoking", "level": 47, "nature": "adamant", "ability": "poison-point", "moves": ["earth-power", "poison-jab", "thrash", "double-kick"] },
+      { "species": "golem", "level": 48, "nature": "adamant", "ability": "sturdy", "moves": ["bulldoze", "rock-slide", "explosion", "stealth-rock"] },
+      { "species": "rhydon", "level": 51, "nature": "adamant", "ability": "rock-head", "heldItem": "sitrus-berry", "moves": ["earthquake", "rock-slide", "megahorn", "scary-face"] }
+    ]
+  },
+  {
+    "id": "volkner", "medal": 8, "type": "electric", "region": "sinnoh",
+    "team": [
+      { "species": "lanturn", "level": 46, "nature": "modest", "ability": "volt-absorb", "moves": ["surf", "discharge", "bubble-beam", "confuse-ray"] },
+      { "species": "raichu", "level": 47, "nature": "timid", "ability": "static", "moves": ["discharge", "quick-attack", "slam", "double-team"] },
+      { "species": "jolteon", "level": 47, "nature": "timid", "ability": "volt-absorb", "moves": ["shock-wave", "swift", "pin-missile", "thunder-wave"] },
+      { "species": "magnezone", "level": 48, "nature": "modest", "ability": "sturdy", "moves": ["shock-wave", "flash-cannon", "sonic-boom", "thunder-wave"] },
+      { "species": "luxray", "level": 48, "nature": "adamant", "ability": "intimidate", "moves": ["thunder-fang", "crunch", "swagger", "roar"] },
+      { "species": "electivire", "level": 51, "nature": "jolly", "ability": "motor-drive", "heldItem": "sitrus-berry", "moves": ["thunder-punch", "low-kick", "swift", "screech"] }
+    ]
+  },
+  {
+    "id": "marlon", "medal": 8, "type": "water", "region": "unova",
+    "team": [
+      { "species": "swanna", "level": 47, "nature": "timid", "ability": "hydration", "heldItem": "wacan-berry", "moves": ["surf", "hurricane", "ice-beam", "roost"] },
+      { "species": "seismitoad", "level": 47, "nature": "modest", "ability": "water-absorb", "heldItem": "rindo-berry", "moves": ["muddy-water", "earth-power", "sludge-bomb", "hyper-voice"] },
+      { "species": "samurott", "level": 48, "nature": "adamant", "ability": "torrent", "moves": ["razor-shell", "megahorn", "aqua-jet", "swords-dance"] },
+      { "species": "carracosta", "level": 48, "nature": "adamant", "ability": "solid-rock", "heldItem": "hard-stone", "moves": ["rock-slide", "aqua-tail", "crunch", "iron-defense"] },
+      { "species": "wailord", "level": 49, "nature": "quiet", "ability": "water-veil", "heldItem": "sitrus-berry", "moves": ["surf", "ice-beam", "body-slam", "amnesia"] },
+      { "species": "jellicent", "level": 52, "nature": "bold", "ability": "cursed-body", "heldItem": "leftovers", "moves": ["scald", "hex", "will-o-wisp", "recover"] }
+    ]
+  }
+]

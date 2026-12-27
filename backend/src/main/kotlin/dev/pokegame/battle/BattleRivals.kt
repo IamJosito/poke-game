@@ -5,6 +5,9 @@ import dev.pokegame.captures.WildMeeting
 import dev.pokegame.captures.WildPlace
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.captures.pick
+import dev.pokegame.captures.randomGender
+import dev.pokegame.gyms.GymLeader
+import dev.pokegame.gyms.Gyms
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.MIN_WILD_LEVEL
 import dev.pokegame.pokedex.Pokedex
@@ -88,6 +91,7 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
         }
 
         BattleMode.WILD -> error("It is met, not made up")
+        BattleMode.GYM -> error("The leaders have their own team")
     }
 }
 
@@ -142,6 +146,24 @@ fun zoneWild(
         ),
     )
 }
+
+/** A gym [leader] with their own team, always the same but for whether each one is male or female */
+fun leaderRival(leader: GymLeader, random: Random): Rival = Rival(
+    leader.team.map {
+        val species = Gyms.speciesOf(it).id
+        NewPokemon(
+            species,
+            false,
+            it.level,
+            it.nature,
+            it.ability,
+            randomGender(species, random),
+            it.moves,
+            heldItem = it.heldItem,
+        )
+    },
+    BattleRules(OpponentKind.LEADER, Difficulty.BOSS, TrainerCategory.GYM_LEADER, leader = leader.id),
+)
 
 /** Any species that can be that level and has something to attack with, legendary ones apart */
 private fun randomRival(wanted: Int, random: Random, place: WildPlace = WildPlace()): NewPokemon {

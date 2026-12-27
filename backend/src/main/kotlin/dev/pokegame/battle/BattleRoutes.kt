@@ -6,6 +6,9 @@ import dev.pokegame.captures.CaughtItemResponse
 import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.KeptCatch
 import dev.pokegame.captures.toResponse
+import dev.pokegame.gyms.GymRewardResponse
+import dev.pokegame.gyms.Gyms
+import dev.pokegame.gyms.toResponse
 import dev.pokegame.items.ItemGain
 import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
@@ -31,9 +34,17 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
-/** [zone] is where to fight; the arcade has none */
+/**
+ * [zone] is where to fight; the arcade and the gyms have none. Against a gym, who the [leader] is and the
+ * [team], the ids of the copies that fight, in their order
+ */
 @Serializable
-data class StartBattleRequest(val mode: String, val zone: String? = null)
+data class StartBattleRequest(
+    val mode: String,
+    val zone: String? = null,
+    val leader: String? = null,
+    val team: List<Long> = emptyList(),
+)
 
 /** The levels of the Pokémon of a zone */
 @Serializable
@@ -188,6 +199,9 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rooms: Map<Room, Int> = emptyMap(),
     /** What the entry abilities did, only when the battle has just started */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val events: List<BattleEvent>? = null,
+    /** The id of the gym leader it is fought against and the medal they give, only in that mode */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val leader: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val medal: Int? = null,
 )
 
 /**
@@ -262,7 +276,21 @@ data class CaughtResponse(
     val earned: EarningsResponse,
 )
 
-/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare] and [caught] only come with the one that ends the battle */
+/**
+ * What beating a gym leader gave. [medal] is the one just won, null when the user had it already; [opened],
+ * the next one, whose leaders can be fought from now on; [reward], what was paid, and [allMedals], whether
+ * this win is the one that completes them
+ */
+@Serializable
+data class GymWinResponse(
+    val firstWin: Boolean,
+    val medal: Int?,
+    val opened: Int?,
+    val reward: GymRewardResponse,
+    val allMedals: Boolean,
+)
+
+/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare], [caught] and [gym] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -274,12 +302,14 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val items: List<WonItemResponse>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rare: RareResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val caught: CaughtResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gym: GymWinResponse? = null,
 )
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
 fun Route.battleRoutes(
     battles: BattleRepository,
     zones: BattleZones,
+    gyms: Gyms,
     sessions: SessionRepository,
     prices: PriceRepository,
 ) {
@@ -288,12 +318,19 @@ fun Route.battleRoutes(
             val userId = call.requireUserId(sessions) ?: return@post
             val request = runCatching { call.receive<StartBattleRequest>() }.getOrNull()
             val mode = request?.mode?.let(BattleMode::of)
-                ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade or wild"))
+                ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade, wild or gym"))
             val zone = request.zone?.let(zones::zone)
-            if (request.zone != null && (zone == null || mode == BattleMode.ARCADE)) {
+            if (request.zone != null && (zone == null || mode == BattleMode.ARCADE || mode == BattleMode.GYM)) {
                 return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such zone in that mode", "NO_ZONE")
             }
-            when (val result = battles.start(userId, mode, zone)) {
+            val result = if (mode == BattleMode.GYM) {
+                val leader = request.leader?.let(gyms::leader)
+                    ?: return@post call.respondCoded(HttpStatusCode.BadRequest, "There is no such leader", "NO_LEADER")
+                battles.startGym(userId, leader, request.team)
+            } else {
+                battles.start(userId, mode, zone)
+            }
+            when (result) {
                 is StartResult.Started -> {
                     val events = result.battle.events.asSeen()
                     call.respond(HttpStatusCode.Created, result.battle.toResponse().copy(events = events))
@@ -302,13 +339,34 @@ fun Route.battleRoutes(
                     call.respondCoded(HttpStatusCode.Conflict, "You need a team to battle", "NO_TEAM")
                 StartResult.ZoneClosed ->
                     call.respondCoded(HttpStatusCode.Conflict, "That zone is not open yet", "ZONE_CLOSED")
+                StartResult.BadTeam -> call.respondCoded(
+                    HttpStatusCode.BadRequest,
+                    "Choose from 1 to ${BattleConfig.TEAM_SIZE} different Pokémon of yours",
+                    "BAD_TEAM",
+                )
+                StartResult.MedalClosed ->
+                    call.respondCoded(HttpStatusCode.Conflict, "Beat a leader of the medal before first", "MEDAL_CLOSED")
+                StartResult.LevelTooLow ->
+                    call.respondCoded(HttpStatusCode.Conflict, "A Pokémon does not reach the level needed", "LEVEL_TOO_LOW")
+                StartResult.CopyWorking ->
+                    call.respondCoded(HttpStatusCode.Conflict, "A Pokémon is working on the farm", "COPY_WORKING")
+                StartResult.CopyReserved -> call.respondCoded(
+                    HttpStatusCode.Conflict,
+                    "That Pokémon waits for the answer of a friend or fights one",
+                    "COPY_RESERVED",
+                )
+                StartResult.ItemRepeated -> call.respondCoded(
+                    HttpStatusCode.Conflict,
+                    "Two Pokémon of the team cannot hold the same item",
+                    "ITEM_REPEATED",
+                )
             }
         }
 
         get("/current") {
             val userId = call.requireUserId(sessions) ?: return@get
             val mode = call.request.queryParameters["mode"]?.let(BattleMode::of)
-                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade or wild"))
+                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade, wild or gym"))
             val battle = battles.current(userId, mode) ?: return@get call.respondNotFound()
             call.respond(battle.toResponse())
         }
@@ -385,7 +443,16 @@ private fun PlayResult.Played.toResponse() =
         items?.ifEmpty { null }?.map { WonItemResponse(it.index, it.itemId, it.money) },
         rare?.let { it.standing.toResponse(it.won) },
         caught?.toResponse(),
+        gym?.toResponse(),
     )
+
+private fun LeaderWin.toResponse() = GymWinResponse(
+    win.firstWin,
+    win.medal,
+    win.opened,
+    win.reward.copy(money = money).toResponse(item?.money),
+    win.allMedals,
+)
 
 private fun KeptCatch.toResponse() =
     CaughtResponse(
@@ -424,6 +491,8 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     state.weather?.seen(),
     state.terrain?.seen(),
     state.rooms,
+    leader = leader?.id,
+    medal = leader?.medal,
 )
 
 internal fun Team.toResponse(state: BattleState, side: SideId): SideResponse =

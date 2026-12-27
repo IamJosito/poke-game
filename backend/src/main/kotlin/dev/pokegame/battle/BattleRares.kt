@@ -32,9 +32,9 @@ private object BattleRares : Table("battle_rares") {
     override val primaryKey = PrimaryKey(userId)
 }
 
-/** Whether winning a battle by these rules counts for the rare items: only the story has trainers */
+/** Whether winning a battle by these rules counts for the rare items: the gym leaders have their own rewards */
 internal val BattleRules.givesRares: Boolean
-    get() = opponent != OpponentKind.WILD && opponent != OpponentKind.FRIEND && difficulty >= Difficulty.VERY_HARD
+    get() = opponent == OpponentKind.TRAINER && difficulty >= Difficulty.VERY_HARD
 
 /**
  * Where a user stands with the rare items of the battles: the [wins] counted for the next one to

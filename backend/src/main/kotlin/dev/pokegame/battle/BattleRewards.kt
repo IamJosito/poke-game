@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.gyms.GymReward
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import kotlin.math.pow
@@ -121,6 +122,12 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
         ceil(exact * (100 + state.rules.moneyBonus), 200 * count * 100)
     }
     if (state.rules.catching != null) return BattleEvent.Rewards(reputation, 0)
-    val times = (if (state.prizeDoubled) 2 else 1) * (if (state.happyHour) 2 else 1)
-    return BattleEvent.Rewards(reputation, ((money ?: 0) + state.coins) * times)
+    return BattleEvent.Rewards(reputation, state.paid(money ?: 0))
 }
+
+/** That [money] with the Pay Days, and what doubles both */
+private fun BattleState.paid(money: Int) = (money + coins) * (if (prizeDoubled) 2 else 1) * (if (happyHour) 2 else 1)
+
+/** What beating a gym leader pays by its own table, in the place of the formula of [rewards] */
+fun leaderRewards(state: BattleState, reward: GymReward): BattleEvent.Rewards =
+    BattleEvent.Rewards(reward.reputation, state.paid(reward.money))

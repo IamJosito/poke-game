@@ -143,6 +143,10 @@ class MigrationTest {
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
                 guest_wallet_claims.starter_copies boolean not null
+                gym_wins.user_id bigint not null
+                gym_wins.difficulty character varying not null
+                gym_wins.leader character varying not null
+                gym_wins.won_at timestamp with time zone not null
                 held_items.user_id bigint not null
                 held_items.item_id character varying not null
                 imported_copies.uid character varying not null

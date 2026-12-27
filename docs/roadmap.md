@@ -46,8 +46,8 @@
 - [x] Task-9: Ktor project, PostgreSQL schema, migrations and health check
 - [x] Task-15: Register and login with bcrypt; emails stored only as a keyed hash
 - [x] Task-17: Login and sign up pages, sessions with logout, captures per user
-- [ ] Rate limiting on login
-- [ ] Password recovery by email (needs an email provider)
+- [x] Rate limiting on login
+- [x] Password recovery by email
 - [x] Save and list captured Pokémon
 - [x] Connect the Angular app to the API (dev proxy)
 - [x] Task-14: Automatic backend deployment on Render

@@ -86,6 +86,7 @@ const CODE_ERRORS: Record<string, TranslationKey> = {
   OTHER_FRIEND_LIMIT: 'friends.otherLimitReached',
   COPY_NOT_AVAILABLE: 'friends.copyNotAvailable',
   BOXES_FULL: 'friends.boxesFull',
+  LAST_POKEMON: 'friends.lastPokemon',
   GROUP_NAME_TAKEN: 'friends.groupTaken',
   GROUP_LIMIT: 'friends.groupLimit',
 };

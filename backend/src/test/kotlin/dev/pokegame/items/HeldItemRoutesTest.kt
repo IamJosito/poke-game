@@ -188,6 +188,8 @@ class HeldItemRoutesTest {
 
     @Test
     fun `releasing one or several gives their items back`() = ash { db, ash ->
+        // Nobody can release them all
+        giveCopies(ash, listOf(10))
         give(db, 1, "leftovers")
         berries(db, 1, "oran-berry", 2)
         berries(db, 1, "lum-berry", 1)

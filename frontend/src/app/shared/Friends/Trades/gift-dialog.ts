@@ -11,6 +11,7 @@ import { battleSprite } from '../../../Battle/battle-view';
 import { TranslationKey } from '../../../i18n/translations';
 import { PokemonCopy } from '../../../models/capture.model';
 import { Friend } from '../../../models/friend.model';
+import { CaptureStore } from '../../../store/capture.store';
 import { FriendStore } from '../../../store/friend.store';
 import { LeavingItemsComponent } from '../../HeldItems/leaving-items';
 import { PHONE_SCREEN } from '../../phone-screen';
@@ -65,7 +66,7 @@ import { SpeciesNames } from './trade-names';
           [travels]="true"
         />
         <div class="flex shrink-0 items-start md:col-span-2 md:h-10">
-          @if (error(); as message) {
+          @if (error() ?? (last() ? 'friends.lastPokemon' : null); as message) {
             <p class="pg-tag pg-rd" style="white-space: normal; border-radius: 8px" role="alert">
               {{ message | translate }}
             </p>
@@ -78,7 +79,7 @@ import { SpeciesNames } from './trade-names';
         dialogFooter
         type="button"
         class="pg-btn max-md:min-h-12 max-md:flex-1 max-md:!px-2.5"
-        [disabled]="!chosen() || sending()"
+        [disabled]="!chosen() || last() || sending()"
         (click)="send()"
         data-testid="send-gift"
       >
@@ -98,6 +99,7 @@ import { SpeciesNames } from './trade-names';
 })
 export class GiftDialogComponent {
   private readonly friends = inject(FriendStore);
+  private readonly captures = inject(CaptureStore);
   protected readonly names = inject(SpeciesNames);
   protected readonly phone = inject(PHONE_SCREEN)();
 
@@ -108,6 +110,11 @@ export class GiftDialogComponent {
   protected readonly chosen = signal<PokemonCopy | null>(null);
   protected readonly sending = signal(false);
   protected readonly error = signal<TranslationKey | null>(null);
+  /** Giving it would leave the account with no Pokémon, which the server does not allow */
+  protected readonly last = computed(() => {
+    const copy = this.chosen();
+    return !!copy && this.captures.leavesNone([copy]);
+  });
   protected readonly sprite = computed(() => {
     const copy = this.chosen();
     return copy ? battleSprite(copy.pokemonId, { shiny: !!copy.shiny }) : '';

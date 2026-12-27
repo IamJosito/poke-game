@@ -1,3 +1,4 @@
+import { SPECIES_COUNT } from '../../catalog/species';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -28,7 +29,9 @@ describe('AuthPageComponent', () => {
 
     expect(element.querySelector('app-login')).not.toBeNull();
     expect(element.querySelectorAll('img[width="32"]')).toHaveLength(5);
-    expect(element.textContent).toContain('Catch, train and battle with the first 151 Pokémon.');
+    expect(element.textContent).toContain(
+      `Catch, train and battle with the first ${SPECIES_COUNT} Pokémon.`,
+    );
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     element.querySelector<HTMLButtonElement>('[data-testid="continue-guest"]')!.click();

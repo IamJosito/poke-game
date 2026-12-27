@@ -20,25 +20,6 @@ const WAITING = [
 
 /** Those that already have their rules in the battles, but no Pokémon until its generation comes */
 const NO_POKEMON_YET = [
-  // Generation 2
-  'contrary',
-  'drizzle',
-  'honey-gather',
-  'huge-power',
-  'light-metal',
-  'magic-bounce',
-  'magma-armor',
-  'moody',
-  'pickpocket',
-  'plus',
-  'prankster',
-  'sand-stream',
-  'sap-sipper',
-  'shadow-tag',
-  'speed-boost',
-  'suction-cups',
-  'super-luck',
-  'telepathy',
   // Generation 3
   'air-lock',
   'color-change',
@@ -124,7 +105,7 @@ const asDesigned = (abilities: [string, OwnMove][]) =>
 describe('the own animations of the abilities', () => {
   it('are those of every ability of the game that does something, and each one sounds', () => {
     const known = Object.keys(catalog.abilities).filter((id) => !WAITING.includes(id));
-    expect(known).toHaveLength(105);
+    expect(Object.keys(ABILITIES)).toHaveLength(161);
     expect(Object.keys(ABILITIES).sort()).toEqual([...known, ...NO_POKEMON_YET].sort());
 
     for (const { duration, sounds } of Object.values<OwnMove>(ABILITIES)) {

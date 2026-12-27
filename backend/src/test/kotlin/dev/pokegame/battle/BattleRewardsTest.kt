@@ -8,6 +8,7 @@ import dev.pokegame.battle.BattleEvent.LevelUp
 import dev.pokegame.battle.BattleEvent.Rewards
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.pokedex.Pokedex
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -75,6 +76,37 @@ class BattleRewardsTest {
         assertEquals(CHARMELEON, result.state.player.current.pokemon.pokemonId)
         assertEquals(result.state.player.current.stats, evolution.after)
         assertTrue(result.events.indexOf(evolution) < result.events.indexOf(Ended(Outcome.WON)))
+    }
+
+    /** What a Pokémon of [level], about to go up to the next one, evolves into with each of the seeds */
+    private fun evolutions(id: Int, level: Int, seeds: IntRange, item: String? = null): Set<Int> {
+        val almost = Pokedex.experienceToNext(id, level, 0) - 1
+        val state = battle(pokemon(id, level, "tackle", experience = almost).copy(heldItem = item), rattata)
+            .withRival { it.copy(hp = 1) }
+        return seeds.flatMap { seed ->
+            val result = BattleEngine.playTurn(state, Action.UseMove("tackle"), Action.UseMove("tackle"), Random(seed))
+            result.all<Evolved>().map { it.to }
+        }.toSet()
+    }
+
+    @Test
+    fun `it evolves into species of another generation, by happiness too`() {
+        // Golbat into Crobat, Chansey into Blissey, and Pichu into the Pikachu that was there before
+        assertEquals(setOf(169), evolutions(42, 31, 1..5))
+        assertEquals(emptySet(), evolutions(42, 30, 1..5))
+        assertEquals(setOf(242), evolutions(113, 11, 1..5))
+        assertEquals(setOf(25), evolutions(172, 11, 1..5))
+        // Not while it holds an Everstone, nor into those that are not in the game
+        assertEquals(emptySet(), evolutions(42, 31, 1..5, EVERSTONE))
+        assertEquals(emptySet(), evolutions(83, 40, 1..5))
+    }
+
+    @Test
+    fun `who has several evolutions gets any of them`() {
+        assertEquals(setOf(106, 107, 237), evolutions(236, 19, 1..60))
+        assertEquals(setOf(196, 197), evolutions(133, 11, 1..60))
+        // Slowking only comes from a trade
+        assertEquals(setOf(80), evolutions(79, 36, 1..10))
     }
 
     @Test

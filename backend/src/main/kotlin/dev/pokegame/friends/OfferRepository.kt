@@ -9,6 +9,7 @@ import dev.pokegame.captures.swapCopies
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.notices.NoticeKind
 import dev.pokegame.notices.addAnswerNotice
+import dev.pokegame.pokedex.EVOLVES_BY_TRADE
 import dev.pokegame.pokedex.Pokedex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -123,9 +124,9 @@ fun cancelOffersOf(userId: Long): Set<Long> {
     return others
 }
 
-/** What [species] evolves into when it is traded, or null. */
-internal fun tradeEvolutionOf(species: Int): Int? =
-    Pokedex.species.firstOrNull { it.evolution?.from == species && it.evolution.trigger == "trade" }?.id
+/** What [species] may evolve into when it is traded, whatever it holds. */
+internal fun tradeEvolutionsOf(species: Int): List<Int> =
+    Pokedex.evolutionsOf(species).filter { it.evolution?.trigger == EVOLVES_BY_TRADE }.map { it.id }
 
 /**
  * The trades and gifts between friends. Every change holds the rows of both users until it ends, so
@@ -259,7 +260,7 @@ class OfferRepository(private val database: Database, private val clock: Clock =
 
     /** Evolves a copy that was traded, if its species does, and answers into what. */
     private fun evolve(copy: PokemonCopy): Int? {
-        val to = tradeEvolutionOf(copy.pokemonId) ?: return null
+        val to = tradeEvolutionsOf(copy.pokemonId).randomOrNull() ?: return null
         evolveCopy(copy.id, to, evolvedAbility(copy.ability, copy.pokemonId, to))
         return to
     }

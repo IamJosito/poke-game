@@ -81,7 +81,11 @@ internal fun BattleTurn.awardExperience(side: SideId) {
     }
 }
 
-/** Those of [side] that went up a level and have reached the one of their evolution, one step per battle */
+/**
+ * Those of [side] that went up a level and have reached the one of their evolution, one step per battle.
+ * Who has several, as Tyrogue or Eevee, gets any of them: what tells them apart in the official games, like
+ * the time of the day, is not in this one.
+ */
 internal fun BattleTurn.evolve(side: SideId) {
     for (index in state.levelledUp(side).sorted()) {
         val team = state.team(side)
@@ -89,11 +93,9 @@ internal fun BattleTurn.evolve(side: SideId) {
         // Without the stone it will do it the next time it goes up a level
         if (member.heldItem == EVERSTONE) continue
         val from = member.pokemon.pokemonId
-        val to = Pokedex.species.firstOrNull {
-            val evolution = it.evolution
-            evolution?.from == from && evolution.trigger == "level" &&
-                checkNotNull(evolution.level) <= member.pokemon.level
-        } ?: continue
+        val options = Pokedex.evolutionsAt(from, member.pokemon.level)
+        if (options.isEmpty()) continue
+        val to = options.singleOrNull() ?: options.random(random)
         val ability = evolvedAbility(member.pokemon.ability, from, to.id)
         val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability), forms = BattleForms.of(to.id)).restated()
         val members = team.members.mapIndexed { i, other -> if (i == index) evolved else other }

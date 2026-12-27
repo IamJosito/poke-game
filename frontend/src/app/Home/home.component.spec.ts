@@ -1,3 +1,4 @@
+import { SPECIES_COUNT } from '../catalog/species';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -102,7 +103,7 @@ describe('HomeComponent', () => {
     ]);
     const { element, links } = setupResult;
 
-    expect(element.textContent).toContain('2 / 151');
+    expect(element.textContent).toContain(`2 / ${SPECIES_COUNT}`);
     expect(element.textContent).toContain('47 / 120');
     expect(element.querySelector('[data-testid="pending-rewards"] .pg-dot')?.textContent).toBe('2');
     // The latest registered is Venusaur: Bulbasaur was first caught before, whatever came after
@@ -158,7 +159,7 @@ describe('HomeComponent', () => {
     await answerAccount(setupResult, []);
     const { element } = setupResult;
 
-    expect(element.textContent).toContain('0 / 151');
+    expect(element.textContent).toContain(`0 / ${SPECIES_COUNT}`);
     expect(element.textContent).toContain(
       TestBed.inject(LanguageService).translate('cardCollector.empty'),
     );

@@ -162,6 +162,13 @@ export const BattleStore = signalStore(
       }
     }
 
+    /** Who was drawn is told after a defeat, and a battle opened by its address does not have it yet */
+    function leagueKnown(): void {
+      if (!store._gyms.league()) {
+        void store._gyms.load();
+      }
+    }
+
     /** The bag and what each Pokémon holds are not as they were */
     function berriesChanged(): void {
       store._captures.reloadCopies();
@@ -215,6 +222,7 @@ export const BattleStore = signalStore(
         const battle = await ask(() => firstValueFrom(store._service.startLeague()));
         patchState(store, { battle, ...(store.error() === 'badTeam' ? { error: 'noRun' } : {}) });
         if (battle) {
+          leagueKnown();
           store._gyms.leagueFighting();
         }
         return battle;
@@ -224,6 +232,9 @@ export const BattleStore = signalStore(
         patchState(store, { battle: null });
         const battle = await ask(() => firstValueFrom(store._service.current(mode)));
         patchState(store, { battle });
+        if (battle && mode === 'league') {
+          leagueKnown();
+        }
         return battle;
       },
       /**

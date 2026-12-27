@@ -469,7 +469,7 @@ export class BattleComponent implements CanLeave {
       return;
     }
     // One of the league may have been left halfway, even in another session
-    const halfway = this.league && (battle.turn > 0 || battle.version > 1);
+    const halfway = this.league && battle.version > 1;
     if (halfway) {
       this.gained = leagueGained(battle);
     }

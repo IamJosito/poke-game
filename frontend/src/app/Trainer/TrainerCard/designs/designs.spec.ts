@@ -30,6 +30,7 @@ const VETERAN: TrainerCardData = {
   sprite: { url: '/assets/trainers/brendan.png', name: 'Brendan', artist: 'hyo-oppa' },
   team: TEAM,
   medals: [1, 2, 3],
+  hall: '01/02/2027 · ×2',
 };
 
 const NEWCOMER: TrainerCardData = {
@@ -42,6 +43,7 @@ const NEWCOMER: TrainerCardData = {
   sprite: { url: '/assets/trainers/red.png', name: 'Red', artist: null },
   team: [],
   medals: [],
+  hall: null,
 };
 
 const DESIGNS: [string, Type<CardDesign>][] = [

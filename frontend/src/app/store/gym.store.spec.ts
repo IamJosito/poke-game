@@ -1,10 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { GYMS_URL } from '../services/gym.service';
+import { LeagueRun } from '../models/gym.model';
+import { GYMS_URL, LEAGUE_URL } from '../services/gym.service';
 import { MEDALS_WON } from '../services/medals';
 import { SessionStorageService } from '../services/session-storage.service';
-import { gymsOf, gymWinOf } from '../testing/gyms';
+import {
+  championsOf,
+  gymsOf,
+  gymWinOf,
+  LEAGUE_RIVALS,
+  leagueLossOf,
+  leagueWinOf,
+  NEXT_RIVALS,
+  runOf,
+} from '../testing/gyms';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { GymStore } from './gym.store';
 
@@ -108,5 +118,78 @@ describe('GymStore', () => {
     TestBed.inject(SessionStorageService).clear();
     TestBed.tick();
     expect(won()).toBe(0);
+  });
+
+  async function inLeague(run: LeagueRun | null = runOf()) {
+    const context = setup();
+    const loading = context.store.load();
+    context.http.expectOne(GYMS_URL).flush(championsOf(run));
+    await loading;
+    return context;
+  }
+
+  it('enters the league, whose draw is still to be seen', async () => {
+    const { store, http } = await inLeague(null);
+    const entering = store.enterLeague([5, 3]);
+    const request = http.expectOne(LEAGUE_URL);
+    expect(request.request.body).toEqual({ team: [5, 3] });
+    request.flush(runOf());
+
+    expect(await entering).toBeNull();
+    expect(store.league()!.run!.rivals).toEqual(LEAGUE_RIVALS);
+    expect(store.drawn()).toBe(true);
+    store.drawSeen();
+    expect(store.drawn()).toBe(false);
+  });
+
+  it('says why the league could not be entered', async () => {
+    const { store, http } = await inLeague(null);
+    const refused = store.enterLeague([5]);
+    http
+      .expectOne(LEAGUE_URL)
+      .flush({ error: 'no', code: 'COPY_WORKING' }, { status: 409, statusText: 'Conflict' });
+    expect(await refused).toBe('COPY_WORKING');
+    const failed = store.enterLeague([5]);
+    http.expectOne(LEAGUE_URL).flush('boom', { status: 500, statusText: 'Error' });
+    expect(await failed).toBe('');
+    expect(store.drawn()).toBe(false);
+  });
+
+  it('counts each battle won until the Champion, who ends the league', async () => {
+    const { store } = await inLeague(runOf({ blocked: 'COPY_WORKING' }));
+    store.leagueFighting();
+    expect(store.league()!.run).toMatchObject({ battle: true, blocked: null });
+    store.leagueEnded(leagueWinOf({ number: 1 }));
+    expect(store.league()!.run).toMatchObject({ battle: false, wins: 1, rivals: LEAGUE_RIVALS });
+    expect(store.loss()).toBeNull();
+
+    store.leagueEnded(leagueWinOf({ number: 5, champion: true }));
+    expect(store.league()).toMatchObject({ run: null, beaten: 1 });
+  });
+
+  it('keeps who won after a defeat until another draw is asked for', async () => {
+    const { store } = await inLeague(runOf({ wins: 2, battle: true }));
+    store.leagueEnded(leagueLossOf(3));
+
+    expect(store.loss()).toEqual({ rivals: LEAGUE_RIVALS, by: 2 });
+    expect(store.league()!.run).toMatchObject({ wins: 0, battle: false, rivals: NEXT_RIVALS });
+    store.drawAgain();
+    expect(store.loss()).toBeNull();
+    expect(store.drawn()).toBe(true);
+  });
+
+  it('leaves the league, also when the server had already left it', async () => {
+    const { store, http } = await inLeague();
+    const failed = store.leaveLeague();
+    http.expectOne(LEAGUE_URL).flush('boom', { status: 500, statusText: 'Error' });
+    expect(await failed).toBe(false);
+    expect(store.league()!.run).not.toBeNull();
+
+    const left = store.leaveLeague();
+    http
+      .expectOne(LEAGUE_URL)
+      .flush({ error: 'no', code: 'NO_RUN' }, { status: 409, statusText: 'Conflict' });
+    expect(await left).toBe(true);
+    expect(store.league()!.run).toBeNull();
   });
 });

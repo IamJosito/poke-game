@@ -125,6 +125,33 @@ describe('presentationOf', () => {
     });
   });
 
+  it('introduces a gym leader by their name, with their medal, their type and their levels', () => {
+    expect(
+      present({
+        mode: 'gym',
+        trainer: 'GYM_LEADER',
+        leader: 'misty',
+        medal: 2,
+        difficulty: 'BOSS',
+      }),
+    ).toEqual({
+      name: 'MISTY',
+      sprite: '/assets/trainers/misty.png',
+      under: 3,
+      detail: 'Leader · Badge 2',
+      pokemon: 2,
+      levels: { min: 11, max: 12 },
+      type: 'water',
+      phrase: 'Misty challenges you!',
+      action: 'battle.toBattle',
+      scene: 'pg-gimnasio',
+    });
+    // They are two
+    expect(present({ trainer: 'GYM_LEADER', leader: 'tate-liza', medal: 7 })!.phrase).toBe(
+      'Tate & Liza challenge you!',
+    );
+  });
+
   it('introduces nobody without a sprite, nor a wild one or a friend', () => {
     expect(present({ trainer: 'RIVAL' })).toBeNull();
     expect(present({ trainer: null })).toBeNull();

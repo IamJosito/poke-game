@@ -145,7 +145,8 @@ $screen: #f6c24a;
   // The strip is in colour, and this screen has only two
   .won {
     border-color: transparent;
-    filter: grayscale(1) sepia(1) contrast(1.4);
+    filter: grayscale(1) sepia(1) saturate(2.2) contrast(1.25);
+    mix-blend-mode: multiply;
   }
 }
 

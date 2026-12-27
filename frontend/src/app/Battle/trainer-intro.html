@@ -1,6 +1,7 @@
 <img
   class="ti-trainer"
   data-bt="trainer"
+  [style.--under]="trainer().under ?? null"
   [src]="trainer().sprite"
   [alt]="trainer().name"
   width="80"

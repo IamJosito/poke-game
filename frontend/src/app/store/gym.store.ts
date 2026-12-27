@@ -88,7 +88,11 @@ export const GymStore = signalStore(
         const gyms = store.gyms();
         // An answer that left before the win would take it back
         store._request.last++;
-        patchState(store, { allMedals: store.allMedals() || win.allMedals });
+        patchState(store, {
+          allMedals: store.allMedals() || win.allMedals,
+          // With a new medal the list goes on to the one it opens
+          ...(win.medal === null ? {} : { seen: null }),
+        });
         if (!gyms) {
           return;
         }
@@ -136,9 +140,13 @@ export const GymStore = signalStore(
   withHooks({
     onInit(store) {
       // Each account has its own medals
+      let known = store._session.token();
       effect(() => {
-        store._session.token();
-        untracked(() => patchState(store, initialState));
+        const token = store._session.token();
+        if (token !== known) {
+          known = token;
+          untracked(() => patchState(store, initialState));
+        }
       });
     },
   }),

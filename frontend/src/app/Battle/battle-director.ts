@@ -497,7 +497,7 @@ export class BattleDirector {
       } else if (presented) {
         await this.introduce(presented);
         await sprites;
-        await this.leaveAndSendOut(presented.name);
+        await this.leaveAndSendOut(this.trainerName());
       } else {
         const trainer = this.trainerName();
         await this.say(this.versus('challenge'), { trainer });

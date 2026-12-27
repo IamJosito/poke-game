@@ -7,7 +7,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
-      display: block;
       flex-shrink: 0;
       width: var(--medal-size);
       height: var(--medal-size);
@@ -21,7 +20,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       filter: brightness(0) opacity(0.4);
     }
   `,
+  // A class and not a style, so whoever puts it can hide it by the size of the screen
   host: {
+    class: 'block',
     '[style.--medal]': 'number()',
     '[style.--medal-size]': "size() + 'px'",
     '[class.missing]': 'missing()',

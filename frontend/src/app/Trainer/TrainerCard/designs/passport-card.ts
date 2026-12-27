@@ -33,7 +33,7 @@ export class PassportCardComponent extends CardDesign {
     const letters = name.toUpperCase().replace(/[^A-Z0-9]/g, '<');
     return [
       machineLine(`P<POK${letters}`),
-      machineLine(`${trainerId}<1POK${String(caught).padStart(3, '0')}<<${this.medalsEarned}MED`),
+      machineLine(`${trainerId}<1POK${String(caught).padStart(3, '0')}<<${this.medalsEarned()}MED`),
     ];
   });
 }

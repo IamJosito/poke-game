@@ -17,6 +17,8 @@ export type TrainerPresentation = {
   name: string;
   /** Address of a sprite of 80 × 80 */
   sprite: string;
+  /** The empty rows of the sprite under their feet, which would leave them in the air */
+  under?: number;
   /** Under the name: how hard they are, or who they are */
   detail: string;
   /** How many Pokémon they bring */
@@ -32,6 +34,9 @@ export type TrainerPresentation = {
   /** Background of the battle: a class of `GameFrame/_scene.scss` */
   scene: string;
 };
+
+/** The sprites of the trainers are squares of this many pixels */
+const SPRITE_SIDE = 80;
 
 /** The class with a man and a woman has a name for each, by the sprite drawn */
 const NAMES: Partial<Record<string, { es: string; en: string }>> = {
@@ -96,15 +101,18 @@ export function presentationOf(
     return null;
   }
   const { difficulty, zone, zoneLevels, leader, medal } = battle;
-  if (leader) {
+  const face = leader && findGymLeader(leader);
+  if (face) {
+    const [, top, , height] = face.box;
     const levels = battle.rival.members.map(({ level }) => level);
     return {
       name,
       sprite: rivalSpriteUrl(sprite),
+      under: SPRITE_SIDE - top - height,
       detail: language.translate('gyms.leaderOf', { number: medal ?? '' }),
       pokemon: levels.length,
       levels: { min: Math.min(...levels), max: Math.max(...levels) },
-      type: findGymLeader(leader)?.type,
+      type: face.type,
       phrase: language.translate(trainerText(battle, 'challenge'), {
         trainer: leaderName(leader, language),
       }),

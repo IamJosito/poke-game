@@ -164,7 +164,7 @@ describe('ScreenComponent', () => {
     expect(current('.pg-sub [aria-current]')).toEqual(['Shop']);
   });
 
-  it('has the shortcuts of the adventure, with the gym leaders off', async () => {
+  it('has the shortcuts of the adventure, with the gym leaders first', async () => {
     const { element } = await setup({ url: '/battles/wild' });
     const shortcuts = [...element.querySelectorAll('.pg-sub a')].map((link) => [
       link.textContent?.replace(/\s+/g, ' ').trim(),
@@ -172,21 +172,20 @@ describe('ScreenComponent', () => {
     ]);
 
     expect(shortcuts.slice(0, 3)).toEqual([
-      ['Leaders Coming soon', null],
+      ['Leaders', '/leaders'],
       ['Battles', '/battles'],
       ['Arcade', '/arcade'],
     ]);
-    expect(element.querySelector('.pg-sub [aria-disabled="true"]')).not.toBeNull();
     expect(element.querySelector('.pg-sub [aria-current]')?.getAttribute('href')).toBe('/battles');
   });
 
-  it('leads the tabs to the battles, the Box and the shop', async () => {
+  it('leads the tabs to the gym leaders, the Box and the shop', async () => {
     const { element } = await setup();
     const hrefs = [...element.querySelectorAll('.pg-tabbar a.pg-tb')].map((tab) =>
       tab.getAttribute('href'),
     );
 
-    expect(hrefs).toEqual(['/', '/battles', '/box', '/shop']);
+    expect(hrefs).toEqual(['/', '/leaders', '/box', '/shop']);
   });
 
   it('leaves out the bar of tabs and the shortcuts when the game takes the whole screen', async () => {

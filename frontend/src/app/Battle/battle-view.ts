@@ -5,6 +5,7 @@ import { StatValues } from '../models/capture.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { Earnings } from '../models/wallet.model';
 import { GymWin, LeagueBattle, LeagueEnd } from '../models/gym.model';
+import type { TournamentBattle, TournamentEnd } from '../models/tournament.model';
 import { Rarity } from '../Minigames/rarity';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
 
@@ -191,6 +192,9 @@ export type GymView = {
 /** How a battle of the league was won: a lost one is told in the page of the league */
 export type LeagueView = LeagueBattle & { end: LeagueEnd };
 
+/** How a battle of the tournament ended, won or lost */
+export type TournamentView = TournamentBattle & { end: TournamentEnd };
+
 export type ResultView = {
   outcome: 'WON' | 'LOST' | 'CAUGHT';
   trainer: boolean;
@@ -208,6 +212,8 @@ export type ResultView = {
   gym?: GymView;
   /** Only in the league */
   league?: LeagueView;
+  /** Only in the tournament */
+  tournament?: TournamentView;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };

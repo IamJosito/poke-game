@@ -2199,7 +2199,8 @@ export class BattleDirector {
       answer.items?.length ||
       caught?.heldItem ||
       answer.gym?.reward.item ||
-      answer.league?.reward?.item
+      answer.league?.reward?.item ||
+      answer.tournament?.item?.id
     ) {
       // Their names are in it
       await this.hold(loadHeldItems().catch(() => []));
@@ -2232,6 +2233,9 @@ export class BattleDirector {
       ...(battle.league && answer.league
         ? { league: { ...battle.league, end: answer.league } }
         : {}),
+      ...(battle.tournament && answer.tournament
+        ? { tournament: { ...battle.tournament, end: answer.tournament } }
+        : {}),
     };
     this.result.set(view);
     this.render();
@@ -2251,7 +2255,7 @@ export class BattleDirector {
       this.settle(answer);
     } else if (won) {
       await this.pay(answer, card, view.money);
-      if (battle.leader || battle.league) {
+      if (battle.leader || battle.league || battle.tournament) {
         this.play('record');
       } else if (trainer) {
         this.result.set({

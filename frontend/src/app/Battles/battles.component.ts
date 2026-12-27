@@ -113,8 +113,7 @@ export class BattlesComponent {
       {
         id: 'tournament',
         heading: 'battles.tournament',
-        text:
-          !account || tournament ? 'battles.tournamentText' : 'battles.tournamentLocked',
+        text: !account || tournament ? 'battles.tournamentText' : 'battles.tournamentLocked',
         scene: 'pg-torneo',
         art: '/assets/ui/sprites/trofeo.png',
         tag: !account

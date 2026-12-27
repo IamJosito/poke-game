@@ -1,0 +1,115 @@
+<app-screen [heading]="'battles.tournament' | translate" backLink="/battles">
+  <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'tournament.intro' | translate }}</p>
+
+  <div
+    class="flex h-full flex-col p-3 text-[15px] font-medium leading-[1.3] md:min-h-[600px] md:px-6 md:pb-5 md:pt-3.5"
+  >
+    @if (store.tournament()) {
+      <div
+        class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_380px] md:gap-4"
+      >
+        <div class="pg-scene picture pg-torneo relative h-[150px] shrink-0 md:h-full">
+          <img
+            src="/assets/ui/sprites/trofeo.png"
+            alt=""
+            width="96"
+            height="96"
+            class="pg-pixel absolute bottom-3.5 left-1/2 h-24 w-24 -translate-x-1/2 md:bottom-10 md:h-48 md:w-48"
+          />
+        </div>
+        <div class="flex min-h-0 flex-col gap-3 md:gap-3.5">
+          <section class="pg-card flex flex-col gap-2.5 md:gap-3">
+            <div>
+              @for (rule of rules; track rule.label) {
+                <div class="pg-kv">
+                  <span>{{ rule.label | translate }}</span><b>{{
+                    rule.value ? (rule.value | translate) : '16'
+                  }}</b>
+                </div>
+              }
+            </div>
+            @if (store.run(); as run) {
+              <div class="md:min-h-[62px]">
+                <div
+                  class="pg-well flex items-center justify-between gap-2.5"
+                  style="padding: 10px 12px"
+                  data-halfway
+                >
+                  <div>
+                    <b>{{ 'tournament.halfway' | translate }}</b>
+                    <p class="pg-mut m-0 text-[13px]">
+                      {{ roundKey('at', run.round) | translate }}
+                    </p>
+                  </div>
+                  <span class="pg-tag pg-gr">{{ wins() }}</span>
+                </div>
+              </div>
+              <div class="flex flex-col gap-2.5 md:flex-row-reverse">
+                <a class="pg-btn pg-lg md:flex-1" [routerLink]="bracketPath" data-continue>
+                  {{ 'tournament.continue' | translate }}<app-pg-icon name="arrow" [size]="18" />
+                </a>
+                <button
+                  type="button"
+                  class="pg-btn pg-dan min-h-12"
+                  (click)="asking.set(true)"
+                  data-leave-tournament
+                >
+                  {{ 'tournament.leave' | translate }}
+                </button>
+              </div>
+            } @else {
+              <p class="pg-mut m-0 md:min-h-[62px]">{{ 'tournament.sameTeam' | translate }}</p>
+              <button
+                type="button"
+                class="pg-btn pg-lg pg-full"
+                [disabled]="waiting()"
+                (click)="start()"
+                data-start
+              >
+                {{ 'tournament.start' | translate }}<app-pg-icon name="arrow" [size]="18" />
+              </button>
+            }
+          </section>
+          <section class="pg-panel flex flex-col gap-[9px]" data-prizes>
+            <h2 class="m-0 !text-[17px]">{{ 'tournament.prizes' | translate }}</h2>
+            @for (prize of prizes(); track prize.round) {
+              <div
+                class="pg-well flex items-center justify-between gap-2.5"
+                style="padding: 8px 12px"
+              >
+                <span>{{ roundKey('short', prize.round) | translate }}</span>
+                <b class="tabular-nums">{{ prize.money }}</b>
+              </div>
+            }
+            <div
+              class="pg-well flex items-center justify-between gap-2.5"
+              style="padding: 8px 12px; border-color: var(--gold)"
+              data-final-prize
+            >
+              <span class="flex items-center gap-2">
+                <app-held-item-icon id="leftovers" [size]="24" />{{
+                  'tournament.champion' | translate
+                }}
+              </span>
+              <b class="text-right tabular-nums">{{ finalPrize() }}</b>
+            </div>
+          </section>
+        </div>
+      </div>
+    } @else {
+      <app-tournament-state />
+    }
+  </div>
+</app-screen>
+@if (asking()) {
+  <app-confirm-dialog
+    [heading]="'tournament.leaveHeading' | translate"
+    [message]="leaveText()"
+    [confirmLabel]="'tournament.leave' | translate"
+    [danger]="true"
+    [warning]="false"
+    [stretched]="true"
+    (confirmed)="leave()"
+    (cancelled)="asking.set(false)"
+  />
+}

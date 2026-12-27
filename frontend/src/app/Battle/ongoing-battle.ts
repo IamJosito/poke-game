@@ -38,7 +38,8 @@ export function placeOf(
   asked: { get(name: string): string | null },
 ): Pick<Ongoing, 'zone' | 'leader'> {
   const name = mode === 'gym' ? 'leader' : 'zone';
-  const place = mode === 'arcade' || mode === 'league' || mode === 'tournament' ? null : asked.get(name);
+  const place =
+    mode === 'arcade' || mode === 'league' || mode === 'tournament' ? null : asked.get(name);
   return place ? { [name]: place } : {};
 }
 

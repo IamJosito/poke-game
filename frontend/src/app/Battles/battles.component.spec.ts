@@ -97,12 +97,12 @@ describe('BattlesComponent', () => {
     expect(find('[data-rare-pending]')).toBeNull();
   });
 
-  it('says the tournament is on its way with the eight medals, with nothing that leads nowhere', async () => {
-    const { find, text } = await setup({ medals: 8 });
-    expect(text('[data-option="tournament"] [data-tag]')).toBe('8 / 8 badges');
-    expect(text('[data-option="tournament"] [data-locked]')).toBe('Coming soon');
-    expect(text('[data-option="tournament"]')).toContain('The tournament is coming soon.');
-    expect(find('[data-option="tournament"] a')).toBeNull();
+  it('opens the tournament with the eight medals', async () => {
+    const { find, link, text } = await setup({ medals: 8 });
+    expect(text('[data-option="tournament"] [data-tag]')).toBe('Open!');
+    expect(text('[data-option="tournament"] [data-go]')).toBe('See the tournament');
+    expect(link('tournament')).toBe('/battles/tournament');
+    expect(find('[data-lock]')).toBeNull();
   });
 
   it('leaves out the zones and the streak when they are not known or there is none', async () => {

@@ -123,7 +123,7 @@ describe('LeadersComponent', () => {
       [...element.querySelectorAll('[data-opens]')].map((item) => item.getAttribute('data-opens')),
     ).toEqual(['league', 'hard', 'tournament']);
     expect(text('[data-opens="league"]')).not.toContain('Coming soon');
-    expect(text('[data-opens="tournament"]')).toContain('Coming soon');
+    expect(text('[data-opens="tournament"]')).not.toContain('Coming soon');
     expect(snapshotHtml(find('[data-all-medals]')!)).toMatchSnapshot();
 
     find('[data-go-on]')!.click();

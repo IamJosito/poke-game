@@ -9,7 +9,7 @@
       [scene]="scene()"
       [phone]="phone"
       [backLink]="exitLink"
-      [noBack]="!!champion()"
+      [noBack]="!!champion() || cup()"
       [label]="'battle.heading' | translate"
     >
       <!-- Each block has a single node, or it would not reach its place in the header -->
@@ -42,7 +42,12 @@
 
       <div frameScene class="contents">
         @if (view(); as view) {
-          <app-battle-scene [player]="view.player" [rival]="view.rival" [phone]="phone" />
+          <app-battle-scene
+            [player]="view.player"
+            [rival]="view.rival"
+            [phone]="phone"
+            [experience]="!tournament"
+          />
           @if (caught(); as mon) {
             <div [class]="'bt-caught ' + scene()" data-bt="caught" data-caught>
               <div class="bt-caught-mon" [class.bt-lower]="receipt()">
@@ -71,6 +76,9 @@
           }
           @if (champion(); as entry) {
             <app-league-victory [team]="entry.team" [phone]="phone" />
+          }
+          @if (cup()) {
+            <app-tournament-victory [team]="view.battle.player.members" [phone]="phone" />
           }
         } @else if (authStore.isLoggedIn() && !store.error()) {
           <div class="bt-wait" data-loading>
@@ -141,6 +149,13 @@
               [ready]="director.menu() === 'over'"
               [phone]="phone"
               (again)="start()"
+            />
+          } @else if (result.tournament; as match) {
+            <app-tournament-result
+              [match]="match"
+              [reputation]="result.reputation"
+              [ready]="director.menu() === 'over'"
+              [phone]="phone"
             />
           } @else if (!director.evolution()) {
             <app-result-card
@@ -302,7 +317,7 @@
     @if (leaving()) {
       <app-leave-dialog
         [text]="leaveText()"
-        [waits]="league"
+        [waits]="waits"
         (left)="abandon()"
         (paused)="pause()"
         (stayed)="stay()"

@@ -1,0 +1,111 @@
+<div
+  class="flex min-w-0 items-center gap-2.5"
+  [class]="phone() ? 'min-h-[48px]' : 'shrink-0'"
+  [style.width.px]="phone() ? null : ending() === 'round' ? 250 : 270"
+>
+  @switch (ending()) {
+    @case ('round') {
+      <img
+        src="/assets/ui/sprites/trofeo.png"
+        alt=""
+        width="48"
+        height="48"
+        class="pg-pixel h-12 w-12 shrink-0"
+      />
+    }
+    @case ('out') {
+      <app-leader-avatar [leader]="rival()" [size]="48" />
+    }
+    @default {
+      <span class="pg-slot h-[52px] w-[52px] shrink-0">
+        @if (match().end.item?.id; as id) {
+          <app-held-item-icon [id]="id" [size]="36" />
+        } @else {
+          <img
+            src="/assets/ui/sprites/pokedolar.png"
+            alt=""
+            width="32"
+            height="32"
+            class="pg-pixel h-8 w-8"
+          />
+        }
+      </span>
+    }
+  }
+  <div class="min-w-0 flex-1">
+    <h2
+      class="m-0 font-extrabold leading-tight"
+      [class]="phone() ? 'text-[20px]' : 'text-[22px]'"
+      data-result-title
+    >
+      {{ title() }}
+    </h2>
+    <p class="pg-mut m-0 text-[13px] leading-[1.2]" data-result-text>{{ text() | translate }}</p>
+  </div>
+</div>
+<div
+  class="grid min-h-0"
+  [class]="phone() ? 'gap-1.5' : 'flex-1 gap-2'"
+  [style.grid-template-columns]="'repeat(' + (phone() ? 1 : cells().length) + ', minmax(0, 1fr))'"
+>
+  @for (cell of cells(); track cell.key) {
+    <div
+      class="pg-well"
+      [class]="phone() ? 'flex items-center justify-between gap-1.5' : 'text-center'"
+      [style.padding]="phone() ? '4px 9px' : '10px 6px'"
+      [attr.data-cell]="cell.key"
+      [attr.data-money]="cell.key === 'money' ? '' : null"
+      [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
+    >
+      <span class="pg-mut whitespace-nowrap text-[13px]">{{ cell.label | translate }}</span>
+      <b
+        class="whitespace-nowrap tabular-nums"
+        [class]="phone() ? 'text-[15px]' : 'block text-[19px]'"
+        >{{ cell.value }}</b
+      >
+    </div>
+  }
+</div>
+<!-- Always there, so the block keeps its size: they wait dimmed until the card has been played -->
+<div
+  class="grid"
+  [class]="
+    phone()
+      ? 'gap-2 ' + (ending() === 'round' ? 'grid-cols-1' : 'grid-cols-2')
+      : 'w-[216px] shrink-0 gap-2.5'
+  "
+>
+  @if (ending() === 'round') {
+    <a
+      class="pg-btn"
+      [class.text-[15px]]="phone()"
+      [class.pg-zz]="!ready()"
+      style="min-height: 48px; padding: 0 8px"
+      [routerLink]="bracketPath"
+      data-bracket
+      >{{ 'tournament.seeBracket' | translate }}</a
+    >
+  } @else {
+    <button
+      type="button"
+      class="pg-btn"
+      [class]="phone() ? 'order-2 text-[15px]' : ''"
+      [class.pg-zz]="!ready()"
+      [disabled]="!ready() || starting()"
+      style="min-height: 48px; padding: 0 8px"
+      (click)="another()"
+      data-another
+    >
+      <app-pg-icon name="repeat" [size]="18" />{{ 'tournament.another' | translate }}
+    </button>
+    <a
+      routerLink="/battles"
+      class="pg-btn pg-lt"
+      [class.text-[15px]]="phone()"
+      [class.pg-zz]="!ready()"
+      style="min-height: 48px; padding: 0 8px"
+      data-back
+      >{{ 'tournament.back' | translate }}</a
+    >
+  }
+</div>

@@ -15,7 +15,10 @@ export const TOURNAMENT_BRACKET_PATH = `${TOURNAMENT_PATH}/bracket`;
  * A text of a round: its `short` name, the `final` one of the titles («Octavos de final»), `at` when
  * the player is in it, `to` when they reach it and `out` when they lose there
  */
-export function roundKey<T extends 'short' | 'final' | 'at' | 'to' | 'out'>(text: T, round: number) {
+export function roundKey<T extends 'short' | 'final' | 'at' | 'to' | 'out'>(
+  text: T,
+  round: number,
+) {
   return `tournamentRounds.${text}${round as Round}` as const;
 }
 

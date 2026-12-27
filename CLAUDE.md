@@ -39,8 +39,9 @@ Las instrucciones propias de cada parte están en `frontend/CLAUDE.md` y `backen
 - N es el número de la PR en su URL (`/pull/152` → `Task-152`): el último número usado en GitHub, contando PRs e issues, abiertas o cerradas, más uno. Se consulta con `gh api 'repos/IamJosito/poke-game/issues?state=all&per_page=1' --jq '.[0].number'`. Hasta la PR 151 la numeración iba aparte.
 - Rama `Task-N` creada desde `dev`, commit `Task-N: Description`, PR a `dev`. Sin líneas de atribución ("Generated with Claude Code", `Co-Authored-By`, enlaces de sesión) en commits ni PRs.
 - `master` es lo publicado: sin push directo, solo recibe PRs desde `dev`, con merge commit (sin squash ni rebase).
-- La versión de la app (SemVer) está en `frontend/package.json`: se sube solo al preparar una publicación, anotándola en `CHANGELOG.md` y en `frontend/src/app/PatchNotes/releases.ts` (ver "Versioning" en el README).
+- La versión de la app (SemVer) está en `frontend/package.json`: se sube solo al preparar una publicación, anotándola en `CHANGELOG.md` y en `frontend/src/app/PatchNotes/releases.ts` (ver "Versioning" en `docs/development.md`).
 - Repo público: nunca subas tokens, claves ni `.env`.
+- El `README.md` es solo la portada (qué es, capturas y arranque); los detalles van en `docs/` (`development`, `architecture`, `api`, `deployment`, `credits`). Son públicos: nada de administración ni detalles internos de seguridad.
 - Plan y tareas pendientes en `docs/roadmap.md`. Documentos de diseño en `docs/design/` (local, fuera de git).
 
 ## Compact instructions

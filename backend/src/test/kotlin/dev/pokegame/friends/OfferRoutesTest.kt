@@ -454,9 +454,15 @@ class OfferRoutesTest {
         val firstGeneration = listOf(64 to 65, 67 to 68, 75 to 76, 93 to 94)
         // Poliwhirl, Slowpoke, Onix, Seadra, Scyther and Porygon, which ask for an item in the official games
         val secondGeneration = listOf(61 to 186, 79 to 199, 95 to 208, 117 to 230, 123 to 212, 137 to 233)
-        for ((from, to) in firstGeneration + secondGeneration) {
+        // Feebas, Rhydon, Electabuzz, Magmar, Porygon2, Dusclops, Boldore, Gurdurr, Karrablast and Shelmet
+        val laterGenerations = listOf(
+            349 to 350, 112 to 464, 125 to 466, 126 to 467, 233 to 474, 356 to 477, 525 to 526, 533 to 534, 588 to 589, 616 to 617,
+        )
+        for ((from, to) in firstGeneration + secondGeneration + laterGenerations) {
             assertEquals(listOf(to), tradeEvolutionsOf(from), "$from")
         }
+        // Clamperl, which asks for a different item for each one, into any of them
+        assertEquals(listOf(367, 368), tradeEvolutionsOf(366))
 
         val known = Pokedex.species.filter { it.evolution?.trigger == "trade" }.map { it.evolution!!.from }.toSet()
         assertTrue(Pokedex.species.filter { it.id !in known }.all { tradeEvolutionsOf(it.id).isEmpty() })

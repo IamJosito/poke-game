@@ -49,11 +49,9 @@ class AbilitiesTest {
         assertEquals(emptySet(), catalog - ABILITIES.keys)
         // Those no species of the catalog has yet
         val unused = setOf(
-            "snow-warning", "primordial-sea", "desolate-land", "delta-stream",
+            "primordial-sea", "desolate-land", "delta-stream",
             "electric-surge", "grassy-surge", "misty-surge", "psychic-surge",
-            // For Gear Up, and what Simple Beam gives
-            "minus", "simple",
-        ) + GENERATIONS_3_TO_5
+        )
         assertEquals(emptySet(), ABILITIES.keys - catalog - unused)
         assertTrue((catalog + unused).containsAll(WITHOUT_EFFECT))
     }

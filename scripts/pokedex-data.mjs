@@ -73,6 +73,10 @@ const SKETCHED = JSON.parse(
 const MISSING_TEXT =
   /can.?t be used(?! twice)|no se puede (usar|utilizar)|no puede usarse(?! dos veces)/i;
 
+// Stones do nothing in this game, but Murkrow does become Honchkrow, as if its stone were one more of the
+// conditions the game has not
+const HONCHKROW = 430;
+
 const cache = new Map();
 
 async function download(url, attempt = 1) {
@@ -165,7 +169,8 @@ function evolutionOf(chain, id) {
     return null;
   };
   const found = find(chain, null);
-  if (!found?.from || found.from > SPECIES) {
+  // Manaphy hatches Phione, which PokeAPI has as an evolution with no way of evolving
+  if (!found?.from || found.from > SPECIES || !found.details.length) {
     return null;
   }
   const byLevel = found.details.find(
@@ -176,7 +181,18 @@ function evolutionOf(chain, id) {
   }
   const byHappiness = found.details.some((detail) => detail.min_happiness);
   const byTrade = found.details.some((detail) => detail.trigger.name === 'trade');
-  const trigger = byHappiness ? 'happiness' : byTrade ? 'trade' : 'other';
+  // On going up a level with something this game has not: a place, a move, an item, the time of the day...
+  const byCondition =
+    id === HONCHKROW || found.details.some((detail) => detail.trigger.name === 'level-up');
+  // What Nincada leaves behind when it evolves
+  const byShedding = found.details.some((detail) => detail.trigger.name === 'shed');
+  const ways = [
+    ['happiness', byHappiness],
+    ['trade', byTrade],
+    ['condition', byCondition],
+    ['shed', byShedding],
+  ];
+  const trigger = ways.find(([, applies]) => applies)?.[0] ?? 'other';
   return { from: found.from, trigger, level: null };
 }
 
@@ -325,7 +341,8 @@ const species = await each(range(SPECIES), async (id) => {
   const { chain } = await get(info.evolution_chain.url);
   return {
     id,
-    name: pokemon.name,
+    // That of the species, as the one of the Pokémon may bring its form, like that of deoxys-normal
+    name: info.name,
     types: pokemon.types.sort((a, b) => a.slot - b.slot).map(({ type }) => type.name),
     baseStats: Object.fromEntries(
       pokemon.stats.map(({ stat, base_stat: value }) => [camel(stat.name), value]),
@@ -333,6 +350,8 @@ const species = await each(range(SPECIES), async (id) => {
     captureRate: info.capture_rate,
     // Only those that are, legendary or mythical
     ...((info.is_legendary || info.is_mythical) && { legendary: true }),
+    // Only the babies, which hatch and evolve sooner than the rest
+    ...(info.is_baby && { baby: true }),
     baseExperience: pokemon.base_experience,
     // In hectograms
     weight: pokemon.weight,

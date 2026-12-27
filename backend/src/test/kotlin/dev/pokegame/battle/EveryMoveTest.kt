@@ -64,7 +64,11 @@ class EveryMoveTest : DuelTest() {
     }
 
     /** The only ones that can use some moves are not in the game */
-    private fun speciesFor(move: String): Int = charizard.takeIf { move !in EXCLUSIVE_HERE } ?: SNORLAX
+    private fun speciesFor(move: String): Int = when (move) {
+        "dark-void" -> DARKRAI
+        in EXCLUSIVE_HERE -> SNORLAX
+        else -> charizard
+    }
 
     /** Whether using [move] in this one adds something to doing nothing */
     private fun Case.works(move: String): Boolean {
@@ -89,7 +93,9 @@ class EveryMoveTest : DuelTest() {
     }
 
     private companion object {
-        /** Only for Morpeko, Darkrai and Hoopa Unbound, as in the games */
-        val EXCLUSIVE_HERE = setOf("aura-wheel", "dark-void", "hyperspace-fury")
+        const val DARKRAI = 491
+
+        /** Only for Morpeko and Hoopa Unbound, as in the games */
+        val EXCLUSIVE_HERE = setOf("aura-wheel", "hyperspace-fury")
     }
 }

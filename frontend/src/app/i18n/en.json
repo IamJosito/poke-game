@@ -2044,6 +2044,7 @@
     "streak": "Streak",
     "evolving": "What? {name} is evolving!",
     "evolved": "Congratulations! Your {name} evolved into {evolution}.",
+    "shed": "And a {name} has appeared in your Box!",
     "hasEvolved": "It evolved!",
     "moveLabelNoMax": "{name}, {type} type, PP {pp}",
     "transformed": "{name} transformed into {rival}.",

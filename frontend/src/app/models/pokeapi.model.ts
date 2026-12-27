@@ -50,7 +50,12 @@ export type ApiPokemonSpecies = {
   evolution_chain: { url: string };
 };
 
-export type ApiChainLink = { species: NamedApiResource; evolves_to: ApiChainLink[] };
+export type ApiChainLink = {
+  species: NamedApiResource;
+  /** The ways it evolves from the one before; none for the first one */
+  evolution_details: unknown[];
+  evolves_to: ApiChainLink[];
+};
 
 export type ApiEvolutionChain = { chain: ApiChainLink };
 

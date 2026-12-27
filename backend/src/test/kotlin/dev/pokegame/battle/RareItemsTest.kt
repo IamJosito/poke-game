@@ -348,7 +348,7 @@ class RareItemsTest : DuelTest() {
         val later = setOf(
             "primeape", "magneton", "lickitung", "rhydon", "tangela", "electabuzz", "magmar", "togetic", "aipom", "yanma",
             "murkrow", "misdreavus", "girafarig", "dunsparce", "gligar", "sneasel", "piloswine", "porygon2", "stantler",
-            "ursaring",
+            "ursaring", "bisharp",
         )
         val evolving = STILL_EVOLVING.map { Pokedex.species(it).name }.toSet()
         assertTrue(evolving.containsAll(later))

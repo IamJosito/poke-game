@@ -8,9 +8,9 @@
 A pixel art Pokédex that grew into a whole game, on desktop and mobile, in English and Spanish.
 
 [![CI](https://github.com/IamJosito/poke-game/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/IamJosito/poke-game/actions/workflows/ci.yml)
-![Angular 21](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-Ktor-7F52FF?logo=kotlin&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Angular 21](docs/images/badge-angular.svg)
+![Kotlin and Ktor](docs/images/badge-kotlin.svg)
+![PostgreSQL](docs/images/badge-postgresql.svg)
 
 <img src="docs/images/battle.webp" alt="A battle against Clair: Charizard uses Flamethrower and Dragon Claw on Altaria" width="800">
 
@@ -61,12 +61,7 @@ Open http://localhost:4200 once it says it is ready. The first run takes a few m
 
 ## How it is built
 
-```mermaid
-flowchart LR
-    B["Browser<br>Angular 21 · signals · GSAP"] -- "REST · SSE · WebSocket" --> A["API<br>Kotlin · Ktor"]
-    A -- Exposed --> D[("PostgreSQL")]
-    B -- "sprites and texts" --> P["PokeAPI"]
-```
+![The browser runs Angular and talks to the Kotlin API by REST, SSE and WebSocket; the API keeps its data in PostgreSQL; the browser takes sprites and texts from PokeAPI](docs/images/architecture.svg)
 
 | Folder      | What is in it                                          |
 | ----------- | ------------------------------------------------------ |

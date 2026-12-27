@@ -55,10 +55,6 @@ In `backend/src/main/kotlin/dev/pokegame/`, each domain (`battle/`, `captures/`,
 
 ## Pokémon data
 
-```mermaid
-flowchart LR
-    P["PokeAPI"] -- pokedex-data.mjs --> B["Backend data"]
-    B -- pokedex-catalog.mjs --> F["Frontend catalog"]
-```
+![pokedex-data.mjs turns PokeAPI into the backend data, and pokedex-catalog.mjs turns that into the frontend catalog](images/pokemon-data.svg)
 
 The scripts in `scripts/` download the data once and keep it in the repository, so neither the battles nor the tests depend on PokeAPI. How many species the game has is set only in `scripts/species-limit.json`. Texts and numbers that PokeAPI lacks are in the other JSON files of that folder.

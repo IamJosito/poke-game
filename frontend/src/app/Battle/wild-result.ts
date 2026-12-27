@@ -12,6 +12,7 @@ import { LanguageService } from '../services/language.service';
 import { BoldTextComponent } from '../shared/BoldText/bold-text';
 import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { formatAmount } from '../shared/Reputation/format-amount';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { ResultView, WildView } from './battle-view';
@@ -44,6 +45,15 @@ export class WildResultComponent {
   readonly phone = input(false);
   readonly again = output<void>();
 
+  /** What the catch paid, with the token of a shiny one */
+  protected readonly money = computed(() => {
+    const earned = this.wild().caught?.earned;
+    return earned
+      ? `+₽${formatAmount(earned.pokedollars, this.language.language())}` +
+          (earned.shinyTokens ? ` · +${earned.shinyTokens} ✦` : '')
+      : '';
+  });
+
   protected readonly cells = computed(() => {
     const { experience, reputation } = this.result();
     const caught = this.wild().caught;
@@ -68,6 +78,10 @@ export class WildResultComponent {
         : []),
       { key: 'experience', label: 'battle.experience' as const, value: `+${experience} EXP` },
       { key: 'reputation', label: 'battle.reputation' as const, value: `+${reputation} REP` },
+      // On phones it is next to the name, where it needs no other row
+      ...(this.phone() || !caught
+        ? []
+        : [{ key: 'money', label: 'battle.money' as const, value: this.money() }]),
     ];
   });
 

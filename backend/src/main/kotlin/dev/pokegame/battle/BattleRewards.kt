@@ -95,7 +95,8 @@ internal fun BattleTurn.evolve(side: SideId) {
 }
 
 /**
- * A wild Pokémon that can be caught pays no money at all, not even what a move finds.
+ * Fighting a wild Pokémon that can be caught pays no money, not even what a move finds: only its capture
+ * does, apart from this.
  * Reputation, ceil((8 + 0.15 · N) · D), and money, ceil((B + 0.5 · N) · D), with N the average level
  * of the rival. The extra of the streak goes on the money of the trainer, before it is rounded up, but not on the
  * Pay Days. An Amulet Coin doubles the money, with that extra and the Pay Days, and so does a Happy Hour. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.

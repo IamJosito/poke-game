@@ -2,6 +2,8 @@ package dev.pokegame.battle
 
 import dev.pokegame.captures.BOXES
 import dev.pokegame.captures.BOX_SIZE
+import dev.pokegame.shop.ItemKind
+import dev.pokegame.shop.cosmeticKey
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
@@ -57,6 +59,7 @@ class WildBattleRoutesTest {
         val fled = turn(ash, current(ash).jsonObject(), """{"type":"flee"}""").jsonObject()
 
         assertEquals("FLED", fled.battle().string("outcome"))
+        assertEquals(0L to 0, wallet(ash))
         assertFalse("caught" in fled)
         assertEquals(HttpStatusCode.NotFound, current(ash).status)
     }
@@ -119,7 +122,7 @@ class WildBattleRoutesTest {
     }
 
     @Test
-    fun `a catch keeps the wild one that came out, with its item and the reputation of a capture but no money`() = withApi { database ->
+    fun `a catch keeps the wild one that came out, with its item, the reputation and the money of a capture`() = withApi { database ->
         val (ash, battle) = ready(database, balls = 1, ball = "master-ball")
         database.rig { state ->
             val wild = pokemon(RATTATA, 12, "splash", "tackle").copy(
@@ -145,8 +148,12 @@ class WildBattleRoutesTest {
         assertEquals(11, caught.int("reputationGained"))
         assertEquals(11, (answer["reputation"] as JsonObject).int("points"))
         assertEquals("""{"id":"leftovers","money":null}""", caught["heldItem"].toString())
-        assertEquals(0L, (answer["wallet"] as JsonObject).long("pokedollars"))
-        assertEquals(0, (answer["wallet"] as JsonObject).int("shinyTokens"))
+        assertEquals(
+            """{"pokedollars":800,"shinyTokens":1,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0,"effectBonus":0}""",
+            caught["earned"].toString(),
+        )
+        assertEquals(800L, (answer["wallet"] as JsonObject).long("pokedollars"))
+        assertEquals(1, (answer["wallet"] as JsonObject).int("shinyTokens"))
         assertEquals("19 12 jolly guts female", listOf("pokemonId", "level").joinToString(" ") { copy.int(it).toString() } + " " + listOf("nature", "ability", "gender").joinToString(" ") { copy.string(it) })
         assertTrue(copy.bool("shiny"))
         assertEquals(copy, copies(ash).single { it.int("pokemonId") == RATTATA })
@@ -154,10 +161,47 @@ class WildBattleRoutesTest {
         assertEquals(0, balls(ash, "master-ball"))
         assertEquals(over, turn(ash, answer.battle(), ball("master-ball", "normal")).describe())
         assertEquals(HttpStatusCode.NotFound, current(ash).status)
+        // Asking again for the turn paid nothing more
+        assertEquals(800L to 1, wallet(ash))
     }
 
     @Test
-    fun `with the Boxes full, or a legendary already owned, the copy is not kept`() = withApi { database ->
+    fun `a catch pays the first one of its species, the berry and the throw effect of its ball, and nothing of the battle`() =
+        withApi { database ->
+            val (ash, first) = ready(database, balls = 9, ball = "master-ball")
+            // Neither the Amulet Coin, nor the coins and the Happy Hour of its moves, nor the streak count
+            database.run("UPDATE pokemon_copies SET held_item = 'amulet-coin'")
+            database.run("INSERT INTO reputation (user_id, battle_streak) SELECT id, 9 FROM users ON CONFLICT (user_id) DO UPDATE SET battle_streak = 9")
+            suspend fun caught(battle: JsonObject): JsonObject {
+                database.rig { state ->
+                    state.copy(rival = Team(listOf(combatant(pokemon(RATTATA, 12, "splash")))), coins = 500, happyHour = true)
+                }
+                val answer = turn(ash, battle, ball("master-ball", "normal")).jsonObject()
+                val earned = (answer["caught"] as JsonObject)["earned"] as JsonObject
+                assertEquals(wallet(ash).first, (answer["wallet"] as JsonObject).long("pokedollars"))
+                return earned
+            }
+
+            assertEquals(800L, caught(first).long("pokedollars"))
+            assertEquals(300L, caught(start(ash).jsonObject()).long("pokedollars"))
+            assertEquals(1100L to 0, wallet(ash))
+
+            database.run("INSERT INTO active_berries SELECT id, 'pecha-berry', now() + interval '1 hour' FROM users")
+            val withBerry = caught(start(ash).jsonObject())
+            assertEquals(450L, withBerry.long("pokedollars"))
+            assertEquals(150L, withBerry.long("berryBonus"))
+
+            // Its own effect adds 75 %, rounded, of all of it
+            database.run("INSERT INTO owned_cosmetics (user_id, cosmetic_id) SELECT id, '${cosmeticKey(ItemKind.EFFECT, "master-ball")}' FROM users")
+            database.run("INSERT INTO ball_throws (user_id, ball_type, effect_id) SELECT id, 'master-ball', 'master-ball' FROM users")
+            val withEffect = caught(start(ash).jsonObject())
+            assertEquals(338L, withEffect.long("effectBonus"))
+            assertEquals(788L, withEffect.long("pokedollars"))
+            assertEquals(1100L + 450 + 788 to 0, wallet(ash))
+        }
+
+    @Test
+    fun `with the Boxes full the catch is paid, and a legendary already owned is neither kept nor paid`() = withApi { database ->
         val (ash, first) = ready(database, balls = 9, ball = "master-ball")
         giveCopies(ash, listOf(150) + List(BOXES * BOX_SIZE - 1) { 25 })
         database.rig { state -> state.copy(rival = Team(listOf(combatant(pokemon(RATTATA, 12, "splash"))))) }
@@ -166,11 +210,17 @@ class WildBattleRoutesTest {
 
         assertEquals(JsonNull, full["copy"])
         assertEquals(11, full.int("reputationGained"))
+        assertEquals(800L, (full["earned"] as JsonObject).long("pokedollars"))
+        assertEquals(800L to 0, wallet(ash))
 
         val second = start(ash).jsonObject()
         database.rig { state -> state.copy(rival = Team(listOf(combatant(pokemon(150, 70, "splash"))))) }
         val owned = turn(ash, second, ball("master-ball", "normal")).jsonObject()["caught"] as JsonObject
-        assertEquals("""{"copy":null,"quantity":1,"reputationGained":0,"heldItem":null}""", owned.toString())
+        assertEquals(
+            """{"copy":null,"quantity":1,"reputationGained":0,"heldItem":null,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0}}""",
+            owned.toString(),
+        )
+        assertEquals(800L to 0, wallet(ash))
     }
 
     @Test
@@ -224,6 +274,9 @@ class WildBattleRoutesTest {
     }
 
     private fun ball(id: String, quality: String) = """{"type":"ball","ball":"$id","throw":"$quality"}"""
+
+    private suspend fun ApplicationTestBuilder.wallet(token: String) =
+        client.get("/api/wallet") { bearerAuth(token) }.jsonObject().let { it.long("pokedollars") to it.int("shinyTokens") }
 
     private suspend fun ApplicationTestBuilder.inventory(token: String) =
         client.get("/api/inventory") { bearerAuth(token) }.jsonObject()

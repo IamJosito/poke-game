@@ -4,7 +4,7 @@
   class="flex min-w-0 items-center gap-2.5"
   [class.shrink-0]="!phone()"
   [class.min-h-[48px]]="phone() && !tight()"
-  [style.width.px]="phone() ? null : caught ? 200 : 270"
+  [style.width.px]="phone() ? null : caught ? (lines ? 176 : 200) : 270"
 >
   @if (!caught) {
     <img
@@ -16,13 +16,25 @@
     />
   }
   <div class="min-w-0 flex-1">
-    <h2
-      class="m-0 truncate font-extrabold leading-tight"
-      [class]="phone() ? 'text-[20px]' : 'text-[22px]'"
-      data-result-name
-    >
-      {{ caught ? wild().name : ('battle.wildFainted' | translate: { name: wild().name }) }}
-    </h2>
+    <div class="flex items-center justify-between gap-2">
+      <h2
+        class="m-0 truncate font-extrabold leading-tight"
+        [class]="phone() ? 'text-[20px]' : 'text-[22px]'"
+        data-result-name
+      >
+        {{ caught ? wild().name : ('battle.wildFainted' | translate: { name: wild().name }) }}
+      </h2>
+      @if (caught && phone()) {
+        <div
+          class="pg-well flex shrink-0 items-center gap-1.5"
+          style="padding: 2px 9px"
+          data-cell="money"
+        >
+          <span class="pg-mut text-[13px]">{{ 'battle.money' | translate }}</span>
+          <b class="whitespace-nowrap text-[15px] tabular-nums">{{ money() }}</b>
+        </div>
+      }
+    </div>
     @if (caught) {
       <p class="pg-mut m-0 flex flex-wrap items-center gap-[5px] text-[13px]">
         @for (type of wild().types; track type) {
@@ -42,29 +54,46 @@
   class="grid min-h-0"
   [class]="phone() ? 'gap-1.5' : 'flex-1 gap-2'"
   [style.grid-template-columns]="
-    'repeat(' +
-    (phone() ? (caught || lines ? 2 : 1) : lines ? (caught ? 2 : 1) : cells().length) +
-    ', minmax(0, 1fr))'
+    !phone() && caught
+      ? 'repeat(3, auto)'
+      : 'repeat(' +
+        (phone() ? (caught || lines ? 2 : 1) : lines ? 1 : cells().length) +
+        ', minmax(0, 1fr))'
   "
 >
   @for (cell of cells(); track cell.key) {
     <div
       class="pg-well"
-      [class]="phone() ? 'flex items-center justify-between gap-1.5' : 'text-center'"
-      [style.padding]="phone() ? (lines ? '2px 9px' : '4px 9px') : lines ? '3px 6px' : '10px 6px'"
+      [class]="
+        phone()
+          ? 'flex items-center justify-between gap-1.5'
+          : 'text-center' + (caught ? ' leading-tight' : '')
+      "
+      [style.padding]="
+        phone() ? (lines ? '2px 9px' : '4px 9px') : lines || caught ? '3px 5px' : '10px 6px'
+      "
+      [style.grid-column]="cell.key === 'money' ? 'span 2' : null"
       [attr.data-cell]="cell.key"
     >
       <span class="pg-mut whitespace-nowrap text-[13px]">{{ cell.label | translate }}</span>
       <b
         class="whitespace-nowrap tabular-nums"
-        [class]="phone() ? 'text-[15px]' : lines ? 'block text-[17px]' : 'block text-[19px]'"
+        [class]="
+          phone()
+            ? 'text-[15px]'
+            : caught
+              ? 'block ' + (lines ? 'text-[15px]' : 'text-[17px]')
+              : lines
+                ? 'block text-[17px]'
+                : 'block text-[19px]'
+        "
         >{{ cell.value }}</b
       >
     </div>
   }
 </div>
 @if (lines) {
-  <ul class="pg-well pg-eaten" data-berries>
+  <ul class="pg-well pg-eaten" [class.pg-snug]="caught && !phone()" data-berries>
     @for (line of lines; track $index) {
       <li>
         <app-held-item-icon [id]="line.item" [size]="phone() ? 24 : 30" />

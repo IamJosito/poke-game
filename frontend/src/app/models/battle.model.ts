@@ -3,7 +3,7 @@ import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
 import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
 import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
-import { Wallet } from './wallet.model';
+import { Earnings, Wallet } from './wallet.model';
 
 export type WeatherId =
   'rain' | 'sun' | 'sandstorm' | 'snow' | 'hail' | 'heavyRain' | 'extremeSun' | 'strongWinds';
@@ -583,4 +583,6 @@ export type BattleCatch = {
   reputationGained: number;
   /** What it held, which is in the Bag or paid */
   heldItem: CaughtItem | null;
+  /** What the capture paid, without what was paid for the item */
+  earned: Earnings;
 };

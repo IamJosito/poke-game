@@ -261,8 +261,8 @@ export const BattleStore = signalStore(
        * Shows what the battle saved: called once the screen has celebrated it, so the header does
        * not give it away before
        */
-      settle({ wallet, reputation }: TurnResponse): void {
-        store._wallet.receive({ wallet });
+      settle({ wallet, reputation, caught }: TurnResponse): void {
+        store._wallet.receive({ wallet, earned: caught?.earned });
         store._reputation.receive(reputation);
         store._captures.reloadCopies();
       },

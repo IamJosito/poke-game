@@ -3,6 +3,7 @@ import { TranslationKey } from '../i18n/translations';
 import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
 import { PokemonType } from '../models/pokemon-detail.model';
+import { Earnings } from '../models/wallet.model';
 import { Rarity } from '../Minigames/rarity';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
 
@@ -141,7 +142,14 @@ export type WildView = {
   types: PokemonType[];
   level: number;
   /** Only when it was caught; `copy` is which one of its species, or null when it was not kept */
-  caught?: { rarity: Rarity; isNew: boolean; copy: number | null; full: boolean };
+  caught?: {
+    rarity: Rarity;
+    isNew: boolean;
+    copy: number | null;
+    full: boolean;
+    /** What the capture paid */
+    earned: Earnings;
+  };
 };
 
 export type ResultView = {

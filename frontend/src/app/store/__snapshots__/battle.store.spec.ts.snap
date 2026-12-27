@@ -4,6 +4,7 @@ exports[`BattleStore > moves the wallet only once the battle is settled 1`] = `
 [
   [
     {
+      "earned": undefined,
       "wallet": undefined,
     },
   ],

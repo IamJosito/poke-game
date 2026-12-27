@@ -239,7 +239,7 @@ class BattleRepository(
 
     /**
      * Plays [action] on that battle, which must be at [version]. A ball thrown is spent, whatever comes of
-     * it, and with a catch the copy is kept as any other capture, but for no money. The berries eaten in it are gone
+     * it, and with a catch the copy is kept and paid as any other capture. The berries eaten in it are gone
      * at once, and back as soon as they are had back. When it ends, the experience, levels and
      * evolutions of the team, the money, the reputation, the rare items and the streak are saved in the same
      * transaction, with what was taken from a wild Pokémon, paid at the [prices] of now when the
@@ -301,7 +301,8 @@ class BattleRepository(
             if (result.state.outcome == Outcome.CAUGHT) {
                 val ranked = checkNotNull(result.state.rules.catching).ranked
                 val wild = result.state.rival.current.pokemon
-                caught = keepCatch(userId, wild, ranked, result.state.itemOfCaught(), prices)
+                val ball = (action as? Action.ThrowBall)?.ball
+                caught = keepCatch(userId, wild, ranked, result.state.itemOfCaught(), prices, clock.instant(), ball)
             }
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)

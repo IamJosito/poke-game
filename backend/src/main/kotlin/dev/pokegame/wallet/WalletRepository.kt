@@ -105,11 +105,12 @@ private fun balanceOf(userId: Long): Money = Wallets
     ?: Money()
 
 /**
- * Pays a story capture. The bonus of the first capture of a species is paid only when its row
+ * Pays a capture, with the minigames or in a battle. The bonus of the first capture of a species is paid only when its row
  * could be added, so it never comes twice, not even after releasing every copy. The berry the
- * user has working at [now], as the server keeps it, can make it pay more. Inside a transaction only.
+ * user has working at [now], as the server keeps it, and the throw effect of the [ball] it was caught
+ * with can make it pay more. Inside a transaction only.
  */
-fun payStoryCapture(
+fun payCapture(
     userId: Long,
     pokemonId: Int,
     shiny: Boolean,

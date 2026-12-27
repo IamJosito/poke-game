@@ -12,6 +12,7 @@ import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { ToastService } from '../shared/Toast/toast.service';
 import { battleOf, memberOf } from '../testing/battle';
 import { copyOf } from '../testing/captures';
+import { WalletStore } from '../store/wallet.store';
 import { finishAnimations } from '../testing/game-speed';
 import { snapshotHtml } from '../testing/html';
 import { inventoryOf } from '../testing/inventory';
@@ -48,6 +49,15 @@ function wildBattle(changes: Partial<Battle> = {}, rival: Parameters<typeof memb
 }
 
 const ENDED = { version: 2, phase: 'ENDED' } as const;
+/** A rare one never caught before, with the berry and an effect on the ball */
+const EARNED = {
+  pokedollars: 3875,
+  shinyTokens: 0,
+  firstCaptureBonus: 500,
+  berryBonus: 900,
+  effectBonus: 675,
+  rarity: 'rare',
+} as const;
 const WALLET = { pokedollars: 500, shinyTokens: 0 };
 
 const thrown = (caught: boolean, shakes: number): BattleEvent => ({
@@ -322,7 +332,11 @@ describe('BattleComponent against a wild Pokémon', () => {
     ['a wide screen', false],
     ['a phone', true],
   ])('ends with the wild one caught, on %s', async (_, phone) => {
-    const { throwBall, answer, find, animator, director, http } = await started({ phone });
+    const { fixture, throwBall, answer, find, animator, director, http } = await started({
+      phone,
+    });
+    const paid = vi.fn();
+    TestBed.inject(WalletStore).earned.subscribe(paid);
 
     await answer(await throwBall(), {
       events: [
@@ -337,11 +351,24 @@ describe('BattleComponent against a wild Pokémon', () => {
         quantity: 1,
         reputationGained: 22,
         heldItem: { id: 'leftovers', money: null },
+        earned: EARNED,
       },
     });
 
     expect(animator.celebrate).toHaveBeenCalled();
     expect(director.menu()).toBe('over');
+    // The header follows without a reload, and its receipt breaks the money down
+    expect(TestBed.inject(WalletStore).wallet()).toEqual(WALLET);
+    expect(paid).toHaveBeenCalledExactlyOnceWith(EARNED);
+    expect(find('[data-cell="money"]')!.textContent).toContain('+₽3,875');
+    // On phones there is no wallet to show it under
+    expect(find('[data-receipt]') !== null).toBe(phone);
+    if (phone) {
+      expect(find('[data-receipt-line="effect"]')!.textContent).toContain('+₽675');
+      find('[data-close-receipt]')!.click();
+      await settle(fixture);
+      expect(find('[data-receipt]')).toBeNull();
+    }
     expect(find('[data-stamp]')!.textContent).toBe('Caught!');
     expect(find('[data-rarity]')!.textContent).toBe('Rare');
     expect(find('[data-flee]')).toBeNull();
@@ -360,9 +387,16 @@ describe('BattleComponent against a wild Pokémon', () => {
       events,
       battle,
       wallet: WALLET,
-      caught: { copy: null, quantity: 2, reputationGained: 11, heldItem: null },
+      caught: {
+        copy: null,
+        quantity: 2,
+        reputationGained: 11,
+        heldItem: null,
+        earned: { ...EARNED, shinyTokens: 1 },
+      },
     });
     expect(first.find('[data-cell="copy"]')!.textContent).toContain('Boxes full');
+    expect(first.find('[data-cell="money"]')!.textContent).toContain('+₽3,875 · +1 ✦');
     expect(first.find('[data-cell="pokedex"]')!.textContent).toContain('Registered');
     TestBed.resetTestingModule();
 
@@ -376,10 +410,36 @@ describe('BattleComponent against a wild Pokémon', () => {
         quantity: 3,
         reputationGained: 11,
         heldItem: { id: 'leftovers', money: 10_000 },
+        earned: { pokedollars: 1800, shinyTokens: 0, firstCaptureBonus: 0, rarity: 'rare' },
       },
     });
     expect(second.find('[data-cell="copy"]')!.textContent).toContain('no. 3');
+    // What the repeated item paid is told apart
+    expect(second.find('[data-cell="money"]')!.textContent).toMatch(/\+₽1,800$/);
     expect(second.find('[data-berries]')!.textContent).toContain('repeated');
+  });
+
+  it('does not break down a catch without any bonus, nor pay a unique one already owned', async () => {
+    const { throwBall, answer, find, fixture } = await started({ phone: true });
+    const paid = vi.fn();
+    TestBed.inject(WalletStore).earned.subscribe(paid);
+    await answer(await throwBall(), {
+      events: [thrown(true, 3), { type: 'end', outcome: 'CAUGHT' }],
+      battle: wildBattle({ ...ENDED, outcome: 'CAUGHT' }),
+      wallet: WALLET,
+      caught: {
+        copy: null,
+        quantity: 1,
+        reputationGained: 0,
+        heldItem: null,
+        earned: { pokedollars: 0, shinyTokens: 0, firstCaptureBonus: 0, rarity: null },
+      },
+    });
+    await settle(fixture);
+
+    expect(find('[data-cell="money"]')!.textContent).toMatch(/\+₽0$/);
+    expect(find('[data-receipt]')).toBeNull();
+    expect(paid).not.toHaveBeenCalled();
   });
 
   it('says that one knocked out can no longer be caught, without any money', async () => {
@@ -400,6 +460,7 @@ describe('BattleComponent against a wild Pokémon', () => {
     });
 
     expect(find('[data-caught]')).toBeNull();
+    expect(find('[data-cell="money"]')).toBeNull();
     expect(snapshotHtml(find('app-wild-result')!)).toMatchSnapshot();
     expect(find<HTMLAnchorElement>('[data-exit]')!.getAttribute('href')).toBe('/battles/wild');
   });

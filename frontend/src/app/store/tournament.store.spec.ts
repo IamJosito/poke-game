@@ -10,11 +10,7 @@ import { TournamentStore } from './tournament.store';
 describe('TournamentStore', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup({
-    loggedIn = true,
-    loaded = true,
-    played = null as number | null,
-  } = {}) {
+  async function setup({ loggedIn = true, loaded = true, played = null as number | null } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],

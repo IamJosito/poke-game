@@ -243,8 +243,9 @@ export const BattleStore = signalStore(
         const battle = await ask(() => firstValueFrom(store._service.startTournament()));
         patchState(store, { battle });
         if (battle) {
-          tournamentKnown();
+          // Before asking for it: what is noted here goes over an answer that was on its way
           store._tournaments.fighting();
+          tournamentKnown();
         }
         return battle;
       },

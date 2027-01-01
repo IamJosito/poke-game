@@ -175,11 +175,15 @@ class SavedTeamRoutesTest {
         team(ash, "2")
         val battle = postJson("/api/battles", """{"mode":"story"}""", ash)
         assertEquals(201, battle.status.value)
+        val team = battle.bodyAsText().substringAfter(""""player":""").substringBefore(""""moves"""")
+        assertContains(team, """"pokemonId":1,""")
 
         assertTrue(use(ash, 0).startsWith("200 "))
 
         assertTrue(places(ash).startsWith("1=T0"))
-        assertEquals(200, client.get("/api/battles/current?mode=story") { bearerAuth(ash) }.status.value)
+        // The battle started goes on with the copy it began with, Bulbasaur, not with the new team
+        assertContains(client.get("/api/battles/current?mode=story") { bearerAuth(ash) }.bodyAsText(), team)
+        assertEquals("2", copyIdsOfTheBattle(db))
     }
 
     @Test
@@ -249,6 +253,13 @@ class SavedTeamRoutesTest {
         db.unlock("saved-teams")
 
         assertEquals(empty, list(ash))
+    }
+
+    private fun copyIdsOfTheBattle(db: DataSource) = db.connection.use {
+        it.createStatement().executeQuery("SELECT copy_ids FROM battles").run {
+            next()
+            getString(1)
+        }
     }
 
     private suspend fun ApplicationTestBuilder.players(vararg names: String) = names.map { registerAndGetToken(it) }

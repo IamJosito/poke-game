@@ -12,7 +12,8 @@ export type DailyGiftStatus = {
 
 export type ClaimedGift = {
   itemId: string;
-  rarity: ItemRarity;
+  /** `special` is the Rare Candy */
+  rarity: ItemRarity | 'special';
   /** What was paid as the account already had the item; null when it is new */
   money: number | null;
   wallet: Wallet;

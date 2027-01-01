@@ -1,5 +1,6 @@
 package dev.pokegame.database
 
+import dev.pokegame.gyms.Gyms
 import dev.pokegame.support.startMigratedPostgres
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
@@ -565,6 +566,36 @@ class MigrationTest {
             assertEquals(
                 listOf("""[{"level": 5, "shiny": false, "quantity": 1, "pokemonId": 4}, {"itemId": "amulet-coin", "quantity": 1}]"""),
                 database.queryRows("SELECT resources FROM starting_batch"),
+            )
+        }
+    }
+
+    @Test
+    fun `who claimed levels or won medals before the Rare Candy gets them, once`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("63").load().migrate()
+            database.execute(
+                "INSERT INTO users (username, password_hash, email_hash) VALUES ('ash', 'x', 'a'), ('brock', 'x', 'b'), ('gary', 'x', 'c')",
+                // 1 for the level 5 and for the 15, 3 for the 10
+                "INSERT INTO reputation_reward_claims VALUES (1, 4, now()), (1, 5, now()), (1, 10, now()), (1, 15, now())",
+                // Two leaders of one medal give it once; the same medal of the hard league is another one
+                "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) VALUES (1, 'normal', 'brock', now()), " +
+                    "(1, 'normal', 'falkner', now()), (1, 'normal', 'misty', now()), (1, 'hard', 'brock', now())",
+                "INSERT INTO reputation_reward_claims VALUES (3, 4, now())",
+            )
+            // Every leader of the game gives its medal
+            val leaders = Gyms.load().leaders
+            database.execute(
+                "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) SELECT 2, 'normal', unnest(ARRAY[" +
+                    leaders.joinToString { "'${it.id}'" } + "]), now()",
+            )
+
+            migrate(database)
+
+            assertEquals(
+                listOf("1|rare-candy|11", "2|rare-candy|16"),
+                database.queryRows("SELECT user_id || '|' || item_id || '|' || quantity FROM inventory_items ORDER BY user_id"),
             )
         }
     }

@@ -407,7 +407,8 @@
     "common": "Común",
     "uncommon": "Poco común",
     "rare": "Raro",
-    "legendary": "Legendario"
+    "legendary": "Legendario",
+    "special": "Especial"
   },
   "detail": {
     "looks": "Aspecto en cada generación",
@@ -1083,7 +1084,7 @@
     "effects": "Efectos",
     "music": "Música",
     "objects": "Objetos",
-    "objectRule": "Cada objeto se compra una sola vez y es para siempre.",
+    "objectRule": "Lo que compres va a la Mochila.",
     "notBought": "Sin comprar",
     "objectsLoading": "Cargando los objetos...",
     "captureBerries": "Para la captura",
@@ -1781,7 +1782,8 @@
     "effect": "Efectos",
     "soundStyle": "Música",
     "held-item": "Objetos",
-    "duplicate": "Si sale repetido"
+    "duplicate": "Si sale repetido",
+    "item": "Consumibles"
   },
   "training": {
     "heading": "Zona de entrenamiento",
@@ -3537,5 +3539,47 @@
     "exp-share": "Los que no han combatido ganan la mitad de experiencia.",
     "lucky-egg": "Todo el equipo gana un 50 % más de experiencia.",
     "amulet-coin": "El dinero del combate se dobla, también con amigos."
+  },
+  "candy": {
+    "name": "Caramelo Raro",
+    "description": "Sube un nivel al Pokémon que elijas.",
+    "use": "Usar",
+    "title": "Usar Caramelo Raro",
+    "have": "Tienes ×{count}",
+    "left": "Te quedan ×{count}",
+    "where": "De dónde",
+    "team": "Equipo",
+    "box": "Caja",
+    "boxN": "Caja {box}",
+    "previousBox": "Caja anterior",
+    "nextBox": "Caja siguiente",
+    "level": "Nv. {level}",
+    "maxLevel": "Nv. 100 · Máximo",
+    "trading": "En un intercambio",
+    "farm": "En la Granja",
+    "daycare": "En la Guardería",
+    "battle": "En un combate",
+    "emptyTeam": "No tienes ningún Pokémon en el equipo.",
+    "emptyBox": "Esta caja está vacía.",
+    "quantity": "Cantidad de caramelos",
+    "fewer": "Quitar uno",
+    "more": "Añadir uno",
+    "max": "Máx.",
+    "willEvolve": "Evolucionará a {name}.",
+    "willEvolveOne": "Evolucionará.",
+    "useOne": "Usar 1 caramelo",
+    "useMany": "Usar {count} caramelos",
+    "levelUpTitle": "¡Sube de nivel!",
+    "levelUp": "¡{name} ha subido de nivel!",
+    "evolved": "¡{name} ha evolucionado a {into}!",
+    "shed": "{name} ha aparecido en tu Caja.",
+    "another": "Usar otro",
+    "done": "Listo",
+    "errorWorking": "Ese Pokémon está ocupado.",
+    "errorReserved": "Ese Pokémon está en un intercambio.",
+    "errorBattle": "Ese Pokémon está en un combate.",
+    "errorMaxLevel": "Ese Pokémon no puede subir tantos niveles.",
+    "errorNotEnough": "No te quedan tantos caramelos.",
+    "errorFailed": "No se ha podido usar. Inténtalo de nuevo."
   }
 }

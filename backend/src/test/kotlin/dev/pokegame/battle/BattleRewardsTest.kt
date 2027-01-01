@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.captures.evolvedAbility
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.battle.BattleEvent.Ended
 import dev.pokegame.battle.BattleEvent.Evolved

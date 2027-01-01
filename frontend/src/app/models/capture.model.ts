@@ -73,6 +73,8 @@ export type PokemonCopy = {
   working?: boolean;
   /** In a trade or a gift a friend has not answered: as a protected one, and it cannot be used */
   reserved?: boolean;
+  /** Working because it is at the daycare, not on the farm */
+  atDaycare?: boolean;
   level: number;
   experience: number;
   experienceToNext: number;

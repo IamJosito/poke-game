@@ -27,6 +27,7 @@ const MIN_PRICE: Record<PriceType, number> = { buy: 1, sell: 0 };
 const KINDS: readonly PriceKind[] = [
   'ball',
   'berry',
+  'item',
   'held-item',
   'material',
   'recipe',

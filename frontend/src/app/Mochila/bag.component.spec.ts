@@ -14,6 +14,7 @@ import { WALLET_URL } from '../services/wallet.service';
 import { ToastService } from '../shared/Toast/toast.service';
 import { GlobalItemId } from '../models/global-item.model';
 import { GLOBAL_ITEMS_URL } from '../services/global-item.service';
+import { candiesOf, flushCandies } from '../testing/candy';
 import { flushGlobalItems, globalItemsOf } from '../testing/global-items';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
@@ -683,6 +684,32 @@ describe('BagComponent', () => {
       const { rows, main } = await others([]);
 
       expect(rows()).toEqual([]);
+      expect(snapshotHtml(main())).toMatchSnapshot();
+    });
+
+    it('lists the Rare Candies first, with how many there are, and opens their dialog', async () => {
+      const { rows, main, http, fixture, element } = await others(['exp-share']);
+      await flushCandies(http, candiesOf({ quantity: 8 }));
+      await fixture.whenStable();
+
+      expect(rows()).toEqual(['rare-candy', 'exp-share']);
+      expect(snapshotHtml(main())).toMatchSnapshot();
+
+      element.querySelector<HTMLElement>('[data-use-candy]')!.click();
+      await fixture.whenStable();
+      expect(element.querySelector('app-candy-dialog')).not.toBeNull();
+      await flushCandies(http, candiesOf({ quantity: 8 }));
+      element.querySelector<HTMLElement>('app-candy-dialog [data-cancel]')!.click();
+      await fixture.whenStable();
+      expect(element.querySelector('app-candy-dialog')).toBeNull();
+    });
+
+    it('has no hint about the whole team with candies alone', async () => {
+      const { rows, main, http, fixture } = await others([]);
+      await flushCandies(http, candiesOf({ quantity: 1 }));
+      await fixture.whenStable();
+
+      expect(rows()).toEqual(['rare-candy']);
       expect(snapshotHtml(main())).toMatchSnapshot();
     });
 

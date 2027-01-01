@@ -16,6 +16,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { HeldItem, isHeldBerry, loadHeldItems } from '../catalog/held-items';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
+import { CANDY_IMAGE, RARE_CANDY } from '../models/candy.model';
 import { ITEM_MAX, ItemKind, stacks } from '../models/inventory.model';
 import { CardLayout, SoundStyleId, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
@@ -29,6 +30,7 @@ import { CALM_MOTION } from '../shared/reduced-motion';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
+import { CandyStore } from '../store/candy.store';
 import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { PriceStore } from '../store/price.store';
@@ -157,6 +159,7 @@ export class ShopComponent {
   private readonly prices = inject(PriceStore);
   private readonly effects = inject(EffectStore);
   private readonly heldItems = inject(HeldItemStore);
+  private readonly candies = inject(CandyStore);
   private readonly names = inject(HeldItemNames);
   protected readonly auth = inject(AuthStore);
   protected readonly trainer = inject(TrainerStore);
@@ -401,8 +404,11 @@ export class ShopComponent {
     this.theme.stopTrying();
   }
 
-  /** Units of a ball or a berry the trainer has */
+  /** Units of a ball, a berry or an item the trainer has */
   protected unitsOf(kind: ItemKind, id: string): number {
+    if (kind === 'item') {
+      return this.candies.quantity();
+    }
     if (kind === 'ball') {
       return this.inventory.balls().get(id) ?? 0;
     }
@@ -472,6 +478,9 @@ export class ShopComponent {
         .some(({ kind }) => kind === 'card-style' || kind === 'theme' || kind === 'soundStyle');
       if (this.cart.lines().some(({ kind }) => kind === 'effect')) {
         void this.effects.load();
+      }
+      if (this.cart.lines().some(({ kind }) => kind === 'item')) {
+        void this.candies.load();
       }
       // The bag shows them at once
       if (this.cart.lines().some(({ kind }) => kind === 'held-item' || kind === 'berry')) {
@@ -565,6 +574,17 @@ export class ShopComponent {
         price,
         image: berrySpriteUrl(id),
         detail: berryEffectText(berry, this.languageService),
+        layout: null,
+      };
+    }
+    if (kind === 'item') {
+      return {
+        kind,
+        id,
+        name: this.languageService.translate('candy.name'),
+        price,
+        image: CANDY_IMAGE,
+        detail: null,
         layout: null,
       };
     }

@@ -99,6 +99,7 @@ class GymBattleRoutesTest {
         assertEquals(before + 1000, money(database))
         assertEquals(40, won["reputation"]!!.jsonObject.int("points"))
         assertEquals(listOf("rock-gem"), database.strings("SELECT item_id FROM held_items"))
+        assertEquals("2", candies(database))
         val league = gyms(ash)
         assertEquals("[1]", league["medals"].toString())
         assertEquals(listOf(true, true, false), league.tiers().take(3).map { it.string("open").toBoolean() })
@@ -113,6 +114,8 @@ class GymBattleRoutesTest {
             repeated["gym"].toString(),
         )
         assertEquals(before + 1022, money(database))
+        // The medal is won once, and so are its candies
+        assertEquals("2", candies(database))
         assertEquals(40, repeated["reputation"]!!.jsonObject.int("points"))
         database.run("UPDATE pokemon_copies SET level = 20")
         assertEquals(HttpStatusCode.Created, start(ash, "misty", team).status)
@@ -133,6 +136,7 @@ class GymBattleRoutesTest {
             won["gym"].toString(),
         )
         assertEquals("[1]", gyms(ash)["medals"].toString())
+        assertEquals("0", candies(database))
     }
 
     @Test
@@ -369,6 +373,10 @@ class GymBattleRoutesTest {
     private fun JsonObject.members(side: String) = (this[side]!!.jsonObject["members"] as JsonArray).map { it.jsonObject }
 
     private fun JsonObject.rewards() = (this["events"] as JsonArray).map { it.jsonObject }.single { it.string("type") == "rewards" }
+
+    private fun candies(database: DataSource) = database.strings(
+        "SELECT coalesce(sum(quantity), 0) FROM inventory_items WHERE item_id = 'rare-candy'",
+    ).single()
 
     private fun money(database: DataSource) =
         database.strings("SELECT coalesce(sum(pokedollars), 0) FROM wallets").single().toLong()

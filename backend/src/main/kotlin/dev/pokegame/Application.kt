@@ -22,6 +22,8 @@ import dev.pokegame.battle.BattleZones
 import dev.pokegame.battle.ZoneRepository
 import dev.pokegame.battle.battleRoutes
 import dev.pokegame.battle.zoneRoutes
+import dev.pokegame.candy.CandyRepository
+import dev.pokegame.candy.candyRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
 import dev.pokegame.captures.EncounterRepository
@@ -194,6 +196,7 @@ fun Application.configureApi(
         captureRoutes(CaptureRepository(database), sessions, wallets, prices)
         encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
+        candyRoutes(CandyRepository(database, random), sessions)
         dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)

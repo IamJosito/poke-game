@@ -79,7 +79,7 @@ class DailyGiftRoutesTest {
         // Twice the first of the uncommon ones, which is not a berry
         val item = GIFT_POOL.getValue(ItemRarity.UNCOMMON).first { !HeldItemCatalog.isBerry(it.id) }
         val index = GIFT_POOL.getValue(ItemRarity.UNCOMMON).indexOf(item)
-        withApi(clock, random = Rolls(70, index, 70, index)) { database ->
+        withApi(clock, random = Rolls(60, index, 60, index)) { database ->
             val ash = registerAndGetToken("ash")
             val before = claim(ash).jsonObject()["wallet"] as JsonObject
             clock.advance(Duration.ofDays(1))
@@ -96,7 +96,7 @@ class DailyGiftRoutesTest {
     @Test
     fun `a repeated rare item is paid a fixed amount`() {
         val clock = lateClock()
-        withApi(clock, random = Rolls(97, 0, 97, 0)) {
+        withApi(clock, random = Rolls(87, 0, 87, 0)) {
             val ash = registerAndGetToken("ash")
             claim(ash)
             clock.advance(Duration.ofDays(1))

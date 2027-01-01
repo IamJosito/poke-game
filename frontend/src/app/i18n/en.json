@@ -407,7 +407,8 @@
     "common": "Common",
     "uncommon": "Uncommon",
     "rare": "Rare",
-    "legendary": "Legendary"
+    "legendary": "Legendary",
+    "special": "Special"
   },
   "detail": {
     "looks": "Look in each generation",
@@ -1083,7 +1084,7 @@
     "effects": "Effects",
     "music": "Music",
     "objects": "Items",
-    "objectRule": "Each item is bought only once and is yours forever.",
+    "objectRule": "What you buy goes to your Bag.",
     "notBought": "Not bought",
     "objectsLoading": "Loading the items...",
     "captureBerries": "For catching",
@@ -1781,7 +1782,8 @@
     "effect": "Effects",
     "soundStyle": "Music",
     "held-item": "Items",
-    "duplicate": "If it comes repeated"
+    "duplicate": "If it comes repeated",
+    "item": "Consumables"
   },
   "training": {
     "heading": "Training zone",
@@ -3537,5 +3539,47 @@
     "exp-share": "Those that have not fought get half the experience.",
     "lucky-egg": "The whole team earns 50% more experience.",
     "amulet-coin": "Battle money is doubled, with friends too."
+  },
+  "candy": {
+    "name": "Rare Candy",
+    "description": "Raises the Pokémon you pick by one level.",
+    "use": "Use",
+    "title": "Use Rare Candy",
+    "have": "You have ×{count}",
+    "left": "×{count} left",
+    "where": "From where",
+    "team": "Team",
+    "box": "Box",
+    "boxN": "Box {box}",
+    "previousBox": "Previous box",
+    "nextBox": "Next box",
+    "level": "Lv. {level}",
+    "maxLevel": "Lv. 100 · Max",
+    "trading": "In a trade",
+    "farm": "On the Farm",
+    "daycare": "At the Daycare",
+    "battle": "In a battle",
+    "emptyTeam": "You have no Pokémon in your team.",
+    "emptyBox": "This box is empty.",
+    "quantity": "Number of candies",
+    "fewer": "Remove one",
+    "more": "Add one",
+    "max": "Max",
+    "willEvolve": "It will evolve into {name}.",
+    "willEvolveOne": "It will evolve.",
+    "useOne": "Use 1 candy",
+    "useMany": "Use {count} candies",
+    "levelUpTitle": "Level up!",
+    "levelUp": "{name} grew a level!",
+    "evolved": "{name} evolved into {into}!",
+    "shed": "{name} appeared in your Box.",
+    "another": "Use another",
+    "done": "Done",
+    "errorWorking": "That Pokémon is busy.",
+    "errorReserved": "That Pokémon is in a trade.",
+    "errorBattle": "That Pokémon is in a battle.",
+    "errorMaxLevel": "That Pokémon cannot go up that many levels.",
+    "errorNotEnough": "You don't have that many candies.",
+    "errorFailed": "It could not be used. Try again."
   }
 }

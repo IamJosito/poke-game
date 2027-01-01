@@ -260,6 +260,13 @@ fun dropBattle(userId: Long) {
     Battles.deleteWhere { Battles.userId eq userId }
 }
 
+/** The copies of the user in a battle that waits halfway, whatever its mode. Inside a transaction only. */
+fun battlingCopiesOf(userId: Long): Set<Long> = Battles.select(Battles.state, Battles.copyIds)
+    .where { Battles.userId eq userId }
+    .filter { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
+    .flatMap { row -> row[Battles.copyIds].split(',').filter(String::isNotEmpty).map(String::toLong) }
+    .toSet()
+
 /** Whether the user has a battle of that [mode] and [difficulty] halfway. Inside a transaction only. */
 fun battleWaits(userId: Long, mode: BattleMode, difficulty: GymDifficulty): Boolean = Battles.select(Battles.state)
     .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) and (Battles.difficulty eq difficulty.id) }

@@ -75,6 +75,7 @@ class DaycareRoutesTest {
         )
         assertEquals(left, daycare(ash))
         assertEquals(listOf(true, true), copiesOf(ash).map { it.bool("working") })
+        assertEquals(listOf(true, true), copiesOf(ash).map { it.bool("atDaycare") })
 
         database.readyAll()
         assertTrue(""""stage":"ready","wins":4,"needed":4""" in daycare(ash))
@@ -84,6 +85,7 @@ class DaycareRoutesTest {
         assertEquals(NO_PAIR, takeBack(ash, id))
         assertEquals(NO_PAIR, takeBack(ash, "nope"))
         assertEquals(listOf(false, false), copiesOf(ash).map { it.bool("working") })
+        assertEquals(listOf(false, false), copiesOf(ash).map { it.bool("atDaycare") })
     }
 
     @Test
@@ -126,7 +128,7 @@ class DaycareRoutesTest {
         assertEquals(BUSY, leave(ash, second, ditto))
         assertTrue(postJson("/api/idle/farm/workers", """{"copyIds":[$ditto]}""", ash).describe().startsWith("409 "))
         assertEquals(
-            """409 {"error":"A Pokémon working on the farm cannot join the team"}""",
+            """409 {"error":"A Pokémon on the farm or at the daycare cannot join the team"}""",
             putInTeam(ash, ditto),
         )
         assertTrue(postJson("/api/captures/copies/release", """{"copyIds":[$ditto]}""", ash).describe().startsWith("409 "))

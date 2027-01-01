@@ -152,7 +152,7 @@
               }
               @if (shown.copy.working) {
                 <span class="absolute left-0 top-0" data-testid="preview-working">
-                  <app-work-badge class="h-5 w-5" />
+                  <app-work-badge class="h-5 w-5" [daycare]="!!shown.copy.atDaycare" />
                 </span>
               }
               @if (isLocked(shown.copy)) {
@@ -329,13 +329,15 @@
                   [attr.aria-pressed]="selecting() ? isSelected(copy) : null"
                   [disabled]="isReleasing(copy)"
                   [attr.aria-label]="
-                    (copy.working
-                      ? 'box.copyLabelWorking'
-                      : copy.reserved
-                        ? 'box.copyLabelReserved'
-                        : copy.protected
-                          ? 'box.copyLabelProtected'
-                          : 'box.copyLabel'
+                    (copy.atDaycare
+                      ? 'box.copyLabelAtDaycare'
+                      : copy.working
+                        ? 'box.copyLabelWorking'
+                        : copy.reserved
+                          ? 'box.copyLabelReserved'
+                          : copy.protected
+                            ? 'box.copyLabelProtected'
+                            : 'box.copyLabel'
                     )
                       | translate
                         : {
@@ -367,7 +369,7 @@
                     </span>
                   } @else if (copy.working) {
                     <span class="pg-tl" data-testid="working">
-                      <app-work-badge class="h-[13px] w-[13px]" />
+                      <app-work-badge class="h-[13px] w-[13px]" [daycare]="!!copy.atDaycare" />
                     </span>
                   }
                   @if (isLocked(copy)) {
@@ -543,13 +545,15 @@
               class="!min-h-11 disabled:cursor-not-allowed disabled:opacity-40"
               [disabled]="copy.working || copy.reserved || teamCount() >= teamSize"
               [attr.title]="
-                copy.working
-                  ? ('box.teamWorking' | translate)
-                  : copy.reserved
-                    ? ('box.reserved' | translate)
-                    : teamCount() >= teamSize
-                      ? ('box.teamFull' | translate)
-                      : null
+                copy.atDaycare
+                  ? ('box.teamAtDaycare' | translate)
+                  : copy.working
+                    ? ('box.teamWorking' | translate)
+                    : copy.reserved
+                      ? ('box.reserved' | translate)
+                      : teamCount() >= teamSize
+                        ? ('box.teamFull' | translate)
+                        : null
               "
               (click)="joinTeam(copy)"
               data-testid="menu-join-team"
@@ -582,15 +586,17 @@
             class="!min-h-11 text-[#a81c32] disabled:cursor-not-allowed disabled:opacity-40"
             [disabled]="isLocked(copy) || copy.working || captureStore.leavesNone([copy])"
             [attr.title]="
-              copy.working
-                ? ('box.releaseWorking' | translate)
-                : copy.reserved
-                  ? ('box.reserved' | translate)
-                  : copy.protected
-                    ? ('box.releaseLocked' | translate)
-                    : captureStore.leavesNone([copy])
-                      ? ('box.releaseLast' | translate)
-                      : null
+              copy.atDaycare
+                ? ('box.releaseAtDaycare' | translate)
+                : copy.working
+                  ? ('box.releaseWorking' | translate)
+                  : copy.reserved
+                    ? ('box.reserved' | translate)
+                    : copy.protected
+                      ? ('box.releaseLocked' | translate)
+                      : captureStore.leavesNone([copy])
+                        ? ('box.releaseLast' | translate)
+                        : null
             "
             (click)="askToRelease(copy)"
             data-release

@@ -109,7 +109,7 @@ class TeamRoutesTest {
         import(ash, listOf(25, 1))
         assertTrue(hire(ash, 1).startsWith("200 "))
 
-        assertEquals("""409 {"error":"A Pokémon working on the farm cannot join the team"}""", team(ash, "[2,1]"))
+        assertEquals("""409 {"error":"A Pokémon on the farm or at the daycare cannot join the team"}""", team(ash, "[2,1]"))
         assertEquals("1=1:0 2=1:1", places(ash))
 
         team(ash, "[2]")

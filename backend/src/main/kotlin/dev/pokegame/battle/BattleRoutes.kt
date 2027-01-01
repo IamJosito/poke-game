@@ -499,7 +499,7 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
         StartResult.LevelTooLow ->
             respondCoded(HttpStatusCode.Conflict, "A Pokémon does not reach the level needed", "LEVEL_TOO_LOW")
         StartResult.CopyWorking ->
-            respondCoded(HttpStatusCode.Conflict, "A Pokémon is working on the farm", "COPY_WORKING")
+            respondCoded(HttpStatusCode.Conflict, "A Pokémon is on the farm or at the daycare", "COPY_WORKING")
         StartResult.CopyReserved -> respondCoded(
             HttpStatusCode.Conflict,
             "That Pokémon waits for the answer of a friend or fights one",

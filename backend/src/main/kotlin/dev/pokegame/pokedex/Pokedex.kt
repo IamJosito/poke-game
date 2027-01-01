@@ -74,6 +74,10 @@ data class Species(
     val weight: Int,
     val genderRate: Int,
     val growthRate: String,
+    /** Those it shares with the species it can breed with; `no-eggs` for those that breed with none */
+    val eggGroups: List<String>,
+    /** The cycles its egg takes to hatch in the official games */
+    val hatchCounter: Int,
     val evolution: Evolution? = null,
     /** In some official game, also into a species that is not in this one */
     val evolves: Boolean = false,
@@ -147,6 +151,9 @@ private data class PokedexData(
 const val MIN_WILD_LEVEL = 2
 
 const val MAX_LEVEL = 100
+
+/** The level of one that hatches from an egg, below those of the wild ones */
+const val HATCH_LEVEL = 1
 
 /** Levels an evolution by happiness, or by a condition, needs on top of the lowest one of the species before */
 private const val EVOLUTION_LEVELS = 10

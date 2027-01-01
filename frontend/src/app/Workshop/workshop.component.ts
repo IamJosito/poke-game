@@ -22,7 +22,7 @@ import { AuthStore } from '../store/auth.store';
 import { GlobalItemStore } from '../store/global-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { WorkshopStore } from '../store/workshop.store';
-import { globalItemImage } from '../Mochila/GlobalItems/global-item-image';
+import { globalItemImage } from '../Mochila/OtherItems/global-item-image';
 import { ItemPictureComponent } from '../Mochila/ItemPicture/item-picture';
 import {
   clearSlot,

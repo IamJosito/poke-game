@@ -663,7 +663,7 @@ describe('BagComponent', () => {
         switchOf(id).click();
         await screen.fixture.whenStable();
       };
-      const main = () => screen.element.querySelector<HTMLElement>('app-global-items')!;
+      const main = () => screen.element.querySelector<HTMLElement>('app-other-items')!;
       return { ...screen, switchOf, flip, main };
     }
 
@@ -737,7 +737,7 @@ describe('BagComponent', () => {
       await settle();
       await fixture.whenStable();
 
-      element.querySelector<HTMLElement>('app-global-items [data-retry]')!.click();
+      element.querySelector<HTMLElement>('app-other-items [data-retry]')!.click();
       await flushGlobalItems(http, globalItemsOf(['exp-share']));
       await fixture.whenStable();
 

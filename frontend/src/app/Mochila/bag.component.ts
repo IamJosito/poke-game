@@ -58,7 +58,7 @@ import {
 } from '../Workshop/workshop-items';
 import { BagTeamComponent } from './BagTeam/bag-team';
 import { EquipDialogComponent } from './EquipDialog/equip-dialog';
-import { GlobalItemsComponent } from './GlobalItems/global-items';
+import { OtherItemsComponent } from './OtherItems/other-items';
 import { ItemPictureComponent, PictureKind } from './ItemPicture/item-picture';
 
 export type BagSection = 'materials' | 'balls' | 'berries' | 'objects' | 'keys' | 'others';
@@ -117,7 +117,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
     BagTeamComponent,
     ConfirmDialogComponent,
     EquipDialogComponent,
-    GlobalItemsComponent,
+    OtherItemsComponent,
     HeldItemFiltersComponent,
     HeldItemIconComponent,
     HeldItemSlotComponent,

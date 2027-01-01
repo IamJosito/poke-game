@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import type { TranslationKey } from '../../i18n/translations';
 import { ballSpriteUrl, BALLS } from '../../Minigames/CircleCatch/balls/ball-catalog';
-import { globalItemImage } from '../../Mochila/GlobalItems/global-item-image';
+import { globalItemImage } from '../../Mochila/OtherItems/global-item-image';
 import { ItemPictureComponent } from '../../Mochila/ItemPicture/item-picture';
 import { LanguageService } from '../../services/language.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';

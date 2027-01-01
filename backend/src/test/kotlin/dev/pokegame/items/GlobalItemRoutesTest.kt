@@ -91,6 +91,20 @@ class GlobalItemRoutesTest {
     }
 
     @Test
+    fun `an admin cannot give the Exp Share, which only comes from the Workshop, and a reset takes it`() = withApi { db ->
+        val ash = admin(db)
+        val item = """{"itemId":"exp-share","quantity":1,"operation":"give"}"""
+        assertContains(postJson("/api/admin/users/1/items", item, ash).describe(), "400 ")
+        val batch = """{"operation":"give","resources":[{"itemId":"exp-share","quantity":1}]}"""
+        assertContains(postJson("/api/admin/users/1/batch", batch, ash).describe(), "400 ")
+        assertEquals(listed(none, none, none), globals(ash))
+
+        give(db, "exp-share")
+        assertContains(postJson("/api/admin/me/lock-all", "", ash).describe(), "204")
+        assertEquals(listed(none, none, none), globals(ash))
+    }
+
+    @Test
     fun `nobody can hold one, not even from the admin panel`() = withApi { db ->
         val ash = admin(db)
         db.run(copyInTeam(1, 25, "static"))

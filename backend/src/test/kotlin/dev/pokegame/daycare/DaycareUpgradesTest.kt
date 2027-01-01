@@ -307,9 +307,12 @@ class DaycareUpgradesTest {
             give(ash, *(pool - missing).toIntArray())
             take(ash)
             assertEquals(listOf("$missing"), database.strings("SELECT species_id FROM mystery_eggs"))
+            // The Pokédex completed with the egg on its way: it keeps the species it already had
+            give(ash, missing)
+            database.wins(hatchBattles(missing))
+            assertTrue(open(ash).startsWith("200 "))
 
             database.run("DELETE FROM mystery_eggs")
-            give(ash, missing)
             assertEquals(egg("complete"), mystery(daycare(ash)))
             assertEquals(refused("No species of an egg is missing", "NOTHING_MISSING"), take(ash))
         }

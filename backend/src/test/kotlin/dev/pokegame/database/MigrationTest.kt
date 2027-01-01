@@ -265,6 +265,10 @@ class MigrationTest {
                 set_icons.path character varying not null
                 set_icons.content_type character varying not null
                 set_icons.bytes bytea not null
+                shiny_token_claims.user_id bigint not null
+                shiny_token_claims.source character varying not null
+                shiny_token_claims.period character varying not null
+                shiny_token_claims.claimed_at timestamp with time zone not null
                 shiny_upgrades.user_id bigint not null
                 shiny_upgrades.upgrade_id character varying not null
                 shiny_upgrades.bought_at timestamp with time zone not null
@@ -304,6 +308,10 @@ class MigrationTest {
                 wallets.user_id bigint not null
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null
+                weekly_mission_progress.user_id bigint not null
+                weekly_mission_progress.mission character varying not null
+                weekly_mission_progress.week character varying not null
+                weekly_mission_progress.progress integer not null
             """.trimIndent(), postgres.postgresDatabase.describeSchema())
         }
     }

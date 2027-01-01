@@ -47,19 +47,19 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 
 ## Arcade and gathering
 
-| Endpoint                                                       | Description                    |
-| -------------------------------------------------------------- | ------------------------------ |
-| `POST /arcade/games` · `/captures` · `/escapes` · `/finish`    | Play an arcade game            |
-| `GET /arcade/ranking`                                          | The best players of a minigame |
-| `GET /idle/farm` · `POST /idle/farm/collect`                   | The apricorn farm              |
-| `POST /idle/farm/trees/{slot}/collect`                         | Collect one tree               |
-| `POST /idle/farm/workers` · `DELETE /idle/farm/workers/{id}`   | Which Pokémon work in the farm |
-| `GET /idle/mine`                                               | The mine                       |
-| `POST` · `DELETE /idle/mine/expedition` · `POST …/hits`        | Dig in the mine                |
-| `PUT /idle/mine/pickaxe` · `POST /idle/mine/pickaxes/{id}/buy` | Choose or buy a pickaxe        |
+| Endpoint                                                       | Description                     |
+| -------------------------------------------------------------- | ------------------------------- |
+| `POST /arcade/games` · `/captures` · `/escapes` · `/finish`    | Play an arcade game             |
+| `GET /arcade/ranking`                                          | The best players of a minigame  |
+| `GET /idle/farm` · `POST /idle/farm/collect`                   | The apricorn farm               |
+| `POST /idle/farm/trees/{slot}/collect`                         | Collect one tree                |
+| `POST /idle/farm/workers` · `DELETE /idle/farm/workers/{id}`   | Which Pokémon work in the farm  |
+| `GET /idle/mine`                                               | The mine                        |
+| `POST` · `DELETE /idle/mine/expedition` · `POST …/hits`        | Dig in the mine                 |
+| `PUT /idle/mine/pickaxe` · `POST /idle/mine/pickaxes/{id}/buy` | Choose or buy a pickaxe         |
 | `GET /daycare`                                                 | The daycare: places and couples |
-| `POST /daycare/pairs` · `DELETE /daycare/pairs/{id}`           | Leave a couple or take it back |
-| `POST /daycare/pairs/{id}/hatch`                               | Open a ready egg               |
+| `POST /daycare/pairs` · `DELETE /daycare/pairs/{id}`           | Leave a couple or take it back  |
+| `POST /daycare/pairs/{id}/hatch`                               | Open a ready egg                |
 
 The daycare gives `slots` (the couples that fit now), `maxSlots` and `pairs`, each with its `parents`, its `stage`
 (`breeding`, `incubating` or `ready`) and `wins` of `needed`; what will hatch is not told. Every battle won, in any mode,
@@ -82,6 +82,7 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 | `POST /inventory/throws` · `/berries` · `/rescue` · `/discard` | Use or throw away an item                 |
 | `GET /shiny-shop`                                              | Every upgrade, those owned and the tokens |
 | `POST /shiny-shop/{id}/buy`                                    | Buy an upgrade with shiny tokens          |
+| `GET /shiny-tokens`                                            | The missions of the week                  |
 | `GET /workshop` · `POST /workshop/craft`                       | The workshop and its recipes              |
 | `POST /workshop/recipes/{id}/unlock`                           | Unlock a recipe                           |
 | `GET` · `PUT /workshop/throws`                                 | The throw effect of each Poké Ball        |
@@ -92,6 +93,16 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 `GET /shiny-shop` answers `upgrades` (`id`, `group`, `price`, `available`), `owned` and `shinyTokens`. Buying
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
+
+Besides catching shinies and the reputation, shiny tokens come from these, which the server pays by itself:
+
+- Once: each medal (1, or 2 in hard), being Champion (5 in each difficulty) and every 100 species in the Pokédex (3,
+  up to 600). What an account had already earned is paid the next time its wallet or the shop is read.
+- Every week, from Monday 00:00 in Spain: the first Random Tournament won (1) and three missions (1 each): catching
+  30 wild Pokémon, winning 20 battles against trainers and hatching 3 eggs.
+
+`GET /shiny-tokens` answers `missions` (`id`: `catch-wild`, `beat-trainers` or `hatch-eggs`; `progress`, `goal` and
+`tokens`).
 
 ## Friends
 

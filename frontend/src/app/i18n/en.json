@@ -1017,6 +1017,7 @@
     "starterOk": "Thanks!"
   },
   "shinyShop": {
+    "howToEarn": "How to get tokens",
     "title": "Shiny token shop",
     "subtitle": "One-of-a-kind upgrades. Bought once, yours forever.",
     "tokens": "Shiny tokens: {count}",
@@ -1046,6 +1047,35 @@
     "alreadyOwned": "You already have this upgrade.",
     "notAvailable": "This upgrade cannot be bought now.",
     "failed": "The purchase failed. Try again."
+  },
+  "shinyEarn": {
+    "title": "How to get tokens",
+    "missionsTitle": "Missions of the week",
+    "resets": "They reset on Monday",
+    "catch-wild": "Catch {goal} wild Pokémon",
+    "beat-trainers": "Win {goal} battles against trainers",
+    "hatch-eggs": "Hatch {goal} eggs",
+    "plusOne": "+1 token",
+    "done": "Done",
+    "progress": "{progress} of {goal}",
+    "othersTitle": "These give tokens too",
+    "shiny": "Each shiny caught",
+    "tournament": "Winning the Random Tournament",
+    "medals": "Medals in normal",
+    "hardMedals": "Medals in hard",
+    "champion": "Being Champion, in normal and in hard",
+    "species": "Every 100 species in the Pokédex",
+    "reputation": "Reputation, from level 60",
+    "one": "1",
+    "perMedal": "1 per medal",
+    "twoPerMedal": "2 per medal",
+    "fiveEach": "5 each",
+    "threeUpTo": "3, up to 18",
+    "inTotal": "18 in total",
+    "always": "Always",
+    "weekly": "Every week",
+    "once": "Once",
+    "failedLoad": "The missions could not be loaded."
   },
   "shinyGroups": {
     "all": "All",

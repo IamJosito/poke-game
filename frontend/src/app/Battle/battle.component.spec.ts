@@ -14,6 +14,7 @@ import { PHONE_SCREEN } from '../shared/phone-screen';
 import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
+import { FeedbackService } from '../shared/Feedback/feedback.service';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -951,6 +952,76 @@ describe('BattleComponent', () => {
     expect(element.querySelector('app-stats-card')).toBeNull();
     expect(element.querySelector('app-evolution-layer')).toBeNull();
     expect(element.querySelector<HTMLButtonElement>('[data-again]')!.disabled).toBe(false);
+  });
+
+  it('gives experience and levels to one on the bench without touching the one out', async () => {
+    const { turn, messages, element, director } = await started();
+    const after = battleOf({ version: 2 });
+    after.player.members[1] = {
+      ...after.player.members[1],
+      level: 15,
+      experience: 10,
+      experienceToNext: 90,
+      maxHp: 41,
+      hp: 41,
+    };
+    const exp = vi.spyOn(director.exp, 'set');
+    const float = vi.spyOn(TestBed.inject(FeedbackService), 'float');
+    const showStats = vi.spyOn(director.stats, 'set');
+
+    await turn(
+      [
+        { type: 'experience', index: 1, amount: 120, level: 15, experience: 10 },
+        { type: 'levelUp', index: 1, level: 15, before: statsOf(20), after: statsOf(23) },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(exp).not.toHaveBeenCalled();
+    expect(float).not.toHaveBeenCalled();
+    expect(showStats).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'level', subtitle: expect.stringContaining('#25') }),
+    );
+    expect(element.querySelector('.mebox')!.textContent).toContain('15');
+    expect(director.exp()).toBe(85);
+  });
+
+  it('keeps the experience of one on the bench for when it comes out', async () => {
+    const { turn, director } = await started();
+    const after = battleOf({ version: 2 });
+    after.player.active = 1;
+    after.player.members[1] = { ...after.player.members[1], experience: 25, experienceToNext: 75 };
+
+    await turn(
+      [
+        { type: 'experience', index: 1, amount: 40, level: 14, experience: 25 },
+        { type: 'switch', side: 'PLAYER', from: 0, to: 1 },
+      ],
+      after,
+    );
+
+    expect(director.exp()).toBe(25);
+  });
+
+  it('evolves one on the bench once the battle is over', async () => {
+    const { turn, messages, director } = await started();
+    const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' });
+
+    await turn(
+      [
+        { type: 'fainted', side: 'RIVAL' },
+        { type: 'experience', index: 0, amount: 5, level: 15, experience: 90 },
+        { type: 'experience', index: 1, amount: 100, level: 15, experience: 4 },
+        { type: 'levelUp', index: 1, level: 15, before: statsOf(20), after: statsOf(22) },
+        { type: 'evolution', index: 1, from: 25, to: 26, before: statsOf(22), after: statsOf(26) },
+        { type: 'end', outcome: 'WON' },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(director.menu()).toBe('over');
   });
 
   it('tells what a Pokémon leaves behind on evolving, right after it', async () => {

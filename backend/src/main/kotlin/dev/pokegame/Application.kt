@@ -176,7 +176,7 @@ fun Application.configureApi(
     val users = UserRepository(database)
     val wallets = WalletRepository(database)
     val farms = FarmRepository(database, clock, harvest, shinyCatalog)
-    val mines = MineRepository(database, clock, catalog = shinyCatalog)
+    val mines = MineRepository(database, clock, random, shinyCatalog)
     val inventories = InventoryRepository(database, clock, shinyCatalog, farms::collectByItself)
     val heldItems = HeldItemRepository(database)
     val admins = AdminRepository(database, clock, noticeHub)

@@ -8,6 +8,7 @@ import dev.pokegame.captures.newPokemon
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
+import dev.pokegame.daycare.daycareSlotsOf
 import dev.pokegame.friends.LiveTimes
 import dev.pokegame.idle.Farm
 import io.ktor.client.request.bearerAuth
@@ -49,6 +50,7 @@ fun withApi(
     liveTimes: LiveTimes = LiveTimes(),
     random: Random = Random.Default,
     shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
+    daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -68,6 +70,7 @@ fun withApi(
                         random,
                         liveTimes = liveTimes,
                         shinyCatalog = shinyCatalog,
+                        daycareSlots = daycareSlots,
                     )
                 }
                 block(dataSource)

@@ -71,6 +71,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `users/` | Entrenador (`TrainerRoutes.kt`) y usuarios |
 | `workshop/` | `/api/workshop` (+ `craft`, `recipes/{ballId}/unlock`, `throws` GET/PUT: efecto de lanzamiento por Poké Ball) |
 | `effects/` | `/api/effects` (efectos ya vistos) |
+| `daycare/` | `/api/daycare` (+ `pairs`, `pairs/{id}`, `pairs/{id}/hatch`; solo con cuenta): quién cría con quién y qué nace en `Breeding.kt` (espejo de `catalog/breeding.ts`), las cifras en `DaycareRules.kt`, la herencia en `Inheritance.kt` y las parejas y huevos en `DaycareRepository.kt` (tablas `daycare_pairs` y `daycare_eggs`; lo que nace se decide al dejar el huevo; `daycareSlotsOf`, las plazas; `advanceDaycare`, que cuenta cada combate ganado, llamado desde `BattleRepository.play` y `FriendBattleRepository.finish`). Los padres cuentan como ocupados en `workingCopiesOf`, con los de la granja |
 | `idle/` | `/api/idle/farm` (+ `workers`, `trees/{slot}/collect`, `collect`), `/api/idle/mine` (+ `expedition`, `expedition/hits`, `pickaxe`, `pickaxes/{pickaxe}/buy`) |
 | `admin/` | `/api/admin` (+ `users`, `users/{id}/{money,items,pokemon,batch,reset,role}`, con GET en `items` para los objetos equipables de la cuenta, `history`, `confirm`, `me/...`), `/api/admin/sets`, `/api/admin/starting-batch`, `/api/tester/sets`, `/api/set-icons/{id}` |
 | `prices/` | `/api/prices`, `/api/admin/prices` |
@@ -81,7 +82,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V61__add_shiny_upgrades.sql`; la V60 es del regalo diario). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V62__add_daycare.sql`; la V60 es del regalo diario). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

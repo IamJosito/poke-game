@@ -15,6 +15,7 @@ import dev.pokegame.gyms.LEAGUE_BATTLES
 import dev.pokegame.gyms.LeagueRivalResponse
 import dev.pokegame.gyms.gymDifficulty
 import dev.pokegame.gyms.toResponse
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.ItemGain
 import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
@@ -220,6 +221,8 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentBattleResponse? = null,
     /** Normal or hard, only of a gym or of the league */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gymDifficulty: String? = null,
+    /** The global items of the player, as they were when it started */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val globalItems: List<GlobalItem> = emptyList(),
 )
 
 /** Who a battle of the tournament is against, by their [index] in it; [woman] as in `/api/tournament` */
@@ -622,6 +625,7 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
         TournamentBattleResponse(it.round, TournamentRivalResponse(it.rival, it.name, category, it.woman))
     },
     gymDifficulty = state.rules.gymDifficulty.id.takeIf { leader != null || leagueRival != null },
+    globalItems = state.rules.globalItems?.get(SideId.PLAYER).orEmpty().sorted(),
 )
 
 /** The Pokémon lent for the tournament, as they start each battle */

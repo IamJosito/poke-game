@@ -1,0 +1,103 @@
+// On a wide screen the title goes beside six columns; on a phone, over two
+app-team-experience {
+  .tx-head {
+    flex-shrink: 0;
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+  }
+
+  ul {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    min-width: 0;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  li.tx-out {
+    opacity: 0.62;
+  }
+
+  .tx-who {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    img {
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    div {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.1;
+    }
+
+    b {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+
+    span {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .pg-bar {
+    height: 9px;
+  }
+
+  .tx-gain {
+    display: block;
+    text-align: right;
+    font-size: 14px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pg-gd app-team-experience .tx-head {
+  width: 110px;
+}
+
+.pg-gm app-team-experience {
+  .tx-head h2 {
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  ul {
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    align-content: start;
+  }
+
+  // Three rows fill the block; fewer stay together under the title
+  ul:has(li:nth-child(5)) {
+    align-content: space-between;
+  }
+
+  li {
+    padding: 2px 8px;
+  }
+}

@@ -920,12 +920,12 @@
     "en": "Ogerpon: Rock type and +20% damage"
   },
   "lucky-egg": {
-    "es": "Gana un 50 % más de experiencia",
-    "en": "Earns 50% more experience"
+    "es": "Equipo: +50 % de EXP. Se activa en la Mochila",
+    "en": "Team: +50% EXP. Turn it on in the Bag"
   },
   "amulet-coin": {
-    "es": "Dobla el dinero del combate",
-    "en": "Doubles the money of the battle"
+    "es": "Equipo: doble dinero. Se activa en la Mochila",
+    "en": "Team: double money. Turn it on in the Bag"
   },
   "everstone": {
     "es": "Evita que evolucione",

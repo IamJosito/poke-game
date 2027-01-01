@@ -82,6 +82,7 @@ import {
 } from './ongoing-battle';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
+import { TeamExperienceComponent } from './team-experience';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
 import { TournamentResultComponent } from './tournament-result';
@@ -138,6 +139,7 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     BattleSayComponent,
     TeamDialogComponent,
     StatsCardComponent,
+    TeamExperienceComponent,
     ResultCardComponent,
     LeagueVictoryComponent,
     LeaveDialogComponent,

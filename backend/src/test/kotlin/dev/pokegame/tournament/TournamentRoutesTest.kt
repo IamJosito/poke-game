@@ -62,7 +62,7 @@ class TournamentRoutesTest {
     fun `it opens with the 8 medals, and tells the rewards before that`() = withApi { database ->
         val ash = trainer(database, medals = 7)
         val closed = """409 {"error":"Win the 8 medals first","code":"TOURNAMENT_CLOSED"}"""
-        val rewards = """"rewards":{"rounds":[100,140,190],"win":{"money":370,"reputation":150,"item":{"id":null,"money":null}}}"""
+        val rewards = """"rewards":{"rounds":[100,140,190],"win":{"money":370,"reputation":225,"item":{"id":null,"money":null}}}"""
 
         assertEquals("""200 {"open":false,"medals":7,$rewards,"run":null}""", get(ash).describe())
         assertEquals(closed, enter(ash).describe())
@@ -148,17 +148,37 @@ class TournamentRoutesTest {
         assertTrue(item.string("id") in HeldItemCatalog.RARE_IDS)
         assertEquals(JsonNull, item["money"])
         assertEquals(listOf(item.string("id")), database.strings("SELECT item_id FROM held_items"))
-        assertEquals("""{"type":"rewards","reputation":150,"money":370}""", turn.list("events").single { it.string("type") == "rewards" }.toString())
+        // 150 by 2, the multiplier of the streak of 4 against trainers
+        assertEquals("""{"type":"rewards","reputation":300,"money":370}""", turn.list("events").single { it.string("type") == "rewards" }.toString())
         assertEquals(start + 800, money(database))
         assertEquals(before, UNTOUCHED.map { database.strings(it) })
         assertEquals(pokedex, client.get("/api/captures") { bearerAuth(ash) }.describe())
         val standing = get(ash).jsonObject()
         assertEquals(JsonNull, standing["run"])
-        assertEquals(25, standing["rewards"]!!.jsonObject["win"]!!.jsonObject.int("reputation"))
+        assertEquals(50, standing["rewards"]!!.jsonObject["win"]!!.jsonObject.int("reputation"))
         assertEquals(HttpStatusCode.Conflict, turn(ash, last).status)
         assertEquals(NO_TOURNAMENT, next(ash).describe())
 
         assertNotEquals(team, enter(ash).jsonObject()["team"])
+    }
+
+    @Test
+    fun `winning it is multiplied by the streak against trainers, as the prize told`() = withApi { database ->
+        val ash = trainer(database, streak = 6)
+        fun JsonObject.prize() = getValue("rewards").jsonObject.getValue("win").jsonObject.int("reputation")
+        // 150 by 2.5
+        assertEquals(375, get(ash).jsonObject().prize())
+        enter(ash)
+        repeat(3) { win(ash, database) }
+
+        val last = next(ash).jsonObject()
+        database.almostWon()
+        val champion = turn(ash, last).jsonObject()
+
+        val rewards = champion.list("events").single { it.string("type") == "rewards" }
+        assertEquals(375, rewards.int("reputation"))
+        assertEquals("""{"multiplier":25,"streak":6,"tierUp":false}""", champion["reputationBoost"].toString())
+        assertEquals(listOf("6"), database.strings("SELECT battle_streak FROM reputation"))
     }
 
     @Test
@@ -280,7 +300,7 @@ class TournamentRoutesTest {
         database.run("INSERT INTO tournament_wins (user_id, times) SELECT id, 3 FROM users")
         val start = money(database)
         assertEquals(
-            """{"money":370,"reputation":25,"item":{"id":null,"money":200}}""",
+            """{"money":370,"reputation":38,"item":{"id":null,"money":200}}""",
             get(ash).jsonObject()["rewards"]!!.jsonObject["win"].toString(),
         )
         enter(ash)

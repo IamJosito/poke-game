@@ -312,6 +312,7 @@ data class AbandonResponse(
  * reputation it gave, the item it held and what the capture [earned], which leaves out what was paid for that
  * item
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CaughtResponse(
     val copy: CopyResponse?,
@@ -319,7 +320,7 @@ data class CaughtResponse(
     val reputationGained: Int,
     val heldItem: CaughtItemResponse?,
     val earned: EarningsResponse,
-    val reputationBoost: ReputationBoost?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
 )
 
 /**

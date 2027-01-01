@@ -422,6 +422,36 @@ describe('BattleComponent against a wild Pokémon', () => {
     expect(second.find('[data-berries]')!.textContent).toContain('repeated');
   });
 
+  it('tells the multiplier of a catch and the tag of the tier it has reached', async () => {
+    const screen = await started();
+    let pill = '';
+    const set = screen.director.result.set.bind(screen.director.result);
+    screen.director.result.set = (result) => {
+      set(result);
+      TestBed.tick();
+      TestBed.tick();
+      pill ||= screen.find('[data-tier-pill]')?.textContent ?? '';
+    };
+    await screen.answer(await screen.throwBall(), {
+      events: [thrown(true, 3), { type: 'end', outcome: 'CAUGHT' }],
+      battle: wildBattle({ ...ENDED, outcome: 'CAUGHT' }),
+      wallet: WALLET,
+      caught: {
+        copy: copyOf({ pokemonId: 2 }),
+        quantity: 1,
+        reputationGained: 20,
+        reputationBoost: { multiplier: 20, streak: 3, tierUp: true },
+        heldItem: null,
+        earned: EARNED,
+      },
+    });
+
+    const cell = screen.find('[data-cell="reputation"]')!;
+    expect(cell.textContent!.replace(/\s+/g, ' ')).toContain('Reputation ×2');
+    expect(cell.textContent).toContain('+20 REP');
+    expect(pill).toContain('Streak of 3 · Reputation ×2');
+  });
+
   it('does not break down a catch without any bonus, nor pay a unique one already owned', async () => {
     const { throwBall, answer, find, fixture } = await started({ phone: true });
     const paid = vi.fn();

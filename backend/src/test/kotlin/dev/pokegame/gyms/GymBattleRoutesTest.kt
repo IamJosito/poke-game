@@ -62,7 +62,7 @@ class GymBattleRoutesTest {
         assertEquals(List(8) { 5 }, tiers.map { it.leaders().size })
         assertEquals(
             """{"id":"brock","type":"rock","region":"kanto","minLevel":11,"maxLevel":14,"requiredLevel":11,"teamSize":6,""" +
-                """"beaten":false,"firstReward":{"money":1000,"reputation":40,"item":{"id":"rock-gem","money":null}},""" +
+                """"beaten":false,"firstReward":{"money":1000,"reputation":60,"item":{"id":"rock-gem","money":null}},""" +
                 """"repeatReward":{"money":22,"reputation":0,"item":null}}""",
             tiers.first().leaders()[2].toString(),
         )
@@ -90,14 +90,14 @@ class GymBattleRoutesTest {
         assertEquals("WON", won["battle"]!!.jsonObject.string("outcome"))
         assertEquals("brock", won["battle"]!!.jsonObject.string("leader"))
         assertEquals(
-            """{"firstWin":true,"medal":1,"opened":2,"reward":{"money":1000,"reputation":40,""" +
+            """{"firstWin":true,"medal":1,"opened":2,"reward":{"money":1000,"reputation":60,""" +
                 """"item":{"id":"rock-gem","money":null}},"allMedals":false,"difficulty":"normal"}""",
             won["gym"].toString(),
         )
-        assertEquals("""{"type":"rewards","reputation":40,"money":1000}""", won.rewards().toString())
+        assertEquals("""{"type":"rewards","reputation":60,"money":1000}""", won.rewards().toString())
         assertFalse("rare" in won)
         assertEquals(before + 1000, money(database))
-        assertEquals(40, won["reputation"]!!.jsonObject.int("points"))
+        assertEquals(60, won["reputation"]!!.jsonObject.int("points"))
         assertEquals(listOf("rock-gem"), database.strings("SELECT item_id FROM held_items"))
         val league = gyms(ash)
         assertEquals("[1]", league["medals"].toString())
@@ -113,7 +113,7 @@ class GymBattleRoutesTest {
             repeated["gym"].toString(),
         )
         assertEquals(before + 1022, money(database))
-        assertEquals(40, repeated["reputation"]!!.jsonObject.int("points"))
+        assertEquals(60, repeated["reputation"]!!.jsonObject.int("points"))
         database.run("UPDATE pokemon_copies SET level = 20")
         assertEquals(HttpStatusCode.Created, start(ash, "misty", team).status)
     }
@@ -128,7 +128,7 @@ class GymBattleRoutesTest {
 
         // The item was already owned, so half of what it costs is paid
         assertEquals(
-            """{"firstWin":true,"medal":null,"opened":null,"reward":{"money":1000,"reputation":40,""" +
+            """{"firstWin":true,"medal":null,"opened":null,"reward":{"money":1000,"reputation":60,""" +
                 """"item":{"id":"steel-gem","money":1500}},"allMedals":false,"difficulty":"normal"}""",
             won["gym"].toString(),
         )
@@ -149,6 +149,35 @@ class GymBattleRoutesTest {
         val second = win(ash, database, "marlon")["gym"]!!.jsonObject
         assertEquals("true", second.string("firstWin"))
         assertEquals("false", second.string("allMedals"))
+    }
+
+    @Test
+    fun `a win is multiplied by the streak against trainers, which it neither adds to nor ends, and passes several levels`() =
+        withApi { database ->
+            val ash = trainer(database, streak = 10)
+            // What the list tells is what the win gives
+            assertEquals(120, gyms(ash).tiers().first().leaders()[2]["firstReward"]!!.jsonObject.int("reputation"))
+            database.run("UPDATE reputation SET points = 99")
+
+            val won = win(ash, database, "brock")
+
+            assertEquals(120, won["gym"]!!.jsonObject["reward"]!!.jsonObject.int("reputation"))
+            assertEquals(120, won.rewards().int("reputation"))
+            assertEquals("""{"multiplier":30,"streak":10,"tierUp":false}""", won["reputationBoost"].toString())
+            // 99 and 120 are the 100 of the level 1, the 110 of the 2 and 9 more
+            assertEquals("""{"level":3,"points":9,"next":120}""", won["reputation"].toString())
+            assertEquals(listOf("10"), database.strings("SELECT battle_streak FROM reputation"))
+        }
+
+    @Test
+    fun `at the last level a win keeps nothing`() = withApi { database ->
+        val ash = trainer(database, streak = 20)
+        database.run("UPDATE reputation SET level = 100")
+
+        val won = win(ash, database, "brock")
+
+        assertEquals(160, won.rewards().int("reputation"))
+        assertEquals("""{"level":100,"points":0,"next":0}""", won["reputation"].toString())
     }
 
     @Test

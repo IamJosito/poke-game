@@ -107,6 +107,28 @@ describe('ArcadeStore', () => {
     http.verify();
   });
 
+  it('keeps what multiplied the last capture, until the next game', async () => {
+    const { store, http } = setup();
+    const boost = { multiplier: 20, streak: 3, tierUp: true };
+
+    const capture = store.registerCapture(25);
+    await new Promise((done) => setTimeout(done));
+    http.expectOne(`${ARCADE_URL}/captures`).flush({
+      score: END.score,
+      wallet: END.wallet,
+      earned: { pokedollars: 50, shinyTokens: 0 },
+      nextReward: 50,
+      personalBest: 3,
+      newRecord: false,
+      reputationBoost: boost,
+    });
+    await capture;
+    expect(store.boost()).toEqual(boost);
+
+    void store.startGame('circle');
+    expect(store.boost()).toBeNull();
+  });
+
   it('lets a guest play for nothing, asking the server for nothing', async () => {
     const { store, http } = setup({ session: false });
 

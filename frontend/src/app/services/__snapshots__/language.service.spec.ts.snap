@@ -3583,6 +3583,16 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "eggGroups.ditto: ",
   "eggGroups.dragon: ",
   "eggGroups.no-eggs: ",
+  "dailyGift.title: ",
+  "dailyGift.found: ",
+  "dailyGift.hint: ",
+  "dailyGift.open: ",
+  "dailyGift.stored: ",
+  "dailyGift.repeated: {money}",
+  "dailyGift.next: ",
+  "dailyGift.accept: ",
+  "dailyGift.failed: ",
+  "dailyGift.taken: ",
 ]
 `;
 

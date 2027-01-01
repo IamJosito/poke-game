@@ -75,6 +75,8 @@ class MigrationTest {
                 battles.state text not null
                 battles.run_wins integer not null
                 battles.difficulty character varying not null
+                daily_gifts.user_id bigint not null
+                daily_gifts.day date not null
                 daycare_eggs.pair_id bigint not null
                 daycare_eggs.hatchling text not null
                 daycare_eggs.wins integer not null

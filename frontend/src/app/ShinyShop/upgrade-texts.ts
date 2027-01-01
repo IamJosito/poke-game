@@ -6,6 +6,8 @@ export type UpgradeText = {
   /** What there is without it; null for what only the shop has */
   today: string | null;
   with: string;
+  /** The title once it is got, which in Spanish agrees with the name */
+  unlocked: string;
   /** What is said once it is got */
   done: string;
   /** What else to know before buying it */
@@ -27,6 +29,7 @@ export function upgradeText(language: LanguageService, id: string): UpgradeText 
     name: text('shinyNames'),
     today: optional('shinyToday'),
     with: text('shinyWith'),
+    unlocked: text('shinyUnlocked'),
     done: text('shinyDone'),
     note: optional('shinyNotes'),
   };

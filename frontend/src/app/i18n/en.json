@@ -1403,7 +1403,9 @@
     "equipped": "Held in battle",
     "equippedShort": "Held",
     "objectsFailed": "Your items could not be loaded.",
-    "noneInFilter": "You have no items of this family."
+    "noneInFilter": "You have no items of this family.",
+    "others": "Others",
+    "emptyOthers": "You have no team items"
   },
   "materials": {
     "red-apricorn": "Red Apricorn",
@@ -1472,7 +1474,6 @@
     "sectionBalls": "Poké Balls",
     "sectionItems": "Other items",
     "sectionAll": "All",
-    "noOtherRecipes": "There are no recipes for other items yet. They will come later.",
     "yield": "Gives ×{count} per craft",
     "fill": "Place",
     "fillNamed": "Place the materials of {name}",
@@ -1484,7 +1485,9 @@
     "noRecent": "You have not used any material yet. The last 3 will show up here.",
     "pickHint": "What you put on the table is not spent until you craft. Each tap adds one unit.",
     "pickNamed": "Add {name}, {count} left",
-    "tabs": "Workshop sections"
+    "tabs": "Workshop sections",
+    "onlyOnce": "It is only crafted once",
+    "owned": "You already have it"
   },
   "idle": {
     "heading": "Gathering",
@@ -2148,7 +2151,9 @@
     "tryAgain": "Try again",
     "levelFromTo": "Level {from} → {level}!",
     "levelUpFrom": "{name} grew from level {from} to {level}!",
-    "statsUpCapped": "still at level {level} in this battle"
+    "statsUpCapped": "still at level {level} in this battle",
+    "teamExperience": "Team experience",
+    "maxLevel": "Max level"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -3503,5 +3508,22 @@
     "sentOut": "{trainer} sent out {name}.",
     "withdraws": "{trainer} withdrew {name}.",
     "beaten": "You defeated {trainer}!"
+  },
+  "globalItems": {
+    "hint": "They count for the whole team without being held.",
+    "on": "On",
+    "off": "Off",
+    "failed": "The item could not be changed. Try again.",
+    "loadFailed": "Your items could not be loaded."
+  },
+  "globalItemNames": {
+    "exp-share": "Exp. Share",
+    "lucky-egg": "Lucky Egg",
+    "amulet-coin": "Amulet Coin"
+  },
+  "globalItemTexts": {
+    "exp-share": "Those that have not fought get half the experience.",
+    "lucky-egg": "The whole team earns 50% more experience.",
+    "amulet-coin": "Battle money is doubled, with friends too."
   }
 }

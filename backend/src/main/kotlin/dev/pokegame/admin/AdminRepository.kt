@@ -11,6 +11,7 @@ import dev.pokegame.captures.quantityOf
 import dev.pokegame.captures.addCopies
 import dev.pokegame.captures.releaseAllCopies
 import dev.pokegame.captures.removeCopies
+import dev.pokegame.daycare.clearDaycare
 import dev.pokegame.friends.cancelOffersOf
 import dev.pokegame.gyms.dropLeagueRun
 import dev.pokegame.idle.dismissWorkers
@@ -457,6 +458,7 @@ class AdminRepository(
             friends = cancelOffersOf(target.id)
             dismissWorkers(target.id, clock.instant())
             resetMine(target.id)
+            clearDaycare(target.id)
             releaseAllCopies(target.id)
             forgetStarter(target.id)
             forgetShinyUpgrades(target.id)

@@ -7,6 +7,7 @@ import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.daycare.advanceDaycare
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.reputationOf
@@ -120,6 +121,7 @@ class FriendBattleRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
+    private val shop: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /**
      * Holds the team of both for the battle of [room], and answers them as they are now. From here
@@ -166,7 +168,7 @@ class FriendBattleRepository(
             val won = userId == battle.winnerId
             val money = if (won) FriendBattleRewards.MONEY else 0
             val reputation = if (won) FriendBattleRewards.REPUTATION else 0
-            if (won) advanceDaycare(userId, random)
+            if (won) advanceDaycare(userId, random, shop)
             BattleGains(
                 money,
                 reputation,

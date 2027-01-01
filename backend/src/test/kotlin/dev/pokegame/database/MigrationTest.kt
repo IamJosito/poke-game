@@ -79,6 +79,7 @@ class MigrationTest {
                 daycare_eggs.hatchling text not null
                 daycare_eggs.wins integer not null
                 daycare_eggs.battles_needed integer not null
+                daycare_eggs.twin text null
                 daycare_pairs.id bigint not null
                 daycare_pairs.user_id bigint not null
                 daycare_pairs.slot integer not null
@@ -193,6 +194,11 @@ class MigrationTest {
                 mines.energy_at timestamp with time zone not null
                 mines.pickaxe_level integer not null
                 mines.equipped integer not null
+                mystery_eggs.user_id bigint not null
+                mystery_eggs.week character varying not null
+                mystery_eggs.taken integer not null
+                mystery_eggs.species_id integer null
+                mystery_eggs.wins integer not null
                 owned_cosmetics.user_id bigint not null
                 owned_cosmetics.cosmetic_id character varying not null
                 owned_cosmetics.bought_at timestamp with time zone not null

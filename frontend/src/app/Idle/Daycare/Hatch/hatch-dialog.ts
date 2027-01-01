@@ -15,7 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import { BoxPosition } from '../../../Box/box-position';
 import { CommonCatalog, loadCommonCatalog } from '../../../catalog/pokedex-catalog';
 import { TranslationKey } from '../../../i18n/translations';
-import { DaycarePair, Hatch } from '../../../models/daycare.model';
+import { DaycarePair, Hatch, Hatchling } from '../../../models/daycare.model';
 import { LanguageService } from '../../../services/language.service';
 import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
@@ -27,7 +27,24 @@ import { shinySpriteUrl, spriteUrl } from '../../../transformer/pokemon.transfor
 /** One trait of the hatchling and the name of the parent it comes from, if it does */
 type Trait = { label: TranslationKey; value: string; from: string | null };
 
-/** Opens a ready egg and presents what hatches, with what it inherited and from whom */
+/** Why an egg stays ready, by the code of the server */
+const PROBLEMS: Record<string, 'full' | 'twins'> = {
+  BOXES_FULL: 'full',
+  NO_ROOM_FOR_TWINS: 'twins',
+};
+
+/** One as the dialog presents it */
+type Newborn = {
+  copy: Hatchling['copy'];
+  name: string;
+  sprite: string;
+  traits: Trait[];
+};
+
+/**
+ * Opens a ready egg, of a couple or the mystery one, and presents what hatches: one, with what it
+ * inherited and from whom, or twins side by side
+ */
 @Component({
   selector: 'app-hatch-dialog',
   templateUrl: './hatch-dialog.html',
@@ -44,43 +61,67 @@ export class HatchDialogComponent {
   private readonly boxPosition = inject(BoxPosition);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  /** The couple as it was when asked, whose parents name where each trait comes from */
-  readonly pair = input.required<DaycarePair>();
+  /**
+   * The couple as it was when asked, whose parents name where each trait comes from; null for the
+   * mystery egg
+   */
+  readonly pair = input.required<DaycarePair | null>();
   readonly closed = output<void>();
 
   protected readonly busy = signal(false);
   protected readonly hatch = signal<Hatch | null>(null);
+  protected readonly problemTexts: Record<'full' | 'twins' | 'failed', TranslationKey> = {
+    full: 'daycare.boxesFull',
+    twins: 'daycare.twinsNoRoom',
+    failed: 'daycare.hatchFailed',
+  };
   /** Why the egg did not open */
-  protected readonly problem = signal<'full' | 'failed' | null>(null);
+  protected readonly problem = signal<'full' | 'twins' | 'failed' | null>(null);
   private readonly catalog = signal<CommonCatalog | null>(null);
 
   private readonly speciesName = (id: number): string =>
     this.pokemonStore.pokemons().find((pokemon) => pokemon.id === id)?.displayName ?? `#${id}`;
 
-  protected readonly name = computed(() => {
-    const born = this.hatch();
-    return born ? this.speciesName(born.copy.pokemonId) : '';
-  });
-
-  protected readonly sprite = computed(() => {
-    const born = this.hatch();
-    if (!born) {
-      return '';
+  /** What has hatched: one, or two of an egg of twins; none before it is opened */
+  protected readonly born = computed((): Newborn[] => {
+    const hatch = this.hatch();
+    if (!hatch) {
+      return [];
     }
-    const { pokemonId, shiny } = born.copy;
-    return shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId);
+    return [hatch, ...(hatch.twin ? [hatch.twin] : [])].map((one) => {
+      const { pokemonId, shiny } = one.copy;
+      return {
+        copy: one.copy,
+        name: this.speciesName(pokemonId),
+        sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
+        traits: this.traitsOf(one),
+      };
+    });
   });
 
-  protected readonly traits = computed((): Trait[] => {
-    const born = this.hatch();
+  protected readonly twins = computed(() => this.born().length > 1);
+
+  protected readonly newSpecies = computed(() => {
+    const hatch = this.hatch();
+    return !!hatch && (hatch.newSpecies || !!hatch.twin?.newSpecies);
+  });
+
+  protected readonly title = computed((): TranslationKey => {
+    if (!this.hatch()) {
+      return 'daycare.openEgg';
+    }
+    return this.twins() ? 'daycare.newborns' : 'daycare.newborn';
+  });
+
+  private traitsOf(born: Hatchling): Trait[] {
     const catalog = this.catalog();
-    if (!born || !catalog) {
+    if (!catalog) {
       return [];
     }
     const language = this.language();
     const { nature, ability } = born.copy;
     const from = (copyId: number | null) => {
-      const parent = this.pair().parents.find((one) => one.copyId === copyId);
+      const parent = this.pair()?.parents.find((one) => one.copyId === copyId);
       return parent ? (parent.nickname ?? this.speciesName(parent.pokemonId)) : null;
     };
     return [
@@ -100,7 +141,7 @@ export class HatchDialogComponent {
         from: from(copyId),
       })),
     ];
-  });
+  }
 
   constructor() {
     // Ahead of the answer, so the names are there with it. Without them the ids are shown
@@ -116,14 +157,15 @@ export class HatchDialogComponent {
     this.busy.set(true);
     this.problem.set(null);
     this.sound.play('shake');
-    const outcome = await this.daycare.hatch(this.pair().id);
+    const outcome = await this.daycare.hatch(this.pair()?.id ?? null);
     this.busy.set(false);
     if ('copy' in outcome) {
       this.hatch.set(outcome);
-      this.sound.play(outcome.copy.shiny ? 'shiny' : 'jRaro');
+      const shiny = outcome.copy.shiny || !!outcome.twin?.copy.shiny;
+      this.sound.play(shiny ? 'shiny' : 'jRaro');
     } else {
       this.sound.play('wrong');
-      this.problem.set(outcome.code === 'BOXES_FULL' ? 'full' : 'failed');
+      this.problem.set(PROBLEMS[outcome.code ?? ''] ?? 'failed');
     }
   }
 

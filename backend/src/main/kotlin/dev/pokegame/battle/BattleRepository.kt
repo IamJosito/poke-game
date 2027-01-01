@@ -14,6 +14,7 @@ import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.spendBerry
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.daycare.advanceDaycare
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.GymLeagues
@@ -273,6 +274,7 @@ class BattleRepository(
     private val tournament: Tournament,
     private val random: Random = Random.Default,
     private val clock: Clock = Clock.systemUTC(),
+    private val shop: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /**
      * Starts a battle with the team of the user, in the place of the one they had; leaving a story
@@ -662,7 +664,7 @@ class BattleRepository(
                 val paid = BattleEvent.Rewards(cup.reputation, cup.money)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
             }
-            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random)
+            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random, shop)
             val rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             if (result.state.outcome == Outcome.CAUGHT) {
                 val ranked = checkNotNull(result.state.rules.catching).ranked

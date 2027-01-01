@@ -3815,7 +3815,20 @@
     "from": "from {name}",
     "inBox": "It is in your Pokémon Box.",
     "seeInBox": "See in the Box",
-    "done": "Done"
+    "done": "Done",
+    "mysteryEgg": "Mystery egg",
+    "mysteryAvailable": "Available",
+    "mysteryMonday": "On Monday",
+    "mysteryComplete": "Complete",
+    "mysteryOffer": "One a week, of a species you are missing.",
+    "mysteryNext": "The next one arrives on Monday.",
+    "mysteryWait": "The next one arrives on Monday at 00:00.",
+    "mysteryNone": "You are missing no species that can hatch from an egg.",
+    "mysteryFailed": "The egg could not be taken",
+    "newborns": "New hatchlings",
+    "twinsBorn": "Twins have hatched!",
+    "twinsInBox": "Both are in your Pokémon Box.",
+    "twinsNoRoom": "They are twins and you need room for two. The egg stays ready: make room in the Box and open it again."
   },
   "breeding": {
     "title": "Breeding",

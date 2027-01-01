@@ -19,7 +19,7 @@
         {{ 'daycare.loading' | translate }}
       </p>
     } @else {
-      <p class="pg-mut m-0 max-md:text-[13px]">{{ 'daycare.intro' | translate }}</p>
+      <p class="pg-mut m-0 max-md:-order-2 max-md:text-[13px]">{{ 'daycare.intro' | translate }}</p>
       <ul class="m-0 grid list-none gap-3 p-0 md:grid-cols-3 md:gap-4">
         @for (place of places(); track place.slot) {
           <li class="flex flex-col" [attr.data-place]="place.slot">
@@ -73,6 +73,82 @@
           </li>
         }
       </ul>
+      @if (daycare.mysteryEgg(); as egg) {
+        <!-- After the couples on a wide screen and before them on a phone, as it is drawn -->
+        <section
+          class="pg-card flex h-[150px] shrink-0 flex-col justify-between gap-1.5 !px-3 !py-2.5 max-md:-order-1 md:h-[92px] md:flex-row md:items-center md:gap-4 md:!px-4 md:!py-2"
+          [attr.data-mystery]="egg.stage"
+          aria-labelledby="mystery-egg-title"
+        >
+          <div class="flex items-center gap-2.5 md:min-w-0 md:flex-1 md:gap-4">
+            <img
+              ngSrc="assets/items/egg.png"
+              alt=""
+              width="32"
+              height="32"
+              class="pg-pixel h-[52px] w-[52px] shrink-0 md:h-[68px] md:w-[68px]"
+              [class.grayscale]="egg.stage === 'waiting' || egg.stage === 'complete'"
+              [class.opacity-35]="egg.stage === 'waiting' || egg.stage === 'complete'"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2 md:justify-start">
+                <h2 id="mystery-egg-title" class="m-0 max-md:!text-[18px]">
+                  {{ 'daycare.mysteryEgg' | translate }}
+                </h2>
+                <span class="pg-tag" [class]="mysteryLooks[egg.stage].style">{{
+                  mysteryLooks[egg.stage].tag | translate
+                }}</span>
+              </div>
+              <p class="pg-mut m-0 max-md:text-[13px] max-md:leading-[1.2]">
+                {{ mysteryLooks[egg.stage].text | translate }}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 md:gap-4">
+            <div class="min-w-0 flex-1 md:w-[260px] md:flex-none">
+              @if (mysteryLooks[egg.stage].progress; as progress) {
+                <div class="mb-1 flex items-center justify-between gap-2 text-[13px] font-bold">
+                  <span>{{ progress | translate }}</span>
+                  <span class="tabular-nums">{{ egg.wins }} / {{ egg.needed }}</span>
+                </div>
+                <span
+                  class="pg-bar"
+                  [class.pg-gr]="egg.stage === 'ready'"
+                  role="img"
+                  [attr.aria-label]="
+                    'daycare.battles' | translate: { wins: egg.wins, needed: egg.needed }
+                  "
+                >
+                  <i [style.width.%]="(egg.wins / egg.needed) * 100"></i>
+                </span>
+              }
+            </div>
+            @if (mysteryLooks[egg.stage].progress) {
+              <button
+                type="button"
+                class="pg-btn !min-h-11 w-[130px] shrink-0 md:w-[150px]"
+                [disabled]="egg.stage !== 'ready' || busy()"
+                (click)="open('mystery')"
+                data-mystery-open
+                data-silent
+              >
+                {{ 'daycare.openEgg' | translate }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="pg-btn !min-h-11 w-[130px] shrink-0 md:w-[150px]"
+                [disabled]="egg.stage !== 'available' || busy()"
+                (click)="takeMysteryEgg()"
+                data-mystery-take
+                data-silent
+              >
+                {{ 'daycare.takeBack' | translate }}
+              </button>
+            }
+          </div>
+        </section>
+      }
     }
   </div>
 </app-screen>
@@ -187,6 +263,6 @@
   />
 }
 
-@if (opening(); as pair) {
-  <app-hatch-dialog [pair]="pair" (closed)="opening.set(null)" />
+@if (opening(); as egg) {
+  <app-hatch-dialog [pair]="pairOf(egg)" (closed)="opening.set(null)" />
 }

@@ -22,6 +22,8 @@ import dev.pokegame.battle.BattleZones
 import dev.pokegame.battle.ZoneRepository
 import dev.pokegame.battle.battleRoutes
 import dev.pokegame.battle.zoneRoutes
+import dev.pokegame.camp.CampRepository
+import dev.pokegame.camp.campRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
 import dev.pokegame.captures.EncounterRepository
@@ -171,7 +173,7 @@ fun Application.configureApi(
     val friendTeams = FriendTeamRepository(database)
     lateinit var liveBattles: LiveBattles
     val liveTrades = LiveTrades(friends, offers, noticeHub, this, liveTimes) { liveBattles.isFighting(it) }
-    val friendBattles = FriendBattleRepository(database, clock)
+    val friendBattles = FriendBattleRepository(database, clock, shinyCatalog)
     liveBattles = LiveBattles(friends, friendTeams, friendBattles, liveTrades, noticeHub, this, clock, random)
     val liveSessions = LiveSessions()
     tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
@@ -185,7 +187,7 @@ fun Application.configureApi(
     val zones = BattleZones.load()
     val gyms = GymLeagues.load()
     val tournament = Tournament.load()
-    val battles = BattleRepository(database, zones, gyms, tournament, random, clock)
+    val battles = BattleRepository(database, zones, gyms, tournament, random, clock, shinyCatalog)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -196,12 +198,12 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets, prices)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
+        encounterRoutes(EncounterRepository(database, clock, random, shinyCatalog), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
         dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
-        arcadeRoutes(ArcadeRepository(database), sessions)
+        arcadeRoutes(ArcadeRepository(database, shinyCatalog), sessions)
         reputationRoutes(
             ReputationRepository(database),
             ReputationRewardRepository(database, clock, random),
@@ -210,14 +212,15 @@ fun Application.configureApi(
             prices,
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
-        zoneRoutes(ZoneRepository(database, zones), zones, sessions)
-        gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
-        tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
+        zoneRoutes(ZoneRepository(database, zones, shinyCatalog), zones, sessions)
+        gymRoutes(GymRepository(database, gyms, shinyCatalog), battles, gyms, sessions)
+        tournamentRoutes(TournamentRepository(database, gyms, tournament, shinyCatalog), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions)
         shinyShopRoutes(ShinyShopRepository(database, clock), shinyCatalog, sessions)
+        campRoutes(CampRepository(database, shinyCatalog), sessions)
         heldItemRoutes(heldItems, sessions)
         globalItemRoutes(heldItems, sessions)
         shopRoutes(inventories, sessions, prices, clock)

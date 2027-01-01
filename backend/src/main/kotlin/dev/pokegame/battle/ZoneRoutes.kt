@@ -47,7 +47,7 @@ data class ZonesResponse(
 private fun BattleZones.toResponse(progress: ZoneProgress) = ZonesResponse(
     progress.reputationLevel,
     progress.streak,
-    streak.of(progress.streak),
+    progress.streakBonus,
     zones.map {
         ZoneResponse(
             it.id,

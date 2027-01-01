@@ -66,22 +66,22 @@ fun captureBoost(streak: Int, raised: Boolean = true): ReputationBoost {
 
 /**
  * The one place where the reputation earned is worked out, so what is shown is what is saved: [points] /
- * [divisor] times the multiplier, rounded up once. Without a [boost] nothing multiplies them. What else
- * adds to them, as a bonus on top, goes here, before the rounding.
+ * [divisor] times the multiplier, and [bonusPercent] more of that (the Fame of the shiny shop), rounded up once.
+ * Without a [boost] nothing multiplies them.
  */
-fun earnedReputation(points: Int, boost: ReputationBoost?, divisor: Int = 1): Int {
-    val exact = points.toLong() * (boost?.multiplier ?: 10)
-    val by = divisor * 10L
+fun earnedReputation(points: Int, boost: ReputationBoost?, divisor: Int = 1, bonusPercent: Int = 0): Int {
+    val exact = points.toLong() * (boost?.multiplier ?: 10) * (100 + bonusPercent)
+    val by = divisor * 10L * 100
     return ((exact + by - 1) / by).toInt()
 }
 
 /** Points of a capture with that [boost] */
-fun capturePoints(rarity: Rarity, boost: ReputationBoost): Int =
-    earnedReputation(ReputationConfig.BASE_POINTS.getValue(rarity), boost)
+fun capturePoints(rarity: Rarity, boost: ReputationBoost, bonusPercent: Int = 0): Int =
+    earnedReputation(ReputationConfig.BASE_POINTS.getValue(rarity), boost, bonusPercent = bonusPercent)
 
 /** The arcade pays a quarter of the story points */
-fun arcadePoints(rarity: Rarity, boost: ReputationBoost): Int =
-    earnedReputation(ReputationConfig.BASE_POINTS.getValue(rarity), boost, 4)
+fun arcadePoints(rarity: Rarity, boost: ReputationBoost, bonusPercent: Int = 0): Int =
+    earnedReputation(ReputationConfig.BASE_POINTS.getValue(rarity), boost, 4, bonusPercent)
 
 /** Adds [gained] points. At the last level nothing is kept. */
 fun addPoints(state: ReputationState, gained: Int): ReputationState {

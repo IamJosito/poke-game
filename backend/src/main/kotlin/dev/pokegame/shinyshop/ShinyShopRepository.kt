@@ -41,6 +41,12 @@ fun shinyUpgradesOf(userId: Long): Set<String> = ShinyUpgrades
     .map { it[ShinyUpgrades.upgradeId] }
     .toSet()
 
+/**
+ * The [figure] of that upgrade when the user has bought it, and null when not. Inside a transaction only.
+ */
+fun ShinyCatalog.boughtFigure(userId: Long, upgradeId: String, figure: String): Int? =
+    if (hasShinyUpgrade(userId, upgradeId)) get(upgradeId).effect.getValue(figure).toInt() else null
+
 /** Takes every upgrade away, for the reset of an account. Inside a transaction only. */
 fun forgetShinyUpgrades(userId: Long) {
     ShinyUpgrades.deleteWhere { ShinyUpgrades.userId eq userId }

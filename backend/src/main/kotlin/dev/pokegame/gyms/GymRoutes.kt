@@ -34,7 +34,8 @@ data class GymItemResponse(val id: String, val money: Long? = null)
 data class GymRewardResponse(val money: Int, val reputation: Int, val item: GymItemResponse?)
 
 /** With the reputation a win would give now, for the tables that tell what each one pays */
-private fun GymReward.boosted(boost: ReputationBoost) = copy(reputation = earnedReputation(reputation, boost))
+private fun GymReward.boosted(user: GymStanding) =
+    copy(reputation = earnedReputation(reputation, user.boost, bonusPercent = user.fame))
 
 fun GymReward.toResponse(paid: Long? = null) =
     GymRewardResponse(money, reputation, itemId?.let { GymItemResponse(it, paid) })
@@ -134,8 +135,8 @@ private fun RunStanding.toResponse(league: League) = LeagueRunResponse(
     blocked,
 )
 
-private fun League.rewards(firstWin: Boolean, boost: ReputationBoost): LeagueRewardResponse {
-    val champion = reward(LEAGUE_BATTLES, firstWin).boosted(boost).toResponse()
+private fun League.rewards(firstWin: Boolean, user: GymStanding): LeagueRewardResponse {
+    val champion = reward(LEAGUE_BATTLES, firstWin).boosted(user).toResponse()
     val battles = (1..ELITE_RIVALS).map { reward(it, firstWin).money }
     return LeagueRewardResponse(battles, champion.money, champion.reputation, champion.item)
 }
@@ -164,8 +165,8 @@ private fun Gyms.standing(user: GymStanding, open: Boolean? = null): LeagueRespo
                         requiredLevel(it),
                         it.team.size,
                         beaten = it.id in beaten,
-                        reward(it, firstWin = true).boosted(user.boost).toResponse(),
-                        reward(it, firstWin = false).boosted(user.boost).toResponse(),
+                        reward(it, firstWin = true).boosted(user).toResponse(),
+                        reward(it, firstWin = false).boosted(user).toResponse(),
                     )
                 },
             )
@@ -175,8 +176,8 @@ private fun Gyms.standing(user: GymStanding, open: Boolean? = null): LeagueRespo
             league.requiredLevel,
             user.times,
             user.run?.toResponse(league),
-            league.rewards(firstWin = true, user.boost),
-            league.rewards(firstWin = false, user.boost),
+            league.rewards(firstWin = true, user),
+            league.rewards(firstWin = false, user),
         ),
         open,
     )

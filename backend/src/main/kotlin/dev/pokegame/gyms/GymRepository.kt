@@ -18,6 +18,8 @@ import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Instant
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.fameOf
 
 private object GymWins : Table("gym_wins") {
     val userId = long("user_id")
@@ -87,10 +89,21 @@ data class RunStanding(val run: LeagueRun, val team: List<PokemonCopy>, val batt
 
 /** The leaders a user has beaten, how many [times] the Champion and the [run] they are in, if any */
 /** [boost] is what would multiply the reputation of a win now */
-data class GymStanding(val beaten: Set<String>, val times: Int, val run: RunStanding?, val boost: ReputationBoost)
+data class GymStanding(
+    val beaten: Set<String>,
+    val times: Int,
+    val run: RunStanding?,
+    val boost: ReputationBoost,
+    /** The percentage of reputation of the Fame, on top of what [boost] gives */
+    val fame: Int = 0,
+)
 
 /** How far each user is in the gyms and the league. */
-class GymRepository(private val database: Database, private val gyms: GymLeagues) {
+class GymRepository(
+    private val database: Database,
+    private val gyms: GymLeagues,
+    private val shiny: ShinyCatalog = ShinyCatalog.load(),
+) {
     suspend fun standing(userId: Long, difficulty: GymDifficulty): GymStanding = withContext(Dispatchers.IO) {
         transaction(database) {
             val run = leagueRunOf(userId, difficulty, gyms[difficulty].league)?.let { run ->
@@ -105,6 +118,7 @@ class GymRepository(private val database: Database, private val gyms: GymLeagues
                 timesChampion(userId, difficulty),
                 run,
                 battleBoost(battleStreakOf(userId)),
+                shiny.fameOf(userId),
             )
         }
     }

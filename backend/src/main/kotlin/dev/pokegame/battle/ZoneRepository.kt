@@ -10,6 +10,8 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.streakBonusOf
 
 private object SeenZones : Table("seen_zones") {
     val userId = long("user_id")
@@ -18,10 +20,21 @@ private object SeenZones : Table("seen_zones") {
 }
 
 /** Where a user stands in the zones: the ids of the [open] ones and, among them, of the [new] ones. */
-data class ZoneProgress(val reputationLevel: Int, val streak: Int, val open: Set<String>, val new: Set<String>)
+data class ZoneProgress(
+    val reputationLevel: Int,
+    val streak: Int,
+    /** The percentage of extra money that [streak] gives this user now */
+    val streakBonus: Int,
+    val open: Set<String>,
+    val new: Set<String>,
+)
 
 /** Which zones each user has open, and which of them they have already seen. */
-class ZoneRepository(private val database: Database, private val zones: BattleZones) {
+class ZoneRepository(
+    private val database: Database,
+    private val zones: BattleZones,
+    private val shiny: ShinyCatalog = ShinyCatalog.load(),
+) {
     /** Nothing is new for who has never entered, however many zones they have open */
     suspend fun progress(userId: Long): ZoneProgress = query {
         val level = reputationOf(userId).level
@@ -31,7 +44,9 @@ class ZoneRepository(private val database: Database, private val zones: BattleZo
             .where { SeenZones.userId eq userId }
             .map { it[SeenZones.zone] }
             .toSet()
-        ZoneProgress(level, battleStreakOf(userId), open, if (seen.isEmpty()) emptySet() else open - seen)
+        val streak = battleStreakOf(userId)
+        val bonus = shiny.streakBonusOf(userId, zones.streak).of(streak)
+        ZoneProgress(level, streak, bonus, open, if (seen.isEmpty()) emptySet() else open - seen)
     }
 
     /** The user has seen every zone they have open */

@@ -1,5 +1,6 @@
 package dev.pokegame.friends
 
+import dev.pokegame.camp.CampGrowth
 import dev.pokegame.captures.CopyGrowth
 import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationResponse
@@ -57,6 +58,7 @@ data class BattleGainsResponse(
     val wins: Int,
     val losses: Int,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val camp: List<CampGrowth> = emptyList(),
 )
 
 private fun Tally.toResponse() = TallyResponse(wins, losses)
@@ -73,6 +75,7 @@ internal fun BattleGains.toResponse() = BattleGainsResponse(
     against.wins,
     against.losses,
     boost,
+    camp,
 )
 
 /** The history of battles against each friend. */

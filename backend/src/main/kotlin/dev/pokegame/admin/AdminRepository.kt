@@ -15,6 +15,7 @@ import dev.pokegame.friends.cancelOffersOf
 import dev.pokegame.gyms.dropLeagueRun
 import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
+import dev.pokegame.reputation.forgetStreakShields
 import dev.pokegame.shinyshop.forgetShinyUpgrades
 import dev.pokegame.starter.forgetStarter
 import dev.pokegame.items.ownedObjectsOf
@@ -460,6 +461,7 @@ class AdminRepository(
             releaseAllCopies(target.id)
             forgetStarter(target.id)
             forgetShinyUpgrades(target.id)
+            forgetStreakShields(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

@@ -12,6 +12,8 @@ import dev.pokegame.reputation.captureBoost
 import dev.pokegame.reputation.capturePoints
 import dev.pokegame.reputation.raiseStoryStreak
 import dev.pokegame.reputation.reputationOf
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.fameOf
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.users.catchesAlwaysShiny
 import dev.pokegame.wallet.Earnings
@@ -141,13 +143,14 @@ fun keepCatch(
     prices: PriceList,
     now: Instant,
     ball: String?,
+    fame: Int,
 ): KeptCatch {
     val saved = addCopy(userId, pokemon, countsForRanking = ranked)
     val counts = saved.added || saved.full
     val item = heldItem?.takeIf { counts }?.let { gainItem(userId, it, prices) }
     val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
     val boost = if (counts) captureBoost(raiseStoryStreak(userId)) else null
-    val gained = boost?.let { capturePoints(rarityOf(pokemon.pokemonId), it) } ?: 0
+    val gained = boost?.let { capturePoints(rarityOf(pokemon.pokemonId), it, fame) } ?: 0
     val reputation = if (counts) awardReputation(userId, gained) else reputationOf(userId)
     val earned = if (counts) payCapture(userId, pokemon.pokemonId, pokemon.shiny, now, ball).first else Earnings.NONE
     return KeptCatch(copy, saved.quantity, gained, reputation, item, earned, boost)
@@ -158,6 +161,7 @@ class EncounterRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
+    private val shiny: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /** A new wild Pokémon for that user, with the berry they have working. */
     suspend fun meet(userId: Long): Encounter = query {
@@ -184,7 +188,7 @@ class EncounterRepository(
     ): CatchResult<AccountCatch> = query {
         use(encounterId, { it[Encounters.userId] == userId }) { pokemon, row ->
             val ranked = row[Encounters.ranked]
-            val kept = keepCatch(userId, pokemon, ranked, row[Encounters.heldItem], prices, clock.instant(), ball)
+            val kept = keepCatch(userId, pokemon, ranked, row[Encounters.heldItem], prices, clock.instant(), ball, shiny.fameOf(userId))
             AccountCatch(
                 kept.copy,
                 kept.quantity,

@@ -17,7 +17,7 @@ import { TierPillComponent } from '../../shared/Reputation/Tiers/tier-pill';
   template: `
     @if (arcade) {
       <app-tier-pill
-        class="absolute left-2.5 top-0 z-[8] md:left-3.5 md:top-1"
+        class="absolute left-2.5 top-full z-[8] mt-1.5 md:left-3.5 md:top-1 md:mt-0"
         [boost]="store.boost()"
       />
       <span class="pg-tag pg-gold" data-pill="streak">{{

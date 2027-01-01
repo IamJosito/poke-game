@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ThemeId } from '../../models/trainer.model';
 import { LanguageService } from '../../services/language.service';
@@ -14,7 +15,7 @@ import { SHINY_STYLE_UPGRADE, SHINY_THEME, THEMES } from '../../Trainer/catalog/
 @Component({
   selector: 'app-theme-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, PgIconComponent, SparkleComponent],
+  imports: [TranslatePipe, RouterLink, PgIconComponent, SparkleComponent, NgTemplateOutlet],
   template: `
     <section
       class="pg-card flex flex-col gap-2.5"
@@ -58,11 +59,7 @@ import { SHINY_STYLE_UPGRADE, SHINY_THEME, THEMES } from '../../Trainer/catalog/
         }
         @if (locked(); as theme) {
           <li>
-            <a
-              class="pg-slot !gap-2 h-full min-h-28 w-full text-center no-underline"
-              routerLink="/shop/tokens"
-              [attr.data-locked-theme]="theme.id"
-            >
+            <ng-template #preview>
               <span
                 class="flex h-[54px] w-28 overflow-hidden rounded-xl border-2 border-[var(--cline)]"
                 [attr.data-theme]="theme.id"
@@ -78,7 +75,23 @@ import { SHINY_STYLE_UPGRADE, SHINY_THEME, THEMES } from '../../Trainer/catalog/
                 {{ theme.name }}
               </span>
               <small class="leading-tight">{{ 'shinyStyle.locked' | translate }}</small>
-            </a>
+            </ng-template>
+            @if (shopOpen()) {
+              <a
+                class="pg-slot !gap-2 h-full min-h-28 w-full text-center no-underline"
+                routerLink="/shop/tokens"
+                [attr.data-locked-theme]="theme.id"
+              >
+                <ng-container [ngTemplateOutlet]="preview" />
+              </a>
+            } @else {
+              <div
+                class="pg-slot !gap-2 h-full min-h-28 w-full text-center"
+                [attr.data-locked-theme]="theme.id"
+              >
+                <ng-container [ngTemplateOutlet]="preview" />
+              </div>
+            }
           </li>
         }
       </ul>
@@ -105,6 +118,9 @@ export class ThemeSettingsComponent {
   private readonly inventory = inject(InventoryStore);
   private readonly shinyShop = inject(ShinyShopStore);
   private readonly language = inject(LanguageService).language;
+
+  /** Whether the door of the shiny token shop is there to go through */
+  protected readonly shopOpen = computed(() => this.shinyShop.open());
 
   /** Kanto, which everybody has, the themes bought and the one of the shiny token shop once got */
   protected readonly owned = computed(() =>

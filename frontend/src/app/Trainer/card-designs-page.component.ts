@@ -66,9 +66,11 @@ type DesignState = 'inUse' | 'use' | 'add' | 'inCart' | 'locked';
                 <p class="pg-mut m-0 text-sm font-bold leading-tight" data-locked>
                   {{ 'shinyStyle.locked' | translate }}
                 </p>
-                <a class="pg-btn pg-s pg-full pg-lt mt-auto" routerLink="/shop/tokens">
-                  {{ 'shinyStyle.toShop' | translate }}
-                </a>
+                @if (shopOpen()) {
+                  <a class="pg-btn pg-s pg-full pg-lt mt-auto" routerLink="/shop/tokens">
+                    {{ 'shinyStyle.toShop' | translate }}
+                  </a>
+                }
               } @else {
                 <button
                   type="button"
@@ -113,6 +115,9 @@ export class CardDesignsPageComponent {
   private readonly worn = computed(
     () => this.choosing() ?? findCardStyle(this.trainerStore.cardStyleId()).id,
   );
+
+  /** Whether the door of the shiny token shop is there to go through */
+  protected readonly shopOpen = computed(() => this.shinyShop.open());
 
   protected readonly options = computed(() =>
     [...CARD_STYLES, SHINY_CARD_STYLE].map((style) => ({

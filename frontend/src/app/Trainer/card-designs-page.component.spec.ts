@@ -22,7 +22,7 @@ describe('CardDesignsPageComponent', () => {
     localStorage.clear();
   });
 
-  async function setup(upgrades: string[] = []) {
+  async function setup(upgrades: string[] = [], shinyTokens = 12) {
     storeSession();
     TestBed.configureTestingModule({
       providers: [
@@ -38,8 +38,8 @@ describe('CardDesignsPageComponent', () => {
     http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
     http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse());
     await flushInventory(http, { cosmetics: ['card-style:journal'] });
-    http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
-    http.expectOne(SHINY_SHOP_URL).flush(shinyShopOf({ owned: upgrades }));
+    http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens });
+    http.expectOne(SHINY_SHOP_URL).flush(shinyShopOf({ owned: upgrades, shinyTokens }));
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -119,6 +119,14 @@ describe('CardDesignsPageComponent', () => {
       'Got in the shiny token shop',
     );
     expect(snapshotHtml(card)).toMatchSnapshot();
+  });
+
+  it('has no way into the token shop until its door is there', async () => {
+    const { element } = await setup([], 0);
+    const card = element.querySelector('[data-design="iridescent"]')!;
+
+    expect(card.querySelector('a')).toBeNull();
+    expect(card.querySelector('[data-locked]')).not.toBeNull();
   });
 
   it('wears the iridescent design with its upgrade', async () => {

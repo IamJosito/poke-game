@@ -79,10 +79,16 @@
     </ul>
     <p class="pg-mut m-0 text-sm" data-foot>{{ 'effects.workshopNote' | translate }}</p>
     @if (sparkleLocked()) {
-      <a class="pg-lnk flex items-center gap-1.5 text-sm" routerLink="/shop/tokens" data-locked>
+      <p class="pg-mut m-0 flex items-center gap-1.5 text-sm" data-locked>
         <app-sparkle [size]="14" />
-        {{ 'shinyStyle.sparkleLocked' | translate }}
-      </a>
+        @if (shopOpen()) {
+          <a class="pg-lnk" routerLink="/shop/tokens">
+            {{ 'shinyStyle.sparkleLocked' | translate }}
+          </a>
+        } @else {
+          {{ 'shinyStyle.sparkleLocked' | translate }}
+        }
+      </p>
     }
   </section>
 }

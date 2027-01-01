@@ -20,6 +20,7 @@ describe('ThemeSettingsComponent', () => {
     cosmetics: string[] = [],
     theme: string | null = null,
     upgrades: string[] = [],
+    shinyTokens = 12,
   ) {
     storeSession({ ...ASH_SESSION, user: { ...ASH_SESSION.user, theme } });
     TestBed.configureTestingModule({
@@ -29,7 +30,7 @@ describe('ThemeSettingsComponent', () => {
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     await flushInventory(http, { cosmetics });
-    http.expectOne(SHINY_SHOP_URL).flush(shinyShopOf({ owned: upgrades }));
+    http.expectOne(SHINY_SHOP_URL).flush(shinyShopOf({ owned: upgrades, shinyTokens }));
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const options = () =>
@@ -85,6 +86,14 @@ describe('ThemeSettingsComponent', () => {
     expect(locked.getAttribute('href')).toBe('/shop/tokens');
     expect(locked.textContent).toContain('Got in the shiny token shop');
     expect(snapshotHtml(locked)).toMatchSnapshot();
+  });
+
+  it('only says where it is got until the door of that shop is there', async () => {
+    const { element } = await setup([], null, [], 0);
+    const locked = element.querySelector('[data-locked-theme="iridescent"]')!;
+
+    expect(locked.getAttribute('href')).toBeNull();
+    expect(locked.textContent).toContain('Got in the shiny token shop');
   });
 
   it('offers the iridescent theme with its upgrade', async () => {

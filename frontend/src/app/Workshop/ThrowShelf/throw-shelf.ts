@@ -13,6 +13,7 @@ import { ThrowPreviewComponent } from '../../shared/ThrowPreview/throw-preview';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { EffectStore } from '../../store/effect.store';
+import { ShinyShopStore } from '../../store/shiny-shop.store';
 import { WorkshopStore } from '../../store/workshop.store';
 import {
   DEFAULT_EFFECT,
@@ -46,6 +47,7 @@ import {
 export class ThrowShelfComponent {
   private readonly workshop = inject(WorkshopStore);
   protected readonly effects = inject(EffectStore);
+  private readonly shinyShop = inject(ShinyShopStore);
   private readonly languages = inject(LanguageService);
   private readonly toasts = inject(ToastService);
 
@@ -62,6 +64,9 @@ export class ThrowShelfComponent {
       ...[...EFFECTS, SPARKLE_EFFECT].filter(({ id }) => id !== DEFAULT_EFFECT_ID && owned.has(id)),
     ];
   });
+
+  /** Whether the door of the shiny token shop is there to go through */
+  protected readonly shopOpen = computed(() => this.shinyShop.open());
 
   /** Whether the Sparkle is still to be got in the shiny token shop */
   protected readonly sparkleLocked = computed(() => !this.effects.owned().has(SPARKLE_EFFECT.id));

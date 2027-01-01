@@ -23,10 +23,13 @@ export async function flushEffects(
   owned: readonly string[] = ['poke-ball'],
   throws: ThrowChoice[] = [],
   upgrades: string[] = [],
+  shinyTokens = 12,
 ): Promise<void> {
   await settle();
   // The Sparkle is got in the shiny token shop
-  http.match(SHINY_SHOP_URL).forEach((request) => request.flush(shinyShopOf({ owned: upgrades })));
+  http
+    .match(SHINY_SHOP_URL)
+    .forEach((request) => request.flush(shinyShopOf({ owned: upgrades, shinyTokens })));
   http.match(EFFECTS_URL).forEach((request) => request.flush(offersOf(owned)));
   http.match(THROWS_URL).forEach((request) => request.flush(throws));
   await settle();

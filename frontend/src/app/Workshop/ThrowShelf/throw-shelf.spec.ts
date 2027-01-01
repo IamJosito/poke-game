@@ -21,6 +21,7 @@ describe('ThrowShelfComponent', () => {
     owned = ['poke-ball', 'master-ball'],
     throws = [] as { ballType: string; effectId: string }[],
     upgrades = [] as string[],
+    shinyTokens = 12,
   } = {}) {
     storeSession(ASH_SESSION);
     const animator = {
@@ -44,7 +45,7 @@ describe('ThrowShelfComponent', () => {
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     await flushWorkshop(http, { unlockedRecipes: recipes });
-    await flushEffects(http, owned, throws, upgrades);
+    await flushEffects(http, owned, throws, upgrades, shinyTokens);
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -131,11 +132,18 @@ describe('ThrowShelfComponent', () => {
   it('says where the Sparkle is got until it is', async () => {
     const { find, element } = await setup();
 
-    expect(find('[data-locked]')!.getAttribute('href')).toBe('/shop/tokens');
+    expect(find('[data-locked] a')!.getAttribute('href')).toBe('/shop/tokens');
     expect(find('[data-locked]')!.textContent).toContain('shiny token shop');
     await find('[data-row="great-ball"] [data-select-trigger]')!.click();
     TestBed.tick();
     expect(element.ownerDocument.querySelector('[data-option="sparkle-throw"]')).toBeNull();
+  });
+
+  it('only says where the Sparkle is got until the door of that shop is there', async () => {
+    const { find } = await setup({ shinyTokens: 0 });
+
+    expect(find('[data-locked]')!.textContent).toContain('shiny token shop');
+    expect(find('[data-locked] a')).toBeNull();
   });
 
   it('offers the Sparkle with its upgrade, and shows what it does', async () => {

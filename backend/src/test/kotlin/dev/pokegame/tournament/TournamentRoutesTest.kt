@@ -319,6 +319,17 @@ class TournamentRoutesTest {
         assertEquals(listOf("1"), database.strings("SELECT times FROM tournament_wins"))
     }
 
+    @Test
+    fun `the Amulet Coin does not double the prizes of the tournament`() = withApi { database ->
+        val ash = trainer(database)
+        database.run("INSERT INTO held_items (user_id, item_id) SELECT id, 'amulet-coin' FROM users")
+        val start = money(database)
+        enter(ash)
+
+        assertEquals(100, win(ash, database).int("money"))
+        assertEquals(start + 100, money(database))
+    }
+
     /** An account with three Pokémon in its Boxes, those medals and that streak */
     private suspend fun ApplicationTestBuilder.trainer(database: DataSource, medals: Int = 8, streak: Int = 0): String {
         val token = registerAndGetToken("ash")

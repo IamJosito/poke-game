@@ -59,6 +59,8 @@ import dev.pokegame.friends.liveOriginsOf
 import dev.pokegame.friends.liveRoutes
 import dev.pokegame.friends.offerRoutes
 import dev.pokegame.friends.tellFriendsOfPresence
+import dev.pokegame.gift.DailyGiftRepository
+import dev.pokegame.gift.dailyGiftRoutes
 import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.GymRepository
 import dev.pokegame.gyms.gymRoutes
@@ -201,6 +203,7 @@ fun Application.configureApi(
         linkCableRoutes(LinkCableRepository(database), sessions)
         encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
+        dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)

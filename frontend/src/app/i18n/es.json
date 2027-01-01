@@ -3779,5 +3779,17 @@
     "sentOut": "{trainer} sacó a {name}.",
     "withdraws": "{trainer} retira a {name}.",
     "beaten": "¡Has derrotado a {trainer}!"
+  },
+  "dailyGift": {
+    "title": "Regalo diario",
+    "found": "¡Tienes un regalo!",
+    "hint": "Cada día te espera uno nuevo. Ábrelo para ver qué es.",
+    "open": "Abrir",
+    "stored": "Guardado en tu Mochila.",
+    "repeated": "Ya lo tenías: recibes {money}.",
+    "next": "El próximo regalo llega a las 00:00.",
+    "accept": "Aceptar",
+    "failed": "No se ha podido abrir. Inténtalo de nuevo.",
+    "taken": "Ya has abierto el de hoy"
   }
 }

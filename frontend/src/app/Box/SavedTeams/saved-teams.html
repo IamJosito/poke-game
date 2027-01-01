@@ -211,7 +211,7 @@
             <ng-container *ngTemplateOutlet="answers; context: { $implicit: 'use' }" />
           }
           @case ('used') {
-            <div class="pg-toast pg-gr mx-1 min-w-0 flex-1" role="status">
+            <div class="pg-toast pg-gr mx-1 min-w-0 flex-1 max-md:flex-none" role="status">
               <app-pg-icon name="check" [size]="20" />
               <b>{{ 'savedTeams.used' | translate: { name: $any(step()).name } }}</b>
             </div>

@@ -93,7 +93,7 @@ fun dismissWorkers(userId: Long, now: Instant) {
 }
 
 private fun workersOf(userId: Long): List<FarmWorker> {
-    val ids = workingCopiesOf(userId)
+    val ids = farmCopiesOf(userId)
     val copies = copiesWithIds(userId, ids).associateBy { it.id }
     return ids.mapNotNull { id ->
         copies[id]?.let { FarmWorker(id, it.pokemonId, it.shiny, rarityOf(it.pokemonId)) }

@@ -357,6 +357,9 @@ const species = await each(range(SPECIES), async (id) => {
     weight: pokemon.weight,
     genderRate: info.gender_rate,
     growthRate: info.growth_rate.name,
+    // For the daycare: who it breeds with, and the cycles its egg takes to hatch in the official games
+    eggGroups: info.egg_groups.map(({ name }) => name),
+    hatchCounter: info.hatch_counter,
     evolution: evolutionOf(chain, id),
     ...(evolves(chain, id) && { evolves: true }),
     abilities: pokemon.abilities

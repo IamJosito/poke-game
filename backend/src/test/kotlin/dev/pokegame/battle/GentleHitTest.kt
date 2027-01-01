@@ -86,6 +86,31 @@ class GentleHitTest : DuelTest() {
     }
 
     @Test
+    fun `hurting itself in its confusion leaves it with 1 HP`() {
+        val confused = meet().withRival { it.copy(hp = 1, confusion = 3) }
+
+        val played = confused.play("splash", random = Lucky())
+
+        assertTrue(MessageKey.HURT_ITSELF in played.told(foe), played.events.toString())
+        assertEquals(1, played.theirs.hp)
+        assertTrue(played.lostTo(DamageSource.CONFUSION).isEmpty())
+    }
+
+    @Test
+    fun `it faints all the same by a move that costs it HP or knocks it out when used`() {
+        for (move in listOf("memento", "healing-wish", "final-gambit", "self-destruct")) {
+            val giving = teams(
+                listOf(plain(charizard, "splash")),
+                // Healing Wish needs somebody to wait for it
+                List(2) { plain(GEODUDE, move) },
+                wild,
+            ).copy(rivalFloor = 1)
+
+            assertTrue(giving.play("splash", move).state.rival.members.first().fainted, move)
+        }
+    }
+
+    @Test
     fun `the Perish Song of the player leaves it with 1 HP, and its own knocks it out`() {
         /** Two of the player, so the battle goes on once the first one falls to the song */
         fun sing(player: String, rival: String): BattleState {

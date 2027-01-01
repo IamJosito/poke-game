@@ -31,6 +31,7 @@ object BattleEngine {
         )
         val turn = BattleTurn(state, random)
         SideId.entries.forEach(turn::disguise)
+        turn.faceOff()
         turn.enterAll()
         turn.eatBerries()
         turn.settleItems()

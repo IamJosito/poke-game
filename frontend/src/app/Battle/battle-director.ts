@@ -2052,10 +2052,27 @@ export class BattleDirector {
   ): Promise<void> {
     const member = this.shown()!.player.members[event.index];
     const levels = rest.some((next) => next.type === 'levelUp' && next.index === event.index);
+    // One that fought and has left gains it too, and the bar on the screen is not its own
+    const out = event.index === this.shown()!.player.active;
     this.gained += event.amount;
-    this.float(this.el('mebox'), `+${event.amount} EXP`, 'gold', 36);
+    if (out) {
+      this.float(this.el('mebox'), `+${event.amount} EXP`, 'gold', 36);
+    }
     const said = this.say('battle.gained', { name: this.trueName(member), amount: event.amount });
     said.catch(ignoreStop);
+    const patch = () => {
+      if (!levels) {
+        this.patchMember(event.index, {
+          experience: event.experience,
+          experienceToNext: after.player.members[event.index].experienceToNext,
+        });
+      }
+    };
+    if (!out) {
+      patch();
+      await said;
+      return;
+    }
     const bar = { v: this.exp() };
     const total = member.experience + member.experienceToNext;
     const target = levels ? 100 : expPercent(event.experience, total - event.experience);
@@ -2075,12 +2092,7 @@ export class BattleDirector {
         },
       }),
     );
-    if (!levels) {
-      this.patchMember(event.index, {
-        experience: event.experience,
-        experienceToNext: after.player.members[event.index].experienceToNext,
-      });
-    }
+    patch();
     await said;
   }
 
@@ -2110,8 +2122,44 @@ export class BattleDirector {
       maxHp,
       hp: member.hp > 0 ? member.hp + maxHp - (capped ? member.maxHp : before.hp) : 0,
     });
-    this.exp.set(0);
+    // One on the bench is only told: neither the box nor the Pokémon on the screen are its own
+    const out = index === this.shown()!.player.active;
+    if (out) {
+      this.exp.set(0);
+    }
     this.render();
+    if (out) {
+      await this.celebrateLevel(title);
+    }
+    await this.say(capped ? 'battle.levelUpFrom' : 'battle.levelUp', {
+      name: this.trueName(member),
+      from,
+      level,
+    });
+    await this.showStats({
+      kind: 'level',
+      title,
+      subtitle: `${this.trueName(member)}: ${
+        capped
+          ? this.text('battle.statsUpCapped', { level: final.level })
+          : this.text('battle.statsUpShort')
+      }`,
+      rows: statRows(before, after),
+    });
+    if (out) {
+      const bar = { v: 0 };
+      const target = expPercent(experience, final.experienceToNext);
+      await this.go(
+        gsap.timeline().to(bar, { v: target, duration: 0.4, onUpdate: () => this.exp.set(bar.v) }),
+      );
+      this.exp.set(target);
+    }
+    await this.wait(1600);
+    this.stats.set(null);
+  }
+
+  /** The box and the Pokémon of the player out, which has just gone up a level */
+  private async celebrateLevel(title: string): Promise<void> {
     const box = this.el('mebox');
     const timeline = gsap
       .timeline()
@@ -2140,29 +2188,6 @@ export class BattleDirector {
     }
     await this.go(timeline);
     this.float(box, title, 'gold', 40);
-    await this.say(capped ? 'battle.levelUpFrom' : 'battle.levelUp', {
-      name: this.trueName(member),
-      from,
-      level,
-    });
-    await this.showStats({
-      kind: 'level',
-      title,
-      subtitle: `${this.trueName(member)}: ${
-        capped
-          ? this.text('battle.statsUpCapped', { level: final.level })
-          : this.text('battle.statsUpShort')
-      }`,
-      rows: statRows(before, after),
-    });
-    const bar = { v: 0 };
-    const target = expPercent(experience, final.experienceToNext);
-    await this.go(
-      gsap.timeline().to(bar, { v: target, duration: 0.4, onUpdate: () => this.exp.set(bar.v) }),
-    );
-    this.exp.set(target);
-    await this.wait(1600);
-    this.stats.set(null);
   }
 
   private async finish(

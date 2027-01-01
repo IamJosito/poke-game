@@ -543,6 +543,10 @@ enum class Phase { CHOOSING, REPLACING, ENDED }
 @Serializable
 enum class Outcome { WON, LOST, FLED, CAUGHT }
 
+/** A member of the player and one of the rival, by their indexes, that have been out against each other */
+@Serializable
+data class Matchup(val player: Int, val rival: Int)
+
 @Serializable
 data class BattleState(
     val player: Team,
@@ -555,6 +559,8 @@ data class BattleState(
     val levelledUp: Set<Int> = emptySet(),
     /** The same of the rival, only in a versus battle */
     val rivalLevelledUp: Set<Int> = emptySet(),
+    /** Who has fought whom, which shares out the experience. Empty in the battles saved before it was kept */
+    val faced: Set<Matchup> = emptySet(),
     /** In a versus battle, the sides that have to choose who comes out */
     val replacing: Set<SideId> = emptySet(),
     /** Money of the Pay Days of the player, paid on winning */
@@ -616,6 +622,16 @@ data class BattleState(
     fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
 
     fun levelledUp(side: SideId): Set<Int> = if (side == SideId.PLAYER) levelledUp else rivalLevelledUp
+
+    /** The members of [side] that have been out against the one of the other side now in front */
+    fun opponentsOf(side: SideId): Set<Int> {
+        val front = team(side.other).active
+        return if (side == SideId.PLAYER) {
+            faced.filter { it.rival == front }.map { it.player }.toSet()
+        } else {
+            faced.filter { it.player == front }.map { it.rival }.toSet()
+        }
+    }
 }
 
 /** What one side does in a turn */

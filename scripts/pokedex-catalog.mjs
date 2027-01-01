@@ -2,6 +2,8 @@
 // comes in parts, so each screen downloads only what it needs (see pokedex-catalog.ts):
 // - species.json: how many species there are, the legendary ones and the capture rates.
 // - species-types.json: the types of every species.
+// - breeding.json: what the daycare needs of every species: egg groups, hatch cycles, whether it is a
+//   baby and the first stage of its line.
 // - common.json: the natures with the stat they raise and lower, the abilities and the moves with their
 //   type, class, power, accuracy, PP and description. The moves nobody can have yet are left out.
 // - generations/<number>.json: the base stats of the species of a generation, the abilities they can
@@ -9,7 +11,7 @@
 //   which species each generation has: a new one only needs its line there.
 // Run it with `node scripts/pokedex-catalog.mjs` after `scripts/pokedex-data.mjs`, and whenever
 // `disabled-moves.json` changes; then format the result in `frontend/` with
-// `npx prettier --write "src/app/catalog/{common,species,species-types,generations/*}.json"`.
+// `npx prettier --write "src/app/catalog/{breeding,common,species,species-types,generations/*}.json"`.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { splitByGeneration } from "./generations.mjs";
@@ -57,6 +59,27 @@ const byLevel = new Set(
 await write(
   "species-types.json",
   Object.fromEntries(pokedex.species.map(({ id, types }) => [id, types])),
+);
+
+const speciesById = new Map(pokedex.species.map((entry) => [entry.id, entry]));
+const firstStage = (id) => {
+  const from = speciesById.get(id).evolution?.from;
+  return from ? firstStage(from) : id;
+};
+
+await write(
+  "breeding.json",
+  Object.fromEntries(
+    pokedex.species.map(({ id, eggGroups, hatchCounter, baby }) => [
+      id,
+      {
+        groups: eggGroups,
+        cycles: hatchCounter,
+        ...(baby && { baby }),
+        ...(firstStage(id) !== id && { first: firstStage(id) }),
+      },
+    ]),
+  ),
 );
 
 await write("common.json", {

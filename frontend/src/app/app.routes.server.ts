@@ -39,6 +39,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'starter',
     renderMode: RenderMode.Client,
   },
+  // Its guard asks for the tokens of the account, which only the browser knows
+  {
+    path: 'shop/tokens',
+    renderMode: RenderMode.Client,
+  },
   // Its guard asks for a session, which only the browser has
   {
     path: 'reputation',

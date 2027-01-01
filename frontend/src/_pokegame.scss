@@ -1127,6 +1127,15 @@
     padding: 0 9px;
     font-size: 13px;
   }
+  /* The shiny token shop and its door */
+  .pg-shiny {
+    background: radial-gradient(
+      ellipse 90% 70% at 50% 0%,
+      color-mix(in srgb, var(--vio) 38%, var(--scr)),
+      var(--scr) 75%
+    );
+    color: var(--txt);
+  }
   .pg-scrim {
     position: absolute;
     inset: 0;

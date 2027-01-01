@@ -53,12 +53,20 @@ internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
 }
 
 /**
- * Gives the Pokémon fighting for [side] the experience of the one in front, which has just fainted. One that fights
- * at a lower level gets that of its own, where it goes up while the one it fights at stays.
+ * Gives experience for the Pokémon in front of the other side, which has just fainted or been caught, to those of
+ * [side] that fought it and can still fight: the one out first, then the rest in the order of the team. Each gets
+ * all of it, worked out with its own level.
  */
 internal fun BattleTurn.awardExperience(side: SideId) {
-    val index = state.team(side).active
-    val member = active(side)
+    val active = state.team(side).active
+    val benched = state.opponentsOf(side).minus(active).sorted()
+    for (index in listOf(active) + benched) gainExperience(side, index)
+}
+
+/** One that fights at a lower level gets that of its own, where it goes up while the one it fights at stays */
+private fun BattleTurn.gainExperience(side: SideId, index: Int) {
+    val team = state.team(side)
+    val member = team.members[index]
     val pokemon = member.pokemon
     val before = member.progress
     if (member.fainted || before.level >= MAX_LEVEL) {
@@ -73,7 +81,7 @@ internal fun BattleTurn.awardExperience(side: SideId) {
     )
     val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, before.level, before.experience, amount)
     val grown = member.at(level, experience, state.rules.levelCap).restated()
-    update(side) { grown }
+    setTeam(side, team.copy(members = team.members.mapIndexed { i, other -> if (i == index) grown else other }))
     emit(BattleEvent.Experience(index, amount, level, experience, side))
     if (level > before.level) {
         val levelledUp = state.levelledUp(side) + index

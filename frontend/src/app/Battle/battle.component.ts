@@ -178,7 +178,8 @@ export class BattleComponent implements CanLeave {
   /** The zone or the leader of the address, which the server may refuse */
   private readonly asked = placeOf(this.mode, this.query);
   /** The species the whistle calls, which only the first battle of the page is against */
-  private whistled = this.mode === 'wild' ? Number(this.query.get('species')) || undefined : undefined;
+  private whistled =
+    this.mode === 'wild' ? Number(this.query.get('species')) || undefined : undefined;
   /** Of a gym or of the league: which of the two it is */
   private readonly difficulty: GymDifficulty = this.asked.difficulty ?? 'normal';
   protected readonly leagueQuery = difficultyQuery(this.difficulty);

@@ -95,7 +95,9 @@
     <div
       class="pg-well pg-sel"
       [class]="
-        phone() ? 'col-span-2 flex items-center justify-between gap-1.5' : 'text-center leading-tight'
+        phone()
+          ? 'col-span-2 flex items-center justify-between gap-1.5'
+          : 'text-center leading-tight'
       "
       [style.padding]="phone() ? (lines ? '2px 9px' : '4px 9px') : '3px 4px'"
       data-cell="chain"

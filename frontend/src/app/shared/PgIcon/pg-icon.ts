@@ -9,7 +9,9 @@ type Shape =
 /** The line icons of the new style, drawn on a 24 × 24 grid as in the reference screens */
 export const PG_ICONS = {
   lure: [
-    { path: 'M12 3v9a4 4 0 1 1-8 0M4 12l3 3M12 3a2 2 0 1 0 .01 0M17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14' },
+    {
+      path: 'M12 3v9a4 4 0 1 1-8 0M4 12l3 3M12 3a2 2 0 1 0 .01 0M17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14',
+    },
   ],
   whistle: [{ circle: [9, 14, 6] }, { path: 'M9 8h12v4h-6M9 14h.01M9 2v3M4 4l2 2' }],
   home: [{ path: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' }],

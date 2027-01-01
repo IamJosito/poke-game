@@ -217,7 +217,9 @@ describe('BattleZonesComponent', () => {
     it('offers the lure and the whistle in the card of the zone', async () => {
       const { find, text } = await setup('wild', bought());
 
-      expect(text('[data-lure]')).toMatch(/Lure ?One more type appears twice as often ?Choose type/);
+      expect(text('[data-lure]')).toMatch(
+        /Lure ?One more type appears twice as often ?Choose type/,
+      );
       expect(text('[data-whistle]')).toMatch(/Old whistle ?Choose a species, once a day ?Use/);
       expect(find('[data-lure-type]')).toBeNull();
       expect(snapshotHtml(card(find))).toMatchSnapshot();
@@ -278,7 +280,7 @@ describe('BattleZonesComponent', () => {
       const go = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
       expect(find('[data-species="2"]')).toBeNull();
-      expect((find('[data-go][disabled]') as HTMLButtonElement | null)).not.toBeNull();
+      expect(find('[data-go][disabled]') as HTMLButtonElement | null).not.toBeNull();
 
       await click('[data-species="4"]');
       expect(snapshotHtml(find('[data-whistle-dialog]')!)).toMatchSnapshot();

@@ -1,5 +1,12 @@
 {
   "defaultStyleId": "classic",
+  "shiny": {
+    "id": "iridescent",
+    "price": 0,
+    "artist": null,
+    "layout": "iridescent",
+    "name": { "en": "Iridescent", "es": "Iridiscente" }
+  },
   "styles": [
     {
       "id": "classic",

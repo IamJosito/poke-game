@@ -7,6 +7,7 @@ import { BallDefinition } from '../../Minigames/CircleCatch/balls/ball.model';
 import { TranslationKey } from '../../i18n/translations';
 import { LanguageService } from '../../services/language.service';
 import { SelectOption } from '../../shared/SearchSelect/search-select';
+import { SparkleComponent } from '../../shared/Sparkle/sparkle';
 import { SelectMenuComponent } from '../../shared/SelectMenu/select-menu';
 import { ThrowPreviewComponent } from '../../shared/ThrowPreview/throw-preview';
 import { ToastService } from '../../shared/Toast/toast.service';
@@ -18,6 +19,7 @@ import {
   DEFAULT_EFFECT_ID,
   EFFECTS,
   effectOf,
+  SPARKLE_EFFECT,
   ThrowEffect,
 } from '../../Shop/effect-catalog';
 
@@ -34,6 +36,7 @@ import {
     NgOptimizedImage,
     RouterLink,
     SelectMenuComponent,
+    SparkleComponent,
     ThrowPreviewComponent,
   ],
   host: {
@@ -56,9 +59,12 @@ export class ThrowShelfComponent {
     const owned = this.effects.owned();
     return [
       DEFAULT_EFFECT,
-      ...EFFECTS.filter(({ id }) => id !== DEFAULT_EFFECT_ID && owned.has(id)),
+      ...[...EFFECTS, SPARKLE_EFFECT].filter(({ id }) => id !== DEFAULT_EFFECT_ID && owned.has(id)),
     ];
   });
+
+  /** Whether the Sparkle is still to be got in the shiny token shop */
+  protected readonly sparkleLocked = computed(() => !this.effects.owned().has(SPARKLE_EFFECT.id));
 
   /** One row for each ball whose recipe is unlocked */
   protected readonly rows = computed(() => {
@@ -81,7 +87,7 @@ export class ThrowShelfComponent {
 
   protected readonly detail = computed(() => {
     const shown = this.shown();
-    if (!shown) {
+    if (!shown || shown.effect === SPARKLE_EFFECT) {
       return null;
     }
     const [flight, impact, burst] = ballEffects(shown.effect.ball.animation).filter(
@@ -117,6 +123,9 @@ export class ThrowShelfComponent {
   private optionOf(effect: ThrowEffect): SelectOption {
     if (effect.id === DEFAULT_EFFECT_ID) {
       return { id: effect.id, label: this.languages.translate('effects.byDefault') };
+    }
+    if (effect === SPARKLE_EFFECT) {
+      return { id: effect.id, label: effect.ball.label[this.languages.language()] };
     }
     const style = ballEffects(effect.ball.animation)[0];
     return {

@@ -41,6 +41,14 @@
       (changeCharacter)="changeCharacter.emit()"
     />
   }
+  @case ('iridescent') {
+    <app-classic-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      [iridescent]="true"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
   @default {
     <app-classic-card
       [data]="data()"

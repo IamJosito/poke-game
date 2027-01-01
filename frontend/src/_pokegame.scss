@@ -371,6 +371,41 @@
   --avad: #251a1b;
   --scr: #060304;
 }
+/* of the shiny token shop */
+[data-theme='iridescent'] {
+  --rep-fill: #ad5a00;
+  --pen-ink: #2b2d63;
+  --bg: #232046;
+  --side: #1c1a3c;
+  --panel: #21204a;
+  --inner: #2d2c62;
+  --line: #45458c;
+  --line2: #4f97ad;
+  --card: #eff4ff;
+  --card2: #e2e4ff;
+  --cline: #c3c2ee;
+  --ink: #14103a;
+  --ink2: #49468a;
+  --mut: #a9d6e6;
+  --navt: #30276a;
+  --navb: #123a4c;
+  --deep: #191838;
+  --track: #13122e;
+  --cardt: #edfcff;
+  --cardb: #f3e6ff;
+  --edge: #6a5fb8;
+  --ctrl: #8c86cf;
+  --trackl: #bcb6e6;
+  --tagb: #d5d8fb;
+  --tagd: #3c3478;
+  --navh: #8fd6d0;
+  --soft: #e8e6ff;
+  --innerh: #3a3a7a;
+  --avab: #83c7d6;
+  --avat: #5a62b0;
+  --avad: #34306e;
+  --scr: #0c0a24;
+}
 @layer tailwind-base {
   .pg-mut {
     color: var(--mut);

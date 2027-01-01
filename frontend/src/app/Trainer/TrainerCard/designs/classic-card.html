@@ -1,6 +1,8 @@
 <article
   class="pg-card flex h-full flex-col overflow-hidden !p-0 font-barlow"
-  data-layout="classic"
+  [class.iri]="iridescent()"
+  [class.pg-shine]="iridescent()"
+  [attr.data-layout]="iridescent() ? 'iridescent' : 'classic'"
 >
   <header class="head flex items-center justify-between gap-2.5 px-[18px] py-3 text-white">
     <h2 class="m-0 min-w-0 truncate text-[20px] font-bold leading-[1.15]">
@@ -151,4 +153,26 @@
       </ul>
     </section>
   </div>
+  @if (iridescent()) {
+    @for (sparkle of sparkles; track sparkle.color) {
+      <svg
+        class="star"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        [attr.width]="sparkle.size"
+        [attr.height]="sparkle.size"
+        [style.left.%]="sparkle.left"
+        [style.top.%]="sparkle.top"
+        [style.margin]="-sparkle.size / 2 + 'px 0 0 ' + -sparkle.size / 2 + 'px'"
+        [style.filter]="'drop-shadow(0 0 5px ' + sparkle.color + ')'"
+      >
+        <path
+          d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"
+          fill="#fff"
+          stroke-width="1.5"
+          [attr.stroke]="sparkle.color"
+        />
+      </svg>
+    }
+  }
 </article>

@@ -26,6 +26,8 @@ export type BallAnimation = {
   burst: BurstStyle;
   /** Whether particles are left behind during the flight */
   trail: boolean;
+  /** The Sparkle of the shiny token shop: its own trail, burst and ring, in its own colours */
+  sparkle?: boolean;
 };
 
 export type BallDefinition = {

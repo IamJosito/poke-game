@@ -1,5 +1,7 @@
 package dev.pokegame.workshop
 
+import dev.pokegame.shinyshop.ShinyCosmetics
+import dev.pokegame.shinyshop.hasShinyUpgrade
 import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.BallEffects
 import dev.pokegame.shop.cosmeticsOf
@@ -16,8 +18,8 @@ import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.upsert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.upsert
 
 private object UnlockedRecipes : Table("unlocked_recipes") {
     val userId = long("user_id")
@@ -48,6 +50,16 @@ fun effectBonusOf(userId: Long, ball: String?, base: Long): Long {
     return if (BallEffects.usable(effect, cosmeticsOf(userId))) BallEffects.bonus(effect, base) else 0
 }
 
+/** The effects of the balls and, apart from them, the Sparkle of the shiny token shop. */
+private fun effectExists(effect: String) = BallEffects.exists(effect) || effect == ShinyCosmetics.SPARKLE_EFFECT
+
+/** Whether the user can put the effect on a ball. Inside a transaction only. */
+private fun effectUsable(userId: Long, effect: String) = if (effect == ShinyCosmetics.SPARKLE_EFFECT) {
+    hasShinyUpgrade(userId, ShinyCosmetics.SPARKLE_UPGRADE)
+} else {
+    BallEffects.usable(effect, cosmeticsOf(userId))
+}
+
 /**
  * The balls whose recipe the user can craft, in the order of the catalog; the starting one is
  * always among them. Inside a transaction only.
@@ -73,6 +85,11 @@ fun unlockAllRecipes(userId: Long) {
 /** Leaves the user with the starting recipe only. Inside a transaction only. */
 fun lockAllRecipes(userId: Long) {
     UnlockedRecipes.deleteWhere { UnlockedRecipes.userId eq userId }
+}
+
+/** Takes the Sparkle off the balls, for the reset of an account. Inside a transaction only. */
+fun dropSparkleThrows(userId: Long) {
+    BallThrows.deleteWhere { (BallThrows.userId eq userId) and (effectId eq ShinyCosmetics.SPARKLE_EFFECT) }
 }
 
 /** The quantity of every item of the user, and the recipes they can craft. */
@@ -116,8 +133,8 @@ class WorkshopRepository(private val database: Database) {
     /** Puts the effect on the ball: both must exist, the effect be the user's and the recipe unlocked. */
     suspend fun equip(userId: Long, ball: String, effect: String): EquipResult = query(userId) {
         when {
-            ball !in BallCatalog.BALLS || !BallEffects.exists(effect) -> EquipResult.NotFound
-            !BallEffects.usable(effect, cosmeticsOf(userId)) -> EquipResult.NotOwned
+            ball !in BallCatalog.BALLS || !effectExists(effect) -> EquipResult.NotFound
+            !effectUsable(userId, effect) -> EquipResult.NotOwned
             ball !in unlockedRecipesOf(userId) -> EquipResult.RecipeLocked
             else -> {
                 BallThrows.upsert {

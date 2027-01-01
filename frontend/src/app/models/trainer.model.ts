@@ -61,6 +61,8 @@ export const CARD_LAYOUTS = [
   'league-pass',
   'hologram',
   'collector',
+  // Only with its upgrade of the shiny token shop
+  'iridescent',
 ] as const;
 export type CardLayout = (typeof CARD_LAYOUTS)[number];
 
@@ -85,6 +87,8 @@ export const THEME_IDS = [
   'saffron',
   'safari',
   'rocket',
+  // Only with its upgrade of the shiny token shop
+  'iridescent',
 ] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 /** The free theme everybody wears until they choose another */

@@ -1,6 +1,7 @@
 import { BALLS, DEFAULT_BALL } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { BallDefinition } from '../Minigames/CircleCatch/balls/ball.model';
 import data from './ball-effects.json';
+import { SPARKLE_COLORS } from '../Minigames/CircleCatch/sparkle-throw';
 
 /** Level of an effect: how fancy its flight is, which sets its price and its bonus */
 export type EffectLevel = 0 | 1 | 2 | 3;
@@ -40,8 +41,39 @@ export const EFFECTS: readonly ThrowEffect[] = data.effects.map(({ id, ball, lev
 /** What every ball is thrown with until another effect is chosen: the one of the Poké Ball */
 export const DEFAULT_EFFECT_ID = DEFAULT_BALL.name;
 
+/** The upgrade of the shiny token shop that gives the Sparkle throw */
+export const SPARKLE_UPGRADE = 'sparkle-throw';
+
+/**
+ * The Sparkle throw: it is not sold here, so it is not among `EFFECTS`, and it pays no bonus. It
+ * flies like the Poké Ball, with its own trail, burst and ring.
+ */
+export const SPARKLE_EFFECT: ThrowEffect = {
+  id: 'sparkle-throw',
+  ball: {
+    id: 0,
+    name: 'sparkle-throw',
+    label: { es: 'Destello', en: 'Sparkle' },
+    animation: {
+      flight: 'arc',
+      duration: 0.8,
+      spins: 1,
+      wobble: 25,
+      impact: 'flash',
+      colors: [...SPARKLE_COLORS] as [string, ...string[]],
+      particle: 'star',
+      burst: 'stars',
+      trail: false,
+      sparkle: true,
+    },
+  },
+  level: 0,
+  price: 0,
+  bonus: 0,
+};
+
 export function effectOf(id: string | null | undefined): ThrowEffect | null {
-  return EFFECTS.find((effect) => effect.id === id) ?? null;
+  return [...EFFECTS, SPARKLE_EFFECT].find((effect) => effect.id === id) ?? null;
 }
 
 export const DEFAULT_EFFECT: ThrowEffect = effectOf(DEFAULT_EFFECT_ID)!;

@@ -8,6 +8,15 @@ import { Temper, wildPosition } from './temper';
 import { flightFrame, flightSeconds, Point } from './throw-physics';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { CONFETTI } from '../../shared/Feedback/effects-tokens';
+import {
+  clearSparkles,
+  FLIGHT_GLOW,
+  LANDED_GLOW,
+  sparkleBurst,
+  sparkleRing,
+  sparkleTrail,
+  TRAIL_STOPS,
+} from './sparkle-throw';
 import { pageCenter } from '../../shared/page-zoom';
 
 /** A hit that neither shakes, flashes nor throws sparks */
@@ -247,6 +256,14 @@ export class CaptureAnimator {
     const flight = { progress: 0 };
     const spin = Math.sign(to.x - from.x) || 1;
     let frames = 0;
+    // The Sparkle leaves its own trail, which stays out with calm motion as every other one
+    const sparkles = animation.sparkle && !this.calmMotion();
+    const trail: HTMLElement[] = [];
+    let stop = 0;
+    if (sparkles) {
+      clearSparkles(stage.scene);
+      gsap.set(ball, { filter: FLIGHT_GLOW });
+    }
     const timeline = gsap.timeline().to(flight, {
       progress: 1,
       duration: flightSeconds(animation.duration),
@@ -257,11 +274,17 @@ export class CaptureAnimator {
         if (animation.trail && ++frames % 4 === 0) {
           this.trail(stage, animation);
         }
+        while (sparkles && stop < TRAIL_STOPS.length && flight.progress >= TRAIL_STOPS[stop]) {
+          trail.push(...sparkleTrail({ before: stage.overlay }, ball, stop++));
+        }
       },
     });
     await this.play(timeline);
     // The last frame, also when the motion was skipped
     gsap.set(ball, flightFrame(animation.flight, from, to, 1));
+    if (trail.length) {
+      this.fadeAway(trail, 0.4);
+    }
   }
 
   /**
@@ -277,7 +300,17 @@ export class CaptureAnimator {
     const calm = this.calmMotion();
     const { shake, flash, particles } = calm ? CALM_FEEDBACK : THROW_FEEDBACK[quality];
     const timeline = gsap.timeline().to({}, { duration: HIT_STOP });
-    if (particles) {
+    // The burst of the Sparkle takes the place of the sparks, however good the throw was
+    if (animation.sparkle && !calm) {
+      let burst: HTMLElement[] = [];
+      timeline
+        .call(() => {
+          burst = sparkleBurst({ before: overlay }, stage.target);
+          gsap.from(burst, { scale: 0.4, opacity: 0, duration: 0.2, ease: 'back.out' });
+        })
+        .to({}, { duration: 0.35 })
+        .call(() => this.fadeAway(burst, 0.3));
+    } else if (particles) {
       timeline.call(() =>
         this.fire(
           {
@@ -320,6 +353,14 @@ export class CaptureAnimator {
     timeline
       .to(target, { scale: 0, opacity: 0, y: 30, duration: 0.35, ease: 'power2.in' })
       .to(ball, { y: landing.y + 90, rotation: 0, duration: 0.55, ease: 'bounce.out' });
+    if (animation.sparkle && !this.calmMotion()) {
+      timeline.call(() => {
+        gsap.set(ball, { filter: LANDED_GLOW });
+        const ring = sparkleRing({ before: stage.overlay }, ball);
+        gsap.from(ring, { scale: 0.4, opacity: 0, duration: 0.25 });
+        this.fadeAway(ring, 0.5, 0.6);
+      });
+    }
     await this.play(timeline);
   }
 
@@ -413,15 +454,26 @@ export class CaptureAnimator {
 
   /** Back to where the layout puts it */
   rest(element: Element): void {
-    gsap.set(element, { clearProps: 'transform,translate,rotate,scale,opacity' });
+    gsap.set(element, { clearProps: 'transform,translate,rotate,scale,opacity,filter' });
   }
 
   /** Puts the scene, the ball and the Pokémon back where they were before the throw */
   reset({ scene, ball, target, overlay }: Stage): void {
+    clearSparkles(scene);
     this.rest(ball);
     this.rest(scene);
     this.rest(target);
     gsap.set(overlay, { clearProps: 'transform,translate,rotate,scale,background,opacity' });
+  }
+
+  /** Fades out what the Sparkle drew and takes it off the scene */
+  private fadeAway(elements: HTMLElement[], duration: number, delay = 0): void {
+    const remove = () => elements.forEach((element) => element.remove());
+    if (this.noMotion()) {
+      remove();
+      return;
+    }
+    gsap.to(elements, { opacity: 0, duration, delay, onComplete: remove });
   }
 
   private async play(timeline: gsap.core.Timeline): Promise<void> {

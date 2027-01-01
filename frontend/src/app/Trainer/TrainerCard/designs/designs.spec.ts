@@ -72,6 +72,19 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 }
 
 describe('trainer card designs', () => {
+  it('draws the iridescent card: the classic one with its colours, sheen and stars', () => {
+    const { fixture, element } = render(ClassicCardComponent, VETERAN);
+    fixture.componentRef.setInput('iridescent', true);
+    fixture.detectChanges();
+
+    const card = element.querySelector('article')!;
+    expect(card.dataset['layout']).toBe('iridescent');
+    expect(card.classList).toContain('iri');
+    expect(card.classList).toContain('pg-shine');
+    expect(card.querySelectorAll('svg.star')).toHaveLength(4);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
   it.each(DESIGNS)('shows the %s card of a friend with nothing to press', (_, design) => {
     const { fixture, element } = render(design, NEWCOMER);
     expect(element.querySelector('[data-testid="change-character"] img')).not.toBeNull();

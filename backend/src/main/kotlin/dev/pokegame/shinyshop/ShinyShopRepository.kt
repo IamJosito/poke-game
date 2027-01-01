@@ -61,6 +61,9 @@ class ShinyShopRepository(private val database: Database, private val clock: Clo
     /** What the user has bought and their balance. */
     suspend fun account(userId: Long): Pair<Set<String>, Money> = query { shinyUpgradesOf(userId) to walletOf(userId) }
 
+    /** Whether the user has bought that upgrade, for a route outside any transaction */
+    suspend fun owns(userId: Long, upgradeId: String): Boolean = query { hasShinyUpgrade(userId, upgradeId) }
+
     /**
      * Charges the tokens and saves the upgrade in one transaction. The wallet stays locked until it ends, so two
      * requests at once cannot both pay.

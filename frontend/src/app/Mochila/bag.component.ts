@@ -44,7 +44,15 @@ import { InventoryStore } from '../store/inventory.store';
 import { MineStore } from '../store/mine.store';
 import { TrainerStore } from '../store/trainer.store';
 import { WorkshopStore } from '../store/workshop.store';
-import { CARD_STYLES, findCardStyle, THEMES } from '../Trainer/catalog/catalog';
+import {
+  CARD_STYLES,
+  findCardStyle,
+  SHINY_CARD_STYLE,
+  SHINY_STYLE_UPGRADE,
+  SHINY_THEME,
+  THEMES,
+} from '../Trainer/catalog/catalog';
+import { ShinyShopStore } from '../store/shiny-shop.store';
 import { reportUnlock } from '../Workshop/unlock-recipe';
 import {
   ballName,
@@ -122,6 +130,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
 })
 export class BagComponent {
   protected readonly inventory = inject(InventoryStore);
+  private readonly shinyShop = inject(ShinyShopStore);
   private readonly trainer = inject(TrainerStore);
   private readonly workshop = inject(WorkshopStore);
   private readonly mine = inject(MineStore);
@@ -312,6 +321,7 @@ export class BagComponent {
   });
 
   constructor() {
+    void this.shinyShop.load();
     // A rare item just won leads to where it is
     const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('section');
     const page = SECTION_PAGES.findIndex((sections) => sections.some((name) => name === asked));
@@ -592,9 +602,12 @@ export class BagComponent {
   /** The free designs and themes are everybody's, so there is a way back to them */
   private cardItems(): BagItem[] {
     const worn = findCardStyle(this.trainer.cardStyleId()).id;
-    return CARD_STYLES.filter(
-      ({ id, price }) => price === 0 || this.inventory.owns('card-style', id),
-    ).map(({ id, name }) => ({
+    return [
+      ...CARD_STYLES.filter(
+        ({ id, price }) => price === 0 || this.inventory.owns('card-style', id),
+      ),
+      ...(this.shinyShop.has(SHINY_STYLE_UPGRADE) ? [SHINY_CARD_STYLE] : []),
+    ].map(({ id, name }) => ({
       kind: 'card-style',
       id,
       name: name[this.language()],
@@ -606,15 +619,16 @@ export class BagComponent {
 
   private themeItems(): BagItem[] {
     const worn = this.trainer.themeId();
-    return THEMES.filter(({ id, price }) => price === 0 || this.inventory.owns('theme', id)).map(
-      ({ id, name }) => ({
-        kind: 'theme',
-        id,
-        name: name[this.language()],
-        image: null,
-        quantity: null,
-        inUse: worn === id,
-      }),
-    );
+    return [
+      ...THEMES.filter(({ id, price }) => price === 0 || this.inventory.owns('theme', id)),
+      ...(this.shinyShop.has(SHINY_STYLE_UPGRADE) ? [SHINY_THEME] : []),
+    ].map(({ id, name }) => ({
+      kind: 'theme',
+      id,
+      name: name[this.language()],
+      image: null,
+      quantity: null,
+      inUse: worn === id,
+    }));
   }
 }

@@ -35,7 +35,7 @@
     {"id": "regular-customer", "group": "economy", "price": 12, "effect": {"discountPercent": 10}, "available": false},
     {"id": "fame", "group": "economy", "price": 12, "effect": {"reputationBonusPercent": 25}, "available": false},
     {"id": "recycling", "group": "economy", "price": 8, "effect": {"materials": 1}, "available": false},
-    {"id": "iridescent-style", "group": "style", "price": 10, "effect": {}, "available": false},
-    {"id": "sparkle-throw", "group": "style", "price": 8, "effect": {}, "available": false}
+    {"id": "iridescent-style", "group": "style", "price": 10, "effect": {}, "available": true},
+    {"id": "sparkle-throw", "group": "style", "price": 8, "effect": {}, "available": true}
   ]
 }

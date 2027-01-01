@@ -196,7 +196,7 @@ class ShopRoutesTest {
 
         assertEquals("""
             wear a theme not bought -> 403 {"error":"Buy it in the shop first"}
-            wear a theme that does not exist -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket"}
+            wear a theme that does not exist -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket, iridescent"}
             wear the free kanto -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"kanto","soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
             buy the free kanto -> 400 {"error":"kanto is not sold"}
             buy a theme that does not exist -> 400 {"error":"johto is not sold"}

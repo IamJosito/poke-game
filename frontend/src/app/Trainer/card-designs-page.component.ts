@@ -1,19 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CardStyle } from '../models/trainer.model';
 import { CartStore } from '../Shop/cart.store';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../store/inventory.store';
 import { PriceStore } from '../store/price.store';
+import { ShinyShopStore } from '../store/shiny-shop.store';
 import { TrainerStore } from '../store/trainer.store';
+import { SparkleComponent } from '../shared/Sparkle/sparkle';
 import { LanguageService } from '../services/language.service';
 import { formatAmount } from '../shared/Reputation/format-amount';
-import { CARD_STYLES, findCardStyle } from './catalog/catalog';
+import {
+  CARD_STYLES,
+  findCardStyle,
+  SHINY_CARD_STYLE,
+  SHINY_STYLE_UPGRADE,
+} from './catalog/catalog';
 import { DesignSwatchComponent } from './DesignSwatch/design-swatch';
 import { TrainerCardDataService } from './TrainerCard/trainer-card-data';
 
 /** What the button of a design says and does */
-type DesignState = 'inUse' | 'use' | 'add' | 'inCart';
+type DesignState = 'inUse' | 'use' | 'add' | 'inCart' | 'locked';
 
 /** Screen where the design of the trainer card is chosen, at /card/designs */
 @Component({
@@ -46,23 +54,34 @@ type DesignState = 'inUse' | 'use' | 'add' | 'inCart';
                 </h3>
                 @if (option.state === 'inUse') {
                   <span class="pg-tag pg-gr">{{ 'shop.inUse' | translate }}</span>
+                } @else if (option.state === 'locked') {
+                  <app-sparkle [size]="16" />
                 } @else if (option.state === 'use') {
                   <b class="text-sm">{{ 'shop.owned' | translate }}</b>
                 } @else {
                   <b class="whitespace-nowrap tabular-nums" data-price>{{ option.price }}</b>
                 }
               </div>
-              <button
-                type="button"
-                class="pg-btn pg-s pg-full"
-                [class.pg-lt]="option.state !== 'inUse'"
-                [disabled]="option.state === 'inUse'"
-                [attr.aria-pressed]="option.state === 'inCart' ? true : null"
-                [attr.data-action]="option.state"
-                (click)="press(option.style, option.state)"
-              >
-                {{ labels[option.state] | translate }}
-              </button>
+              @if (option.state === 'locked') {
+                <p class="pg-mut m-0 text-sm font-bold leading-tight" data-locked>
+                  {{ 'shinyStyle.locked' | translate }}
+                </p>
+                <a class="pg-btn pg-s pg-full pg-lt mt-auto" routerLink="/shop/tokens">
+                  {{ 'shinyStyle.toShop' | translate }}
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="pg-btn pg-s pg-full mt-auto"
+                  [class.pg-lt]="option.state !== 'inUse'"
+                  [disabled]="option.state === 'inUse'"
+                  [attr.aria-pressed]="option.state === 'inCart' ? true : null"
+                  [attr.data-action]="option.state"
+                  (click)="press(option.style, option.state)"
+                >
+                  {{ labels[option.state] | translate }}
+                </button>
+              }
             </li>
           }
         </ul>
@@ -70,12 +89,13 @@ type DesignState = 'inUse' | 'use' | 'add' | 'inCart';
     </app-screen>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScreenComponent, TranslatePipe, DesignSwatchComponent],
+  imports: [ScreenComponent, TranslatePipe, DesignSwatchComponent, RouterLink, SparkleComponent],
 })
 export class CardDesignsPageComponent {
   protected readonly trainerStore = inject(TrainerStore);
   private readonly inventory = inject(InventoryStore);
   private readonly cart = inject(CartStore);
+  private readonly shinyShop = inject(ShinyShopStore);
   private readonly prices = inject(PriceStore);
   private readonly cardData = inject(TrainerCardDataService);
   protected readonly language = inject(LanguageService).language;
@@ -95,7 +115,7 @@ export class CardDesignsPageComponent {
   );
 
   protected readonly options = computed(() =>
-    CARD_STYLES.map((style) => ({
+    [...CARD_STYLES, SHINY_CARD_STYLE].map((style) => ({
       style,
       state: this.stateOf(style),
       price: `₽${formatAmount(this.prices.priceOf('card-style', style.id) ?? style.price, this.language())}`,
@@ -105,6 +125,7 @@ export class CardDesignsPageComponent {
   constructor() {
     // Which designs on sale have been bought
     this.cardData.load();
+    void this.shinyShop.load();
     // A failure from the last time is old news
     this.trainerStore.dismissError();
   }
@@ -129,6 +150,9 @@ export class CardDesignsPageComponent {
   }
 
   private stateOf(style: CardStyle): DesignState {
+    if (style === SHINY_CARD_STYLE && !this.shinyShop.has(SHINY_STYLE_UPGRADE)) {
+      return 'locked';
+    }
     if (style.price !== 0 && !this.inventory.owns('card-style', style.id)) {
       return this.cart.quantity('card-style', style.id) ? 'inCart' : 'add';
     }

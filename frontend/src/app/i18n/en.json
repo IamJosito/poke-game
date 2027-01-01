@@ -1016,6 +1016,12 @@
     "starterMessage": "Welcome! This is what you get to start with:",
     "starterOk": "Thanks!"
   },
+  "shinyStyle": {
+    "locked": "Got in the shiny token shop",
+    "toShop": "Token shop",
+    "sparkleLocked": "Sparkle is got in the shiny token shop",
+    "sparkleDetail": "A trail of sparkles, an iridescent burst when it hits and a ring of light where it lands."
+  },
   "shinyShop": {
     "title": "Shiny token shop",
     "subtitle": "One-of-a-kind upgrades. Bought once, yours forever.",

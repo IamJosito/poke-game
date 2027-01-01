@@ -283,7 +283,7 @@ export function throwAnimation(
   return {
     ...effect.animation,
     trail: effect.animation.trail || effect === DEFAULT_BALL,
-    colors: animation.colors,
+    colors: effect.animation.sparkle ? effect.animation.colors : animation.colors,
   };
 }
 

@@ -6,6 +6,8 @@ import { CartStore } from '../Shop/cart.store';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { WALLET_URL } from '../services/wallet.service';
+import { SHINY_SHOP_URL } from '../services/shiny-shop.service';
+import { shinyShopOf } from '../testing/shiny-shop';
 import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
 import { TRAINER_URL } from '../services/trainer.service';
@@ -20,7 +22,7 @@ describe('CardDesignsPageComponent', () => {
     localStorage.clear();
   });
 
-  async function setup() {
+  async function setup(upgrades: string[] = []) {
     storeSession();
     TestBed.configureTestingModule({
       providers: [
@@ -37,6 +39,7 @@ describe('CardDesignsPageComponent', () => {
     http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse());
     await flushInventory(http, { cosmetics: ['card-style:journal'] });
     http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
+    http.expectOne(SHINY_SHOP_URL).flush(shinyShopOf({ owned: upgrades }));
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -58,7 +61,7 @@ describe('CardDesignsPageComponent', () => {
       'Designs you do not own are sold in the shop.',
     );
     expect(element.querySelector('.pg-ph a')?.getAttribute('href')).toBe('/card');
-    expect(element.querySelectorAll('[data-design]')).toHaveLength(7);
+    expect(element.querySelectorAll('[data-design]')).toHaveLength(8);
     expect(label('classic')).toBe('In use');
     expect(button('classic').disabled).toBe(true);
     expect(label('journal')).toBe('Use');
@@ -104,5 +107,28 @@ describe('CardDesignsPageComponent', () => {
       expect(element.querySelector('[role="alert"]')!.textContent).toContain('Could not save'),
     );
     expect(label('classic')).toBe('In use');
+  });
+
+  it('shows the iridescent design locked, saying where it is got', async () => {
+    const { element } = await setup();
+    const card = element.querySelector<HTMLElement>('[data-design="iridescent"]')!;
+
+    expect(card.querySelector('button')).toBeNull();
+    expect(card.querySelector('a')!.getAttribute('href')).toBe('/shop/tokens');
+    expect(card.querySelector('[data-locked]')!.textContent).toContain(
+      'Got in the shiny token shop',
+    );
+    expect(snapshotHtml(card)).toMatchSnapshot();
+  });
+
+  it('wears the iridescent design with its upgrade', async () => {
+    const { element, press, label, http } = await setup(['iridescent-style']);
+    expect(label('iridescent')).toBe('Use');
+    expect(
+      snapshotHtml(element.querySelector<HTMLElement>('[data-design="iridescent"]')!),
+    ).toMatchSnapshot();
+
+    await press('iridescent');
+    expect(http.expectOne(TRAINER_URL).request.body).toEqual({ cardStyle: 'iridescent' });
   });
 });

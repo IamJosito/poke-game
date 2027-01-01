@@ -215,7 +215,9 @@
     "teamWorking": "Sácalo de la granja para meterlo en el equipo",
     "teamFull": "El equipo ya tiene 6 Pokémon: arrastra este encima de uno para cambiarlos",
     "reserved": "Espera la respuesta de un amigo o está combatiendo",
-    "copyLabelReserved": "{name}, N.º {number}, hueco {slot}, reservado para un amigo"
+    "copyLabelReserved": "{name}, N.º {number}, hueco {slot}, reservado para un amigo",
+    "recycled": "Reciclaje: {materials}",
+    "recycleFull": "Inventario lleno: {count} sin material"
   },
   "pokemonData": {
     "nicknameLabel": "Mote",
@@ -1722,7 +1724,8 @@
     "noRecent": "Aún no has usado ningún material. Los últimos 3 aparecerán aquí.",
     "pickHint": "Lo que pones en la mesa no se gasta hasta fabricar. Cada toque añade una unidad.",
     "pickNamed": "Añadir {name}, quedan {count}",
-    "tabs": "Secciones del Taller"
+    "tabs": "Secciones del Taller",
+    "craftedFree": "{message}. Crafteos gratis: {count}"
   },
   "idle": {
     "heading": "Recolección",
@@ -1778,7 +1781,8 @@
     "total": "Total",
     "toBag": "Ir a la Mochila",
     "keepCollecting": "Seguir recolectando",
-    "copyReserved": "{name}, rareza {rarity}, reservado para un amigo"
+    "copyReserved": "{name}, rareza {rarity}, reservado para un amigo",
+    "autoHint": "Los árboles listos se recogen solos. Si no caben sus bonguris, esperan en el árbol."
   },
   "farmColors": {
     "red-apricorn": "Rojo",
@@ -1828,7 +1832,10 @@
     "overCleared": "Esto es lo que te llevas a la Mochila.",
     "nothing": "No has desenterrado ningún mineral entero.",
     "toBag": "Ir a la Mochila",
-    "backToMine": "Volver a la mina"
+    "backToMine": "Volver a la mina",
+    "detector": "Detector de minerales: hay uno bajo la casilla marcada",
+    "detectorShort": "Detector: mineral marcado",
+    "detected": "Aquí hay un mineral"
   },
   "pickaxes": {
     "wood": "Pico de madera",

@@ -1,5 +1,6 @@
 package dev.pokegame.workshop
 
+import kotlin.random.Random
 import dev.pokegame.wallet.Limits
 import kotlinx.serialization.Serializable
 
@@ -19,6 +20,8 @@ sealed interface CraftResult {
         val units: Int,
         val total: Int,
         val items: Map<String, Int>,
+        /** How many of the [crafts] spent nothing */
+        val free: Int = 0,
     ) : CraftResult
 
     data class Invalid(val reason: String) : CraftResult
@@ -38,9 +41,16 @@ object Workshop {
 
     /**
      * Crafts what [grid] makes, as many times as its slot with the fewest units allows, spending one
-     * unit of each used slot per craft. Recipes are not mirrored.
+     * unit of each used slot per craft. Each craft spends nothing [freePercent] times out of 100, though the
+     * materials of all of them have to be there. Recipes are not mirrored.
      */
-    fun craft(items: Map<String, Int>, unlocked: Collection<String>, grid: List<GridSlot?>): CraftResult {
+    fun craft(
+        items: Map<String, Int>,
+        unlocked: Collection<String>,
+        grid: List<GridSlot?>,
+        freePercent: Int = 0,
+        random: Random = Random.Default,
+    ): CraftResult {
         validate(grid)?.let { return CraftResult.Invalid(it) }
         val shape = grid.map { it?.itemId }
         val recipe = WorkshopCatalog.RECIPES.firstOrNull { it.grid == shape && it.ball in unlocked }
@@ -59,9 +69,11 @@ object Workshop {
             return CraftResult.ItemLimit(balls)
         }
 
+        val free = if (freePercent > 0) (1..crafts).count { random.nextInt(100) < freePercent } else 0
         val spent = used.groupingBy { it.itemId }.eachCount()
-            .mapValues { (id, slots) -> items.getValue(id) - slots * crafts }
-        return CraftResult.Crafted(recipe.ball, crafts, units, balls + units, spent + (recipe.ball to balls + units))
+            .mapValues { (id, slots) -> items.getValue(id) - slots * (crafts - free) }
+        val after = spent + (recipe.ball to balls + units)
+        return CraftResult.Crafted(recipe.ball, crafts, units, balls + units, after, free)
     }
 
     private fun validate(grid: List<GridSlot?>): String? = when {

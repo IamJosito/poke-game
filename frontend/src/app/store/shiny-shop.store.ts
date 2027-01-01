@@ -14,10 +14,14 @@ import { firstValueFrom } from 'rxjs';
 import { ShinyShop } from '../models/shiny-shop.model';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ShinyShopService } from '../services/shiny-shop.service';
+import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
 
 export type ShinyBuyResult =
   'bought' | 'alreadyOwned' | 'notAvailable' | 'notEnoughTokens' | 'failed';
+
+/** The upgrades that change what something costs */
+const PRICE_UPGRADES = ['regular-customer', 'personal-trainer'];
 
 const REFUSALS: Record<string, ShinyBuyResult> = {
   ALREADY_OWNED: 'alreadyOwned',
@@ -38,6 +42,7 @@ export const ShinyShopStore = signalStore(
     _service: inject(ShinyShopService),
     _session: inject(SessionStorageService),
     _wallet: inject(WalletStore),
+    _prices: inject(PriceStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ shop, _wallet }) => {
@@ -90,6 +95,9 @@ export const ShinyShopStore = signalStore(
           if (store._session.token() === token && shop) {
             patchState(store, { shop: { ...shop, owned, shinyTokens: wallet.shinyTokens } });
             store._wallet.receive({ wallet });
+          }
+          if (PRICE_UPGRADES.includes(id)) {
+            void store._prices.load();
           }
           return 'bought';
         } catch (error) {

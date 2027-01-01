@@ -12,6 +12,8 @@ export type Board = {
   clicks: number;
   /** The hits that bring the mine down */
   maxClicks: number;
+  /** With the ore detector, a cell with a mineral under it */
+  detected?: number | null;
 };
 
 export type PickaxeId = 'wood' | 'copper' | 'iron' | 'gold' | 'diamond' | 'fragment';

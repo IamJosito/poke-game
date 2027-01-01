@@ -19,6 +19,7 @@ import {
   Encounter,
   isLocked,
   PokemonCopy,
+  Recycled,
 } from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
@@ -398,7 +399,7 @@ export const CaptureStore = signalStore(
         patchState(store, { copiesRequested: true });
       },
       /** Releases that copy only, which stays until the API has released it. A protected one stays */
-      async releaseCopy(copy: PokemonCopy): Promise<void> {
+      async releaseCopy(copy: PokemonCopy): Promise<Recycled | undefined> {
         const token = store._session.token();
         if (isLocked(copy) || copy.working) {
           patchState(store, {
@@ -420,16 +421,18 @@ export const CaptureStore = signalStore(
         }));
 
         try {
-          const { quantity } = await firstValueFrom(store._service.releaseCopy(copy.id));
+          const { quantity, recycled } = await firstValueFrom(store._service.releaseCopy(copy.id));
           if (store._session.token() === token) {
             patchState(store, ({ confirmedCounts }) => ({
               confirmedCounts: { ...confirmedCounts, [copy.pokemonId]: quantity },
             }));
             refreshCopies(store);
           }
+          return recycled;
         } catch (error) {
           patchState(store, { releaseError: releaseError(error) });
           refreshCopies(store);
+          return;
         } finally {
           patchState(store, ({ releasingCopyIds }) => ({
             releasingCopyIds: releasingCopyIds.filter((id) => id !== copy.id),
@@ -440,7 +443,7 @@ export const CaptureStore = signalStore(
        * Releases several copies at once, which stay until the API has released them. The protected
        * ones are left out and stay in the Box.
        */
-      async releaseCopies(copies: PokemonCopy[]): Promise<void> {
+      async releaseCopies(copies: PokemonCopy[]): Promise<Recycled | undefined> {
         const token = store._session.token();
         const ids = copies
           .filter(
@@ -476,9 +479,11 @@ export const CaptureStore = signalStore(
             }));
             store._copiesResource.set(answer);
           }
+          return answer.recycled;
         } catch (error) {
           patchState(store, { releaseError: releaseError(error) });
           refreshCopies(store);
+          return;
         } finally {
           patchState(store, ({ releasingCopyIds }) => ({
             releasingCopyIds: releasingCopyIds.filter((id) => !ids.includes(id)),

@@ -215,7 +215,9 @@
     "teamWorking": "Take it out of the farm to put it in the team",
     "teamFull": "The team already has 6 Pokémon: drag this one onto one of them to swap them",
     "reserved": "Waiting for a friend’s reply or battling",
-    "copyLabelReserved": "{name}, No. {number}, slot {slot}, reserved for a friend"
+    "copyLabelReserved": "{name}, No. {number}, slot {slot}, reserved for a friend",
+    "recycled": "Recycling: {materials}",
+    "recycleFull": "Inventory full: {count} without material"
   },
   "pokemonData": {
     "nicknameLabel": "Nickname",
@@ -1722,7 +1724,8 @@
     "noRecent": "You have not used any material yet. The last 3 will show up here.",
     "pickHint": "What you put on the table is not spent until you craft. Each tap adds one unit.",
     "pickNamed": "Add {name}, {count} left",
-    "tabs": "Workshop sections"
+    "tabs": "Workshop sections",
+    "craftedFree": "{message}. Free crafts: {count}"
   },
   "idle": {
     "heading": "Gathering",
@@ -1778,7 +1781,8 @@
     "total": "Total",
     "toBag": "Go to the Bag",
     "keepCollecting": "Keep gathering",
-    "copyReserved": "{name}, {rarity} rarity, reserved for a friend"
+    "copyReserved": "{name}, {rarity} rarity, reserved for a friend",
+    "autoHint": "Ready trees are collected by themselves. If their apricorns do not fit, they wait on the tree."
   },
   "farmColors": {
     "red-apricorn": "Red",
@@ -1828,7 +1832,10 @@
     "overCleared": "This is what goes into your Bag.",
     "nothing": "You did not dig up any whole mineral.",
     "toBag": "Go to the Bag",
-    "backToMine": "Back to the mine"
+    "backToMine": "Back to the mine",
+    "detector": "Ore detector: there is one under the marked cell",
+    "detectorShort": "Detector: ore marked",
+    "detected": "There is an ore here"
   },
   "pickaxes": {
     "wood": "Wooden pickaxe",

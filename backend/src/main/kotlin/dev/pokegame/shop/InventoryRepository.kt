@@ -1,5 +1,9 @@
 package dev.pokegame.shop
 
+import dev.pokegame.users.lockUser
+import dev.pokegame.prices.shopPercentOf
+import dev.pokegame.prices.percentOf
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
@@ -261,7 +265,13 @@ internal fun setItem(userId: Long, id: String, quantity: Int) {
  * The items, cosmetics and active berry of each user. The user's wallet is locked while they
  * change. [clock] says when a berry starts and ends.
  */
-class InventoryRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+class InventoryRepository(
+    private val database: Database,
+    private val clock: Clock = Clock.systemUTC(),
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
+    /** What runs before materials are spent, with the user's row locked: the automatic harvest of the farm */
+    private val beforeSpending: (userId: Long) -> Unit = {},
+) {
     private fun inventoryOf(userId: Long, starterBatch: List<BatchLine> = emptyList()) =
         Inventory(itemsOf(userId), cosmeticsOf(userId), starterBatch, activeBerryOf(userId, clock.instant()))
 
@@ -287,6 +297,8 @@ class InventoryRepository(private val database: Database, private val clock: Clo
 
     /** Throws away [quantity] of [itemId]: the inventory after it, or null when the user has fewer. */
     suspend fun discard(userId: Long, itemId: String, quantity: Int): Inventory? = query {
+        lockUser(userId)
+        beforeSpending(userId)
         Shop.discard(itemsOf(userId), itemId, quantity)?.let {
             setItem(userId, itemId, it.getValue(itemId))
             inventoryOf(userId)
@@ -333,7 +345,9 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         val cosmetics = cosmeticsOf(userId)
         val objects = ownedObjectsOf(userId)
         val holdings = Holdings(balance.pokedollars, items, cosmetics, objects)
-        when (val result = Shop.checkout(holdings, cart, prices, expectedTotal)) {
+        val percent = catalog.shopPercentOf(userId)
+        val discounted = { kind: ItemKind, id: String -> prices(kind, id)?.let { percentOf(it, percent) } }
+        when (val result = Shop.checkout(holdings, cart, discounted, expectedTotal)) {
             is CheckoutResult.Bought -> {
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }

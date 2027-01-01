@@ -9,6 +9,11 @@
     scenePosition="50% 50%"
     [label]="'mine.rock' | translate"
   >
+    @if (detecting()) {
+      <span frameEnd class="pg-tag pg-gold" [style.font-size.px]="phone ? 12 : 14" data-detector>
+        {{ (phone ? 'mine.detectorShort' : 'mine.detector') | translate }}
+      </span>
+    }
     <app-dig-board
       frameScene
       [board]="board"

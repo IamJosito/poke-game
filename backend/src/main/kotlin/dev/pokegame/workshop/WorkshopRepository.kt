@@ -1,5 +1,9 @@
 package dev.pokegame.workshop
 
+import kotlin.random.Random
+import dev.pokegame.users.lockUser
+import dev.pokegame.shinyshop.boughtFigure
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.BallEffects
 import dev.pokegame.shop.cosmeticsOf
@@ -100,7 +104,13 @@ sealed interface UnlockResult {
  * The materials, recipes and crafting of each user. The user's wallet is locked while they change,
  * as in the shop.
  */
-class WorkshopRepository(private val database: Database) {
+class WorkshopRepository(
+    private val database: Database,
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
+    private val random: Random = Random.Default,
+    /** What runs before the materials are read or spent, with the user's row locked: the automatic harvest */
+    private val beforeMaterials: (userId: Long) -> Unit = {},
+) {
     suspend fun holdings(userId: Long): WorkshopHoldings = query(userId) {
         WorkshopHoldings(itemsOf(userId), unlockedRecipesOf(userId))
     }
@@ -150,7 +160,8 @@ class WorkshopRepository(private val database: Database) {
 
     /** Spends the materials and adds the balls, or nothing. */
     suspend fun craft(userId: Long, grid: List<GridSlot?>): CraftResult = query(userId) {
-        val result = Workshop.craft(itemsOf(userId), unlockedRecipesOf(userId), grid)
+        val freePercent = catalog.boughtFigure(userId, "master-workshop", "freeCraftPercent") ?: 0
+        val result = Workshop.craft(itemsOf(userId), unlockedRecipesOf(userId), grid, freePercent, random)
         if (result is CraftResult.Crafted) {
             result.items.forEach { (id, quantity) -> setItem(userId, id, quantity) }
         }
@@ -159,6 +170,8 @@ class WorkshopRepository(private val database: Database) {
 
     private suspend fun <T> query(userId: Long, block: () -> T): T = withContext(Dispatchers.IO) {
         transaction(database) {
+            lockUser(userId)
+            beforeMaterials(userId)
             lockWallet(userId)
             block()
         }

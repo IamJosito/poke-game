@@ -8,7 +8,12 @@ export type Capture = {
   /** National Pokédex number */
   pokemonId: number;
   quantity: number;
+  /** What releasing gave, with the recycling */
+  recycled?: Recycled;
 };
+
+/** The materials given for the released Pokémon, and how many gave none for lack of room */
+export type Recycled = { materials: { itemId: string; quantity: number }[]; lost: number };
 
 /** The wild Pokémon the server made for the story mode; the answer of `POST /api/encounters` */
 export type Encounter = {
@@ -108,4 +113,6 @@ export type CopyList = {
   boxSize: number;
   /** How many boxes there are */
   boxes: number;
+  /** What releasing gave, with the recycling */
+  recycled?: Recycled;
 };

@@ -3,7 +3,6 @@ package dev.pokegame.workshop
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
-import dev.pokegame.wallet.Limits
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -30,7 +29,7 @@ data class CraftRequest(val grid: List<GridSlot?>)
 @Serializable
 data class CraftResponse(val ballId: String, val crafts: Int, val units: Int, val total: Int)
 
-/** The craft would go past [max] balls; there are [total] of them now. */
+/** The craft would go past [max] of what is crafted; there are [total] of them now. */
 @Serializable
 data class CraftLimitResponse(val max: Int, val total: Int)
 
@@ -61,19 +60,20 @@ fun Route.workshopRoutes(workshops: WorkshopRepository, sessions: SessionReposit
         }
 
         // 400 for a table that makes no sense or more materials than there are, 422 for no recipe
-        // (or a locked one) and 409 when the balls would not fit
+        // (or a locked one) and 409 when what is crafted would not fit. `ballId` is what was crafted, also when it
+        // is not a ball
         post("/craft") {
             val userId = call.requireUserId(sessions) ?: return@post
             when (val result = workshops.craft(userId, call.receive<CraftRequest>().grid)) {
                 is CraftResult.Crafted ->
-                    call.respond(CraftResponse(result.ball, result.crafts, result.units, result.total))
+                    call.respond(CraftResponse(result.item, result.crafts, result.units, result.total))
                 is CraftResult.Invalid -> call.respond(HttpStatusCode.BadRequest, ErrorResponse(result.reason))
                 CraftResult.NoRecipe ->
                     call.respond(HttpStatusCode.UnprocessableEntity, ErrorResponse("nothing can be crafted like that"))
                 CraftResult.MissingMaterials ->
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("there are not that many materials"))
                 is CraftResult.ItemLimit ->
-                    call.respond(HttpStatusCode.Conflict, CraftLimitResponse(Limits.MAX_ITEMS, result.total))
+                    call.respond(HttpStatusCode.Conflict, CraftLimitResponse(result.max, result.total))
             }
         }
 

@@ -36,10 +36,10 @@ data class ArcadeResultResponse(
     val wallet: WalletResponse,
     val reputationGained: Int,
     val reputation: ReputationResponse,
+    val reputationBoost: ReputationBoost,
     val nextReward: Long,
     val personalBest: Int,
     val newRecord: Boolean,
-    val reputationBoost: ReputationBoost,
 )
 
 /** The minigame a game is played in: circle, memory or reflex. */
@@ -146,10 +146,10 @@ private fun ArcadeResult.toResponse() = ArcadeResultResponse(
     balance.toResponse(),
     reputationGained,
     reputation.toResponse(),
+    boost,
     game.nextReward,
     game.personalBest,
     game.newRecord,
-    boost,
 )
 
 private fun ArcadeStart.toResponse() =

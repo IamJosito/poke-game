@@ -1403,7 +1403,9 @@
     "equipped": "Equipada en combate",
     "equippedShort": "Equipada",
     "objectsFailed": "No se han podido cargar tus objetos.",
-    "noneInFilter": "No tienes objetos de esta familia."
+    "noneInFilter": "No tienes objetos de esta familia.",
+    "others": "Otros",
+    "emptyOthers": "No tienes objetos de equipo"
   },
   "materials": {
     "red-apricorn": "Bonguri rojo",
@@ -1472,7 +1474,6 @@
     "sectionBalls": "Pokéballs",
     "sectionItems": "Otros ítems",
     "sectionAll": "Todo",
-    "noOtherRecipes": "Aún no hay recetas de otros objetos. Llegarán más adelante.",
     "yield": "Da ×{count} por crafteo",
     "fill": "Colocar",
     "fillNamed": "Colocar los materiales de {name}",
@@ -1484,7 +1485,9 @@
     "noRecent": "Aún no has usado ningún material. Los últimos 3 aparecerán aquí.",
     "pickHint": "Lo que pones en la mesa no se gasta hasta fabricar. Cada toque añade una unidad.",
     "pickNamed": "Añadir {name}, quedan {count}",
-    "tabs": "Secciones del Taller"
+    "tabs": "Secciones del Taller",
+    "onlyOnce": "Solo se fabrica una vez",
+    "owned": "Ya lo tienes"
   },
   "idle": {
     "heading": "Recolección",
@@ -2148,7 +2151,9 @@
     "tryAgain": "Reintentar",
     "levelFromTo": "¡Nivel {from} → {level}!",
     "levelUpFrom": "¡{name} ha subido del nivel {from} al {level}!",
-    "statsUpCapped": "en este combate sigue a nivel {level}"
+    "statsUpCapped": "en este combate sigue a nivel {level}",
+    "teamExperience": "Experiencia del equipo",
+    "maxLevel": "Nivel máximo"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -3515,5 +3520,22 @@
     "accept": "Aceptar",
     "failed": "No se ha podido abrir. Inténtalo de nuevo.",
     "taken": "Ya has abierto el de hoy"
+  },
+  "globalItems": {
+    "hint": "Valen para todo el equipo sin equiparlos.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "failed": "No se ha podido cambiar el objeto. Vuelve a intentarlo.",
+    "loadFailed": "No se han podido cargar tus objetos."
+  },
+  "globalItemNames": {
+    "exp-share": "Repartir Experiencia",
+    "lucky-egg": "Huevo Suerte",
+    "amulet-coin": "Moneda Amuleto"
+  },
+  "globalItemTexts": {
+    "exp-share": "Los que no han combatido ganan la mitad de experiencia.",
+    "lucky-egg": "Todo el equipo gana un 50 % más de experiencia.",
+    "amulet-coin": "El dinero del combate se dobla, también con amigos."
   }
 }

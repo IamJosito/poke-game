@@ -561,7 +561,16 @@
     "rareTake": "Recibir ₽{amount}",
     "rareGiven": "{item}: en tu Mochila.",
     "rarePaid": "Has recibido ₽{amount}.",
-    "rareChanged": "Lo que puedes elegir ha cambiado. Vuelve a mirarlo."
+    "rareChanged": "Lo que puedes elegir ha cambiado. Vuelve a mirarlo.",
+    "boostPill": "Racha de {streak} · Reputación ×{multiplier}",
+    "boostPillShort": "REP ×{multiplier}",
+    "boostLabel": "Racha de {streak}: reputación por {multiplier}",
+    "tiersTitle": "Multiplicadores de reputación",
+    "tiersText": "Cuantas más victorias o capturas seguidas, más reputación ganas.",
+    "tierRange": "Racha de {from} a {to}",
+    "tierFrom": "Racha de {from} o más",
+    "tierNow": "Ahora",
+    "tiersNote": "En las capturas y en Arcade puede llegar a ×{max}."
   },
   "quickShop": {
     "title": "Tienda rápida",
@@ -3126,14 +3135,17 @@
     "upTo": "Hasta {count}",
     "upToShort": "hasta {count} Pokémon",
     "streak": "Racha contra entrenadores",
-    "streakBonus": "×{count} · +{bonus} % ₽",
     "reputation": "Reputación",
     "reputationProgress": "{level} de {needed}",
     "search": "Buscar en la hierba alta",
     "fight": "Combatir",
     "locked": "Bloqueada",
     "opened": "¡Zona abierta: {name}!",
-    "openedLevels": "Salvajes y entrenadores de nivel {min} a {max}."
+    "openedLevels": "Salvajes y entrenadores de nivel {min} a {max}.",
+    "streakCount": "×{count}",
+    "streakMoney": "+{bonus} % ₽",
+    "streakReputation": "REP ×{multiplier}",
+    "tiers": "Ver los multiplicadores de reputación"
   },
   "zoneDifficulties": {
     "EASY": "Fácil",

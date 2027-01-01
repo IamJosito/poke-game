@@ -73,13 +73,40 @@ describe('BattleZonesComponent', () => {
     const { click, find, text } = await setup('trainers');
 
     expect(text('[data-trainers]')).toBe('Youngster, Bug Catcher, Black Belt and Expert');
-    expect(text('[data-streak]')).toBe('Streak against trainers×2 · +10% ₽');
+    expect(text('[data-streak]')).toBe('Streak against trainers×2+10% ₽REP ×1.5i');
     expect(find('[data-go]')!.getAttribute('href')).toBe('/battle?mode=story&zone=costa');
     expect(snapshotHtml(find('[data-zone-card]')!)).toMatchSnapshot();
 
     await click('[data-zone="pradera"]');
     expect(text('[data-trainers]')).toBe('Youngster, Bug Catcher and Hiker');
     expect(find('[data-go]')!.getAttribute('href')).toBe('/battle?mode=story&zone=pradera');
+  });
+
+  it('opens the table of the reputation multipliers, with the tier of now marked', async () => {
+    const { click, element, find, stable } = await setup('trainers', {
+      ...battleZones(22),
+      streak: 7,
+      reputationMultiplier: 25,
+    });
+    expect(find('app-tiers-dialog')).toBeNull();
+
+    await click('[data-tiers-button]');
+    const rows = [...element.querySelectorAll('[data-tiers] li')].map((row) =>
+      row.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toEqual([
+      'Streak of 0 to 2×1.5',
+      'Streak of 3 to 5×2',
+      'Streak of 6 to 9Now×2.5',
+      'Streak of 10 to 19×3',
+      'Streak of 20 or more×4',
+    ]);
+    expect(find('[data-tiers] [aria-current]')!.textContent).toContain('×2.5');
+    expect(snapshotHtml(find('[data-tiers]')!)).toMatchSnapshot();
+
+    await click('[data-tiers] [data-close-x]');
+    await stable();
+    expect(find('app-tiers-dialog')).toBeNull();
   });
 
   it('writes the names of the trainers in Spanish', async () => {

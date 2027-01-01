@@ -131,13 +131,20 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     val levels = state.rival.members.sumOf { it.pokemon.level }
     val count = state.rival.members.size
     fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor
-    val reputation = ceil((800 * count + 15 * levels) * state.rules.opponent.reputation, 1000 * count)
+    val reputation = reputationBase(state).let { (points, divisor) -> ceil(points, divisor) }
     val money = state.rules.trainer?.let {
         val exact = (2 * it.money * count + levels) * state.rules.difficulty.money
         ceil(exact * (100 + state.rules.moneyBonus), 200 * count * 100)
     }
     if (state.rules.catching != null) return BattleEvent.Rewards(reputation, 0)
     return BattleEvent.Rewards(reputation, state.paid(money ?: 0))
+}
+
+/** The reputation of [rewards] before it is rounded up, as a fraction: it is multiplied first */
+fun reputationBase(state: BattleState): Pair<Int, Int> {
+    val levels = state.rival.members.sumOf { it.pokemon.level }
+    val count = state.rival.members.size
+    return (800 * count + 15 * levels) * state.rules.opponent.reputation to 1000 * count
 }
 
 /** That [money] with the Pay Days, and what doubles both */

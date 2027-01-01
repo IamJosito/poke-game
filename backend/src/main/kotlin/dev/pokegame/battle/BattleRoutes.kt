@@ -21,6 +21,7 @@ import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.reputation.ChooseRareRequest
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -318,6 +319,7 @@ data class CaughtResponse(
     val reputationGained: Int,
     val heldItem: CaughtItemResponse?,
     val earned: EarningsResponse,
+    val reputationBoost: ReputationBoost?,
 )
 
 /**
@@ -368,6 +370,8 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gym: GymWinResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentEndResponse? = null,
+    /** Only when the battle gave reputation, but for that of a capture, which is in [caught] */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
 )
 
 private const val NO_MODE = "mode must be story, arcade, wild, gym, league or tournament"
@@ -556,6 +560,7 @@ private fun PlayResult.Played.toResponse(gyms: GymLeagues) =
         gym?.toResponse(battle.state.rules.gymDifficulty),
         league?.toResponse(gyms, battle.state.rules.gymDifficulty),
         tournament?.toResponse(),
+        boost,
     )
 
 private fun LeagueResult.toResponse(gyms: GymLeagues, difficulty: GymDifficulty) = LeagueEndResponse(
@@ -585,6 +590,7 @@ private fun KeptCatch.toResponse() =
         reputationGained,
         heldItem?.let { CaughtItemResponse(it.itemId, it.money) },
         earned.toResponse(),
+        boost,
     )
 
 private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(

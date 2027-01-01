@@ -561,7 +561,16 @@
     "rareTake": "Get ₽{amount}",
     "rareGiven": "{item}: in your Bag.",
     "rarePaid": "You got ₽{amount}.",
-    "rareChanged": "What you can choose has changed. Look at it again."
+    "rareChanged": "What you can choose has changed. Look at it again.",
+    "boostPill": "Streak of {streak} · Reputation ×{multiplier}",
+    "boostPillShort": "REP ×{multiplier}",
+    "boostLabel": "Streak of {streak}: reputation times {multiplier}",
+    "tiersTitle": "Reputation multipliers",
+    "tiersText": "The more wins or catches in a row, the more reputation you earn.",
+    "tierRange": "Streak of {from} to {to}",
+    "tierFrom": "Streak of {from} or more",
+    "tierNow": "Now",
+    "tiersNote": "In catches and in the Arcade it can reach ×{max}."
   },
   "quickShop": {
     "title": "Quick shop",
@@ -3126,14 +3135,17 @@
     "upTo": "Up to {count}",
     "upToShort": "up to {count} Pokémon",
     "streak": "Streak against trainers",
-    "streakBonus": "×{count} · +{bonus}% ₽",
     "reputation": "Reputation",
     "reputationProgress": "{level} of {needed}",
     "search": "Search the tall grass",
     "fight": "Battle",
     "locked": "Locked",
     "opened": "Zone open: {name}!",
-    "openedLevels": "Wild Pokémon and trainers from level {min} to {max}."
+    "openedLevels": "Wild Pokémon and trainers from level {min} to {max}.",
+    "streakCount": "×{count}",
+    "streakMoney": "+{bonus}% ₽",
+    "streakReputation": "REP ×{multiplier}",
+    "tiers": "See the reputation multipliers"
   },
   "zoneDifficulties": {
     "EASY": "Easy",

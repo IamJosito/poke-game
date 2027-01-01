@@ -1,5 +1,8 @@
 package dev.pokegame.battle
 
+import dev.pokegame.reputation.ReputationConfig
+import dev.pokegame.reputation.ReputationTier
+import dev.pokegame.reputation.tierMultiplier
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import io.ktor.http.HttpStatusCode
@@ -34,6 +37,11 @@ data class ZonesResponse(
     val streak: Int,
     val streakBonus: Int,
     val zones: List<ZoneResponse>,
+    /** What the reputation earned is multiplied by with [streak], in tenths, as in [reputationTiers] */
+    val reputationMultiplier: Int,
+    val reputationTiers: List<ReputationTier>,
+    /** How far the multiplier of the captures and of the arcade goes, past its tiers */
+    val maxReputationMultiplier: Int,
 )
 
 private fun BattleZones.toResponse(progress: ZoneProgress) = ZonesResponse(
@@ -56,6 +64,9 @@ private fun BattleZones.toResponse(progress: ZoneProgress) = ZonesResponse(
             it.trainers,
         )
     },
+    tierMultiplier(progress.streak),
+    ReputationConfig.TIERS,
+    ReputationConfig.MAX_MULTIPLIER_TENTHS,
 )
 
 /** The zones of the battles for an account; visitors do not fight. */

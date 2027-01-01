@@ -1,4 +1,4 @@
-import { ReputationReward } from './reputation.model';
+import { ReputationBoost, ReputationReward } from './reputation.model';
 import { Reward, Wallet } from './wallet.model';
 
 /** What the server counts about the user in the arcade */
@@ -27,6 +27,8 @@ export type ArcadeCapture = Reward &
   ReputationReward &
   ArcadeStanding & {
     score: ArcadeScore;
+    /** What multiplied the reputation of this capture */
+    reputationBoost?: ReputationBoost;
   };
 
 /** How a game of the arcade went */

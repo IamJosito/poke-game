@@ -14,6 +14,8 @@ import { BattleZone, ZoneId } from '../models/battle-zone.model';
 import { LanguageService } from '../services/language.service';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { formatMultiplier } from '../shared/Reputation/Tiers/format-multiplier';
+import { TiersDialogComponent } from '../shared/Reputation/Tiers/tiers-dialog';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
@@ -38,6 +40,7 @@ export type ZoneMode = 'wild' | 'trainers';
     PgIconComponent,
     RouterLink,
     ScreenComponent,
+    TiersDialogComponent,
     TranslatePipe,
     TypeLabelComponent,
   ],
@@ -92,6 +95,13 @@ export class BattleZonesComponent {
     const needed = this.zone()?.reputation ?? 1;
     return { level, needed, percent: Math.min(100, Math.round((level / needed) * 100)) };
   });
+
+  /** What the reputation of the next win would be multiplied by */
+  protected readonly multiplier = computed(() =>
+    formatMultiplier(this.store.list()?.reputationMultiplier ?? 10, this.language.language()),
+  );
+  /** The table of the multipliers is open */
+  protected readonly table = signal(false);
 
   /** The notices closed; with several zones just open, the next one comes after each */
   private readonly told = signal(0);

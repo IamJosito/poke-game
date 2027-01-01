@@ -75,7 +75,10 @@
       [style.grid-column]="cell.key === 'money' ? 'span 2' : null"
       [attr.data-cell]="cell.key"
     >
-      <span class="pg-mut whitespace-nowrap text-[13px]">{{ cell.label | translate }}</span>
+      <span class="pg-mut whitespace-nowrap text-[13px]"
+        >{{ cell.label | translate
+        }}<app-boost-tag [boost]="cell.key === 'reputation' ? result().boost : null"
+      /></span>
       <b
         class="whitespace-nowrap tabular-nums"
         [class]="

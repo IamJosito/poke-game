@@ -3,6 +3,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { WildEncounter } from '../../Minigames/wild-encounter';
 import { ArcadeStore } from '../../store/arcade.store';
 import { AuthStore } from '../../store/auth.store';
+import { TierPillComponent } from '../../shared/Reputation/Tiers/tier-pill';
 
 /**
  * The tags at the top of the scene of a minigame: in the arcade, the streak of the game, what the
@@ -10,11 +11,15 @@ import { AuthStore } from '../../store/auth.store';
  */
 @Component({
   selector: 'app-arcade-pills',
-  imports: [TranslatePipe],
+  imports: [TierPillComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-wrap items-center justify-center gap-1.5', 'data-pills': '' },
   template: `
     @if (arcade) {
+      <app-tier-pill
+        class="absolute left-2.5 top-0 z-[8] md:left-3.5 md:top-1"
+        [boost]="store.boost()"
+      />
       <span class="pg-tag pg-gold" data-pill="streak">{{
         'arcade.pillStreak' | translate: { count: store.gameCaptures() }
       }}</span>

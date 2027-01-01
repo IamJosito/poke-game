@@ -16,6 +16,7 @@ import { formatAmount } from '../shared/Reputation/format-amount';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { ResultView, WildView } from './battle-view';
+import { BoostTagComponent } from '../shared/Reputation/Tiers/boost-tag';
 
 /** What came of the battle with a wild Pokémon, caught or knocked out, in the block under the scene */
 @Component({
@@ -30,6 +31,7 @@ import { ResultView, WildView } from './battle-view';
     RouterLink,
     TranslatePipe,
     TypeLabelComponent,
+    BoostTagComponent,
   ],
   host: { class: 'pg-out', role: 'status', 'data-bt': 'card', '[class.pg-tight]': 'tight()' },
 })

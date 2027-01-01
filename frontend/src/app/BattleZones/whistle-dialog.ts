@@ -66,8 +66,7 @@ export class WhistleDialogComponent implements OnInit {
       .pokemons()
       .filter(
         ({ id, displayName }) =>
-          allowed.has(id) &&
-          (number === null ? plain(displayName).includes(query) : id === number),
+          allowed.has(id) && (number === null ? plain(displayName).includes(query) : id === number),
       )
       .map(({ id, displayName }) => ({ id, name: displayName }));
   });

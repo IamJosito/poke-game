@@ -1,0 +1,508 @@
+{
+  "cases": [
+    {
+      "name": "a shared egg group, the species of the mother",
+      "parents": [
+        {
+          "pokemonId": 1,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 4,
+          "gender": "female"
+        }
+      ],
+      "block": null,
+      "offspring": [4]
+    },
+    {
+      "name": "the mother in either place",
+      "parents": [
+        {
+          "pokemonId": 4,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 1,
+          "gender": "male"
+        }
+      ],
+      "block": null,
+      "offspring": [4]
+    },
+    {
+      "name": "the first stage of an evolved mother",
+      "parents": [
+        {
+          "pokemonId": 6,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 1,
+          "gender": "male"
+        }
+      ],
+      "block": null,
+      "offspring": [4]
+    },
+    {
+      "name": "the baby of the line",
+      "parents": [
+        {
+          "pokemonId": 25,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 25,
+          "gender": "male"
+        }
+      ],
+      "block": null,
+      "offspring": [172]
+    },
+    {
+      "name": "a baby of a later generation",
+      "parents": [
+        {
+          "pokemonId": 183,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 183,
+          "gender": "male"
+        }
+      ],
+      "block": null,
+      "offspring": [298]
+    },
+    {
+      "name": "two of the same gender",
+      "parents": [
+        {
+          "pokemonId": 25,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 25,
+          "gender": "male"
+        }
+      ],
+      "block": "same-gender",
+      "offspring": []
+    },
+    {
+      "name": "no egg group in common",
+      "parents": [
+        {
+          "pokemonId": 25,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 129,
+          "gender": "female"
+        }
+      ],
+      "block": "no-common-group",
+      "offspring": []
+    },
+    {
+      "name": "one without gender and one with",
+      "parents": [
+        {
+          "pokemonId": 81,
+          "gender": null
+        },
+        {
+          "pokemonId": 100,
+          "gender": "male"
+        }
+      ],
+      "block": "genderless",
+      "offspring": []
+    },
+    {
+      "name": "two without gender",
+      "parents": [
+        {
+          "pokemonId": 489,
+          "gender": null
+        },
+        {
+          "pokemonId": 490,
+          "gender": null
+        }
+      ],
+      "block": "genderless",
+      "offspring": []
+    },
+    {
+      "name": "one without gender and Ditto",
+      "parents": [
+        {
+          "pokemonId": 81,
+          "gender": null
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [81]
+    },
+    {
+      "name": "Ditto first",
+      "parents": [
+        {
+          "pokemonId": 132,
+          "gender": null
+        },
+        {
+          "pokemonId": 374,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [374]
+    },
+    {
+      "name": "a male with Ditto",
+      "parents": [
+        {
+          "pokemonId": 6,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [4]
+    },
+    {
+      "name": "a female with Ditto",
+      "parents": [
+        {
+          "pokemonId": 6,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [4]
+    },
+    {
+      "name": "two Ditto",
+      "parents": [
+        {
+          "pokemonId": 132,
+          "gender": null
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": "two-ditto",
+      "offspring": []
+    },
+    {
+      "name": "a legendary",
+      "parents": [
+        {
+          "pokemonId": 150,
+          "gender": null
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": "cannot-breed",
+      "offspring": []
+    },
+    {
+      "name": "a mythical",
+      "parents": [
+        {
+          "pokemonId": 151,
+          "gender": null
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": "cannot-breed",
+      "offspring": []
+    },
+    {
+      "name": "Nidorina",
+      "parents": [
+        {
+          "pokemonId": 30,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 34,
+          "gender": "male"
+        }
+      ],
+      "block": "cannot-breed",
+      "offspring": []
+    },
+    {
+      "name": "Nidoqueen",
+      "parents": [
+        {
+          "pokemonId": 31,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 34,
+          "gender": "male"
+        }
+      ],
+      "block": "cannot-breed",
+      "offspring": []
+    },
+    {
+      "name": "Unown",
+      "parents": [
+        {
+          "pokemonId": 201,
+          "gender": null
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": "cannot-breed",
+      "offspring": []
+    },
+    {
+      "name": "a baby",
+      "parents": [
+        {
+          "pokemonId": 172,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 25,
+          "gender": "male"
+        }
+      ],
+      "block": "baby",
+      "offspring": []
+    },
+    {
+      "name": "a baby with Ditto",
+      "parents": [
+        {
+          "pokemonId": 447,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": "baby",
+      "offspring": []
+    },
+    {
+      "name": "Nidoran♀ lays either Nidoran",
+      "parents": [
+        {
+          "pokemonId": 29,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 32,
+          "gender": "male"
+        }
+      ],
+      "block": null,
+      "offspring": [29, 32]
+    },
+    {
+      "name": "a male Nidoran with Ditto",
+      "parents": [
+        {
+          "pokemonId": 32,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [29, 32]
+    },
+    {
+      "name": "a male Nidoking with Ditto",
+      "parents": [
+        {
+          "pokemonId": 34,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [29, 32]
+    },
+    {
+      "name": "a male Nidoking with another mother",
+      "parents": [
+        {
+          "pokemonId": 34,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 4,
+          "gender": "female"
+        }
+      ],
+      "block": null,
+      "offspring": [4]
+    },
+    {
+      "name": "Illumise lays either of the two",
+      "parents": [
+        {
+          "pokemonId": 314,
+          "gender": "female"
+        },
+        {
+          "pokemonId": 313,
+          "gender": "male"
+        }
+      ],
+      "block": null,
+      "offspring": [313, 314]
+    },
+    {
+      "name": "Volbeat with Ditto",
+      "parents": [
+        {
+          "pokemonId": 132,
+          "gender": null
+        },
+        {
+          "pokemonId": 313,
+          "gender": "male"
+        }
+      ],
+      "block": null,
+      "offspring": [313, 314]
+    },
+    {
+      "name": "Volbeat with another mother",
+      "parents": [
+        {
+          "pokemonId": 313,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 66,
+          "gender": "female"
+        }
+      ],
+      "block": null,
+      "offspring": [66]
+    },
+    {
+      "name": "Phione with Ditto",
+      "parents": [
+        {
+          "pokemonId": 489,
+          "gender": null
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [489]
+    },
+    {
+      "name": "Manaphy with Ditto",
+      "parents": [
+        {
+          "pokemonId": 132,
+          "gender": null
+        },
+        {
+          "pokemonId": 490,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [489]
+    },
+    {
+      "name": "Shedinja",
+      "parents": [
+        {
+          "pokemonId": 292,
+          "gender": null
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [290]
+    },
+    {
+      "name": "Lucario",
+      "parents": [
+        {
+          "pokemonId": 448,
+          "gender": "male"
+        },
+        {
+          "pokemonId": 132,
+          "gender": null
+        }
+      ],
+      "block": null,
+      "offspring": [447]
+    }
+  ],
+  "hatchBattles": {
+    "129": 1,
+    "4": 4,
+    "147": 8,
+    "25": 2,
+    "172": 2,
+    "490": 2,
+    "489": 8,
+    "132": 4,
+    "150": 24
+  },
+  "everyCouple": {
+    "couples": {
+      "baby": 207360,
+      "breed": 135508,
+      "cannot-breed": 534933,
+      "genderless": 1687805,
+      "no-common-group": 550072,
+      "same-gender": 675122,
+      "two-ditto": 9
+    },
+    "born": 280,
+    "offspringSum": 42177694
+  }
+}

@@ -63,6 +63,7 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | Endpoint                                                       | Description                               |
 | -------------------------------------------------------------- | ----------------------------------------- |
 | `GET /wallet` · `/prices`                                      | The player's money and the shop's prices  |
+| `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
 | `GET /global-items` · `PUT /global-items/{id}`                 | The team-wide items, on or off            |

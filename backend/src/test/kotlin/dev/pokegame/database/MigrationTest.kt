@@ -77,6 +77,16 @@ class MigrationTest {
                 battles.difficulty character varying not null
                 daily_gifts.user_id bigint not null
                 daily_gifts.day date not null
+                daycare_eggs.pair_id bigint not null
+                daycare_eggs.hatchling text not null
+                daycare_eggs.wins integer not null
+                daycare_eggs.battles_needed integer not null
+                daycare_pairs.id bigint not null
+                daycare_pairs.user_id bigint not null
+                daycare_pairs.slot integer not null
+                daycare_pairs.first_copy_id bigint not null
+                daycare_pairs.second_copy_id bigint not null
+                daycare_pairs.wins integer not null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
@@ -226,6 +236,7 @@ class MigrationTest {
                 pokemon_copies.from_friend boolean not null
                 pokemon_copies.held_item character varying null
                 pokemon_copies.legendary boolean not null
+                pokemon_copies.from_daycare boolean not null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null

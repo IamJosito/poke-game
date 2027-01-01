@@ -9,7 +9,8 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { BattleZones } from '../models/battle-zone.model';
+import { BattleZones, ZoneId } from '../models/battle-zone.model';
+import { PokemonType } from '../models/pokemon-detail.model';
 import { BattleZoneService } from '../services/battle-zone.service';
 
 type BattleZoneState = {
@@ -53,6 +54,19 @@ export const BattleZoneStore = signalStore(
     },
   })),
   withMethods((store) => ({
+    /** Puts the lure of a zone, which is shown once the server has it; whether it could */
+    async putLure(zone: ZoneId, type: PokemonType): Promise<boolean> {
+      try {
+        await firstValueFrom(store._service.lure(zone, type), { defaultValue: undefined });
+      } catch {
+        return false;
+      }
+      const list = store.list();
+      if (list) {
+        patchState(store, { list: { ...list, lures: { ...list.lures, [zone]: type } } });
+      }
+      return true;
+    },
     /** The new zones are told as seen once they are here, so they are not new in the next visit */
     async load(): Promise<void> {
       if (!(await store.read())) {

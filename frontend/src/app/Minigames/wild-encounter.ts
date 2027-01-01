@@ -158,9 +158,7 @@ export class WildEncounter {
    * The berries whose effects apply to the wild: those working, only in the story mode, so the
    * arcade stays the same for every trainer
    */
-  readonly berries = computed(() =>
-    this.mode === 'story' ? this.inventory.workingBerries() : [],
-  );
+  readonly berries = computed(() => (this.mode === 'story' ? this.inventory.workingBerries() : []));
   /** The next Pokémon is on its way; the current one stays until it arrives */
   readonly searching = this.pending.asReadonly();
   /** The Pokémon whose details could not be loaded */

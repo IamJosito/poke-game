@@ -175,7 +175,7 @@ fun Application.configureApi(
     val sessions = SessionRepository(database, noticeHub, liveSessions)
     val users = UserRepository(database)
     val wallets = WalletRepository(database)
-    val inventories = InventoryRepository(database, clock)
+    val inventories = InventoryRepository(database, clock, shinyCatalog)
     val heldItems = HeldItemRepository(database)
     val admins = AdminRepository(database, clock, noticeHub)
     val prices = PriceRepository(database, clock, noticeHub)

@@ -681,4 +681,28 @@ describe('BattleComponent against a wild Pokémon', () => {
     expect(spent).toHaveBeenCalledWith({ ball: 'Poké Ball', missed: false, returned: true });
     expect(find('[data-ball-count]')!.textContent).toContain('×4');
   });
+
+  it.each([
+    [true, 'is back, and it holds it.'],
+    [false, 'is back in your Bag.'],
+  ])('says that a berry that was eaten has come back (holds it: %s)', async (holds, told) => {
+    const { throwBall, answer, find } = await started();
+
+    await answer(await throwBall(), {
+      events: [thrown(true, 3), { type: 'end', outcome: 'CAUGHT' }],
+      battle: wildBattle({ ...ENDED, outcome: 'CAUGHT' }),
+      wallet: WALLET,
+      berries: [{ index: 0, berry: 'sitrus-berry', left: 1, holds, returned: true }],
+      caught: {
+        copy: copyOf({ pokemonId: 2 }),
+        quantity: 1,
+        reputationGained: 11,
+        heldItem: null,
+        earned: EARNED,
+      },
+    });
+
+    expect(find('[data-berries]')!.textContent).toContain(told);
+    expect(snapshotHtml(find('[data-berries]')!)).toMatchSnapshot();
+  });
 });

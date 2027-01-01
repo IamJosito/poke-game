@@ -256,6 +256,31 @@ describe('InventoryStore', () => {
     }
   });
 
+  it('keeps every berry working with «lasting berries», each counting down', async () => {
+    vi.useFakeTimers();
+    try {
+      const { store, http } = await shown();
+      const endsAt = '2026-12-07T10:10:00Z';
+      await flushInventory(http, {
+        activeBerry: { id: 'rawst-berry', endsAt, secondsLeft: 600 },
+        activeBerries: [
+          { id: 'rawst-berry', endsAt, secondsLeft: 600 },
+          { id: 'cheri-berry', endsAt, secondsLeft: 60 },
+        ],
+      });
+      TestBed.tick();
+
+      expect(store.lastingBerries()).toBe(true);
+      expect(store.workingBerries().map(({ id }) => id)).toEqual(['rawst-berry', 'cheri-berry']);
+      vi.advanceTimersByTime(60_000);
+      expect(store.workingBerries().map(({ id }) => id)).toEqual(['rawst-berry']);
+      vi.advanceTimersByTime(540_000);
+      expect(store.activeBerry()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('uses no berry the trainer does not have, and asks again when the server refuses one', async () => {
     const { store, http } = await shown();
     await flushInventory(http, { berries: [{ id: 'cheri-berry', quantity: 1 }] });

@@ -2311,16 +2311,16 @@ export class BattleDirector {
         ? 'back'
         : 'backToBag'
       : holds
-      ? left > 1
-        ? 'many'
-        : left
-          ? 'one'
-          : 'last'
-      : left > 1
-        ? 'manyLeft'
-        : left
-          ? 'oneLeft'
-          : 'none';
+        ? left > 1
+          ? 'many'
+          : left
+            ? 'one'
+            : 'last'
+        : left > 1
+          ? 'manyLeft'
+          : left
+            ? 'oneLeft'
+            : 'none';
     return {
       key: `battleBerries.${key}`,
       params: {

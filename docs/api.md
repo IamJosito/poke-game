@@ -42,6 +42,7 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `GET /battles/rare` · `POST /battles/rare/choice` | Choose a rare item won in battle          |
 | `GET /battles/zones` · `POST /battles/zones/seen` | The battle zones and which are open       |
 | `PUT /battles/zones/{id}/lure`                    | Put a lure in a zone                      |
+| `PUT /battles/gentle-hit`                         | Turn the «gentle hit» switch on or off    |
 | `GET /battles/zones/{id}/whistle`                 | The species the whistle can call there    |
 | `GET /gyms`                                       | Gym leaders, badges and rewards           |
 | `POST` · `DELETE /gyms/league`                    | Enter or leave the Elite Four             |
@@ -87,6 +88,11 @@ type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`,
 `GET /shiny-shop` answers `upgrades` (`id`, `group`, `price`, `available`), `owned` and `shinyTokens`. Buying
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
+
+With some upgrades other answers say more. `PUT /battles/gentle-hit` takes `{"enabled": true}` and answers the same, or
+409 with `NOT_OWNED`; a wild battle then answers `gentleHit`, and its wild Pokémon stays with 1 HP while it is on. A
+`ball` event with `returned` says the ball that failed is back. With lasting berries, `GET /inventory` also answers
+`activeBerries`, all those working. With eternal berries, a berry in the `berries` of a finished battle has `returned`.
 
 ## Friends
 

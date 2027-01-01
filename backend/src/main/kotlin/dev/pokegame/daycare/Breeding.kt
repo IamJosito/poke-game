@@ -68,6 +68,14 @@ fun breedingBlock(first: Parent, second: Parent): BreedingBlock? {
 /** The species [id] comes from, going back to the first one of its line */
 private fun firstStage(id: Int): Int = Pokedex.species(id).evolution?.let { firstStage(it.from) } ?: id
 
+/** The one of the two the egg takes after: the mother, or the one that is not Ditto */
+fun eggSource(first: Parent, second: Parent): Parent = when {
+    first.pokemonId == DITTO -> second
+    second.pokemonId == DITTO -> first
+    first.gender == "female" -> first
+    else -> second
+}
+
 /**
  * The species that may hatch from the egg of the two, none when they cannot breed: the first stage of
  * the mother, or of the one that is not Ditto.
@@ -76,13 +84,7 @@ fun offspringSpecies(first: Parent, second: Parent): List<Int> {
     if (breedingBlock(first, second) != null) {
         return emptyList()
     }
-    val source = when {
-        first.pokemonId == DITTO -> second
-        second.pokemonId == DITTO -> first
-        first.gender == "female" -> first
-        else -> second
-    }
-    val stage = firstStage(source.pokemonId)
+    val stage = firstStage(eggSource(first, second).pokemonId)
     // Manaphy lays Phione, which does not evolve into it
     return if (stage == MANAPHY) listOf(PHIONE) else SHARED_EGGS.find { stage in it } ?: listOf(stage)
 }

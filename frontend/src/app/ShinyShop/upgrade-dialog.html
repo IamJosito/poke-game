@@ -1,0 +1,102 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="upgrade-dialog-title"
+  class="pg-dlg fixed inset-0 z-50 h-[510px] max-h-[calc(var(--svh)-1rem)] !w-[min(460px,calc(var(--vw)-1rem))] max-md:h-[600px] max-md:!w-full"
+  (cancel)="cancel($event)"
+>
+  <header>
+    <h2 id="upgrade-dialog-title" class="min-w-0 flex-1">
+      {{ (bought() ? 'shinyShop.doneTitle' : 'shinyShop.buyTitle') | translate }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="closed.emit()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1">
+    @if (bought()) {
+      <div class="relative flex h-[210px] shrink-0 items-center justify-center overflow-hidden">
+        <span
+          class="pg-rays !inset-auto !left-1/2 !top-1/2 !-ml-[190px] !-mt-[190px] h-[380px] w-[380px]"
+          aria-hidden="true"
+        ></span>
+        <img [src]="icon()" alt="" width="130" height="130" class="pg-pixel relative" />
+      </div>
+      <div class="text-center" role="status">
+        <h2 class="m-0 text-[22px] font-bold leading-[1.15]">
+          {{ 'shinyShop.doneName' | translate: { name: texts().name } }}
+        </h2>
+        <p class="mt-1.5">{{ texts().done }}</p>
+        <p class="pg-mut mt-1.5 text-sm" data-remains>
+          {{
+            (tokens() === 1 ? 'shinyShop.remainsOne' : 'shinyShop.remainsMany')
+              | translate: { count: tokens() }
+          }}
+        </p>
+      </div>
+    } @else {
+      <div class="flex flex-col items-center gap-2 text-center">
+        <img [src]="icon()" alt="" width="96" height="96" class="pg-pixel" />
+        <h2 class="m-0 text-[22px] font-bold leading-[1.15]">{{ texts().name }}</h2>
+      </div>
+      <div class="pg-well shrink-0">
+        @if (texts().today; as today) {
+          <div class="pg-kv">
+            <span>{{ 'shinyShop.todayLabel' | translate }}</span>
+            <b>{{ today }}</b>
+          </div>
+        }
+        <div class="pg-kv">
+          <span>{{ 'shinyShop.withLabel' | translate }}</span>
+          <b class="text-[var(--green2)]">{{ texts().with }}</b>
+        </div>
+        <div class="pg-kv">
+          <span>{{ 'shinyShop.priceLabel' | translate }}</span>
+          <b data-price>{{ price() }}</b>
+        </div>
+        <div class="pg-kv">
+          <span>{{ 'shinyShop.leftLabel' | translate }}</span>
+          <b data-left>{{ left() }}</b>
+        </div>
+      </div>
+      @if (refusal(); as reason) {
+        <p class="m-0 text-center text-sm font-bold" role="alert" data-refusal>
+          {{ refusalKey(reason) | translate }}
+        </p>
+      } @else {
+        <p class="pg-mut m-0 text-center text-sm">
+          @if (texts().note; as note) {
+            {{ note }}
+          }
+          {{ 'shinyShop.forever' | translate }}
+        </p>
+      }
+    }
+  </div>
+  <footer class="max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5">
+    @if (bought()) {
+      <button type="button" class="pg-btn" (click)="closed.emit()" data-keep-looking>
+        {{ 'shinyShop.keepLooking' | translate }}
+      </button>
+    } @else {
+      <button type="button" class="pg-btn pg-lt" (click)="closed.emit()" data-cancel>
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="pg-btn"
+        [disabled]="buying() || !canBuy()"
+        (click)="confirmed.emit()"
+        data-confirm
+      >
+        {{ 'shinyShop.buy' | translate }}
+      </button>
+    }
+  </footer>
+</dialog>

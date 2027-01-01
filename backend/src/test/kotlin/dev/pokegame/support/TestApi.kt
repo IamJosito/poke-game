@@ -1,5 +1,6 @@
 package dev.pokegame.support
 
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.admin.IconDownloader
 import dev.pokegame.admin.IconUnavailableException
 import dev.pokegame.captures.addRewardCopies
@@ -47,6 +48,7 @@ fun withApi(
     icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
     liveTimes: LiveTimes = LiveTimes(),
     random: Random = Random.Default,
+    shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -65,6 +67,7 @@ fun withApi(
                         icons,
                         random,
                         liveTimes = liveTimes,
+                        shinyCatalog = shinyCatalog,
                     )
                 }
                 block(dataSource)

@@ -19,8 +19,10 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { SoundEffect } from '../sound/sound-effects';
 import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
+import { GlobalItemStore } from '../store/global-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { WorkshopStore } from '../store/workshop.store';
+import { globalItemImage } from '../Mochila/GlobalItems/global-item-image';
 import { ItemPictureComponent } from '../Mochila/ItemPicture/item-picture';
 import {
   clearSlot,
@@ -28,6 +30,7 @@ import {
   EMPTY_TABLE,
   fillRecipe,
   fitTable,
+  matches,
   placedUnits,
   placeUnit,
   recipeFor,
@@ -43,6 +46,7 @@ import { WorkshopSheetComponent } from './WorkshopSheet/workshop-sheet';
 import {
   ballName,
   ballOfRecipe,
+  ITEM_RECIPES,
   MATERIALS,
   RECIPES,
   recipeItemId,
@@ -74,7 +78,7 @@ const BLOW_SECONDS = 0.2;
  * account. A material is dragged onto a slot, or chosen and then placed by pressing slots, one unit
  * each time. On phones there is no list: pressing a slot opens a picker, and the recipe book is a
  * sheet of its own. What is on the table is only taken off the list shown, so leaving the screen
- * gives it back.
+ * gives it back. Besides balls it makes the global items, once each.
  */
 @Component({
   selector: 'app-workshop',
@@ -97,6 +101,7 @@ export class WorkshopComponent {
   protected readonly workshop = inject(WorkshopStore);
   protected readonly authStore = inject(AuthStore);
   private readonly inventory = inject(InventoryStore);
+  private readonly globals = inject(GlobalItemStore);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
   private readonly sound = inject(SoundService);
@@ -177,34 +182,48 @@ export class WorkshopComponent {
 
   /** What the table makes, `null` when it makes nothing or its recipe is locked */
   protected readonly result = computed(() => {
-    const recipe = recipeFor(this.table(), RECIPES, this.workshop.unlocked());
+    const table = this.table();
+    const recipe = recipeFor(table, RECIPES, this.workshop.unlocked());
     const ball = recipe && BALLS.find(({ name }) => name === recipe.ball);
-    if (!recipe || !ball) {
+    if (recipe && ball) {
+      const units = craftsOf(table) * recipe.yield;
+      const owned = this.inventory.balls().get(recipe.ball) ?? 0;
+      return {
+        id: recipe.ball,
+        name: ballName(recipe.ball, this.languageService),
+        image: ballSpriteUrl(ball),
+        units,
+        owned,
+        once: false,
+        blocked: owned + units > ITEM_MAX,
+      };
+    }
+    const item = ITEM_RECIPES.find(({ grid }) => matches(table, grid));
+    if (!item) {
       return null;
     }
-    const units = craftsOf(this.table()) * recipe.yield;
-    const owned = this.inventory.balls().get(recipe.ball) ?? 0;
+    const owned = this.globals.owned().has(item.item);
     return {
-      ball: recipe.ball,
-      name: ballName(recipe.ball, this.languageService),
-      image: ballSpriteUrl(ball),
-      units,
-      owned,
-      tooMany: owned + units > ITEM_MAX,
+      id: item.item,
+      name: this.languageService.translate(`globalItemNames.${item.item}`),
+      image: globalItemImage(item.item),
+      units: item.yield,
+      owned: owned ? 1 : 0,
+      once: true,
+      blocked: owned,
     };
   });
 
-  /** Why the craft button is locked, when the balls would not fit */
+  /** Why the craft button is locked: the balls would not fit, or the item is already had */
   protected readonly limitText = computed(() => {
     const result = this.result();
-    return result?.tooMany
-      ? this.languageService.translate('workshop.tooMany', { max: ITEM_MAX, count: result.owned })
-      : '';
+    return result?.blocked ? this.blockedText(result.once, result.owned) : '';
   });
 
   constructor() {
     this.workshop.show();
     this.inventory.show();
+    this.globals.show();
     inject(DestroyRef).onDestroy(this.endDrag);
   }
 
@@ -292,8 +311,9 @@ export class WorkshopComponent {
   }
 
   /** «Place materials» of the recipe book: one more unit of the recipe each time */
-  protected fill(ball: string): void {
-    const recipe = RECIPES.find((known) => known.ball === ball);
+  protected fill(id: string): void {
+    const recipe =
+      RECIPES.find(({ ball }) => ball === id) ?? ITEM_RECIPES.find(({ item }) => item === id);
     if (!recipe || this.busy()) {
       return;
     }
@@ -303,7 +323,7 @@ export class WorkshopComponent {
       return;
     }
     this.setTable(table, 'fill');
-    this.workshop.use(recipe.grid.filter((id) => id !== null));
+    this.workshop.use(recipe.grid.filter((material) => material !== null));
   }
 
   protected async craft(): Promise<void> {
@@ -311,7 +331,7 @@ export class WorkshopComponent {
     if (this.busy()) {
       return;
     }
-    if (!result || result.tooMany) {
+    if (!result || result.blocked) {
       this.sound.play('wrong');
       return;
     }
@@ -329,9 +349,7 @@ export class WorkshopComponent {
       );
     } else if (outcome.status === 'itemLimit') {
       this.sound.play('wrong');
-      this.toasts.error(
-        this.languageService.translate('workshop.tooMany', { max: ITEM_MAX, count: result.owned }),
-      );
+      this.toasts.error(this.blockedText(result.once, result.once ? 1 : result.owned));
     } else {
       this.sound.play('wrong');
       this.toasts.error(
@@ -341,7 +359,7 @@ export class WorkshopComponent {
       );
     }
     // Whatever happened, the server knows best what there is now
-    await Promise.all([this.workshop.load(), this.inventory.load()]);
+    await Promise.all([this.workshop.load(), this.inventory.load(), this.globals.load()]);
     this.busy.set(false);
   }
 
@@ -371,10 +389,10 @@ export class WorkshopComponent {
 
   /** Changes the table with its sound, and another one when it starts to make something */
   private setTable(table: Table, effect: SoundEffect): void {
-    const before = this.result()?.ball;
+    const before = this.result()?.id;
     this.placed.set(table);
     this.sound.play(effect);
-    const after = this.result()?.ball;
+    const after = this.result()?.id;
     if (after && after !== before) {
       this.sound.play('result', 0, RESULT_DELAY);
     }
@@ -388,6 +406,12 @@ export class WorkshopComponent {
     if (crafts > 1) {
       this.sound.play('craftDone', 0, blows * BLOW_SECONDS);
     }
+  }
+
+  private blockedText(once: boolean, owned: number): string {
+    return once
+      ? this.languageService.translate('workshop.owned')
+      : this.languageService.translate('workshop.tooMany', { max: ITEM_MAX, count: owned });
   }
 
   private nameOf(id: string): string {

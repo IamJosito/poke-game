@@ -118,6 +118,7 @@ internal fun BattleState.mirrored(): BattleState = copy(
     outcome = outcome?.mirrored(),
     levelledUp = rivalLevelledUp,
     rivalLevelledUp = levelledUp,
+    faced = faced.map { Matchup(it.rival, it.player) }.toSet(),
     replacing = replacing.map { it.other }.toSet(),
     futures = futures.mapKeys { it.key.other },
     faintTurns = faintTurns.mapKeys { it.key.other },

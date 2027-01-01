@@ -77,6 +77,7 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 | Endpoint                                                       | Description                               |
 | -------------------------------------------------------------- | ----------------------------------------- |
 | `GET /wallet` · `/prices`                                      | The player's money and the shop's prices  |
+| `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
 | `POST /inventory/throws` · `/berries` · `/rescue` · `/discard` | Use or throw away an item                 |

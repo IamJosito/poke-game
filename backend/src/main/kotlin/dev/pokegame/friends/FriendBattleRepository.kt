@@ -6,6 +6,8 @@ import dev.pokegame.captures.addBattleExperience
 import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.items.GlobalItem
+import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.reputationOf
@@ -88,6 +90,8 @@ data class EndedBattle(
     /** Whether the loser gave it up or did not come back */
     val forfeit: Boolean,
     val progress: Map<Long, List<CopyProgress>>,
+    /** The winner fought with an Amulet Coin, so they get twice the money */
+    val doubled: Boolean = false,
 )
 
 data class Tally(val wins: Int, val losses: Int)
@@ -133,6 +137,11 @@ class FriendBattleRepository(private val database: Database, private val clock: 
         teams
     }
 
+    /** The global items each of the two takes into the battle that starts now */
+    suspend fun globalItems(userId: Long, otherId: Long): Map<Long, Set<GlobalItem>> = query {
+        listOf(userId, otherId).associateWith { enabledGlobalItems(it) }
+    }
+
     /** The battle goes on, so its copies are still held. */
     suspend fun keepHolding(room: String): Unit = query {
         FriendBattleCopies.update({ FriendBattleCopies.room eq room }) { it[heldUntil] = holdEnd() }
@@ -158,7 +167,7 @@ class FriendBattleRepository(private val database: Database, private val clock: 
         release(battle.room)
         mapOf(battle.winnerId to battle.loserId, battle.loserId to battle.winnerId).mapValues { (userId, friendId) ->
             val won = userId == battle.winnerId
-            val money = if (won) FriendBattleRewards.MONEY else 0
+            val money = if (won) FriendBattleRewards.MONEY * (if (battle.doubled) 2 else 1) else 0
             val reputation = if (won) FriendBattleRewards.REPUTATION else 0
             BattleGains(
                 money,

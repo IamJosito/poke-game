@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
@@ -71,7 +72,8 @@ fun PokemonDetails.errorCode(pokemonId: Int, level: Int, quantity: Long): String
             points.size != 6 || points.any { it !in 0..MAX_POINTS_PER_STAT } || points.sum() > MAX_STAT_POINTS
             ) -> "INVALID_POINTS"
         heldItem != null && (
-            HeldItemCatalog.item(heldItem) == null || (HeldItemCatalog.isObject(heldItem) && quantity != 1L)
+            HeldItemCatalog.item(heldItem) == null || GlobalItem.of(heldItem) != null ||
+                (HeldItemCatalog.isObject(heldItem) && quantity != 1L)
             ) -> "INVALID_HELD_ITEM"
         else -> null
     }

@@ -502,53 +502,6 @@ class RareItemsTest : DuelTest() {
     private fun duelWith(rules: BattleRules, own: NewPokemon) = teams(listOf(own), listOf(plain(GEODUDE, "splash")), rules)
 
     @Test
-    fun `Lucky Egg gives half as much experience again to its holder`() {
-        val usual = won(plain(SNORLAX, "tackle")).all<Experience>().single().amount
-        val lucky = won(plain(SNORLAX, "tackle").holding("lucky-egg"))
-        val formula = experienceFor(Pokedex.species(GEODUDE).baseExperience, 50, 50, ExperienceMultipliers(luckyEgg = 1.5))
-        assertEquals(formula, lucky.all<Experience>().single().amount)
-        assertTrue(formula > usual)
-        assertEquals(emptyList(), lucky.used)
-        // Not to the others of the team
-        val other = teams(listOf(plain(SNORLAX, "tackle"), plain(MEW, "splash").holding("lucky-egg")), listOf(plain(GEODUDE, "splash")))
-            .withRival { it.copy(hp = 1) }.play("tackle")
-        assertEquals(usual, other.all<Experience>().single().amount)
-    }
-
-    @Test
-    fun `Amulet Coin doubles the money, with that of Pay Day, and never the reputation`() {
-        val wild = BattleRules(OpponentKind.WILD, canFlee = true)
-        for (rules in listOf(TRAINER, wild)) {
-            val usual = won(plain(SNORLAX, "pay-day"), rules).all<Rewards>().single()
-            val coin = won(plain(SNORLAX, "pay-day").holding("amulet-coin"), rules)
-            assertTrue(usual.money > 0)
-            assertEquals(Rewards(usual.reputation, usual.money * 2), coin.all<Rewards>().single())
-            assertEquals(emptyList(), coin.used)
-        }
-    }
-
-    @Test
-    fun `it counts once its holder has been out, even if it faints or leaves, and only for the player`() {
-        val usual = won(plain(SNORLAX, "tackle")).all<Rewards>().single().money
-        fun team(vararg own: NewPokemon) = teams(own.toList(), listOf(plain(GEODUDE, "tackle", "splash")))
-        fun BattleState.finish() = withRival { it.copy(hp = 1) }.play("tackle").all<Rewards>().single().money
-        val coin = plain(MEW, "splash").holding("amulet-coin")
-
-        val never = team(plain(SNORLAX, "tackle"), coin)
-        assertEquals(usual, never.finish())
-        val fallen = team(coin, plain(SNORLAX, "tackle")).withPlayer { it.copy(hp = 1) }.play("splash", "tackle").state
-        assertTrue(fallen.player.members[0].fainted)
-        assertEquals(usual * 2, fallen.replace(1).state.reload().finish())
-        // In and out again
-        val into = BattleEngine.playTurn(never, Action.Switch(1), Action.UseMove("splash"), Unlucky()).state
-        val out = BattleEngine.playTurn(into, Action.Switch(0), Action.UseMove("splash"), Unlucky()).state
-        assertEquals(usual * 2, out.finish())
-        // That of the rival is worth nothing
-        val theirs = teams(listOf(plain(SNORLAX, "tackle")), listOf(plain(GEODUDE, "splash").holding("amulet-coin")))
-        assertEquals(usual, theirs.finish())
-    }
-
-    @Test
     fun `Everstone keeps its holder from evolving until it goes up a level without it`() {
         fun young(item: String?, level: Int) = pokemon(CHARMANDER, level, "tackle", experience = Pokedex.experienceToNext(CHARMANDER, level, 0) - 1).holding(item)
         assertEquals(CHARMELEON, won(young(null, 15)).mine.pokemon.pokemonId)
@@ -569,8 +522,5 @@ class RareItemsTest : DuelTest() {
         assertFalse("prizeDoubled" in saved)
         assertFalse("\"choice\"" in saved)
         assertNull(Json.decodeFromString<BattleState>(saved).player.current.tiedTo)
-        // The coin of who was already out counts from the next turn
-        val coin = Json.decodeFromString<BattleState>(Json.encodeToString(duel(plain(SNORLAX, "tackle").holding("amulet-coin"))))
-        assertTrue(coin.play("tackle").state.prizeDoubled)
     }
 }

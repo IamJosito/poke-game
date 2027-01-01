@@ -1,10 +1,12 @@
 package dev.pokegame.workshop
 
+import dev.pokegame.items.GlobalItem
+
 /**
- * How one ball is crafted: the nine slots of the table by rows, null when empty, and the [yield]
- * balls each craft gives.
+ * How one item, a ball or another one, is crafted: the nine slots of the table by rows, null when
+ * empty, and the [yield] units each craft gives.
  */
-data class Recipe(val ball: String, val yield: Int, val grid: List<String?>)
+data class Recipe(val item: String, val yield: Int, val grid: List<String?>)
 
 /** Most recipes use only the centre and the slots next to it. */
 private fun cross(ball: String, top: String, left: String, center: String, right: String, bottom: String) =
@@ -78,11 +80,23 @@ object WorkshopCatalog {
         cross("lajet-ball", BLUE, SKY_TUMBLESTONE, GOLD, SKY_TUMBLESTONE, WHITE),
     )
 
+    /**
+     * What is crafted besides balls: everybody has these recipes, and there is only one of each item.
+     * The frontend does not show them yet.
+     */
+    val ITEM_RECIPES: List<Recipe> = listOf(
+        Recipe(
+            GlobalItem.EXP_SHARE.id,
+            1,
+            listOf(DIAMOND, DIAMOND, DIAMOND, IRON, IRON, IRON, IRON, null, IRON),
+        ),
+    )
+
     /** The item that unlocks the recipe of [ball] */
     fun recipeItem(ball: String) = "recipe-$ball"
 
     /** One item per recipe, the Poké Ball one too */
-    val RECIPE_ITEMS: List<String> = RECIPES.map { recipeItem(it.ball) }
+    val RECIPE_ITEMS: List<String> = RECIPES.map { recipeItem(it.item) }
 
     private val ITEMS = (MATERIALS + RECIPE_ITEMS).toSet()
 

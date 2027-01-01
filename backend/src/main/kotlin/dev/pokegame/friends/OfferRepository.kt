@@ -142,6 +142,16 @@ internal fun tradeEvolutionsOf(species: Int): List<Int> =
     Pokedex.evolutionsOf(species).filter { it.evolution?.trigger == EVOLVES_BY_TRADE }.map { it.id }
 
 /**
+ * Evolves a copy as a trade does, if its species does so, and answers into what; with several, any of them. What the
+ * Link Cable of the shiny token shop does too. Inside a transaction only.
+ */
+internal fun evolveByTrade(copy: PokemonCopy): Int? {
+    val to = tradeEvolutionsOf(copy.pokemonId).randomOrNull() ?: return null
+    evolveCopy(copy.id, to, evolvedAbility(copy.ability, copy.pokemonId, to))
+    return to
+}
+
+/**
  * The trades and gifts between friends. Every change holds the rows of both users until it ends, so
  * two of them at once never move a copy twice. [clock] dates them.
  */
@@ -270,16 +280,9 @@ class OfferRepository(private val database: Database, private val clock: Clock =
     private fun exchange(userId: Long, mine: PokemonCopy, otherId: Long, theirs: PokemonCopy): Map<Long, ReceivedCopy> {
         swapCopies(userId, mine, otherId, theirs)
         return mapOf(userId to theirs, otherId to mine).mapValues { (owner, copy) ->
-            val evolution = evolve(copy)
+            val evolution = evolveByTrade(copy)
             ReceivedCopy(copiesWithIds(owner, listOf(copy.id)).single(), copy.pokemonId.takeIf { evolution != null })
         }
-    }
-
-    /** Evolves a copy that was traded, if its species does, and answers into what. */
-    private fun evolve(copy: PokemonCopy): Int? {
-        val to = tradeEvolutionsOf(copy.pokemonId).randomOrNull() ?: return null
-        evolveCopy(copy.id, to, evolvedAbility(copy.ability, copy.pokemonId, to))
-        return to
     }
 
     /** Leaves [senderId] the answer of [friendId]. [pokemonId] is the one it tells about. */

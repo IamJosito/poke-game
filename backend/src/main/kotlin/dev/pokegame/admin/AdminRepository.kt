@@ -1,6 +1,7 @@
 package dev.pokegame.admin
 
 import dev.pokegame.battle.dropBattle
+import dev.pokegame.captures.forgetSavedTeams
 import dev.pokegame.captures.AddedCopies
 import dev.pokegame.captures.NewCopies
 import dev.pokegame.captures.PokemonDetails
@@ -460,6 +461,7 @@ class AdminRepository(
             releaseAllCopies(target.id)
             forgetStarter(target.id)
             forgetShinyUpgrades(target.id)
+            forgetSavedTeams(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

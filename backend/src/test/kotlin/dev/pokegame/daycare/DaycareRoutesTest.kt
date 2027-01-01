@@ -2,6 +2,7 @@ package dev.pokegame.daycare
 
 import dev.pokegame.captures.BOXES
 import dev.pokegame.captures.BOX_SIZE
+import dev.pokegame.support.TestClock
 import dev.pokegame.support.bool
 import dev.pokegame.support.describe
 import dev.pokegame.support.int
@@ -11,6 +12,7 @@ import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.string
 import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -139,6 +141,23 @@ class DaycareRoutesTest {
     }
 
     @Test
+    fun `the farm does not take the parents for its workers`() = withApi(TestClock()) { database ->
+        val ash = registerAndGetToken("ash")
+        val ids = give(ash, CHARMANDER, DITTO, 150, 144, 145, 146, 151)
+        val before = farm(ash)
+
+        leave(ash, ids[0], ids[1])
+
+        // No workers, and the trees take as long as they did
+        assertEquals(before, farm(ash))
+        assertTrue(""""workers":[]""" in before, before)
+        // All five places are still free
+        val hired = postJson("/api/idle/farm/workers", """{"copyIds":${ids.drop(2)}}""", ash).describe()
+        assertTrue(hired.startsWith("200 "), hired)
+        assertEquals(5, database.strings("SELECT copy_id FROM farm_workers").size)
+    }
+
+    @Test
     fun `there is one place, and three once the upgrade gives them`() = withApi(daycareSlots = { 3 }) { database ->
         val ash = registerAndGetToken("ash")
         val ids = give(ash, CHARMANDER, DITTO, CHARMANDER, DITTO, CHARMANDER, DITTO, CHARMANDER, DITTO)
@@ -259,4 +278,7 @@ class DaycareRoutesTest {
             contentType(ContentType.Application.Json)
             setBody("""{"copyIds":${copyIds.toList()}}""")
         }.describe()
+
+    private suspend fun ApplicationTestBuilder.farm(token: String) =
+        client.get("/api/idle/farm") { bearerAuth(token) }.describe()
 }

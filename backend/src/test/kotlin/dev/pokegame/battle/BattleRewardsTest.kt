@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.battle.BattleEvent.Ended
 import dev.pokegame.battle.BattleEvent.Evolved
 import dev.pokegame.battle.BattleEvent.Experience
@@ -175,10 +176,10 @@ class BattleRewardsTest {
     @Test
     fun `an Amulet Coin doubles the extra of the streak too, but the Pay Days have none`() {
         val rules = BattleRules(OpponentKind.TRAINER, Difficulty.EASY, TrainerCategory.HIKER, moneyBonus = 50)
-        val holder = pokemon(CHARMANDER, 15, "scratch").copy(heldItem = "amulet-coin")
+        val coin = rules.withGlobalItems(setOf(GlobalItem.AMULET_COIN))
 
         // 29 * 1.5 = 43.5
-        assertEquals(88, win(holder, rules).all<Rewards>().single().money)
+        assertEquals(88, win(pokemon(CHARMANDER, 15, "scratch"), coin).all<Rewards>().single().money)
         val state = battle(pokemon(CHARMANDER, 15, "scratch"), rattata, rules).withRival { it.copy(hp = 1) }
         assertEquals(44 + 75, state.copy(coins = 75).turn().all<Rewards>().single().money)
     }

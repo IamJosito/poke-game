@@ -12,6 +12,7 @@ import {
   HeldItem,
   HeldItemFilter,
   heldItemIconUrl,
+  isGlobalItem,
   isHeldBerry,
   loadHeldItems,
 } from '../catalog/held-items';
@@ -545,7 +546,7 @@ export class BagComponent {
   /** The ones a Pokémon holds first */
   private objectItems(): BagItem[] {
     const items = [...this.heldItems.owned().values()]
-      .filter(({ id }) => !isHeldBerry(id))
+      .filter(({ id }) => !isHeldBerry(id) && !isGlobalItem(id))
       .map(({ id }) => this.heldItemOf('object', id));
     const held = this.heldItems.holders();
     return [...items.filter(({ id }) => held.has(id)), ...items.filter(({ id }) => !held.has(id))];

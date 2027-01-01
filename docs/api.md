@@ -66,6 +66,7 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
+| `GET /global-items` · `PUT /global-items/{id}`                 | The team-wide items, on or off            |
 | `POST /inventory/throws` · `/berries` · `/rescue` · `/discard` | Use or throw away an item                 |
 | `GET /workshop` · `POST /workshop/craft`                       | The workshop and its recipes              |
 | `POST /workshop/recipes/{id}/unlock`                           | Unlock a recipe                           |
@@ -73,6 +74,19 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `GET` · `POST /effects`                                        | The throw effects already seen            |
 | `GET /reputation` · `/reputation/rewards`                      | The level and its rewards                 |
 | `POST /reputation/rewards/{level}/claim` · `/choice`           | Claim a reward                            |
+
+### Global items
+
+Exp. Share (`exp-share`), Lucky Egg (`lucky-egg`) and Amulet Coin (`amulet-coin`) are not held by a Pokémon: once owned
+they count for the whole team while they are enabled, which they are from the start.
+
+- `GET /global-items` answers `{"items":[{"id":"exp-share","owned":false,"enabled":false}, …]}` with the three of them.
+- `PUT /global-items/{id}` with `{"enabled":false}` answers the same; `404` for any other id and `409` without the item.
+- `GET /held-items` still lists Lucky Egg and Amulet Coin when owned, and `PUT /captures/copies/{id}/held-item` refuses
+  them as it does an unknown item.
+- `POST /workshop/craft` also crafts Exp. Share, once: its `ballId` is `exp-share`, and a second one is a `409`.
+- A battle keeps those enabled when it started, in `globalItems` (in the `view` of a battle between friends).
+  The experience of the whole team comes as `experience` events, the one out first.
 
 ## Friends
 

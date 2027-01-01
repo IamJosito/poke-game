@@ -60,6 +60,31 @@ class FriendBattleRewardsTest {
     }
 
     @Test
+    fun `the Amulet Coin of the winner doubles the money, and each one fights with their own items`() = battles {
+        sql("INSERT INTO held_items (user_id, item_id) VALUES (1, 'amulet-coin'), (2, 'lucky-egg')")
+        val (one, two) = arrive(openBattle())
+        // Turned off halfway, it still counts for this battle
+        sql("UPDATE held_items SET enabled = FALSE")
+        two.say("""{"type":"forfeit"}""")
+
+        val won = one.until("battle")
+        assertEquals("""["amulet-coin"]""", won.view.getValue("globalItems").toString())
+        assertEquals("""["lucky-egg"]""", two.until("battle").view.getValue("globalItems").toString())
+        assertEquals(300, won.getValue("gains").jsonObject.int("money"))
+        assertEquals(300L, money(ash))
+    }
+
+    @Test
+    fun `the Amulet Coin of the loser gives nothing`() = battles {
+        sql("INSERT INTO held_items (user_id, item_id) VALUES (2, 'amulet-coin')")
+        val (one, two) = arrive(openBattle())
+        two.say("""{"type":"forfeit"}""")
+
+        assertEquals(150, one.until("battle").getValue("gains").jsonObject.int("money"))
+        assertEquals(0L, money(brock))
+    }
+
+    @Test
     fun `the winner is paid, and both keep their experience but only the winner evolves`() = battles {
         // Charmander beats Caterpie, which is enough for the level of its evolution, and then Mewtwo beats it
         teams(

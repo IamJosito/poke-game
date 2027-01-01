@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.pokedex.Pokedex
@@ -481,8 +482,10 @@ data class ExperienceMultipliers(
     val notEvolving: Double = 1.0,
     val friendship: Double = 1.0,
     val other: Double = 1.0,
+    /** The part of it for one that has not fought */
+    val share: Double = 1.0,
 ) {
-    val total: Double get() = trade * luckyEgg * notEvolving * friendship * other
+    val total: Double get() = trade * luckyEgg * notEvolving * friendship * other * share
 }
 
 /** The battle [number], from 1 to 5, of a league: [rival] is their key, the region and the id */
@@ -517,7 +520,17 @@ data class BattleRules(
     val tournament: TournamentMatch? = null,
     /** The one of the gyms and of the league, normal in any other battle */
     val gymDifficulty: GymDifficulty = GymDifficulty.NORMAL,
+    /**
+     * The global items of each side that were enabled when it started, which changing them does not touch. Null only
+     * in the battles saved when they were still held, see [withGlobalItems]
+     */
+    val globalItems: Map<SideId, Set<GlobalItem>>? = null,
 ) {
+    fun has(side: SideId, item: GlobalItem): Boolean = item in globalItems?.get(side).orEmpty()
+
+    fun withGlobalItems(player: Set<GlobalItem>, rival: Set<GlobalItem> = emptySet()) =
+        copy(globalItems = mapOf(SideId.PLAYER to player, SideId.RIVAL to rival))
+
     /** The level the Pokémon of the player do not go over, if there is any */
     val levelCap: Int? get() = gymDifficulty.levelCap
 
@@ -563,7 +576,7 @@ data class BattleState(
     val replacing: Set<SideId> = emptySet(),
     /** Money of the Pay Days of the player, paid on winning */
     val coins: Int = 0,
-    /** One of the player with an Amulet Coin has been out, so the money is worth twice as much */
+    /** Only true in battles saved when the Amulet Coin was held, which had doubled the money already */
     val prizeDoubled: Boolean = false,
     /** The player has used Happy Hour, which doubles it once more */
     val happyHour: Boolean = false,

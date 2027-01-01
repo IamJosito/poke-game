@@ -79,6 +79,10 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
 
+Two upgrades only change how things look. `iridescent-style` lets `PATCH /trainer` take `theme: "iridescent"` and
+`cardStyle: "iridescent"` (403 without it), and `sparkle-throw` lets `PUT /workshop/throws` take the effect
+`sparkle-throw` (409 without it), which pays no bonus. Neither is sold in the shop.
+
 ## Friends
 
 | Endpoint                                                       | Description                         |

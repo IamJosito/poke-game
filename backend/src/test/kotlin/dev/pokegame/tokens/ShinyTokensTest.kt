@@ -218,6 +218,22 @@ class ShinyTokensTest {
         assertEquals(0, tokens(ash))
     }
 
+    @Test
+    fun `after a reset the kept medals and Champion pay again, once`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        EIGHT_MEDALS.forEach { database.beat(it, "normal") }
+        database.champion("normal")
+        assertEquals(8 + 5, tokens(ash))
+        promoteLocalAdmins(database, "ash")
+        postJson("/api/admin/confirm", """{"password":"$TEST_PASSWORD"}""", ash)
+
+        assertEquals("204", client.post("/api/admin/users/1/reset") { bearerAuth(ash) }.describe())
+
+        assertEquals(8 + 5, tokens(ash))
+        missions(ash)
+        assertEquals(8 + 5, tokens(ash))
+    }
+
     private suspend fun ApplicationTestBuilder.missions(token: String) =
         client.get("/api/shiny-tokens") { bearerAuth(token) }.describe()
 

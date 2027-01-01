@@ -31,6 +31,9 @@ import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
 import dev.pokegame.effects.SeenEffectRepository
 import dev.pokegame.effects.effectRoutes
+import dev.pokegame.daycare.DaycareRepository
+import dev.pokegame.daycare.daycareRoutes
+import dev.pokegame.daycare.daycareSlotsOf
 import dev.pokegame.email.CodeMailer
 import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
@@ -145,6 +148,7 @@ fun Application.configureApi(
     random: Random = Random.Default,
     liveOrigins: Set<String> = LOCAL_ORIGINS,
     liveTimes: LiveTimes = LiveTimes(),
+    daycareSlots: (Long) -> Int = ::daycareSlotsOf,
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -164,7 +168,7 @@ fun Application.configureApi(
     val friendTeams = FriendTeamRepository(database)
     lateinit var liveBattles: LiveBattles
     val liveTrades = LiveTrades(friends, offers, noticeHub, this, liveTimes) { liveBattles.isFighting(it) }
-    val friendBattles = FriendBattleRepository(database, clock)
+    val friendBattles = FriendBattleRepository(database, clock, random)
     liveBattles = LiveBattles(friends, friendTeams, friendBattles, liveTrades, noticeHub, this, clock, random)
     val liveSessions = LiveSessions()
     tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
@@ -192,6 +196,7 @@ fun Application.configureApi(
         encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
+        daycareRoutes(DaycareRepository(database, random, daycareSlots), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
         reputationRoutes(

@@ -265,6 +265,9 @@ object Pokedex {
         return moves.level.filterValues { it <= level }.keys + moves.machine + moves.tutor + moves.egg - disabledMoves
     }
 
+    /** The moves a species may be born knowing when a parent knows them */
+    fun eggMoves(id: Int): Set<String> = learnable.getValue(id).egg.toSet() - disabledMoves
+
     /** The total experience of each level of a curve, from level 1 on */
     fun growthRate(name: String): List<Int> = data.growthRates.getValue(name)
 

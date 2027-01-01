@@ -1,0 +1,131 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="hatch-title"
+  class="pg-dlg fixed inset-0 z-50 flex h-[min(620px,calc(var(--svh)-1rem))] w-[min(560px,calc(var(--vw)-1rem))] flex-col overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!h-[min(700px,calc(var(--svh)-1rem))] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  (cancel)="close($event)"
+>
+  <header>
+    <h2 id="hatch-title" class="min-w-0 flex-1">
+      {{ (hatch() ? 'daycare.newborn' : 'daycare.openEgg') | translate }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+      data-silent
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+    <div
+      class="relative flex shrink-0 items-center justify-center overflow-hidden"
+      [class]="hatch() ? 'h-[190px]' : 'h-[250px]'"
+    >
+      <span class="pg-rays motion-decor hatch-rays" aria-hidden="true"></span>
+      @if (hatch(); as born) {
+        <img
+          [ngSrc]="sprite()"
+          loading="eager"
+          [alt]="name()"
+          width="96"
+          height="96"
+          class="pg-pixel hatch-born relative h-[150px] w-[150px] object-contain"
+          data-born
+        />
+      } @else {
+        <img
+          ngSrc="assets/items/egg.png"
+          loading="eager"
+          alt=""
+          width="32"
+          height="32"
+          class="pg-pixel hatch-egg relative h-[170px] w-[170px]"
+          [class.opening]="busy()"
+        />
+      }
+    </div>
+    @if (hatch(); as born) {
+      <div class="shrink-0 text-center" role="status">
+        <h2 class="m-0 text-[22px]">{{ 'daycare.born' | translate: { name: name() } }}</h2>
+        <div class="mt-1.5 flex justify-center gap-1.5">
+          <span class="pg-tag">{{ 'daycare.level' | translate: { level: born.copy.level } }}</span>
+          @if (born.newSpecies) {
+            <span class="pg-tag pg-gr" data-new>{{ 'daycare.newSpecies' | translate }}</span>
+          }
+          @if (born.copy.shiny) {
+            <span class="pg-tag pg-vi" data-shiny>{{ 'detail.shiny' | translate }}</span>
+          }
+        </div>
+      </div>
+      @if (traits().length) {
+        <div class="pg-well shrink-0">
+          @for (trait of traits(); track $index) {
+            <div class="pg-kv" data-trait>
+              <span>{{ trait.label | translate }}</span>
+              <b
+                >{{ trait.value }}
+                @if (trait.from) {
+                  <span class="pg-mut text-[13px] font-medium">{{
+                    'daycare.from' | translate: { name: trait.from }
+                  }}</span>
+                }
+              </b>
+            </div>
+          }
+        </div>
+      }
+      <p class="pg-mut m-0 text-center text-[13px]">{{ 'daycare.inBox' | translate }}</p>
+    } @else {
+      <div class="text-center">
+        <h2 class="m-0 text-[22px]">{{ 'daycare.moving' | translate }}</h2>
+        <p class="pg-mut m-0 mt-1.5">{{ 'daycare.movingHint' | translate }}</p>
+      </div>
+      @if (problem(); as reason) {
+        <div class="pg-well text-center font-bold" role="alert" [attr.data-problem]="reason">
+          <p class="m-0">
+            {{ (reason === 'full' ? 'daycare.boxesFull' : 'daycare.hatchFailed') | translate }}
+          </p>
+          @if (reason === 'full') {
+            <a routerLink="/box" class="pg-lnk">{{ 'daycare.goBox' | translate }}</a>
+          }
+        </div>
+      }
+    }
+  </div>
+  <footer>
+    @if (hatch()) {
+      <button
+        type="button"
+        class="pg-btn pg-lt max-md:!min-h-11 max-md:flex-1 max-md:!px-2.5"
+        (click)="seeInBox()"
+        data-see-in-box
+      >
+        {{ 'daycare.seeInBox' | translate }}
+      </button>
+      <button
+        type="button"
+        class="pg-btn max-md:!min-h-11 max-md:flex-1 max-md:!px-2.5"
+        (click)="close()"
+        data-done
+        data-silent
+      >
+        {{ 'daycare.done' | translate }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="pg-btn max-md:!min-h-11 max-md:flex-1"
+        [disabled]="busy()"
+        (click)="open()"
+        data-confirm
+        data-silent
+      >
+        {{ 'daycare.open' | translate }}
+      </button>
+    }
+  </footer>
+</dialog>

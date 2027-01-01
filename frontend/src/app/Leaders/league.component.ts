@@ -161,6 +161,13 @@ export class LeagueComponent {
       case 'COPY_GONE':
         return { text: text('league.gone') };
       case 'COPY_WORKING':
+        if (run.team.find((copy) => copy.teamSlot === null && copy.working)?.atDaycare) {
+          return {
+            text: text('league.atDaycare', { name: this.nameOf(run.team, 'working') }),
+            link: '/idle/daycare',
+            linkLabel: 'league.toDaycare',
+          };
+        }
         return {
           text: text('league.working', { name: this.nameOf(run.team, 'working') }),
           link: '/idle/farm',

@@ -12,7 +12,7 @@
       </section>
     } @else {
       <p class="pg-mut m-0">{{ 'idle.offline' | translate }}</p>
-      <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+      <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-4">
         <li class="flex">
           <div class="pg-card flex w-full flex-col !p-0">
             <div
@@ -74,6 +74,38 @@
               <p class="pg-mut m-0 flex-1">{{ 'idle.mineDescription' | translate }}</p>
               <a routerLink="/idle/mine" class="pg-btn pg-full" data-zone="mine">{{
                 'idle.goMine' | translate
+              }}</a>
+            </div>
+          </div>
+        </li>
+        <li class="flex">
+          <div class="pg-card flex w-full flex-col !p-0">
+            <div
+              class="pg-com relative flex h-[130px] items-end justify-center pb-3.5 md:h-[calc(430px+var(--tall))]"
+              style="
+                background-size: cover;
+                background-position: center;
+                image-rendering: pixelated;
+              "
+            >
+              @if (daycare.eggReady()) {
+                <span class="pg-tag pg-gr absolute right-3 top-3 !text-sm" data-egg-ready>{{
+                  'daycare.eggReady' | translate
+                }}</span>
+              }
+              <img
+                src="assets/items/egg.png"
+                alt=""
+                width="32"
+                height="32"
+                class="pg-pixel h-[84px] w-[84px] md:h-[130px] md:w-[130px]"
+              />
+            </div>
+            <div class="flex flex-1 flex-col gap-2 p-3.5">
+              <h2 class="m-0">{{ 'daycare.heading' | translate }}</h2>
+              <p class="pg-mut m-0 flex-1">{{ 'idle.daycareDescription' | translate }}</p>
+              <a routerLink="/idle/daycare" class="pg-btn pg-full" data-zone="daycare">{{
+                'idle.goDaycare' | translate
               }}</a>
             </div>
           </div>

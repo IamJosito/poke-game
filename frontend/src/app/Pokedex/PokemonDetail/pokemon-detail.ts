@@ -14,6 +14,7 @@ import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { PokedexPosition } from '../pokedex-position';
+import { BreedingCardComponent } from '../BreedingCard/breeding-card';
 import { SpriteViewerComponent } from '../SpriteViewer/sprite-viewer';
 
 /** Highest base stat a Pokémon can have, which fills its bar */
@@ -34,6 +35,7 @@ const MAX_STAT = 255;
     PgIconComponent,
     SpriteViewerComponent,
     TypeLabelComponent,
+    BreedingCardComponent,
   ],
 })
 export class PokemonDetailComponent {

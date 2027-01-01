@@ -60,9 +60,9 @@
                 }
               </div>
               @if (one.traits.length) {
-                <div class="pg-well w-full !px-2.5 !py-2 text-left">
+                <div class="pg-well w-full !px-2.5 !py-1.5 text-left">
                   @for (trait of one.traits; track $index) {
-                    <div class="pg-kv !flex-col !items-start !gap-0" data-trait>
+                    <div class="pg-kv !flex-col !items-start !gap-0 !py-0.5" data-trait>
                       <span class="text-[13px]">{{ trait.label | translate }}</span>
                       <b class="!text-left">{{ trait.value }}</b>
                     </div>

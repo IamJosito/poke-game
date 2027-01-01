@@ -3549,6 +3549,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "daycare.mysteryNext: ",
   "daycare.mysteryWait: ",
   "daycare.mysteryNone: ",
+  "daycare.mysteryTake: ",
   "daycare.mysteryFailed: ",
   "daycare.newborns: ",
   "daycare.twinsBorn: ",

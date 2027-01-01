@@ -30,6 +30,15 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `POST /captures/copies/{id}/training`                                            | Train it                                     |
 | `DELETE /captures/copies/{id}`                                                   | Release it                                   |
 | `PUT /captures/team`                                                             | Choose the team                              |
+| `GET /captures/saved-teams`                                                      | The saved teams, with their upgrade          |
+| `PUT` · `PATCH` · `DELETE /captures/saved-teams/{slot}`                          | Save, rename or delete one                   |
+| `POST /captures/saved-teams/{slot}/use`                                          | Make it the team                             |
+| `GET` · `POST /captures/copies/{id}/link-evolution`                              | Evolve without a trade (Link Cable)          |
+
+The saved teams and the Link Cable are upgrades of the shiny token shop: without them they answer 403 `NOT_OWNED`
+(asking what a copy can evolve into answers an empty list). Using a saved team leaves out the Pokémon that are gone
+or busy and answers 409 `NONE_AVAILABLE`, `BOXES_FULL` or `ITEM_REPEATED` without changing anything. Evolving with
+the Link Cable answers 409 `CANNOT_EVOLVE` or `BUSY`.
 
 ## Battles
 

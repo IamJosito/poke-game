@@ -125,7 +125,7 @@ class SavedTeamRoutesTest {
 
         assertContains(used, """"name":"First","inUse":true""")
         assertContains(used, """"name":"Second","inUse":false""")
-        assertEquals("1=T0 2=T1 4=1:0 3=1:1", places(ash))
+        assertEquals("1=T0 2=T1 3=1:2 4=1:3", places(ash))
     }
 
     @Test
@@ -174,7 +174,7 @@ class SavedTeamRoutesTest {
         save(ash, 0, "One")
         team(ash, "2")
         val battle = postJson("/api/battles", """{"mode":"story"}""", ash)
-        assertEquals(200, battle.status.value)
+        assertEquals(201, battle.status.value)
 
         assertTrue(use(ash, 0).startsWith("200 "))
 
@@ -192,7 +192,7 @@ class SavedTeamRoutesTest {
         giveCopies(ash, listOf(25, 25))
 
         assertEquals("""409 {"error":"the Boxes are full","code":"BOXES_FULL"}""", use(ash, 0))
-        assertTrue(places(ash).startsWith("2=T0 3=T1 1=1:"), places(ash).take(40))
+        assertTrue(places(ash).startsWith("2=T0 3=T1 1201=1:0 1=1:1"), places(ash).take(40))
     }
 
     @Test
@@ -258,6 +258,7 @@ class SavedTeamRoutesTest {
         val ash = registerAndGetToken("ash")
         db.unlock("saved-teams")
         giveCopies(ash, pokemonIds)
+        team(ash, "1")
         return ash
     }
 

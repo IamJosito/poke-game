@@ -123,7 +123,7 @@ class LinkCableTest {
         val misty = registerAndGetToken("misty")
         postJson("/api/friends/requests", """{"username":"misty"}""", ash)
         postJson("/api/friends/requests", """{"username":"ash"}""", misty)
-        assertTrue(postJson("/api/friends/2/gifts", """{"copyId":1}""", ash).describe().startsWith("200 "))
+        assertEquals(201, postJson("/api/friends/2/gifts", """{"copyId":1}""", ash).status.value)
 
         assertEquals(none, options(ash, 1))
         assertEquals(busy, evolve(ash, 1))
@@ -137,7 +137,7 @@ class LinkCableTest {
             contentType(ContentType.Application.Json)
             setBody("""{"copyIds":[1]}""")
         }
-        assertEquals(200, postJson("/api/battles", """{"mode":"story"}""", ash).status.value)
+        assertEquals(201, postJson("/api/battles", """{"mode":"story"}""", ash).status.value)
 
         assertEquals(none, options(ash, 1))
         assertEquals(busy, evolve(ash, 1))

@@ -41,7 +41,7 @@ data class SavedTeamsResponse(val slots: Int, val teams: List<SavedTeamResponse>
 
 /** Only for logged in users with the saved teams upgrade of the shiny token shop. */
 fun Route.savedTeamRoutes(savedTeams: SavedTeamRepository, catalog: ShinyCatalog, sessions: SessionRepository) {
-    val slots = catalog[SAVED_TEAMS_UPGRADE].effect.getValue("teams").toInt()
+    val slots by lazy { catalog[SAVED_TEAMS_UPGRADE].effect.getValue("teams").toInt() }
 
     suspend fun RoutingContext.answer(result: SavedTeamResult) = when (result) {
         is SavedTeamResult.Done -> call.respond(SavedTeamsResponse(slots, result.teams.map { it.toResponse() }))

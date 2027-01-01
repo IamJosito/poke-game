@@ -329,7 +329,8 @@ class AdminResourcesTest {
         // The medals are kept, those of the hard mode too
         assertEquals(2, count(dataSource, "SELECT count(*) FROM gym_wins"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM tournament_runs"))
-        assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
+        // What was paid in tokens is forgotten, so the kept medals pay again into the emptied wallet: 1 and 2
+        assertEquals("""200 {"pokedollars":0,"shinyTokens":3}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
         assertEquals(0, count(dataSource, "SELECT count(*) FROM pokemon_copies WHERE user_id = 2"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM inventory_items WHERE user_id = 2"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM owned_cosmetics WHERE user_id = 2"))

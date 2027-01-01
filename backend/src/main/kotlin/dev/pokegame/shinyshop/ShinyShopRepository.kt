@@ -57,9 +57,16 @@ sealed interface BuyOutcome {
     data object NotEnoughTokens : BuyOutcome
 }
 
-class ShinyShopRepository(private val database: Database, private val clock: Clock) {
+class ShinyShopRepository(
+    private val database: Database,
+    private val clock: Clock,
+    private val settle: (Long) -> Unit = {},
+) {
     /** What the user has bought and their balance. */
-    suspend fun account(userId: Long): Pair<Set<String>, Money> = query { shinyUpgradesOf(userId) to walletOf(userId) }
+    suspend fun account(userId: Long): Pair<Set<String>, Money> = query {
+        settle(userId)
+        shinyUpgradesOf(userId) to walletOf(userId)
+    }
 
     /**
      * Charges the tokens and saves the upgrade in one transaction. The wallet stays locked until it ends, so two

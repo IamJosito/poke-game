@@ -3,7 +3,11 @@ package dev.pokegame.daycare
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.addHatchling
 import dev.pokegame.captures.copiesWithIds
+import dev.pokegame.tokens.WeeklyMission
+import dev.pokegame.tokens.countMission
+import dev.pokegame.tokens.settleSpeciesTokens
 import dev.pokegame.users.Users
+import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -154,6 +158,7 @@ class DaycareRepository(
     private val database: Database,
     private val random: Random = Random.Default,
     private val slots: (Long) -> Int = ::daycareSlotsOf,
+    private val clock: Clock = Clock.systemUTC(),
 ) {
     suspend fun daycare(userId: Long): DaycareState = query(userId) { stateOf(userId) }
 
@@ -195,6 +200,8 @@ class DaycareRepository(
         val hatchling = Json.decodeFromString<Hatchling>(egg.hatchling)
         val born = addHatchling(userId, hatchling.pokemon) ?: return@query HatchResult.BoxesFull
         DaycareEggs.deleteWhere { DaycareEggs.pairId eq pairId }
+        countMission(userId, WeeklyMission.EGGS, clock.instant())
+        settleSpeciesTokens(userId, clock.instant())
         HatchResult.Hatched(born.copy, born.newSpecies, hatchling, stateOf(userId))
     }
 

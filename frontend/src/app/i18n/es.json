@@ -1017,6 +1017,7 @@
     "starterOk": "¡Gracias!"
   },
   "shinyShop": {
+    "howToEarn": "Cómo conseguir tokens",
     "title": "Tienda de tokens shiny",
     "subtitle": "Mejoras únicas. Se compran una vez y son para siempre.",
     "tokens": "Tokens shiny: {count}",
@@ -1046,6 +1047,35 @@
     "alreadyOwned": "Ya tienes esta mejora.",
     "notAvailable": "Esta mejora no se puede comprar ahora.",
     "failed": "No se ha podido comprar. Inténtalo de nuevo."
+  },
+  "shinyEarn": {
+    "title": "Cómo conseguir tokens",
+    "missionsTitle": "Misiones de la semana",
+    "resets": "Se reinician el lunes",
+    "catch-wild": "Captura {goal} salvajes",
+    "beat-trainers": "Gana {goal} combates contra entrenadores",
+    "hatch-eggs": "Abre {goal} huevos",
+    "plusOne": "+1 token",
+    "done": "Conseguido",
+    "progress": "{progress} de {goal}",
+    "othersTitle": "También dan tokens",
+    "shiny": "Cada shiny capturado",
+    "tournament": "Ganar el Torneo Random",
+    "medals": "Medallas en normal",
+    "hardMedals": "Medallas en difícil",
+    "champion": "Ser Campeón, en normal y en difícil",
+    "species": "Cada 100 especies en la Pokédex",
+    "reputation": "Reputación, desde el nivel 60",
+    "one": "1",
+    "perMedal": "1 por medalla",
+    "twoPerMedal": "2 por medalla",
+    "fiveEach": "5 cada uno",
+    "threeUpTo": "3, hasta 18",
+    "inTotal": "18 en total",
+    "always": "Siempre",
+    "weekly": "Cada semana",
+    "once": "Una vez",
+    "failedLoad": "No se han podido cargar las misiones."
   },
   "shinyGroups": {
     "all": "Todas",

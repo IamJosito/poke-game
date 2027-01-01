@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import { ShinyShop } from '../models/shiny-shop.model';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ShinyShopService } from '../services/shiny-shop.service';
+import { InventoryStore } from './inventory.store';
 import { WalletStore } from './wallet.store';
 
 export type ShinyBuyResult =
@@ -38,6 +39,7 @@ export const ShinyShopStore = signalStore(
     _service: inject(ShinyShopService),
     _session: inject(SessionStorageService),
     _wallet: inject(WalletStore),
+    _inventory: inject(InventoryStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ shop, _wallet }) => {
@@ -90,6 +92,10 @@ export const ShinyShopStore = signalStore(
           if (store._session.token() === token && shop) {
             patchState(store, { shop: { ...shop, owned, shinyTokens: wallet.shinyTokens } });
             store._wallet.receive({ wallet });
+            // The berries working are told in another way from now on
+            if (id === 'lasting-berries') {
+              void store._inventory.load();
+            }
           }
           return 'bought';
         } catch (error) {

@@ -284,6 +284,10 @@ export class BagComponent {
     if (!berry) {
       return null;
     }
+    // With «lasting berries» none replaces another, and how long they work was told when buying it
+    if (this.inventory.lastingBerries()) {
+      return berryEffectText(berry, this.languageService);
+    }
     const texts = [
       berryEffectText(berry, this.languageService),
       this.languageService.translate('bag.captureTime', { minutes: BERRY_DURATION_MS / 60_000 }),

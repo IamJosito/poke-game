@@ -46,6 +46,8 @@ data class Lock(val kind: LockKind, val move: String, val turns: Int = 0)
 /** Small things a move leaves on who is out */
 @Serializable
 enum class Volatile {
+    /** It is the one who sang the Perish Song it counts down */
+    SINGER,
     MINIMIZED,
     CURLED,
     CHARGED,
@@ -597,6 +599,8 @@ data class BattleState(
     val reviving: Set<SideId> = emptySet(),
     /** The last move anybody has used, for Copycat */
     val lastMove: String? = null,
+    /** The HP nothing done to the rival leaves it under, with Gentle Hit on against a wild one; 0 without it */
+    val rivalFloor: Int = 0,
     /** The last Fusion Flare or Fusion Bolt that has worked */
     val fused: Fused? = null,
     /** Until the turn ends, the Normal moves are Electric because of Plasma Fists or Ion Deluge */

@@ -2177,6 +2177,8 @@
     "failed": "It could not be saved. Try again."
   },
   "battleBerries": {
+    "back": "{name}’s {item} is back, and it holds it.",
+    "backToBag": "{name}’s {item} is back in your Bag.",
     "many": "{name}’s {item}: {count} left, and it holds another.",
     "one": "{name}’s {item}: 1 left, and it holds another.",
     "last": "{name}’s {item}: it holds the last one.",
@@ -2371,6 +2373,10 @@
     "hpTag": "{percent}% HP",
     "turnSpent": "That took your turn: now {name} attacks.",
     "ballSpent": "−1 {ball}",
+    "gentleHit": "Gentle Hit",
+    "gentleFailed": "Gentle Hit could not be changed.",
+    "heldAtOne": "{rival} is holding on with 1 HP. What should {name} do?",
+    "ballBack": "{ball} came back!",
     "wildFainted": "{name} fainted",
     "cannotCatch": "It can no longer be caught.",
     "copyLabel": "Copy",

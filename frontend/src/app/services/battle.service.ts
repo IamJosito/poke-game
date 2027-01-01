@@ -79,6 +79,11 @@ export class BattleService {
   }
 
   /** Gives it up, and tells how the berries eaten in it were left; one of the league or of the tournament is lost */
+  /** Turns «gentle hit» on or off, which the server keeps between battles */
+  setGentleHit(enabled: boolean): Observable<unknown> {
+    return this.http.put(`${BATTLES_URL}/gentle-hit`, { enabled });
+  }
+
   abandon(id: Battle['id']): Observable<AbandonedBattle> {
     return this.http.delete<AbandonedBattle>(`${BATTLES_URL}/${id}`);
   }

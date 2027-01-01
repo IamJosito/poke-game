@@ -672,4 +672,22 @@ describe('BagComponent', () => {
     expect(logIn).toHaveBeenCalled();
     http.verify();
   });
+
+  it('shows every berry working with «lasting berries», which none replaces', async () => {
+    const { pick, click, text, find } = await setup({
+      berries: [{ id: 'occa-berry', quantity: 3 }],
+      activeBerry: { id: 'rawst-berry', endsAt: '2026-12-12T10:10:00Z', secondsLeft: 582 },
+      activeBerries: [
+        { id: 'rawst-berry', endsAt: '2026-12-12T10:10:00Z', secondsLeft: 582 },
+        { id: 'occa-berry', endsAt: '2026-12-12T10:07:00Z', secondsLeft: 365 },
+      ],
+    });
+    await click('[data-section="berries"]');
+    await pick('occa-berry');
+
+    expect(text('[data-capture-use] [data-description]')).toBe(
+      'Fire-type Pokémon show up more often.',
+    );
+    expect(snapshotHtml(find('app-active-berry')!)).toMatchSnapshot();
+  });
 });

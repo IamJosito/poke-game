@@ -1,4 +1,50 @@
-@if (active(); as working) {
+@if (lasting()) {
+  @if (compact()) {
+    @for (one of working(); track one.berry.id) {
+      <span
+        class="pg-tag pg-dk gap-1.5 !text-[15px] tabular-nums [padding:4px_12px]"
+        role="timer"
+        [attr.aria-label]="'berry.chip' | translate: { name: one.name, time: one.time }"
+        [attr.data-lasting-berry]="one.berry.id"
+      >
+        <img
+          [ngSrc]="one.image"
+          alt=""
+          width="24"
+          height="24"
+          class="h-6 w-6 [image-rendering:pixelated]"
+        />
+        <span aria-hidden="true" data-berry-time>{{ one.time }}</span>
+      </span>
+    }
+  } @else if (working().length) {
+    <div class="grid grid-cols-3 gap-2 md:gap-2.5">
+      @for (one of working(); track one.berry.id) {
+        <div
+          class="pg-well flex h-11 min-w-0 items-center justify-center gap-1.5 text-white !py-1 !px-2 md:h-[58px] md:justify-start md:gap-2 md:!py-1.5 md:!px-2.5"
+          role="timer"
+          [attr.aria-label]="'berry.chip' | translate: { name: one.name, time: one.time }"
+          [attr.data-lasting-berry]="one.berry.id"
+        >
+          <img
+            [ngSrc]="one.image"
+            alt=""
+            width="34"
+            height="34"
+            class="h-7 w-7 shrink-0 [image-rendering:pixelated] md:h-[34px] md:w-[34px]"
+          />
+          <span class="min-w-0 flex-1 leading-[1.15] max-md:hidden">
+            <b class="block">{{ one.name }}</b>
+            <span class="pg-mut block truncate text-xs">{{ one.effect }}</span>
+          </span>
+          <b class="text-base tabular-nums md:text-lg" aria-hidden="true" data-berry-time>{{
+            one.time
+          }}</b>
+        </div>
+      }
+    </div>
+  }
+} @else if (active(); as working) {
   @if (compact()) {
     <p
       class="pg-tag pg-dk m-0 gap-1 !text-sm tabular-nums"

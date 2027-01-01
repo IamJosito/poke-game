@@ -22,6 +22,8 @@ export type Inventory = {
   starterBatch?: AdminResource[];
   /** The berry working, `null` when there is none */
   activeBerry?: ActiveBerry | null;
+  /** All the berries working, the one with most time left first; only with «lasting berries» */
+  activeBerries?: ActiveBerry[];
 };
 
 export const EMPTY_INVENTORY: Inventory = {

@@ -244,13 +244,13 @@ describe('InventoryStore', () => {
         berry: expect.objectContaining({ id: 'pecha-berry', effect: 'more-money' }),
         secondsLeft: 180,
       });
-      expect(store.workingBerry()?.id).toBe('pecha-berry');
+      expect(store.workingBerries().map(({ id }) => id)).toEqual(['pecha-berry']);
 
       vi.advanceTimersByTime(60_000);
       expect(store.activeBerry()?.secondsLeft).toBe(120);
       vi.advanceTimersByTime(120_000);
       expect(store.activeBerry()).toBeNull();
-      expect(store.workingBerry()).toBeNull();
+      expect(store.workingBerries()).toEqual([]);
     } finally {
       vi.useRealTimers();
     }

@@ -13,7 +13,7 @@ import dev.pokegame.reputation.reputationOf
 import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.shinyshop.chainCapture
 import dev.pokegame.shinyshop.wildBoostsOf
-import dev.pokegame.shop.activeBerryOf
+import dev.pokegame.shop.activeBerriesOf
 import dev.pokegame.users.catchesAlwaysShiny
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
@@ -111,10 +111,10 @@ fun meetWild(
 ): WildMeeting {
     // An admin with "always shiny" on gets a shiny copy that counts for no ranking
     val forced = catchesAlwaysShiny(userId)
-    val berry = activeBerryOf(userId, now)?.berry
+    val berries = activeBerriesOf(userId, now).map { it.berry }
     val limits = wildLimits(reputationOf(userId).level)
     val boosts = shop.wildBoostsOf(userId, place.zone).copy(species = species)
-    val wild = generateWild(limits, berry, uniqueOwnedBy(userId), forced, random, level, place, boosts)
+    val wild = generateWild(limits, berries, uniqueOwnedBy(userId), forced, random, level, place, boosts)
     return WildMeeting(wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random, boosts.itemMultiplier))
 }
 
@@ -172,7 +172,7 @@ class EncounterRepository(
 
     /** A new wild Pokémon for a visitor, whose browser goes by [guestId]. They have no berries. */
     suspend fun meetGuest(guestId: UUID): Encounter = query {
-        add(null, guestId, generateWild(GUEST_WILD_LIMITS, null, random = random), ranked = true)
+        add(null, guestId, generateWild(GUEST_WILD_LIMITS, emptyList(), random = random), ranked = true)
     }
 
     /**

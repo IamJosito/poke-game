@@ -16,7 +16,7 @@ export type CatchEncounter = Pick<
   | 'arrived'
   | 'closing'
   | 'failedId'
-  | 'berry'
+  | 'berries'
   | 'caught'
   | 'searching'
   | 'searchFailed'

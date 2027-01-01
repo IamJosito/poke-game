@@ -24,6 +24,20 @@
           >{{ text }}</span
         >
       }
+      <!-- On a phone it goes over the scene, as the header has no room -->
+      @if (!phone && gentle(); as hit) {
+        <button
+          type="button"
+          frameEnd
+          class="pg-sw text-white"
+          role="switch"
+          [attr.aria-checked]="hit.on"
+          data-gentle
+          (click)="flipGentle()"
+        >
+          {{ 'battle.gentleHit' | translate }}<i></i>
+        </button>
+      }
       @if (phone) {
         <app-speed-selector frameEnd [class.hidden]="!!caught() || crowned()" />
       } @else if (!wild) {
@@ -59,6 +73,19 @@
             [phone]="phone"
             [experience]="!tournament"
           />
+          @if (phone && gentle(); as hit) {
+            <button
+              type="button"
+              class="pg-sw absolute right-2 top-2 z-[6] !h-[70px] w-[118px] flex-col justify-center !gap-1 rounded-xl !border-2 !border-solid !border-[var(--line2)] !bg-[var(--panel)] text-[13px] leading-[1.1] text-white"
+              role="switch"
+              [attr.aria-checked]="hit.on"
+              [attr.aria-label]="'battle.gentleHit' | translate"
+              data-gentle
+              (click)="flipGentle()"
+            >
+              {{ 'battle.gentleHit' | translate }}<i></i>
+            </button>
+          }
           @if (caught(); as mon) {
             <div [class]="'bt-caught ' + scene()" data-bt="caught" data-caught>
               <div class="bt-caught-mon" [class.bt-lower]="receipt()">

@@ -39,7 +39,7 @@ class WildGeneratorTest {
         for (reputationLevel in listOf(1, 50, 100)) {
             val limits = wildLimits(reputationLevel)
             repeat(300) {
-                val wild = generateWild(limits, berry = null, random = random)
+                val wild = generateWild(limits, berries = emptyList(), random = random)
 
                 assertTrue(wild.level in 2..limits.levelCap, "level ${wild.level} at reputation $reputationLevel")
                 if (limits.tier.legendary == 0) assertTrue(rarityOf(wild.pokemonId) != Rarity.LEGENDARY)
@@ -50,7 +50,7 @@ class WildGeneratorTest {
     @Test
     fun `those that evolve by happiness or a condition are met from the level they evolve at`() {
         val random = Random(3)
-        fun met(level: Int) = List(20_000) { generateWild(wildLimits(100), null, random = random, level = level).pokemonId }.toSet()
+        fun met(level: Int) = List(20_000) { generateWild(wildLimits(100), emptyList(), random = random, level = level).pokemonId }.toSet()
 
         // Espeon, Honchkrow, Weavile, Tangrowth and Yanmega
         val evolved = setOf(196, 430, 461, 465, 469)
@@ -62,7 +62,7 @@ class WildGeneratorTest {
     fun `the legendaries of every generation come out, but not those already owned`() {
         val limits = wildLimits(100)
         val random = Random(5)
-        fun met(owned: Set<Int>) = List(20_000) { generateWild(limits, null, owned, random = random).pokemonId }
+        fun met(owned: Set<Int>) = List(20_000) { generateWild(limits, emptyList(), owned, random = random).pokemonId }
             .filter { it in UNIQUE_POKEMON }.toSet()
 
         assertEquals(48, UNIQUE_POKEMON.size)

@@ -690,9 +690,9 @@ internal fun spendBerry(userId: Long, copyId: Long, berry: String): Boolean {
  * That copy has had back in the same battle the [berry] [spendBerry] took. It goes to the inventory if
  * the copy cannot hold it now, as in [holdAnother]. Inside a transaction that holds the user only.
  */
-internal fun restoreBerry(userId: Long, copyId: Long, berry: String) {
+internal fun restoreBerry(userId: Long, copyId: Long, berry: String): Boolean {
     changeItem(userId, berry, 1, true)
-    holdAnother(userId, copyId, berry)
+    return holdAnother(userId, copyId, berry)
 }
 
 /**

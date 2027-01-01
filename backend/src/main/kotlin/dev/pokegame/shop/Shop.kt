@@ -7,6 +7,7 @@ import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.addCapped
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Duration
 import java.time.Instant
 
 /** What can be put in the cart. */
@@ -88,9 +89,14 @@ sealed interface UseBerryResult {
 object Berries {
     /**
      * Spends one [berryId] of [items] and makes it the active berry from [now] for
-     * [BerryConfig.DURATION]. It replaces the one that was active, whatever was left of it.
+     * [duration]. Whether it replaces the one that was active is up to whoever keeps it.
      */
-    fun use(items: Map<String, Int>, berryId: String, now: Instant): UseBerryResult {
+    fun use(
+        items: Map<String, Int>,
+        berryId: String,
+        now: Instant,
+        duration: Duration = BerryConfig.DURATION,
+    ): UseBerryResult {
         if (!isBerry(berryId)) {
             return UseBerryResult.NotABerry
         }
@@ -98,7 +104,7 @@ object Berries {
         if (left <= 0) {
             return UseBerryResult.NoneLeft
         }
-        return UseBerryResult.Used(items + (berryId to left - 1), ActiveBerry(berryId, now.plus(BerryConfig.DURATION)))
+        return UseBerryResult.Used(items + (berryId to left - 1), ActiveBerry(berryId, now.plus(duration)))
     }
 }
 

@@ -32,7 +32,7 @@ class ZoneRivalsTest {
     private fun wilds(zone: BattleZone, reputation: Int = 100, times: Int = 1500) = Random(9).let { random ->
         List(times) {
             zoneWild(zone, table.hasLegendaries(zone), random) { level, place ->
-                WildMeeting(generateWild(wildLimits(reputation), null, random = random, level = level, place = place), true, null)
+                WildMeeting(generateWild(wildLimits(reputation), emptyList(), random = random, level = level, place = place), true, null)
             }
         }
     }
@@ -123,7 +123,7 @@ class ZoneRivalsTest {
         for (berry in listOf(null, ofAType)) {
             val random = Random(3)
             val met = List(6000) {
-                generateWild(wildLimits(1), berry, random = random, level = level, place = WildPlace(zone.types))
+                generateWild(wildLimits(1), listOfNotNull(berry), random = random, level = level, place = WildPlace(zone.types))
             }.map { Pokedex.species(it.pokemonId) }.filter { rarityOf(it.id) == Rarity.COMMON }
 
             val seen = met.count { it.types.any(zone.types::contains) }.toDouble() / met.size

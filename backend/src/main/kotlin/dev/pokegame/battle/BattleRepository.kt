@@ -13,6 +13,7 @@ import dev.pokegame.captures.restoreBerry
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.spendBerry
 import dev.pokegame.captures.teamCopies
+import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.GymLeagues
@@ -671,6 +672,7 @@ class BattleRepository(
                 val paid = BattleEvent.Rewards(cup.reputation, cup.money)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
             }
+            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random)
             val rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             if (result.state.outcome == Outcome.CAUGHT) {
                 val ranked = checkNotNull(result.state.rules.catching).ranked

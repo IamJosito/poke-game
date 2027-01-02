@@ -52,6 +52,7 @@ import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { CartStore } from './cart.store';
 import { ItemShelfComponent } from './ItemShelf/item-shelf';
+import { ShinyDoorComponent } from './ShinyDoor/shiny-door';
 import { itemSummary } from './ItemShelf/item-summary';
 import { PickaxeShelfComponent } from './PickaxeShelf/pickaxe-shelf';
 import { EffectShelfComponent } from './EffectShelf/effect-shelf';
@@ -150,6 +151,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     MusicShelfComponent,
     ItemShelfComponent,
     HeldItemIconComponent,
+    ShinyDoorComponent,
   ],
 })
 export class ShopComponent {

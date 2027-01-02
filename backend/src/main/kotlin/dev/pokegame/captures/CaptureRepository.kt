@@ -97,6 +97,9 @@ private object PokemonCopies : Table("pokemon_copies") {
     /** Sent by a friend: these may repeat a unique Pokémon too */
     val fromFriend = bool("from_friend").default(false)
 
+    /** Hatched at the daycare: a Phione may repeat one the user has */
+    val fromDaycare = bool("from_daycare").default(false)
+
     /** What it holds. An equipped berry is not in the inventory; the other items are always in `held_items` */
     val heldItem = varchar("held_item", 32).nullable()
 
@@ -776,6 +779,27 @@ fun addCopy(
         it[PokemonCopies.fromAdmin] = fromAdmin
     }[PokemonCopies.id]
     return SaveResult(owned + 1, copyId)
+}
+
+/** What hatched, and whether the user had none of its species */
+data class Born(val copy: PokemonCopy, val newSpecies: Boolean)
+
+/**
+ * Adds what hatched from an egg of the daycare in the first free slot of the Boxes, or answers null
+ * when they are full. It is no capture, so it pays nothing and counts for no ranking. Inside a
+ * transaction that holds the user's row only.
+ */
+fun addHatchling(userId: Long, pokemon: NewPokemon): Born? {
+    val trainer = lock(userId)
+    val position = freePositions(userId).firstOrNull() ?: return null
+    val newSpecies = quantityOf(userId, pokemon.pokemonId) == 0
+    val copyId = PokemonCopies.insert {
+        it.fill(userId, pokemon, position)
+        it[countsForRanking] = false
+        it[originalTrainer] = trainer
+        it[fromDaycare] = true
+    }[PokemonCopies.id]
+    return Born(copiesOf(userId, listOf(copyId)).single(), newSpecies)
 }
 
 /**

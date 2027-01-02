@@ -2401,7 +2401,14 @@
     "levelUpFrom": "{name} grew from level {from} to {level}!",
     "statsUpCapped": "still at level {level} in this battle",
     "teamExperience": "Team experience",
-    "maxLevel": "Max level"
+    "maxLevel": "Max level",
+    "chain": "{name} chain ×{count} · +{percent}% shiny",
+    "chainFull": "{name} chain ×{count} · +{percent}% shiny (max)",
+    "chainShort": "Chain ×{count} · +{percent}% shiny",
+    "chainFullShort": "Chain ×{count} · +{percent}% shiny (max)",
+    "chainCell": "Chain ×{count}",
+    "chainCellLong": "Shiny chain ×{count}",
+    "chainValue": "+{percent}%"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -3389,7 +3396,25 @@
     "streakCount": "×{count}",
     "streakMoney": "+{bonus}% ₽",
     "streakReputation": "REP ×{multiplier}",
-    "tiers": "See the reputation multipliers"
+    "tiers": "See the reputation multipliers",
+    "lure": "Lure",
+    "lureHint": "One more type appears twice as often",
+    "lureSet": "{type} appears twice as often here",
+    "lureChoose": "Choose type",
+    "lureChange": "Change",
+    "lureIntro": "Choose one more type to appear twice as often {zone}. You can change it whenever you like.",
+    "lureTaken": "Already doubled",
+    "lurePut": "Set lure",
+    "lureFailed": "The lure could not be set. Try again.",
+    "whistle": "Old whistle",
+    "whistleHint": "Choose a species, once a day",
+    "whistleUsedHint": "Come back tomorrow",
+    "whistleUse": "Use",
+    "whistleUsed": "Used",
+    "whistleIntro": "Choose a species from your Pokédex and it will appear {zone}. No legendaries. One use a day.",
+    "whistleSearch": "Search your Pokédex",
+    "whistleGo": "Use and search",
+    "whistleNone": "No species matches"
   },
   "zoneDifficulties": {
     "EASY": "Easy",
@@ -3759,6 +3784,16 @@
     "sentOut": "{trainer} sent out {name}.",
     "withdraws": "{trainer} withdrew {name}.",
     "beaten": "You defeated {trainer}!"
+  },
+  "zoneIn": {
+    "pradera": "in the Meadow",
+    "bosque": "in the Forest",
+    "costa": "on the Coast",
+    "cueva": "in the Cave",
+    "ruinas": "in the Ruins",
+    "nieve": "in the Snowy Mountain",
+    "volcan": "in the Volcano",
+    "dragon": "on Dragon's Peak"
   },
   "dailyGift": {
     "title": "Daily gift",

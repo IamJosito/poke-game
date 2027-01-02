@@ -8,9 +8,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
 import { BattleZone, ZoneId } from '../models/battle-zone.model';
+import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
@@ -22,6 +23,8 @@ import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { AuthStore } from '../store/auth.store';
 import { BattleZoneStore } from '../store/battle-zone.store';
 import { findNpc } from '../Trainer/catalog/rivals';
+import { LureDialogComponent } from './lure-dialog';
+import { WhistleDialogComponent } from './whistle-dialog';
 
 /** What is fought in the zones: the wild Pokémon of the tall grass or the trainers */
 export type ZoneMode = 'wild' | 'trainers';
@@ -37,12 +40,14 @@ export type ZoneMode = 'wild' | 'trainers';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     EmptyStateComponent,
+    LureDialogComponent,
     PgIconComponent,
     RouterLink,
     ScreenComponent,
     TiersDialogComponent,
     TranslatePipe,
     TypeLabelComponent,
+    WhistleDialogComponent,
   ],
   // Each visit asks for the zones again
   providers: [BattleZoneStore],
@@ -52,6 +57,7 @@ export class BattleZonesComponent {
   protected readonly store = inject(BattleZoneStore);
   private readonly language = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly router = inject(Router);
 
   protected readonly mode: ZoneMode = inject(ActivatedRoute).snapshot.data['mode'];
   protected readonly heading: TranslationKey = `zones.${this.mode}`;
@@ -109,6 +115,40 @@ export class BattleZonesComponent {
     () => this.zones().filter(({ isNew }) => isNew)[this.told()] ?? null,
   );
 
+  /** What the upgrades of the shiny shop put on the card of the tall grass, if any is bought */
+  protected readonly upgrades = computed(() => {
+    const list = this.store.list();
+    const zone = this.zone();
+    if (this.mode !== 'wild' || !list || !zone) {
+      return null;
+    }
+    const { lures, whistlesLeft } = list;
+    if (!lures && whistlesLeft === undefined) {
+      return null;
+    }
+    const lure = lures?.[zone.id] ?? null;
+    return {
+      lure: lures
+        ? {
+            type: lure,
+            hint: lure
+              ? this.language.translate('zones.lureSet', {
+                  type: this.language.translate(`types.${lure}`),
+                })
+              : this.language.translate('zones.lureHint'),
+          }
+        : null,
+      whistle: whistlesLeft === undefined ? null : { left: whistlesLeft },
+    };
+  });
+  /** «in the Coast», for what the dialogs of the zone say */
+  protected readonly where = computed(() => {
+    const zone = this.zone();
+    return zone ? this.language.translate(`zoneIn.${zone.id}`) : '';
+  });
+  protected readonly dialog = signal<'lure' | 'whistle' | null>(null);
+  protected readonly lureFailed = signal(false);
+
   constructor() {
     effect(() => {
       if (this.authStore.isLoggedIn()) {
@@ -119,6 +159,28 @@ export class BattleZonesComponent {
 
   protected choose(zone: BattleZone): void {
     this.chosen.set(zone.id);
+  }
+
+  protected openDialog(dialog: 'lure' | 'whistle'): void {
+    this.lureFailed.set(false);
+    this.dialog.set(dialog);
+  }
+
+  protected async putLure(type: PokemonType): Promise<void> {
+    this.lureFailed.set(false);
+    if (await this.store.putLure(this.zone()!.id, type)) {
+      this.dialog.set(null);
+    } else {
+      this.lureFailed.set(true);
+    }
+  }
+
+  /** The battle screen blows the whistle, as it is the one that starts the battle */
+  protected callSpecies(species: number): void {
+    this.dialog.set(null);
+    void this.router.navigate(['/battle'], {
+      queryParams: { mode: 'wild', zone: this.zone()!.id, species },
+    });
   }
 
   protected closeNotice(): void {

@@ -116,7 +116,12 @@
           >
             <div
               class="zone-picture zone-scene shrink-0 max-md:h-[84px]"
-              [class]="'pg-' + zone.id + (mode === 'wild' ? ' md:h-[236px]' : ' md:h-[178px]')"
+              [class]="
+                'pg-' +
+                zone.id +
+                (mode !== 'wild' ? ' md:h-[178px]' : upgrades() ? ' md:h-[148px]' : ' md:h-[236px]')
+              "
+              [class.max-md:!h-[72px]]="upgrades()"
               [class.zone-scene-locked]="!zone.open"
             ></div>
             <div
@@ -173,11 +178,65 @@
                   @for (type of zone.types; track type) {
                     <app-type-label [type]="type" />
                   }
+                  @if (upgrades()?.lure?.type; as lure) {
+                    <app-type-label
+                      class="rounded-[6px] shadow-[0_0_0_2px_var(--gold)]"
+                      [type]="lure"
+                      data-lure-type
+                    />
+                  }
                 </span>
               </div>
 
+              @if (zone.open && upgrades(); as upgrades) {
+                @if (upgrades.lure; as lure) {
+                  <div
+                    class="pg-well flex h-14 shrink-0 items-center !gap-2 !px-2.5 !py-0 md:h-[52px]"
+                    data-lure
+                  >
+                    <app-pg-icon class="text-[var(--ink2)]" name="lure" [size]="22" />
+                    <span class="min-w-0 flex-1 leading-[1.15]">
+                      <b class="block text-[15px]">{{ 'zones.lure' | translate }}</b>
+                      <span class="pg-mut block truncate text-[12px]">{{ lure.hint }}</span>
+                    </span>
+                    <button
+                      type="button"
+                      class="pg-btn pg-lt pg-s max-md:!min-h-11 md:!min-h-[34px]"
+                      (click)="openDialog('lure')"
+                      data-lure-choose
+                    >
+                      {{ (lure.type ? 'zones.lureChange' : 'zones.lureChoose') | translate }}
+                    </button>
+                  </div>
+                }
+                @if (upgrades.whistle; as whistle) {
+                  <div
+                    class="pg-well flex h-14 shrink-0 items-center !gap-2 !px-2.5 !py-0 md:h-[52px]"
+                    data-whistle
+                  >
+                    <app-pg-icon class="text-[var(--ink2)]" name="whistle" [size]="22" />
+                    <span class="min-w-0 flex-1 leading-[1.15]">
+                      <b class="block text-[15px]">{{ 'zones.whistle' | translate }}</b>
+                      <span class="pg-mut block truncate text-[12px]">{{
+                        (whistle.left ? 'zones.whistleHint' : 'zones.whistleUsedHint') | translate
+                      }}</span>
+                    </span>
+                    <button
+                      type="button"
+                      class="pg-btn pg-lt pg-s !w-[92px] max-md:!min-h-11 md:!min-h-[34px]"
+                      [disabled]="!whistle.left"
+                      (click)="openDialog('whistle')"
+                      data-whistle-use
+                    >
+                      {{ (whistle.left ? 'zones.whistleUse' : 'zones.whistleUsed') | translate }}
+                    </button>
+                  </div>
+                }
+              }
+
               <span class="flex-1 max-md:hidden"></span>
-              <div class="h-11 shrink-0">
+              <!-- Phones have no room for the hint under the upgrades -->
+              <div class="h-11 shrink-0" [class.max-md:hidden]="zone.open && upgrades()">
                 @if (!zone.open) {
                   <div class="mb-1 flex items-center justify-between text-[14px]">
                     <b>{{ 'zones.reputation' | translate }}</b>
@@ -295,4 +354,23 @@
     [max]="list.maxReputationMultiplier"
     (closed)="table.set(false)"
   />
+}
+@if (zone(); as zone) {
+  @if (dialog() === 'lure') {
+    <app-lure-dialog
+      [where]="where()"
+      [zoneTypes]="zone.types"
+      [current]="upgrades()?.lure?.type ?? null"
+      [failed]="lureFailed()"
+      (picked)="putLure($event)"
+      (closed)="dialog.set(null)"
+    />
+  } @else if (dialog() === 'whistle') {
+    <app-whistle-dialog
+      [zone]="zone.id"
+      [where]="where()"
+      (picked)="callSpecies($event)"
+      (closed)="dialog.set(null)"
+    />
+  }
 }

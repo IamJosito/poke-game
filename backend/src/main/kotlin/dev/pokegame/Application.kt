@@ -217,7 +217,7 @@ fun Application.configureApi(
             prices,
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
-        zoneRoutes(ZoneRepository(database, zones, shinyCatalog), zones, sessions)
+        zoneRoutes(ZoneRepository(database, zones, shinyCatalog, clock), zones, sessions)
         gymRoutes(GymRepository(database, gyms, shinyCatalog), battles, gyms, sessions)
         tournamentRoutes(TournamentRepository(database, gyms, tournament, shinyCatalog), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)

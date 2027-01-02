@@ -6,6 +6,7 @@
       [heading]="heading() | translate"
       [subtitle]="subtitle()"
       [phoneSubtitle]="phoneSubtitle()"
+      [phoneHighlight]="phone && !!chainTag()"
       [scene]="scene()"
       [phone]="phone"
       [backLink]="exitLink"
@@ -14,6 +15,15 @@
       [label]="'battle.heading' | translate"
     >
       <!-- Each block has a single node, or it would not reach its place in the header -->
+      @if (!phone && chainTag(); as text) {
+        <span
+          frameEnd
+          class="pg-tag pg-gold !text-[15px] [padding:5px_14px]"
+          role="status"
+          data-chain
+          >{{ text }}</span
+        >
+      }
       @if (phone) {
         <app-speed-selector frameEnd [class.hidden]="!!caught() || crowned()" />
       } @else if (!wild) {
@@ -142,6 +152,7 @@
             <app-wild-result
               [result]="result"
               [wild]="result.wild"
+              [chain]="store.battle()?.chain ?? null"
               [exitLink]="exitLink"
               [ready]="director.menu() === 'over'"
               [phone]="phone"

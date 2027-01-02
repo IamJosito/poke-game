@@ -270,7 +270,7 @@ class GymBattleRoutesTest {
 
         postJson("/api/idle/farm/workers", """{"copyIds":[$boxed]}""", ash)
         assertEquals(
-            """409 {"error":"A Pokémon is working on the farm","code":"COPY_WORKING"}""",
+            """409 {"error":"A Pokémon is on the farm or at the daycare","code":"COPY_WORKING"}""",
             start(ash, "brock", listOf(boxed)).describe(),
         )
 

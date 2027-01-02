@@ -1,6 +1,5 @@
 package dev.pokegame
 
-import dev.pokegame.challenge.WeeklyChallengeRepository
 import dev.pokegame.admin.AdminAccess
 import dev.pokegame.admin.AdminRepository
 import dev.pokegame.admin.BatchSetRepository
@@ -25,6 +24,7 @@ import dev.pokegame.battle.battleRoutes
 import dev.pokegame.battle.zoneRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
+import dev.pokegame.challenge.WeeklyChallengeRepository
 import dev.pokegame.captures.EncounterRepository
 import dev.pokegame.captures.encounterRoutes
 import dev.pokegame.config.DatabaseConfig
@@ -159,7 +159,6 @@ fun Application.configureApi(
     liveTimes: LiveTimes = LiveTimes(),
     daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
-    daycareSlots: (Long) -> Int = ::daycareSlotsOf,
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {

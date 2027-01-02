@@ -51,7 +51,6 @@ fun withApi(
     random: Random = Random.Default,
     daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
-    daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -72,7 +71,6 @@ fun withApi(
                         liveTimes = liveTimes,
                         daycareSlots = daycareSlots,
                         shinyCatalog = shinyCatalog,
-                        daycareSlots = daycareSlots,
                     )
                 }
                 block(dataSource)

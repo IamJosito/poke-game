@@ -33,13 +33,13 @@
         @for (place of places(); track place.number) {
           <li class="flex min-w-0" [attr.data-place]="place.number">
             @if (place.member; as member) {
-              <div class="pg-slot h-[150px] w-full !gap-[3px]">
+              <div class="pg-slot h-[150px] w-full !gap-[3px] !py-0.5 max-md:!gap-0">
                 <app-mini-sprite
                   [pokemonId]="member.copy.pokemonId"
                   [shiny]="member.copy.shiny ?? false"
                   [size]="60"
                 />
-                <b class="max-w-full truncate text-[15px]">{{ member.name }}</b>
+                <b class="max-w-full shrink-0 truncate text-[15px]">{{ member.name }}</b>
                 <small class="tabular-nums">{{
                   'box.level' | translate: { level: member.copy.level }
                 }}</small>

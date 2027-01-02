@@ -2286,6 +2286,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "battleBlockLast.SILENCED: {name}",
   "battleBlockLast.HEALING: {name}",
   "battleBlockLast.TORMENTED: {move},{name}",
+  "battleErrors.noChallenge: ",
   "battleErrors.zoneClosed: ",
   "battleErrors.noZone: ",
   "battleErrors.gone: ",
@@ -3506,6 +3507,18 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "dailyGift.accept: ",
   "dailyGift.failed: ",
   "dailyGift.taken: ",
+  "weekly.title: ",
+  "weekly.prize: ",
+  "weekly.prizeShort: ",
+  "weekly.text: {name}",
+  "weekly.textShort: {name}",
+  "weekly.fight: ",
+  "weekly.wonTag: ",
+  "weekly.wonText: ",
+  "weekly.won: ",
+  "weekly.beaten: ",
+  "weekly.against: {name}",
+  "weekly.rule: ",
 ]
 `;
 

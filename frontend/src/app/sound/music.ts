@@ -3,6 +3,7 @@ export type Music =
   | 'menu'
   | 'pokedex'
   | 'shop'
+  | 'shiny'
   | 'workshop'
   | 'arcade'
   | 'throw'

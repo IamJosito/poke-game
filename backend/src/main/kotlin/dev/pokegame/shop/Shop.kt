@@ -7,6 +7,7 @@ import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.addCapped
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Duration
 import java.time.Instant
 
 /** What can be put in the cart. */
@@ -25,10 +26,13 @@ enum class ItemKind(
 
     /** An item to hold in battle that is not a berry */
     @SerialName("held-item") HELD_ITEM("held-item"),
+
+    /** An item of the inventory that is used up, such as the Rare Candy */
+    @SerialName("item") ITEM("item"),
     ;
 
-    /** Balls and berries are bought by the unit and kept in the inventory; the rest once */
-    val stacks get() = this == BALL || this == BERRY
+    /** Balls, berries and items are bought by the unit and kept in the inventory; the rest once */
+    val stacks get() = this == BALL || this == BERRY || this == ITEM
 }
 
 /** A line of the cart: [quantity] units of one item. What does not stack is bought once. */
@@ -88,9 +92,14 @@ sealed interface UseBerryResult {
 object Berries {
     /**
      * Spends one [berryId] of [items] and makes it the active berry from [now] for
-     * [BerryConfig.DURATION]. It replaces the one that was active, whatever was left of it.
+     * [duration]. Whether it replaces the one that was active is up to whoever keeps it.
      */
-    fun use(items: Map<String, Int>, berryId: String, now: Instant): UseBerryResult {
+    fun use(
+        items: Map<String, Int>,
+        berryId: String,
+        now: Instant,
+        duration: Duration = BerryConfig.DURATION,
+    ): UseBerryResult {
         if (!isBerry(berryId)) {
             return UseBerryResult.NotABerry
         }
@@ -98,7 +107,7 @@ object Berries {
         if (left <= 0) {
             return UseBerryResult.NoneLeft
         }
-        return UseBerryResult.Used(items + (berryId to left - 1), ActiveBerry(berryId, now.plus(BerryConfig.DURATION)))
+        return UseBerryResult.Used(items + (berryId to left - 1), ActiveBerry(berryId, now.plus(duration)))
     }
 }
 
@@ -110,6 +119,7 @@ object Shop {
     /** The price of one unit, or null when it is not sold */
     fun price(kind: ItemKind, id: String): Long? = when (kind) {
         ItemKind.BALL -> ShopConfig.BALL_PRICES[id]
+        ItemKind.ITEM -> ShopConfig.ITEM_PRICES[id]
         ItemKind.BERRY -> BerryConfig.berry(id)?.price ?: HeldItemCatalog.item(id)?.price?.takeIf { HeldItemCatalog.isBerry(id) }
         ItemKind.CARD_STYLE -> CosmeticCatalog.CARD_STYLE_PRICES[id]
         ItemKind.TRAINER_SPRITE -> CosmeticCatalog.TRAINER_SPRITE_PRICES[id]

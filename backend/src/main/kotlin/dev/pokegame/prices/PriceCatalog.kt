@@ -7,6 +7,7 @@ import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.CosmeticCatalog
 import dev.pokegame.shop.ItemKind
 import dev.pokegame.shop.Shop
+import dev.pokegame.shop.ShopConfig
 import dev.pokegame.shop.isBerry
 import dev.pokegame.wallet.BerryConfig
 import dev.pokegame.workshop.WorkshopCatalog
@@ -27,6 +28,7 @@ enum class PriceKind(val id: String) {
     @SerialName("pickaxe") PICKAXE("pickaxe"),
     @SerialName("training") TRAINING("training"),
     @SerialName("held-item") HELD_ITEM("held-item"),
+    @SerialName("item") ITEM("item"),
     ;
 
     companion object {
@@ -40,6 +42,7 @@ enum class PriceKind(val id: String) {
             ItemKind.THEME -> THEME
             ItemKind.SOUND_STYLE -> SOUND_STYLE
             ItemKind.HELD_ITEM -> HELD_ITEM
+            ItemKind.ITEM -> ITEM
             // Effects have fixed prices by level: admins cannot change them
             ItemKind.EFFECT -> throw IllegalArgumentException("effects have no admin price")
         }
@@ -67,6 +70,7 @@ object PriceCatalog {
         fun sold(kind: ItemKind, id: String) = put(PriceKey(PriceKind.of(kind), id), Shop.price(kind, id))
 
         BallCatalog.BALLS.forEach { sold(ItemKind.BALL, it) }
+        ShopConfig.ITEM_PRICES.keys.forEach { sold(ItemKind.ITEM, it) }
         BerryConfig.BERRIES.forEach { sold(ItemKind.BERRY, it.id) }
         val (heldBerries, objects) = HeldItemCatalog.ITEMS.partition { HeldItemCatalog.isBerry(it.id) }
         // The berries used while catching are held as well, and are here already

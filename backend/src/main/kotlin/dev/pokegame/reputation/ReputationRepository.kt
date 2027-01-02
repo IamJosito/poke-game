@@ -73,13 +73,14 @@ fun battleStreakOf(userId: Long): Int = Reputations
     .singleOrNull()
     ?.get(Reputations.battleStreak) ?: 0
 
-/** One more story battle won in a row. */
-fun raiseBattleStreak(userId: Long) {
+/** One more story battle won in a row; returns the streak after it. */
+fun raiseBattleStreak(userId: Long): Int {
     ensure(userId)
     // Locked so two wins cannot count as one
     lock(userId)
     val streak = battleStreakOf(userId) + 1
     Reputations.update({ Reputations.userId eq userId }) { it[battleStreak] = streak }
+    return streak
 }
 
 /** The battle streak is lost. */

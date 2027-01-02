@@ -20,3 +20,11 @@ export type ShinyUpgrade = { id: string; group: ShinyGroup; price: number; avail
 export type ShinyShop = { upgrades: ShinyUpgrade[]; owned: string[]; shinyTokens: number };
 
 export type ShinyPurchase = { owned: string[]; wallet: Wallet };
+
+/** The weekly missions, by the ids of the server */
+export type WeeklyMissionId = 'catch-wild' | 'beat-trainers' | 'hatch-eggs';
+
+/** How far the account is in a mission of this week; its tokens come by themselves at the goal */
+export type WeeklyMission = { id: WeeklyMissionId; progress: number; goal: number; tokens: number };
+
+export type ShinyTokens = { missions: WeeklyMission[] };

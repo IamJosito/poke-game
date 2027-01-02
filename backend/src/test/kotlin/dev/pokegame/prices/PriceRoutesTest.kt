@@ -3,6 +3,7 @@ package dev.pokegame.prices
 import dev.pokegame.idle.Mine
 import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.promoteLocalAdmins
+import dev.pokegame.shop.ShopConfig
 import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.CosmeticCatalog
 import dev.pokegame.support.TEST_PASSWORD
@@ -72,7 +73,8 @@ class PriceRoutesTest {
         val expected = BallCatalog.BALLS.size + BerryConfig.BERRIES.size + WorkshopCatalog.MATERIALS.size +
             WorkshopCatalog.RECIPE_ITEMS.size + CosmeticCatalog.CARD_STYLE_PRICES.size +
             CosmeticCatalog.TRAINER_SPRITE_PRICES.size + CosmeticCatalog.THEME_PRICES.size + Mine.PICKAXES.size - 1 +
-            CosmeticCatalog.SOUND_STYLE_PRICES.size + TrainingPrices.DEFAULTS.size + HeldItemCatalog.ITEMS.size - BerryConfig.BERRIES.size
+            CosmeticCatalog.SOUND_STYLE_PRICES.size + TrainingPrices.DEFAULTS.size + HeldItemCatalog.ITEMS.size - BerryConfig.BERRIES.size +
+            ShopConfig.ITEM_PRICES.size
         assertEquals(expected, Regex(""""kind":""").findAll(answer).count())
         assertContains(answer, """200 {"items":[{"kind":"ball","id":"poke-ball","buy":200,"sell":null}""")
         assertContains(answer, """{"kind":"ball","id":"master-ball","buy":null,"sell":null}""")
@@ -88,6 +90,7 @@ class PriceRoutesTest {
         assertContains(answer, """{"kind":"berry","id":"sitrus-berry","buy":1500,"sell":null}""")
         assertContains(answer, """{"kind":"held-item","id":"charcoal","buy":4000,"sell":null}""")
         assertContains(answer, """{"kind":"held-item","id":"leftovers","buy":null,"sell":null}""")
+        assertContains(answer, """{"kind":"item","id":"rare-candy","buy":1000,"sell":null}""")
         assertEquals(1, Regex(""""id":"cheri-berry"""").findAll(answer).count())
         assertEquals(
             """200 {"kind":"soundStyle","id":"neon","buy":6000,"sell":null}""",

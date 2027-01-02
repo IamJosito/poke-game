@@ -1,7 +1,6 @@
 package dev.pokegame.gift
 
 import dev.pokegame.CodedErrorResponse
-import dev.pokegame.items.ItemRarity
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
@@ -23,7 +22,7 @@ data class DailyGiftResponse(val available: Boolean, val day: String, val second
 @Serializable
 data class ClaimedGiftResponse(
     val itemId: String,
-    val rarity: ItemRarity,
+    val rarity: GiftRarity,
     val money: Long?,
     val wallet: WalletResponse,
 )

@@ -3,7 +3,7 @@ import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
 import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
 import { GymDifficulty, GymWin, LeagueBattle, LeagueEnd } from './gym.model';
 import { PokemonType } from './pokemon-detail.model';
-import { Reputation } from './reputation.model';
+import { Reputation, ReputationBoost } from './reputation.model';
 import type { TournamentBattle, TournamentEnd } from './tournament.model';
 import { Earnings, Wallet } from './wallet.model';
 
@@ -35,6 +35,9 @@ export type RoomId =
   | 'mud-sport'
   | 'water-sport'
   | 'fairy-lock';
+
+/** The captures in a row of one species, and the percentage they add to the chance of a shiny one */
+export type ShinyChain = { pokemonId: number; length: number; percent: number; full: boolean };
 
 export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament';
 /** The one against a friend is played apart, over the live connection */
@@ -225,6 +228,10 @@ export type Battle = {
   streak: number;
   /** Arcade battles won in a row in the series; 0 in the story */
   runWins: number;
+  /** The shiny chain; only against a wild one, with the «shiny chain» upgrade */
+  chain?: ShinyChain;
+  /** Whether «gentle hit» is on; only against a wild one, with the upgrade */
+  gentleHit?: boolean;
   /** Where it is fought; null, or not there, out of the zones */
   zone?: ZoneId | null;
   /** The levels of the Pokémon of the zone */
@@ -590,7 +597,8 @@ export type BattleEvent =
       shed?: number;
     }
   /** The ball thrown at the wild one shook that many times, and may have caught it */
-  | { type: 'ball'; ball: string; shakes: number; caught: boolean }
+  /** `returned` when it broke free and the ball is back, with the «return ball» upgrade */
+  | { type: 'ball'; ball: string; shakes: number; caught: boolean; returned?: boolean }
   | { type: 'rewards'; reputation: number; money: number }
   | { type: 'end'; outcome: BattleOutcome };
 
@@ -598,7 +606,14 @@ export type BattleEvent =
  * A berry the member of the team at `index` ate in a battle that is over: how many are `left` in the
  * bag, and whether it `holds` another one
  */
-export type EatenBerry = { index: number; berry: string; left: number; holds: boolean };
+export type EatenBerry = {
+  index: number;
+  berry: string;
+  left: number;
+  holds: boolean;
+  /** The same one is back, with the «eternal berries» upgrade */
+  returned?: boolean;
+};
 
 /** What the member at `index` took from a wild Pokémon; `money` is what it paid, as it was a repeated one */
 export type WonItem = { index: number; itemId: string; money?: number };
@@ -645,6 +660,8 @@ export type TurnResponse = {
   league?: LeagueEnd;
   /** Only when a battle of the tournament ends, won or lost */
   tournament?: TournamentEnd;
+  /** Only when it gave reputation, but for that of a capture */
+  reputationBoost?: ReputationBoost;
 };
 
 /** What giving up a battle leaves; `league` and `tournament`, only if it was one of theirs */
@@ -664,4 +681,5 @@ export type BattleCatch = {
   heldItem: CaughtItem | null;
   /** What the capture paid, without what was paid for the item */
   earned: Earnings;
+  reputationBoost?: ReputationBoost | null;
 };

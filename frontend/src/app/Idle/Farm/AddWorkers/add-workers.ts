@@ -22,7 +22,8 @@ import { SoundService } from '../../../sound/sound.service';
 import { CaptureStore } from '../../../store/capture.store';
 import { PokemonStore } from '../../../store/pokemon.store';
 import { menuIconUrl, shinySpriteUrl } from '../../../transformer/pokemon.transformer';
-import { MINUTES_SAVED, speciesRarity } from '../farm-rules';
+import { FarmStore } from '../../../store/farm.store';
+import { faster, MINUTES_SAVED, speciesRarity } from '../farm-rules';
 
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
 
@@ -41,6 +42,7 @@ type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null }
   ],
 })
 export class AddWorkersComponent {
+  private readonly farm = inject(FarmStore);
   /** How many more Pokémon the farm takes */
   readonly free = input.required<number>();
   /** Copies already working, whatever the list of the Box says */
@@ -97,7 +99,8 @@ export class AddWorkersComponent {
       return null;
     }
     const rarity = speciesRarity(pokemon.id);
-    return { copy, pokemon, rarity, minutes: MINUTES_SAVED[rarity] };
+    const minutes = faster(MINUTES_SAVED[rarity], this.farm.fasterPercent());
+    return { copy, pokemon, rarity, minutes };
   });
 
   constructor() {

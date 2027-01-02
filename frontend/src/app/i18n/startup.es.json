@@ -1,6 +1,7 @@
 {
   "titles": {
     "shinyShop": "Tienda de tokens shiny | PokeGame",
+    "shinyEarn": "Cómo conseguir tokens | PokeGame",
     "starter": "Pokémon inicial | PokeGame",
     "battle": "Combate",
     "home": "PokeGame",
@@ -17,6 +18,7 @@
     "workshop": "Taller | PokeGame",
     "idle": "Modo recolección | PokeGame",
     "farm": "Granja de bonguris | PokeGame",
+    "daycare": "Guardería | PokeGame",
     "mine": "Mina | PokeGame",
     "adminSets": "Lotes guardados | PokeGame",
     "friendTeams": "Equipos igualados | PokeGame",

@@ -1,5 +1,9 @@
 package dev.pokegame.shop
 
+import dev.pokegame.users.lockUser
+import dev.pokegame.prices.shopPercentOf
+import dev.pokegame.prices.percentOf
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
@@ -12,6 +16,9 @@ import dev.pokegame.items.takeObject
 import dev.pokegame.shinyshop.ShinyCosmetics
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
+import dev.pokegame.shinyshop.LASTING_BERRIES
+import dev.pokegame.shinyshop.hasShinyUpgrade
+import dev.pokegame.shinyshop.lastingBerriesOf
 import dev.pokegame.wallet.BerryConfig
 import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
@@ -74,7 +81,7 @@ private object ActiveBerries : Table("active_berries") {
     val userId = long("user_id")
     val berryId = varchar("berry_id", 32)
     val endsAt = registerColumn("ends_at", InstantColumnType())
-    override val primaryKey = PrimaryKey(userId)
+    override val primaryKey = PrimaryKey(userId, berryId)
 }
 
 private object RescueBalls : Table("rescue_balls") {
@@ -84,14 +91,16 @@ private object RescueBalls : Table("rescue_balls") {
 }
 
 /**
- * The inventory, the cosmetics, what of the starting batch was given just now and the berry
- * working, if any.
+ * The inventory, the cosmetics, what of the starting batch was given just now and the berries
+ * working, the one with most time left first. Without Lasting Berries there is one at most, and
+ * [lasting] says the user has it.
  */
 data class Inventory(
     val items: Map<String, Int>,
     val cosmetics: Set<String>,
     val starterBatch: List<BatchLine> = emptyList(),
-    val activeBerry: ActiveBerry? = null,
+    val activeBerries: List<ActiveBerry> = emptyList(),
+    val lasting: Boolean = false,
 )
 
 /** What happened when a trainer without balls asked for one. */
@@ -123,16 +132,20 @@ private fun takeRescueBall(userId: Long, day: LocalDate): Int? {
     return ShopConfig.RESCUE_BALLS_PER_DAY - given - 1
 }
 
-/** The berry of the user while it works at [now], or null. Inside a transaction only. */
-fun activeBerryOf(userId: Long, now: Instant): ActiveBerry? = ActiveBerries
+/** The berries of the user that work at [now], the one with most time left first. Inside a transaction only. */
+fun activeBerriesOf(userId: Long, now: Instant): List<ActiveBerry> = ActiveBerries
     .select(ActiveBerries.berryId, ActiveBerries.endsAt)
     .where { ActiveBerries.userId eq userId }
-    .singleOrNull()
-    ?.let { ActiveBerry(it[ActiveBerries.berryId], it[ActiveBerries.endsAt]) }
-    ?.takeIf { it.activeAt(now) && BerryConfig.berry(it.id) != null }
+    .map { ActiveBerry(it[ActiveBerries.berryId], it[ActiveBerries.endsAt]) }
+    .filter { it.activeAt(now) && BerryConfig.berry(it.id) != null }
+    .sortedWith(compareByDescending<ActiveBerry> { it.endsAt }.thenBy { it.id })
 
-/** Makes [active] the one berry of the user, replacing the one before. Inside a transaction only. */
-fun setActiveBerry(userId: Long, active: ActiveBerry) {
+/**
+ * Makes [active] a working berry of the user: the only one, or, when [alongside] the others, one more. The same
+ * berry already working starts again. Inside a transaction only.
+ */
+fun setActiveBerry(userId: Long, active: ActiveBerry, alongside: Boolean = false) {
+    if (!alongside) ActiveBerries.deleteWhere { ActiveBerries.userId eq userId }
     ActiveBerries.upsert {
         it[ActiveBerries.userId] = userId
         it[berryId] = active.id
@@ -267,9 +280,21 @@ internal fun setItem(userId: Long, id: String, quantity: Int) {
  * The items, cosmetics and active berry of each user. The user's wallet is locked while they
  * change. [clock] says when a berry starts and ends.
  */
-class InventoryRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+class InventoryRepository(
+    private val database: Database,
+    private val clock: Clock = Clock.systemUTC(),
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
+    /** What runs before materials are spent, with the user's row locked: the automatic harvest of the farm */
+    private val beforeSpending: (userId: Long) -> Unit = {},
+) {
     private fun inventoryOf(userId: Long, starterBatch: List<BatchLine> = emptyList()) =
-        Inventory(itemsOf(userId), cosmeticsOf(userId), starterBatch, activeBerryOf(userId, clock.instant()))
+        Inventory(
+            itemsOf(userId),
+            cosmeticsOf(userId),
+            starterBatch,
+            activeBerriesOf(userId, clock.instant()),
+            hasShinyUpgrade(userId, LASTING_BERRIES),
+        )
 
     /** What the user has, after giving them the starting batch if they never got it. */
     suspend fun inventory(userId: Long): Inventory = query {
@@ -293,6 +318,8 @@ class InventoryRepository(private val database: Database, private val clock: Clo
 
     /** Throws away [quantity] of [itemId]: the inventory after it, or null when the user has fewer. */
     suspend fun discard(userId: Long, itemId: String, quantity: Int): Inventory? = query {
+        lockUser(userId)
+        beforeSpending(userId)
         Shop.discard(itemsOf(userId), itemId, quantity)?.let {
             setItem(userId, itemId, it.getValue(itemId))
             inventoryOf(userId)
@@ -301,13 +328,15 @@ class InventoryRepository(private val database: Database, private val clock: Clo
 
     /**
      * Spends one [berry] the user has and makes it their active berry from now on, in place of the
-     * one before. Nothing changes when it is not a berry or they have none of it.
+     * one before, or alongside the others with Lasting Berries. Nothing changes when it is not a berry or they have
+     * none of it.
      */
     suspend fun useBerry(userId: Long, berry: String): AccountBerryUse = query {
-        when (val result = Berries.use(itemsOf(userId), berry, clock.instant())) {
+        val lasting = catalog.lastingBerriesOf(userId)
+        when (val result = Berries.use(itemsOf(userId), berry, clock.instant(), lasting ?: BerryConfig.DURATION)) {
             is UseBerryResult.Used -> {
                 setItem(userId, berry, result.items.getValue(berry))
-                setActiveBerry(userId, result.active)
+                setActiveBerry(userId, result.active, alongside = lasting != null)
                 AccountBerryUse(result, inventoryOf(userId))
             }
             else -> AccountBerryUse(result, inventoryOf(userId))
@@ -339,7 +368,9 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         val cosmetics = cosmeticsOf(userId)
         val objects = ownedObjectsOf(userId)
         val holdings = Holdings(balance.pokedollars, items, cosmetics, objects)
-        when (val result = Shop.checkout(holdings, cart, prices, expectedTotal)) {
+        val percent = catalog.shopPercentOf(userId)
+        val discounted = { kind: ItemKind, id: String -> prices(kind, id)?.let { percentOf(it, percent) } }
+        when (val result = Shop.checkout(holdings, cart, discounted, expectedTotal)) {
             is CheckoutResult.Bought -> {
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }

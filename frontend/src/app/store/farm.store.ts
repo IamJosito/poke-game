@@ -92,6 +92,8 @@ export const FarmStore = signalStore(
     workers: computed(() => farm()?.workers ?? []),
     maxWorkers: computed(() => farm()?.maxWorkers ?? 0),
     secondsPerTree: computed(() => farm()?.secondsPerTree ?? 0),
+    fasterPercent: computed(() => farm()?.fasterPercent ?? 0),
+    autoHarvest: computed(() => farm()?.autoHarvest ?? false),
   })),
   withComputed(({ trees, workers, maxWorkers }) => ({
     readyCount: computed(() => trees().filter(({ ready }) => ready).length),
@@ -197,21 +199,30 @@ export const FarmStore = signalStore(
         });
       });
 
-      // The countdowns tick each second while a tree grows. The server is not asked meanwhile
+      // The countdowns tick each second while a tree grows. The server is not asked meanwhile, but
+      // when a tree that is collected by itself gets ready
       let ticking: ReturnType<typeof setInterval> | undefined;
       effect(() => {
         const farm = store.farm();
         const receivedAt = store.receivedAt();
         untracked(() => {
           clearInterval(ticking);
-          const longest = Math.max(0, ...(farm?.trees ?? []).map((tree) => tree.secondsLeft));
+          const growing = (farm?.trees ?? []).map((tree) => tree.secondsLeft).filter((s) => s > 0);
+          const longest = Math.max(0, ...growing);
           if (!store._browser || longest === 0) {
             return;
           }
           const end = receivedAt + longest * 1000;
+          let harvest = farm?.autoHarvest ? receivedAt + Math.min(...growing) * 1000 : Infinity;
           ticking = setInterval(() => {
             const now = Date.now();
             patchState(store, { now });
+            if (now >= harvest) {
+              // Asked once: the answer starts the countdowns again
+              harvest = Infinity;
+              void store.load();
+              void store._workshop.load();
+            }
             if (now >= end) {
               clearInterval(ticking);
             }

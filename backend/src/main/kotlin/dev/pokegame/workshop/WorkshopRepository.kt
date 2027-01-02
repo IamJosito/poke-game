@@ -1,12 +1,18 @@
 package dev.pokegame.workshop
 
+import dev.pokegame.items.GlobalItem
+import dev.pokegame.items.giveObject
+import dev.pokegame.items.ownedObjectsOf
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.shinyshop.ShinyCosmetics
+import dev.pokegame.shinyshop.boughtFigure
 import dev.pokegame.shinyshop.hasShinyUpgrade
 import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.BallEffects
 import dev.pokegame.shop.cosmeticsOf
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
+import dev.pokegame.users.lockUser
 import dev.pokegame.wallet.lockWallet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,6 +26,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.upsert
+import kotlin.random.Random
 
 private object UnlockedRecipes : Table("unlocked_recipes") {
     val userId = long("user_id")
@@ -70,12 +77,12 @@ fun unlockedRecipesOf(userId: Long): List<String> {
         .where { UnlockedRecipes.userId eq userId }
         .map { it[UnlockedRecipes.ballId] }
         .toSet() + WorkshopCatalog.STARTING_RECIPE
-    return WorkshopCatalog.RECIPES.map { it.ball }.filter { it in unlocked }
+    return WorkshopCatalog.RECIPES.map { it.item }.filter { it in unlocked }
 }
 
 /** Unlocks every recipe for the user, without giving any item. Inside a transaction only. */
 fun unlockAllRecipes(userId: Long) {
-    val locked = WorkshopCatalog.RECIPES.map { it.ball } - WorkshopCatalog.STARTING_RECIPE
+    val locked = WorkshopCatalog.RECIPES.map { it.item } - WorkshopCatalog.STARTING_RECIPE
     UnlockedRecipes.batchInsert(locked, ignore = true, shouldReturnGeneratedValues = false) {
         this[UnlockedRecipes.userId] = userId
         this[UnlockedRecipes.ballId] = it
@@ -117,7 +124,13 @@ sealed interface UnlockResult {
  * The materials, recipes and crafting of each user. The user's wallet is locked while they change,
  * as in the shop.
  */
-class WorkshopRepository(private val database: Database) {
+class WorkshopRepository(
+    private val database: Database,
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
+    private val random: Random = Random.Default,
+    /** What runs before the materials are read or spent, with the user's row locked: the automatic harvest */
+    private val beforeMaterials: (userId: Long) -> Unit = {},
+) {
     suspend fun holdings(userId: Long): WorkshopHoldings = query(userId) {
         WorkshopHoldings(itemsOf(userId), unlockedRecipesOf(userId))
     }
@@ -167,15 +180,19 @@ class WorkshopRepository(private val database: Database) {
 
     /** Spends the materials and adds the balls, or nothing. */
     suspend fun craft(userId: Long, grid: List<GridSlot?>): CraftResult = query(userId) {
-        val result = Workshop.craft(itemsOf(userId), unlockedRecipesOf(userId), grid)
+        val freePercent = catalog.boughtFigure(userId, "master-workshop", "freeCraftPercent") ?: 0
+        val result = Workshop.craft(itemsOf(userId), unlockedRecipesOf(userId), grid, ownedObjectsOf(userId), freePercent, random)
         if (result is CraftResult.Crafted) {
             result.items.forEach { (id, quantity) -> setItem(userId, id, quantity) }
+            if (GlobalItem.of(result.item) != null) giveObject(userId, result.item)
         }
         result
     }
 
     private suspend fun <T> query(userId: Long, block: () -> T): T = withContext(Dispatchers.IO) {
         transaction(database) {
+            lockUser(userId)
+            beforeMaterials(userId)
             lockWallet(userId)
             block()
         }

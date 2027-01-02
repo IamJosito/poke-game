@@ -1,10 +1,11 @@
 package dev.pokegame.gift
 
+import dev.pokegame.candy.giveCandies
 import dev.pokegame.database.DateColumnType
 import dev.pokegame.items.ItemGain
-import dev.pokegame.items.ItemRarity
 import dev.pokegame.items.gainItem
 import dev.pokegame.prices.PriceList
+import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.walletOf
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +16,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -30,7 +32,7 @@ private object DailyGifts : Table("daily_gifts") {
 /** Whether today's gift is still to open, and when the next day begins. */
 data class GiftStatus(val available: Boolean, val day: String, val secondsToNext: Long)
 
-data class OpenedGift(val gain: ItemGain, val rarity: ItemRarity, val wallet: Money)
+data class OpenedGift(val gain: ItemGain, val rarity: GiftRarity, val wallet: Money)
 
 /** One gift a user a day, as [clock] tells it in Spain. [random] picks it. */
 class DailyGiftRepository(
@@ -58,9 +60,16 @@ class DailyGiftRepository(
         }.insertedCount > 0
         if (!taken) return@query null
 
-        val item = drawGift(random)
-        val gain = gainItem(userId, item.id, prices)
-        OpenedGift(gain, item.rarity, walletOf(userId))
+        val drawn = drawGift(random)
+        val gain = if (drawn.rarity == GiftRarity.SPECIAL) {
+            // Held as a purchase holds it, which also writes the inventory. Candies add up, never paid as money
+            Users.select(Users.id).where { Users.id eq userId }.forUpdate().single()
+            giveCandies(userId, 1)
+            ItemGain(drawn.itemId, money = null)
+        } else {
+            gainItem(userId, drawn.itemId, prices)
+        }
+        OpenedGift(gain, drawn.rarity, walletOf(userId))
     }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

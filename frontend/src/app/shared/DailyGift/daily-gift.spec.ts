@@ -101,6 +101,19 @@ describe('DailyGiftComponent', () => {
     expect(element.querySelector('dialog')).toBeNull();
   });
 
+  it('shows a Rare Candy as special, saved in the Bag', async () => {
+    const element = await setup();
+    await answer();
+    await open(element, { itemId: 'rare-candy', rarity: 'special', money: null, wallet: WALLET });
+    http.match(INVENTORY_URL).forEach((request) => request.flush(EMPTY_INVENTORY));
+    await settle();
+
+    expect(element.querySelector('[data-rarity]')!.textContent!.trim()).toBe('Especial');
+    expect(element.querySelector('[data-rarity]')!.classList).toContain('pg-vi');
+    expect(element.querySelector('h2.mt-1\\.5')!.textContent!.trim()).toBe('Caramelo Raro');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
   it('says what a repeated item paid', async () => {
     const element = await setup();
     await answer();

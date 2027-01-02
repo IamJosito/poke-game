@@ -22,6 +22,7 @@ import { GymStore } from '../store/gym.store';
 import { findGymLeader } from '../Trainer/catalog/rivals';
 import { GymView, LeagueView, ResultView } from './battle-view';
 import { faceOf, leaderText } from './trainer-presentation';
+import { BoostTagComponent } from '../shared/Reputation/Tiers/boost-tag';
 
 type Cell = { key: string; label: TranslationKey; number?: number; value: string };
 
@@ -42,6 +43,7 @@ type Cell = { key: string; label: TranslationKey; number?: number; value: string
     PgIconComponent,
     RouterLink,
     TranslatePipe,
+    BoostTagComponent,
   ],
   host: { class: 'pg-out', role: 'status', 'data-bt': 'card', '[class.pg-tight]': 'tight()' },
 })

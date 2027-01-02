@@ -54,6 +54,8 @@
           <p class="m-0 text-base">{{ detail.description[language()] }}</p>
         </div>
 
+        <app-breeding-card [pokemonId]="pokemon.id" [femaleRatio]="detail.femaleRatio" />
+
         <div class="grid min-w-0 gap-3.5 md:grid-cols-2">
           <section class="pg-card">
             <h3 class="m-0 mb-1 text-[17px] font-bold leading-[1.15]">

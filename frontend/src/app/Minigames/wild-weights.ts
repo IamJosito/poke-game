@@ -7,6 +7,8 @@ export function captureRateOf(pokemonId: number): number | null {
 }
 
 /** The chance of running away after breaking free, lower with a berry that makes them stay */
-export function fleeChanceWith(chance: number, berry: Berry | null): number {
-  return berry?.effect === 'fewer-escapes' ? chance * BERRY_WILD.fleeMultiplier : chance;
+export function fleeChanceWith(chance: number, berries: readonly Berry[]): number {
+  return berries.some(({ effect }) => effect === 'fewer-escapes')
+    ? chance * BERRY_WILD.fleeMultiplier
+    : chance;
 }

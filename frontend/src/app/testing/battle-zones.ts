@@ -36,6 +36,15 @@ export function battleZones(
     reputationLevel,
     streak: 2,
     streakBonus: 10,
+    reputationMultiplier: 15,
+    reputationTiers: [
+      { from: 0, multiplier: 15 },
+      { from: 3, multiplier: 20 },
+      { from: 6, multiplier: 25 },
+      { from: 10, multiplier: 30 },
+      { from: 20, multiplier: 40 },
+    ],
+    maxReputationMultiplier: 50,
     zones: ROWS.map(
       ([id, minLevel, maxLevel, reputation, types, trainers, maxPokemon, difficulty], index) => ({
         id,

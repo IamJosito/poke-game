@@ -127,6 +127,11 @@ export const routes: Routes = withStarter([
     loadComponent: () => import('./Idle/Mine/mine.component').then((m) => m.MineComponent),
   },
   {
+    path: 'idle/daycare',
+    title: 'titles.daycare',
+    loadComponent: () => import('./Idle/Daycare/daycare.component').then((m) => m.DaycareComponent),
+  },
+  {
     path: 'training',
     title: 'titles.training',
     canDeactivate: [canLeaveGuard],
@@ -207,6 +212,13 @@ export const routes: Routes = withStarter([
     canActivate: [shinyShopGuard],
     loadComponent: () =>
       import('./ShinyShop/shiny-shop.component').then((m) => m.ShinyShopComponent),
+  },
+  {
+    path: 'shop/tokens/earn',
+    title: 'titles.shinyEarn',
+    canActivate: [shinyShopGuard],
+    loadComponent: () =>
+      import('./ShinyShop/earn-tokens.component').then((m) => m.EarnTokensComponent),
   },
   {
     path: 'workshop',

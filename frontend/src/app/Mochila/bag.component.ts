@@ -12,6 +12,7 @@ import {
   HeldItem,
   HeldItemFilter,
   heldItemIconUrl,
+  isGlobalItem,
   isHeldBerry,
   loadHeldItems,
 } from '../catalog/held-items';
@@ -65,9 +66,10 @@ import {
 } from '../Workshop/workshop-items';
 import { BagTeamComponent } from './BagTeam/bag-team';
 import { EquipDialogComponent } from './EquipDialog/equip-dialog';
+import { OtherItemsComponent } from './OtherItems/other-items';
 import { ItemPictureComponent, PictureKind } from './ItemPicture/item-picture';
 
-export type BagSection = 'materials' | 'balls' | 'berries' | 'objects' | 'keys';
+export type BagSection = 'materials' | 'balls' | 'berries' | 'objects' | 'keys' | 'others';
 
 /** One row of the bag, ready to show */
 export type BagItem = {
@@ -89,12 +91,13 @@ const EMPTY_KEYS = {
   berries: 'bag.emptyBerries',
   objects: 'bag.emptyObjects',
   keys: 'bag.emptyKeys',
+  others: 'bag.emptyOthers',
 } as const;
 
 /** The sections in sight at once on phones, where the rest are behind a button */
 const SECTION_PAGES: readonly (readonly BagSection[])[] = [
   ['materials', 'balls', 'berries'],
-  ['objects', 'keys'],
+  ['objects', 'keys', 'others'],
 ];
 
 const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
@@ -103,7 +106,8 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
  * The bag: everything the trainer owns, by sections. The chosen item is described beside the
  * list, in a card from the bottom on phones, and from there berries are used, card designs and themes worn, and
  * balls, berries, materials and recipes thrown away. Recipes are used here or in the Workshop.
- * Items and berries are given from here to the Pokémon that hold them. It needs an account.
+ * Items and berries are given from here to the Pokémon that hold them, and the global items are turned
+ * on and off. It needs an account.
  */
 @Component({
   selector: 'app-bag',
@@ -121,6 +125,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
     BagTeamComponent,
     ConfirmDialogComponent,
     EquipDialogComponent,
+    OtherItemsComponent,
     HeldItemFiltersComponent,
     HeldItemIconComponent,
     HeldItemSlotComponent,
@@ -292,6 +297,10 @@ export class BagComponent {
     const berry = item?.kind === 'berry' ? berryOf(item.id) : null;
     if (!berry) {
       return null;
+    }
+    // With «lasting berries» none replaces another, and how long they work was told when buying it
+    if (this.inventory.lastingBerries()) {
+      return berryEffectText(berry, this.languageService);
     }
     const texts = [
       berryEffectText(berry, this.languageService),
@@ -555,7 +564,7 @@ export class BagComponent {
   /** The ones a Pokémon holds first */
   private objectItems(): BagItem[] {
     const items = [...this.heldItems.owned().values()]
-      .filter(({ id }) => !isHeldBerry(id))
+      .filter(({ id }) => !isHeldBerry(id) && !isGlobalItem(id))
       .map(({ id }) => this.heldItemOf('object', id));
     const held = this.heldItems.holders();
     return [...items.filter(({ id }) => held.has(id)), ...items.filter(({ id }) => !held.has(id))];

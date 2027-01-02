@@ -2,6 +2,7 @@ package dev.pokegame.captures
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
@@ -25,11 +26,23 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 /** How many copies of a Pokémon the user has after the request. */
 @Serializable
-data class CaptureResponse(val pokemonId: Int, val quantity: Int)
+data class CaptureResponse(
+    val pokemonId: Int,
+    val quantity: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val recycled: RecycledResponse? = null,
+)
+
+@Serializable
+data class RecycledMaterialResponse(val itemId: String, val quantity: Int)
+
+/** What releasing gave with the recycling: the materials, and how many Pokémon gave nothing for lack of room. */
+@Serializable
+data class RecycledResponse(val materials: List<RecycledMaterialResponse>, val lost: Int)
 
 @Serializable
 data class CaptureListResponse(val captures: List<CaptureResponse>)
@@ -78,13 +91,21 @@ data class TrainingRequest(val points: List<Int>, val moves: List<String?>, val 
 data class TrainingResponse(val copy: CopyResponse, val balance: WalletResponse)
 
 @Serializable
-data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int)
+data class CopyListResponse(
+    val copies: List<CopyResponse>,
+    val boxSize: Int,
+    val boxes: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val recycled: RecycledResponse? = null,
+)
 
 /** The most copies one request releases or moves: every slot of a hundred Boxes. */
 const val MAX_COPIES = 3000
 
 /** The longest nickname, in code points. */
 const val MAX_NICKNAME = 20
+
+private fun Recycled.toResponse() =
+    RecycledResponse(materials.map { RecycledMaterialResponse(it.key, it.value) }, lost)
 
 /** Only for logged in users, who see, add and release their own captures. */
 fun Route.captureRoutes(
@@ -172,7 +193,7 @@ fun Route.captureRoutes(
             val userId = call.requireUserId(sessions) ?: return@put
             val copyId = call.requireCopyId() ?: return@put
             val itemId = call.receive<HeldItemRequest>().itemId
-            if (itemId != null && HeldItemCatalog.item(itemId) == null) {
+            if (itemId != null && (HeldItemCatalog.item(itemId) == null || GlobalItem.of(itemId) != null)) {
                 call.respond(
                     HttpStatusCode.BadRequest,
                     CodedErrorResponse("There is no such item to hold", "UNKNOWN_ITEM"),
@@ -259,10 +280,11 @@ fun Route.captureRoutes(
             val request = call.receive<ReleaseManyRequest>()
             val copyIds = call.requireCopyIds(request.copyIds) ?: return@post
 
-            when (captures.releaseCopies(userId, copyIds)) {
+            val (released, recycled) = captures.releaseCopies(userId, copyIds)
+            when (released) {
                 ReleaseManyResult.RELEASED -> {
                     payRelease(userId)
-                    call.respond(captures.copyList(userId))
+                    call.respond(captures.copyList(userId).copy(recycled = recycled?.toResponse()))
                 }
                 ReleaseManyResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseManyResult.PROTECTED -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
@@ -335,7 +357,9 @@ fun Route.captureRoutes(
             when (val result = captures.releaseCopy(userId, copyId)) {
                 is ReleaseCopyResult.Released -> {
                     payRelease(userId)
-                    call.respond(CaptureResponse(result.left.pokemonId, result.left.quantity))
+                    call.respond(
+                        CaptureResponse(result.left.pokemonId, result.left.quantity, result.recycled?.toResponse()),
+                    )
                 }
                 ReleaseCopyResult.NotFound -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseCopyResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
@@ -376,12 +400,12 @@ internal fun isValidNickname(nickname: String) =
     nickname.codePointCount(0, nickname.length) <= MAX_NICKNAME && nickname.none { it.isISOControl() }
 
 private const val BAD_NICKNAME = "nickname must be at most $MAX_NICKNAME characters, none of them control ones"
-private const val WORKING_TEAM = "A Pokémon working on the farm cannot join the team"
+private const val WORKING_TEAM = "A Pokémon on the farm or at the daycare cannot join the team"
 private const val NO_ROOM_FOR_TEAM = "There is no room in the Boxes for the Pokémon leaving the team"
 private const val NO_SUCH_BOX = "That Box does not exist"
 private const val PROTECTED_COPY = "A protected copy cannot be released"
-private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"
-private const val WORKING_MOVE = "A Pokémon working on the farm cannot be moved"
+private const val WORKING_RELEASE = "A Pokémon on the farm or at the daycare cannot be released"
+private const val WORKING_MOVE = "A Pokémon on the farm or at the daycare cannot be moved"
 
 /** Nobody is left with no Pokémon: without one there is no way to battle nor to catch another. */
 internal suspend fun ApplicationCall.respondLast() = respond(

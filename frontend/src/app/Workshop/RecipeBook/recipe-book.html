@@ -16,50 +16,55 @@
 </div>
 
 <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-  @if (section() === 'items') {
-    <p class="pg-mut m-0 text-sm" data-no-recipes>{{ 'workshop.noOtherRecipes' | translate }}</p>
-  } @else {
-    <ul class="m-0 flex list-none flex-col gap-2 p-0">
-      @for (recipe of recipes(); track recipe.ball) {
-        <li class="pg-li h-[76px] shrink-0" [attr.data-book-recipe]="recipe.ball">
-          <span
-            class="grid shrink-0 grid-cols-[repeat(3,15px)] gap-0.5"
-            role="img"
-            [attr.aria-label]="
-              'workshop.gridLabel' | translate: { name: recipe.name, rows: recipe.rows }
-            "
-          >
-            @for (cell of recipe.cells; track $index) {
-              <span class="h-[15px] w-[15px] rounded bg-[var(--card2)]">
-                @if (cell) {
-                  <app-item-picture kind="material" [id]="cell" />
-                }
-              </span>
+  <ul class="m-0 flex list-none flex-col gap-2 p-0">
+    @for (recipe of recipes(); track recipe.id) {
+      <li class="pg-li h-[76px] shrink-0" [attr.data-book-recipe]="recipe.id">
+        <span
+          class="grid shrink-0 grid-cols-[repeat(3,15px)] gap-0.5"
+          role="img"
+          [attr.aria-label]="
+            'workshop.gridLabel' | translate: { name: recipe.name, rows: recipe.rows }
+          "
+        >
+          @for (cell of recipe.cells; track $index) {
+            <span class="h-[15px] w-[15px] rounded bg-[var(--card2)]">
+              @if (cell) {
+                <app-item-picture kind="material" [id]="cell" />
+              }
+            </span>
+          }
+        </span>
+        <span class="h-8 w-8 shrink-0">
+          <app-item-picture kind="ball" [id]="recipe.id" [image]="recipe.image" />
+        </span>
+        <span class="min-w-0 flex-1 leading-[1.15]">
+          <!-- The name of an item is long and has no shorter form, so it takes two lines -->
+          <b class="block" [class.truncate]="!recipe.once">{{ recipe.name }}</b>
+          <span class="pg-mut block text-sm" [class.truncate]="!recipe.once">
+            @if (recipe.owned) {
+              {{ 'workshop.owned' | translate }}
+            } @else if (recipe.once) {
+              {{ 'workshop.onlyOnce' | translate }}
+            } @else {
+              {{ 'workshop.yield' | translate: { count: recipe.yield } }}
             }
           </span>
-          <span class="h-8 w-8 shrink-0">
-            <app-item-picture kind="ball" [id]="recipe.ball" [image]="recipe.image" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <b class="block truncate">{{ recipe.name }}</b>
-            <span class="pg-mut block truncate text-sm">{{
-              'workshop.yield' | translate: { count: recipe.yield }
-            }}</span>
-          </span>
+        </span>
+        @if (!recipe.owned) {
           <button
             type="button"
             class="pg-btn pg-s pg-sec !min-h-[44px] shrink-0 !px-3 max-md:border-[var(--ctrl)]"
             [attr.aria-label]="'workshop.fillNamed' | translate: { name: recipe.name }"
-            (click)="fill.emit(recipe.ball)"
+            (click)="fill.emit(recipe.id)"
             data-fill
             data-silent
           >
             {{ 'workshop.fill' | translate }}
           </button>
-        </li>
-      }
-    </ul>
-  }
+        }
+      </li>
+    }
+  </ul>
 </div>
 <p class="pg-mut m-0 h-9 shrink-0 text-sm leading-[1.25]">
   @if (section() !== 'items') {

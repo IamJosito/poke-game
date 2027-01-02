@@ -109,6 +109,15 @@ describe('HeldItemCardComponent', () => {
     expect(toasts()).toEqual([[true, 'Bulbasaur holds Leftovers.']]);
   });
 
+  it('does not offer the global items, which count without being held', async () => {
+    const { click, items } = await setup(HOLDERS, { ...BAG, 'lucky-egg': 1, 'amulet-coin': 1 });
+    await click('[data-choose-item]');
+
+    expect(items()).toHaveLength(5);
+    expect(items()).not.toContain('lucky-egg');
+    expect(items()).not.toContain('amulet-coin');
+  });
+
   it('filters by family and searches by name in all of them', async () => {
     const { fixture, find, click, items } = await setup();
     await click('[data-choose-item]');

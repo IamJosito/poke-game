@@ -23,7 +23,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { Finished, MineStore } from '../../store/mine.store';
-import { isOver, isUnearthed } from './board';
+import { detectedCell, isOver, isUnearthed } from './board';
 import { DigBoardComponent } from './DigBoard/dig-board';
 import { LeaveMineDialogComponent } from './LeaveDialog/leave-dialog';
 import { mineralArt } from './mineral-art';
@@ -84,6 +84,10 @@ export class MineComponent {
     return (
       finished?.result.reason === 'collapsed' && finished !== this.fallen() && !this.calmMotion()
     );
+  });
+  protected readonly detecting = computed(() => {
+    const board = this.board();
+    return !!board && detectedCell(board) !== null;
   });
   protected readonly minerals = computed(() => {
     const board = this.board();

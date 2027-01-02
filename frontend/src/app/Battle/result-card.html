@@ -68,12 +68,10 @@
       [attr.data-rare]="cell.key === 'rare' ? '' : null"
       [attr.data-run]="cell.key === 'run' ? '' : null"
     >
-      <span
-        class="pg-mut text-[13px]"
-        [class.block]="!phone()"
-        [class.whitespace-nowrap]="inZone()"
-        >{{ cell.label | translate: { count: cell.count ?? 0 } }}</span
-      >
+      <span class="pg-mut text-[13px]" [class.block]="!phone()" [class.whitespace-nowrap]="inZone()"
+        >{{ cell.label | translate: { count: cell.count ?? 0 }
+        }}<app-boost-tag [boost]="cell.key === 'reputation' ? view.boost : null"
+      /></span>
       <b
         class="whitespace-nowrap tabular-nums"
         [class.block]="!phone()"

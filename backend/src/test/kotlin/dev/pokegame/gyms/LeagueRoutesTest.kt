@@ -329,7 +329,7 @@ class LeagueRoutesTest {
 
         postJson("/api/idle/farm/workers", """{"copyIds":[${team[0]}]}""", ash)
         assertEquals("COPY_WORKING", run(ash).string("blocked"))
-        assertEquals("""409 {"error":"A Pokémon is working on the farm","code":"COPY_WORKING"}""", next(ash).describe())
+        assertEquals("""409 {"error":"A Pokémon is on the farm or at the daycare","code":"COPY_WORKING"}""", next(ash).describe())
         client.delete("/api/idle/farm/workers/${team[0]}") { bearerAuth(ash) }
         assertEquals(JsonNull, run(ash)["blocked"])
 

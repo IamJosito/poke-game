@@ -200,6 +200,7 @@ describe('LeagueComponent', () => {
   it.each([
     ['COPY_GONE', {}, 'is no longer yours', null],
     ['COPY_WORKING', { working: true }, 'Ivy is working on the farm.', '/idle/farm'],
+    ['COPY_WORKING', { working: true, atDaycare: true }, 'Ivy is at the Daycare.', '/idle/daycare'],
     ['COPY_RESERVED', { reserved: true }, 'Ivy is waiting for a friend', null],
     ['ITEM_REPEATED', { heldItem: 'leftovers' }, 'Venus and Ivy hold the same item', '/box'],
   ] as const)('says why the next battle cannot start: %s', async (blocked, copy, told, link) => {

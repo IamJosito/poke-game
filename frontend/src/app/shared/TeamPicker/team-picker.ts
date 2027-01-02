@@ -29,6 +29,7 @@ import { firstChoice, Refusal, refusalOf, sameItem } from './team-rules';
 const LABELS = {
   tooLow: 'teamPicker.copyLow',
   isWorking: 'teamPicker.copyWorking',
+  isAtDaycare: 'teamPicker.copyAtDaycare',
   isReserved: 'teamPicker.copyReserved',
 } as const satisfies Record<Refusal, TranslationKey>;
 

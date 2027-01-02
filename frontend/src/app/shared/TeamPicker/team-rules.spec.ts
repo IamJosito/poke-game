@@ -7,6 +7,8 @@ describe('the rules to choose a team', () => {
     expect(refusalOf(copyOf({ level: 11 }), 11)).toBeNull();
     expect(refusalOf(copyOf({ level: 1 }), null)).toBeNull();
     expect(refusalOf(copyOf({ level: 50, working: true }), 11)).toBe('isWorking');
+    const left = copyOf({ level: 50, working: true, atDaycare: true });
+    expect(refusalOf(left, 11)).toBe('isAtDaycare');
     expect(refusalOf(copyOf({ level: 50, reserved: true }), 11)).toBe('isReserved');
     // Those of the team fight as in the rest of the battles
     expect(refusalOf(copyOf({ level: 50, reserved: true, teamSlot: 0 }), 11)).toBeNull();

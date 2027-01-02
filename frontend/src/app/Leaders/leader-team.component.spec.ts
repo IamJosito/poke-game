@@ -9,7 +9,7 @@ import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { GymStore } from '../store/gym.store';
 import { copyOf } from '../testing/captures';
-import { gymsOf, hardGymsOf, routeOf } from '../testing/gyms';
+import { gymsOf, hardGymsOf, routeOf, weeklyOf } from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -40,6 +40,7 @@ describe('LeaderTeamComponent', () => {
     loggedIn = true,
     hard = false,
     gyms = gymsOf(),
+    weekly = false,
   } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
@@ -50,7 +51,9 @@ describe('LeaderTeamComponent', () => {
         { provide: PHONE_SCREEN, useValue: () => phone },
         {
           provide: ActivatedRoute,
-          useValue: routeOf(hard ? { difficulty: 'hard' } : {}, { leader }),
+          useValue: routeOf(hard ? { difficulty: 'hard' } : {}, weekly ? {} : { leader }, {
+            weekly,
+          }),
         },
       ],
     });
@@ -220,6 +223,39 @@ describe('LeaderTeamComponent', () => {
   it('asks a visitor to log in', async () => {
     const { find } = await setup({ loggedIn: false });
     expect(find('[data-guest]')).not.toBeNull();
+  });
+
+  describe('for the weekly challenge', () => {
+    const weekly = { weekly: true, gyms: { ...gymsOf(), weekly: weeklyOf() } };
+
+    it('asks for no level and starts the challenge', async () => {
+      const { store, navigate, element, find, press, chosen, note } = await setup(weekly);
+
+      expect(chosen()).toEqual([1, 2]);
+      expect(find('app-leader-facts')!.textContent).toContain('Misty');
+      expect(find('app-leader-facts')!.textContent).not.toContain('Minimum level');
+      expect(note()).toBe('Any level will do. You can take fewer than 6.');
+      expect(element.querySelector('[data-copy="4"].pg-dark')).toBeNull();
+      expect(snapshotHtml(find('app-leader-facts')!)).toMatchSnapshot();
+
+      await press('[data-fight]');
+      expect(store.team()).toEqual([1, 2]);
+      expect(navigate).toHaveBeenCalledWith(['/battle'], { queryParams: { mode: 'weekly' } });
+    });
+
+    it('says who it is against on phones', async () => {
+      const { find } = await setup({ ...weekly, phone: true });
+      expect(find('[data-against]')!.textContent!.trim()).toBe('Against Misty · weekly challenge');
+    });
+
+    it.each([
+      ['won', { ...gymsOf(), weekly: weeklyOf({ won: true }) }],
+      ['not bought', gymsOf()],
+    ])('leads back to the list when it is %s', async (_, gyms) => {
+      const { byUrl, find } = await setup({ weekly: true, gyms });
+      expect(byUrl).toHaveBeenCalledWith('/leaders', { replaceUrl: true });
+      expect(find('app-team-picker')).toBeNull();
+    });
   });
 
   describe('in hard', () => {

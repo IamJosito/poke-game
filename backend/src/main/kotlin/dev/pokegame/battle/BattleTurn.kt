@@ -109,7 +109,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             learn(side)
             return 0
         }
-        val taken = amount.coerceIn(0, active(side).hp)
+        val taken = amount.coerceIn(0, maxOf(active(side).hp - floorOf(side, source), 0))
         if (taken > 0) {
             val byMove = source == DamageSource.MOVE
             val before = active(side).hp
@@ -126,6 +126,20 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             emit(BattleEvent.Damage(side, taken, active(side).hp, source, seenChange(side, before)))
         }
         return taken
+    }
+
+    /** The HP the one out for [side] keeps of what [source] takes: none of what it does to itself is held back */
+    private fun floorOf(side: SideId, source: DamageSource): Int {
+        if (side != SideId.RIVAL) return 0
+        val target = active(side)
+        val own = when (source) {
+            DamageSource.RECOIL, DamageSource.SELF_DESTRUCT, DamageSource.CRASH, DamageSource.SACRIFICE -> true
+            // What it brought itself, not what it has been handed
+            DamageSource.OWN_ITEM -> target.itemOwner == null
+            DamageSource.PERISH_SONG -> Volatile.SINGER in target.volatiles
+            else -> false
+        }
+        return if (own) 0 else state.rivalFloor
     }
 
     /** Lets go a trapped or infatuated Pokémon, without telling unless it falls from the air */
@@ -146,15 +160,27 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         return true
     }
 
+    /** Notes down that the two in front have fought each other, unless one of them cannot fight */
+    fun faceOff() {
+        if (state.player.current.fainted || state.rival.current.fainted) return
+        state = state.copy(faced = state.faced + Matchup(state.player.active, state.rival.active))
+    }
+
     fun switchTo(side: SideId, index: Int, told: MessageKey? = null) {
+        // Also the two that were out, which a battle saved before this was kept does not have
+        faceOff()
         swap(side, index)
+        faceOff()
         told?.let { message(it, side) }
         sentOut(side)
     }
 
     /** Both sides at once, so their entry abilities wait for the two to be out and go by speed */
     fun switchBoth(choices: Map<SideId, Int>) {
+        faceOff()
         bySpeed().forEach { swap(it, choices.getValue(it)) }
+        // Only once both are out, as the one of a side never meets the one the other is taking back
+        faceOff()
         bySpeed().forEach {
             grantWish(it)
             grantMoon(it)
@@ -198,7 +224,6 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             state = state.copy(shedding = state.shedding - side)
             update(side) { it.copy(substitute = team.current.substitute) }
         }
-        if (side == SideId.PLAYER) countCoin()
         val holder = active(side)
         val stages = holder.stages.filterValues { it != 0 }.ifEmpty { null }
         val event = BattleEvent.Switched(

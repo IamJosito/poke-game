@@ -1,3 +1,4 @@
+import { ReputationBoost } from '../models/reputation.model';
 import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
@@ -184,6 +185,8 @@ export type GymView = {
   medal: number;
   /** What it gave; null when it was lost */
   win: GymWin | null;
+  /** It was the weekly challenge, which is not fought again once it is won */
+  weekly?: boolean;
   /** How many of the Pokémon of the leader fainted, out of `all` */
   beaten: number;
   all: number;
@@ -200,6 +203,8 @@ export type ResultView = {
   trainer: boolean;
   experience: number;
   reputation: number;
+  /** What multiplied it, if it gave any */
+  boost?: ReputationBoost;
   money: number;
   streak: number;
   /** Wins in a row of the Arcade series; only there */
@@ -214,8 +219,24 @@ export type ResultView = {
   league?: LeagueView;
   /** Only in the tournament */
   tournament?: TournamentView;
+  /** The Protected streak has kept the streak of a loss */
+  streakProtected?: boolean;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
+};
+
+/** A Pokémon of the team in the panel of experience */
+export type TeamExperienceRow = {
+  index: number;
+  name: string;
+  image: string;
+  level: number;
+  /** The fill of its bar, from 0 to 100 */
+  percent: number;
+  /** What it gets; null when nothing */
+  gain: number | null;
+  /** Why it gets nothing, when that shows */
+  state: 'ready' | 'fainted' | 'max';
 };
 
 export type EvolutionView = {

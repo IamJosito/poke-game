@@ -2,6 +2,7 @@ package dev.pokegame.battle
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.camp.CampGrowth
 import dev.pokegame.captures.CaughtItemResponse
 import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.KeptCatch
@@ -15,11 +16,13 @@ import dev.pokegame.gyms.LEAGUE_BATTLES
 import dev.pokegame.gyms.LeagueRivalResponse
 import dev.pokegame.gyms.gymDifficulty
 import dev.pokegame.gyms.toResponse
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.ItemGain
 import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.reputation.ChooseRareRequest
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -37,6 +40,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -54,6 +58,8 @@ data class StartBattleRequest(
     val leader: String? = null,
     val team: List<Long> = emptyList(),
     val difficulty: String? = null,
+    /** The species the whistle calls, only against the wild ones of a zone */
+    val species: Int? = null,
 )
 
 /** The levels of the Pokémon of a zone */
@@ -61,6 +67,9 @@ data class StartBattleRequest(
 data class LevelRangeResponse(val min: Int, val max: Int)
 
 /** [version] is the one of the battle the action was chosen in */
+@Serializable
+data class GentleHitRequest(val enabled: Boolean)
+
 @Serializable
 data class TurnRequest(val version: Int, val action: Action)
 
@@ -220,7 +229,17 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentBattleResponse? = null,
     /** Normal or hard, only of a gym or of the league */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gymDifficulty: String? = null,
+    /** The shiny chain, only against a wild one with the upgrade that keeps it */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val chain: ChainResponse? = null,
+    /** Whether Gentle Hit is on, only against a wild one and with the upgrade */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gentleHit: Boolean? = null,
+    /** The global items of the player, as they were when it started */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val globalItems: List<GlobalItem> = emptyList(),
 )
+
+/** The [length] captures in a row of one species, and the [percent] they add to the chance of a shiny one */
+@Serializable
+data class ChainResponse(val pokemonId: Int, val length: Int, val percent: Double, val full: Boolean)
 
 /** Who a battle of the tournament is against, by their [index] in it; [woman] as in `/api/tournament` */
 @Serializable
@@ -245,7 +264,14 @@ data class LeagueBattleResponse(
  * in the bag, and whether it [holds] another one
  */
 @Serializable
-data class EatenBerryResponse(val index: Int, val berry: String, val left: Int, val holds: Boolean)
+data class EatenBerryResponse(
+    val index: Int,
+    val berry: String,
+    val left: Int,
+    val holds: Boolean,
+    /** The same one is back, with Eternal Berries */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val returned: Boolean = false,
+)
 
 /**
  * An item the member of the team at [index] took from a wild Pokémon in a battle that is over; [money]
@@ -301,6 +327,8 @@ data class AbandonResponse(
     val berries: List<EatenBerryResponse>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentEndResponse? = null,
+    /** It was against a trainer, and the Protected streak has kept the streak */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val streakProtected: Boolean = false,
 )
 
 /**
@@ -308,6 +336,7 @@ data class AbandonResponse(
  * reputation it gave, the item it held and what the capture [earned], which leaves out what was paid for that
  * item
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CaughtResponse(
     val copy: CopyResponse?,
@@ -315,6 +344,7 @@ data class CaughtResponse(
     val reputationGained: Int,
     val heldItem: CaughtItemResponse?,
     val earned: EarningsResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
 )
 
 /**
@@ -365,9 +395,15 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gym: GymWinResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentEndResponse? = null,
+    /** Only when the battle gave reputation, but for that of a capture, which is in [caught] */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
+    /** What those of the Camp got, once the battle is over */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val camp: List<CampGrowth> = emptyList(),
+    /** Lost against a trainer, but the Protected streak has kept the streak */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val streakProtected: Boolean = false,
 )
 
-private const val NO_MODE = "mode must be story, arcade, wild, gym, league or tournament"
+private const val NO_MODE = "mode must be story, arcade, wild, gym, league, tournament or weekly"
 
 /** The modes that can be played in a zone */
 private val ZONE_MODES = setOf(BattleMode.STORY, BattleMode.WILD)
@@ -399,7 +435,8 @@ fun Route.battleRoutes(
                 }
                 BattleMode.LEAGUE -> battles.startLeague(userId, difficulty)
                 BattleMode.TOURNAMENT -> battles.startTournament(userId)
-                else -> battles.start(userId, mode, zone)
+                BattleMode.WEEKLY -> battles.startWeekly(userId, request.team)
+                else -> battles.start(userId, mode, zone, request.species)
             }
             call.respondStart(result)
         }
@@ -413,6 +450,16 @@ fun Route.battleRoutes(
             call.respond(battle.toResponse())
         }
 
+        // The switch of Gentle Hit, which is kept between battles; 409 without the upgrade
+        put("/gentle-hit") {
+            val userId = call.requireUserId(sessions) ?: return@put
+            val request = runCatching { call.receive<GentleHitRequest>() }.getOrNull()
+                ?: return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("enabled must be true or false"))
+            if (!battles.setGentleHit(userId, request.enabled)) {
+                return@put call.respondCoded(HttpStatusCode.Conflict, "That upgrade is not yours", "NOT_OWNED")
+            }
+            call.respond(request)
+        }
         get("/rare") {
             val userId = call.requireUserId(sessions) ?: return@get
             call.respond(battles.rare(userId).toResponse())
@@ -448,6 +495,7 @@ fun Route.battleRoutes(
                     left.berries.map { it.toResponse() },
                     left.league?.toResponse(gyms, left.difficulty),
                     left.tournament?.toResponse(),
+                    left.streakProtected,
                 ),
             )
         }
@@ -487,6 +535,11 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
             respondCoded(HttpStatusCode.Conflict, "You need a team to battle", "NO_TEAM")
         StartResult.ZoneClosed ->
             respondCoded(HttpStatusCode.Conflict, "That zone is not open yet", "ZONE_CLOSED")
+        StartResult.NoWhistle -> respondCoded(HttpStatusCode.Conflict, "That upgrade is not yours", "NOT_OWNED")
+        StartResult.WhistleUsed ->
+            respondCoded(HttpStatusCode.Conflict, "The whistle is already used today", "WHISTLE_USED")
+        StartResult.BadSpecies ->
+            respondCoded(HttpStatusCode.BadRequest, "The whistle cannot call that species there", "BAD_SPECIES")
         StartResult.BadTeam -> respondCoded(
             HttpStatusCode.BadRequest,
             "Choose from 1 to ${BattleConfig.TEAM_SIZE} different Pokémon of yours",
@@ -499,7 +552,7 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
         StartResult.LevelTooLow ->
             respondCoded(HttpStatusCode.Conflict, "A Pokémon does not reach the level needed", "LEVEL_TOO_LOW")
         StartResult.CopyWorking ->
-            respondCoded(HttpStatusCode.Conflict, "A Pokémon is working on the farm", "COPY_WORKING")
+            respondCoded(HttpStatusCode.Conflict, "A Pokémon is on the farm or at the daycare", "COPY_WORKING")
         StartResult.CopyReserved -> respondCoded(
             HttpStatusCode.Conflict,
             "That Pokémon waits for the answer of a friend or fights one",
@@ -522,6 +575,10 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
         StartResult.TournamentRunning ->
             respondCoded(HttpStatusCode.Conflict, "You are already in a tournament", "TOURNAMENT_RUNNING")
         StartResult.NoTournament -> respondNoTournament()
+        StartResult.ChallengeLocked ->
+            respondCoded(HttpStatusCode.Conflict, "Buy the weekly challenge first", "CHALLENGE_LOCKED")
+        StartResult.ChallengeWon ->
+            respondCoded(HttpStatusCode.Conflict, "This week's challenge is already won", "CHALLENGE_WON")
     }
 }
 
@@ -553,6 +610,9 @@ private fun PlayResult.Played.toResponse(gyms: GymLeagues) =
         gym?.toResponse(battle.state.rules.gymDifficulty),
         league?.toResponse(gyms, battle.state.rules.gymDifficulty),
         tournament?.toResponse(),
+        boost,
+        camp,
+        streakProtected,
     )
 
 private fun LeagueResult.toResponse(gyms: GymLeagues, difficulty: GymDifficulty) = LeagueEndResponse(
@@ -582,6 +642,7 @@ private fun KeptCatch.toResponse() =
         reputationGained,
         heldItem?.let { CaughtItemResponse(it.itemId, it.money) },
         earned.toResponse(),
+        boost,
     )
 
 private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
@@ -590,7 +651,7 @@ private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
     options?.let { PendingRareResponse(it, REPEATED_RARE_PAY.takeIf { _ -> it.isEmpty() }) },
 )
 
-internal fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
+internal fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds, returned)
 
 private fun Battle.toResponse(): BattleResponse = BattleResponse(
     id,
@@ -622,6 +683,9 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
         TournamentBattleResponse(it.round, TournamentRivalResponse(it.rival, it.name, category, it.woman))
     },
     gymDifficulty = state.rules.gymDifficulty.id.takeIf { leader != null || leagueRival != null },
+    chain = chain?.let { ChainResponse(it.pokemonId, it.length, it.percent, it.full) },
+    gentleHit = gentleHit,
+    globalItems = state.rules.globalItems?.get(SideId.PLAYER).orEmpty().sorted(),
 )
 
 /** The Pokémon lent for the tournament, as they start each battle */

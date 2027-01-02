@@ -17,7 +17,13 @@ import { EffectOffer, ThrowChoice } from '../models/effect.model';
 import { EffectService } from '../services/effect.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
-import { DEFAULT_EFFECT_ID, effectOf } from '../Shop/effect-catalog';
+import {
+  DEFAULT_EFFECT_ID,
+  effectOf,
+  SPARKLE_EFFECT,
+  SPARKLE_UPGRADE,
+} from '../Shop/effect-catalog';
+import { ShinyShopStore } from './shiny-shop.store';
 
 type EffectState = {
   /** What the server says about each effect; `null` until it answers */
@@ -43,13 +49,19 @@ export const EffectStore = signalStore(
     _session: inject(SessionStorageService),
     _queue: inject(RequestQueue),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
+    _shinyShop: inject(ShinyShopStore),
   })),
-  withComputed(({ offers, throws }) => ({
+  withComputed(({ offers, throws, _shinyShop }) => ({
     loaded: computed(() => offers() !== null),
     /** Ids of the effects the account can throw with: the default one is everybody's */
     owned: computed(
       (): ReadonlySet<string> =>
-        new Set([DEFAULT_EFFECT_ID, ...(offers() ?? []).filter((o) => o.owned).map((o) => o.id)]),
+        new Set([
+          DEFAULT_EFFECT_ID,
+          ...(offers() ?? []).filter((o) => o.owned).map((o) => o.id),
+          // The one of the shiny token shop, which the Shop does not tell of
+          ...(_shinyShop.owned().has(SPARKLE_UPGRADE) ? [SPARKLE_EFFECT.id] : []),
+        ]),
     ),
     chosen: computed(
       (): ReadonlyMap<string, string> => new Map(throws().map((t) => [t.ballType, t.effectId])),
@@ -118,6 +130,9 @@ export const EffectStore = signalStore(
         untracked(() => {
           patchState(store, { offers: null, throws: [] });
           void store.load();
+          if (store.requested()) {
+            void store._shinyShop.load();
+          }
         });
       });
     },

@@ -8,6 +8,12 @@ type Shape =
 
 /** The line icons of the new style, drawn on a 24 × 24 grid as in the reference screens */
 export const PG_ICONS = {
+  lure: [
+    {
+      path: 'M12 3v9a4 4 0 1 1-8 0M4 12l3 3M12 3a2 2 0 1 0 .01 0M17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14',
+    },
+  ],
+  whistle: [{ circle: [9, 14, 6] }, { path: 'M9 8h12v4h-6M9 14h.01M9 2v3M4 4l2 2' }],
   home: [{ path: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' }],
   story: [{ path: 'M9 4L3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.500zM9 4v13M15 6.500v13' }],
   medal: [
@@ -28,6 +34,7 @@ export const PG_ICONS = {
   pokedex: [
     { path: 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .500 9 2 2-1.500 5-2 9-2V4c-4 0-7 .500-9 2zM12 6v14' },
   ],
+  camp: [{ path: 'M3 20L12 4l9 16zM12 20l-4 0 4-8 4 8z' }],
   box: [{ path: 'M3 8l2-4h14l2 4v12H3zM3 8h18M9 12h6' }],
   card: [
     { rect: [3, 5, 18, 14, 2] },
@@ -64,6 +71,9 @@ export const PG_ICONS = {
   edit: [{ path: 'M4 20h4L19 9l-4-4L4 16z' }],
   logOut: [{ path: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4' }],
   more: [{ path: 'M4 7h16M4 12h16M4 17h16' }],
+  dots: [{ path: 'M5 12h.01M12 12h.01M19 12h.01' }],
+  save: [{ path: 'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7' }],
+  up: [{ path: 'M12 20V5M5 12l7-7 7 7' }],
   soundOn: [{ path: 'M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11' }],
   soundOff: [{ path: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6' }],
   star: [
@@ -86,6 +96,7 @@ export const PG_ICONS = {
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],
   trade: [{ path: 'M4 8h14l-3-3M20 16H6l3 3' }],
+  target: [{ circle: [12, 12, 9] }, { circle: [12, 12, 4] }, { path: 'M12 12l6-6' }],
   gift: [
     { rect: [3, 9, 18, 12, 1] },
     { path: 'M3 13h18M12 9v12M12 9C10 5 6 5 6 7.500S10 9 12 9zM12 9c2-4 6-4 6-1.500S14 9 12 9z' },

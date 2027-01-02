@@ -14,6 +14,7 @@ import dev.pokegame.battle.randomAction
 import dev.pokegame.battle.versusRules
 import dev.pokegame.battle.viewFor
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.pokedex.Pokedex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -83,8 +84,14 @@ class BattleRoom(
         if (state != null) {
             tell(userId, viewOf(state, userId, events = null))
         } else if (everyoneConnected) {
-            val rules = versusRules(experience = mode == FriendBattleMode.NORMAL)
-            safely { goOn(BattleEngine.start(one.team, two.team, rules, random)) }
+            safely {
+                val globals = battles.globalItems(one.person.id, two.person.id)
+                val rules = versusRules(experience = mode == FriendBattleMode.NORMAL)
+                    .withGlobalItems(globals.getValue(one.person.id), globals.getValue(two.person.id))
+                val upgrades = battles.experienceUpgrades(one.person.id, two.person.id)
+                val own = rules.withUpgrades(upgrades.getValue(one.person.id), upgrades.getValue(two.person.id))
+                goOn(BattleEngine.start(one.team, two.team, own, random))
+            }
         } else {
             tell(userId, LiveEvent.Waiting(id, mode, friendOf(userId)))
         }
@@ -188,6 +195,15 @@ class BattleRoom(
                 mapOf(
                     one.person.id to one.progress(last.state.player.members),
                     two.person.id to two.progress(last.state.rival.members),
+                ),
+                last.state.rules.has(if (winner == one) SideId.PLAYER else SideId.RIVAL, GlobalItem.AMULET_COIN),
+                CampBattle(
+                    last.state,
+                    mapOf(
+                        one.person.id to (SideId.PLAYER to one.copyIds),
+                        two.person.id to (SideId.RIVAL to two.copyIds),
+                    ),
+                    random,
                 ),
             ),
         )

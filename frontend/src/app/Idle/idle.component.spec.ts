@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CAPTURES_URL } from '../services/capture.service';
 import { FARM_URL } from '../services/farm.service';
+import { flushDaycare, pairOf } from '../testing/daycare';
 import { flushFarm } from '../testing/farm';
+import { flushMine } from '../testing/mine';
 import { snapshotHtml } from '../testing/html';
 import { AuthStore } from '../store/auth.store';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -13,7 +15,7 @@ import { IdleComponent } from './idle.component';
 describe('IdleComponent', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup(loggedIn: boolean) {
+  async function setup(loggedIn: boolean, ready = false) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -23,6 +25,8 @@ describe('IdleComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     if (loggedIn) {
       await flushFarm(http);
+      await flushMine(http);
+      await flushDaycare(http, { pairs: ready ? [pairOf('ready')] : [] });
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
     }
     await fixture.whenStable();
@@ -30,7 +34,7 @@ describe('IdleComponent', () => {
     return { element, http, main: element.querySelector('main')! };
   }
 
-  it('offers the farm and the mine, with the hunt to come', async () => {
+  it('offers the farm, the mine and the daycare, with the hunt to come', async () => {
     const { main } = await setup(true);
 
     // The back button of the title comes first
@@ -38,6 +42,7 @@ describe('IdleComponent', () => {
       '/',
       '/idle/farm',
       '/idle/mine',
+      '/idle/daycare',
     ]);
     expect(snapshotHtml(main)).toMatchSnapshot();
   });
@@ -61,5 +66,11 @@ describe('IdleComponent', () => {
     const { main } = await setup(true);
 
     expect(main.querySelector('[data-ready]')?.textContent?.trim()).toBe('2 of 7 ready');
+  });
+
+  it('tells a user that an egg is ready', async () => {
+    const { main } = await setup(true, true);
+
+    expect(main.querySelector('[data-egg-ready]')?.textContent?.trim()).toBe('Egg ready');
   });
 });

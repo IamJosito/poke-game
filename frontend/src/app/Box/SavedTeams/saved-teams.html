@@ -1,0 +1,281 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  class="pg-dlg fixed inset-0 z-50 h-[540px] max-h-[calc(var(--svh)-1rem)] w-[min(700px,calc(var(--vw)-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!h-[750px] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  [attr.aria-label]="'savedTeams.title' | translate"
+  (cancel)="close($event)"
+>
+  <header class="shrink-0">
+    <h2 class="m-0 min-w-0 flex-1 text-[20px] font-bold">{{ 'savedTeams.title' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb max-md:!h-11 max-md:!w-11"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+      data-silent
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1 !gap-2.5 !overflow-hidden">
+    @if (loadFailed()) {
+      <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <p class="m-0 font-bold" role="alert">{{ 'savedTeams.loadFailed' | translate }}</p>
+        <button type="button" class="pg-btn pg-s" (click)="load()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    } @else if (!saved()) {
+      <p class="pg-mut m-0 flex flex-1 items-center justify-center font-bold" role="status">
+        {{ 'box.loading' | translate }}
+      </p>
+    } @else {
+      <ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-1">
+        @for (row of rows(); track row.slot) {
+          <li
+            class="pg-well relative flex h-[104px] shrink-0 flex-wrap content-center items-center gap-x-1.5 gap-y-1.5 !px-2.5 !py-1.5 md:h-[60px] md:flex-nowrap md:gap-x-2 md:!py-0"
+            [class.pg-sel]="isSelected(row.slot)"
+            [attr.data-slot]="row.slot"
+          >
+            <b
+              class="min-w-0 flex-1 truncate md:w-[104px] md:flex-none"
+              [class.pg-mut]="!row.team"
+              data-name
+              >{{ row.team?.name ?? ('savedTeams.empty' | translate) }}</b
+            >
+            <span class="order-last flex basis-full gap-1.5 md:order-none md:flex-1 md:basis-auto">
+              @for (member of row.places; track $index) {
+                @if (member) {
+                  @let away = member.state !== 'available';
+                  <span
+                    class="pg-slot relative h-10 w-10 shrink-0 !p-0"
+                    [class.!border-[#cf2a41]]="away"
+                    [class.!shadow-[0_0_0_2px_#cf2a41]]="away"
+                    role="img"
+                    [attr.aria-label]="nameOf(member)"
+                    data-member
+                  >
+                    <app-mini-sprite
+                      [class.opacity-40]="away"
+                      [pokemonId]="member.pokemonId"
+                      [shiny]="member.shiny"
+                      [size]="32"
+                    />
+                    @if (away) {
+                      <span
+                        class="absolute -right-[5px] -top-[7px] h-4 w-4 rounded-full bg-[var(--red2)] text-center text-xs font-extrabold leading-4 text-white"
+                        aria-hidden="true"
+                        data-away
+                        >!</span
+                      >
+                    }
+                  </span>
+                } @else {
+                  <span class="pg-slot pg-vac h-10 w-10 shrink-0 !p-0" aria-hidden="true"></span>
+                }
+              }
+            </span>
+            @if (row.team; as team) {
+              <span class="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  class="pg-icb !h-11 !w-11 md:!h-[34px] md:!w-[34px]"
+                  aria-haspopup="menu"
+                  [attr.aria-expanded]="step().kind === 'menu' && isSelected(row.slot)"
+                  [attr.aria-label]="'savedTeams.options' | translate: { name: team.name }"
+                  (click)="toggleMenu(row.slot)"
+                  data-options
+                  data-silent
+                >
+                  <app-pg-icon name="dots" [size]="20" />
+                </button>
+                <button
+                  type="button"
+                  class="pg-icb !h-11 !w-11 md:!h-[34px] md:!w-[34px]"
+                  [attr.aria-label]="'savedTeams.overwrite' | translate: { name: team.name }"
+                  (click)="askOverwrite(row.slot)"
+                  data-overwrite
+                  data-silent
+                >
+                  <app-pg-icon name="save" [size]="17" />
+                </button>
+              </span>
+              @if (team.inUse) {
+                <span class="pg-tag pg-gr min-h-7 w-[82px] shrink-0 justify-center" data-in-use>{{
+                  'savedTeams.inUse' | translate
+                }}</span>
+              } @else {
+                <button
+                  type="button"
+                  class="pg-btn pg-lt pg-s !min-h-[34px] w-[82px] shrink-0 max-md:!min-h-11"
+                  [disabled]="busy()"
+                  (click)="use(team)"
+                  data-use
+                  data-silent
+                >
+                  {{ 'savedTeams.use' | translate }}
+                </button>
+              }
+              @if (step().kind === 'menu' && isSelected(row.slot)) {
+                <!-- The last rows open it upwards, so the list does not cut it off -->
+                <span
+                  class="pg-menu absolute right-[100px] z-[5] w-[210px]"
+                  [class.top-12]="row.slot < 3"
+                  [class.bottom-12]="row.slot >= 3"
+                  role="menu"
+                  data-menu
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="pg-menu-item !min-h-11 w-full"
+                    (click)="askRename(team)"
+                    data-rename
+                    data-silent
+                  >
+                    <app-pg-icon name="edit" [size]="17" />
+                    {{ 'savedTeams.rename' | translate }}
+                  </button>
+                  <hr class="mx-1.5 my-1 border-0 border-t-2 border-[var(--cline)]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="pg-menu-item !min-h-11 w-full text-[#a81c32]"
+                    (click)="askRemove(row.slot)"
+                    data-remove
+                    data-silent
+                  >
+                    <app-pg-icon name="trash" [size]="17" />
+                    {{ 'savedTeams.remove' | translate }}
+                  </button>
+                </span>
+              }
+            } @else {
+              <button
+                type="button"
+                class="pg-btn pg-lt pg-s !min-h-[34px] w-[82px] shrink-0 max-md:!min-h-11 md:w-[124px] md:ml-[82px]"
+                (click)="askCreate(row.slot)"
+                data-save
+                data-silent
+              >
+                {{ 'savedTeams.save' | translate }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      <div
+        class="flex h-28 shrink-0 flex-col items-stretch justify-center gap-1.5 md:h-[60px] md:flex-row md:items-center md:gap-2.5"
+        data-foot
+      >
+        @switch (step().kind) {
+          @case ('create') {
+            <ng-container
+              *ngTemplateOutlet="nameForm; context: { $implicit: 'savedTeams.saveTeam' }"
+            />
+          }
+          @case ('rename') {
+            <ng-container
+              *ngTemplateOutlet="nameForm; context: { $implicit: 'savedTeams.rename' }"
+            />
+          }
+          @case ('overwrite') {
+            <div class="flex min-w-0 flex-1 items-center gap-2" role="alertdialog">
+              <app-pg-icon name="warning" class="text-[var(--red2)]" [size]="20" />
+              <p class="m-0 font-bold leading-tight">
+                {{ 'savedTeams.overwriteAsk' | translate: { name: selected()?.name ?? '' } }}
+              </p>
+            </div>
+            <ng-container *ngTemplateOutlet="answers; context: { $implicit: 'savedTeams.save' }" />
+          }
+          @case ('remove') {
+            <div class="flex min-w-0 flex-1 items-center gap-2" role="alertdialog">
+              <app-pg-icon name="warning" class="text-[var(--red2)]" [size]="20" />
+              <p class="m-0 font-bold leading-tight">
+                {{ 'savedTeams.removeAsk' | translate: { name: selected()?.name ?? '' } }}
+              </p>
+            </div>
+            <ng-container
+              *ngTemplateOutlet="answers; context: { $implicit: 'savedTeams.delete', danger: true }"
+            />
+          }
+          @case ('missing') {
+            <div class="flex min-w-0 flex-1 items-center gap-2" role="alert">
+              <app-pg-icon name="warning" class="text-[var(--red2)]" [size]="20" />
+              <p class="m-0 font-bold leading-tight text-[#a81c32]">
+                {{ 'savedTeams.missing' | translate: { list: missing() } }}
+              </p>
+            </div>
+            <ng-container *ngTemplateOutlet="answers; context: { $implicit: 'use' }" />
+          }
+          @case ('used') {
+            <div class="pg-toast pg-gr mx-1 min-w-0 flex-1 max-md:flex-none" role="status">
+              <app-pg-icon name="check" [size]="20" />
+              <b>{{ 'savedTeams.used' | translate: { name: $any(step()).name } }}</b>
+            </div>
+          }
+          @case ('menu') {
+            <p class="pg-mut m-0 flex-1 text-center">
+              {{ 'savedTeams.menuHint' | translate: { name: selected()?.name ?? '' } }}
+            </p>
+          }
+          @default {
+            @if (error(); as message) {
+              <div class="flex min-w-0 flex-1 items-center justify-center gap-2" role="alert">
+                <app-pg-icon name="warning" class="text-[var(--red2)]" [size]="20" />
+                <p class="m-0 font-bold leading-tight text-[#a81c32]">{{ message | translate }}</p>
+              </div>
+            } @else {
+              <p class="pg-mut m-0 flex-1 text-center">{{ 'savedTeams.hint' | translate }}</p>
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+</dialog>
+
+<ng-template #nameForm let-label>
+  <input
+    class="pg-inp min-w-0 !h-11 max-md:flex-none md:flex-1"
+    autocomplete="off"
+    [maxLength]="nameMax"
+    [attr.aria-label]="'savedTeams.name' | translate"
+    [placeholder]="'savedTeams.name' | translate"
+    [value]="draft()"
+    (input)="type($event)"
+    (keydown.enter)="confirm()"
+    data-name-input
+  />
+  <ng-container
+    *ngTemplateOutlet="answers; context: { $implicit: label, empty: !draft().trim() }"
+  />
+</ng-template>
+
+<ng-template #answers let-label let-danger="danger" let-empty="empty">
+  <div class="flex shrink-0 gap-2 max-md:[&>button]:flex-1">
+    <button type="button" class="pg-btn pg-lt !min-h-11" (click)="cancel()" data-cancel data-silent>
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn !min-h-11"
+      [class.pg-dan]="danger"
+      [disabled]="busy() || empty"
+      (click)="confirm()"
+      data-confirm
+      data-silent
+    >
+      @if (label === 'use') {
+        {{
+          (availableCount() === 1 ? 'savedTeams.useOne' : 'savedTeams.useSome')
+            | translate: { count: availableCount() }
+        }}
+      } @else {
+        {{ $any(label) | translate }}
+      }
+    </button>
+  </div>
+</ng-template>

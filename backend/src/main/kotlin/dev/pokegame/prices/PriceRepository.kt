@@ -1,5 +1,6 @@
 package dev.pokegame.prices
 
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.admin.logPriceChange
 import dev.pokegame.notices.NoticeHub
 import kotlinx.coroutines.Dispatchers
@@ -44,11 +45,16 @@ class PriceRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val notices: NoticeHub = NoticeHub(),
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
 ) {
     private val lock = Mutex()
 
     @Volatile
     private var cached: PriceList? = null
+
+    /** What the user pays of each price of the shop and of the training zone, in percent. */
+    suspend fun percentsOf(userId: Long): Pair<Int, Int> =
+        query { catalog.shopPercentOf(userId) to catalog.trainingPercentOf(userId) }
 
     suspend fun current(): PriceList = cached ?: lock.withLock { loaded() }
 

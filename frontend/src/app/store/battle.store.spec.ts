@@ -1,3 +1,4 @@
+import { ToastService } from '../shared/Toast/toast.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -103,10 +104,12 @@ describe('BattleStore', () => {
     expect(await failed).toBeNull();
     expect(store.battle()).not.toBeNull();
 
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
     const abandoned = store.abandon();
-    http.expectOne(`${BATTLES_URL}/7`).flush({ berries: [] });
+    http.expectOne(`${BATTLES_URL}/7`).flush({ berries: [], streakProtected: true });
     expect(await abandoned).toEqual([]);
     expect(store.battle()).toBeNull();
+    expect(toast).toHaveBeenCalledWith('Protected streak: your streak stays as it was.');
   });
 
   it('asks again for the bag and the copies as soon as a berry is eaten or replaced', async () => {

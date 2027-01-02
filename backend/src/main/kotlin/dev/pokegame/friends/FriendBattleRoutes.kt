@@ -1,6 +1,8 @@
 package dev.pokegame.friends
 
+import dev.pokegame.camp.CampGrowth
 import dev.pokegame.captures.CopyGrowth
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -10,6 +12,8 @@ import dev.pokegame.wallet.toResponse
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -43,6 +47,7 @@ data class CopyGrowthResponse(
 )
 
 /** What a battle gave one of the two and how they are after it. [wins] and [losses] are against that friend. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class BattleGainsResponse(
     val money: Int,
@@ -52,6 +57,8 @@ data class BattleGainsResponse(
     val pokemon: List<CopyGrowthResponse>,
     val wins: Int,
     val losses: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val camp: List<CampGrowth> = emptyList(),
 )
 
 private fun Tally.toResponse() = TallyResponse(wins, losses)
@@ -67,6 +74,8 @@ internal fun BattleGains.toResponse() = BattleGainsResponse(
     copies.map { it.toResponse() },
     against.wins,
     against.losses,
+    boost,
+    camp,
 )
 
 /** The history of battles against each friend. */

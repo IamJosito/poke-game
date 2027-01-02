@@ -1,14 +1,15 @@
 package dev.pokegame.arcade
 
 import dev.pokegame.ErrorResponse
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.wallet.EarningsResponse
 import dev.pokegame.wallet.Rarity
-import dev.pokegame.wallet.rarityOf
 import dev.pokegame.wallet.WalletResponse
+import dev.pokegame.wallet.rarityOf
 import dev.pokegame.wallet.toResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -35,6 +36,7 @@ data class ArcadeResultResponse(
     val wallet: WalletResponse,
     val reputationGained: Int,
     val reputation: ReputationResponse,
+    val reputationBoost: ReputationBoost,
     val nextReward: Long,
     val personalBest: Int,
     val newRecord: Boolean,
@@ -144,6 +146,7 @@ private fun ArcadeResult.toResponse() = ArcadeResultResponse(
     balance.toResponse(),
     reputationGained,
     reputation.toResponse(),
+    boost,
     game.nextReward,
     game.personalBest,
     game.newRecord,

@@ -47,7 +47,7 @@ private val SUPPORT = setOf(
     "thunder-wave", "will-o-wisp", "leech-seed", "sleep-powder", "hypnosis", "spore",
 )
 
-private val Species.soundAbilities: List<String>
+internal val Species.soundAbilities: List<String>
     get() = abilities.map { it.id }.distinct() - BURDENS
 
 /**
@@ -63,12 +63,15 @@ internal val LENT_SPECIES: List<Species> by lazy {
 
 /** Six different Pokémon at random, made in the same way whoever they are for: the player or a rival */
 fun lentTeam(random: Random): List<NewPokemon> {
-    val team = LENT_SPECIES.shuffled(random).take(BattleConfig.TEAM_SIZE).map { lentPokemon(it, random) }
+    val team = LENT_SPECIES.shuffled(random).take(BattleConfig.TEAM_SIZE).map { lentPokemon(it, TOURNAMENT_LEVEL, random) }
     return equipped(team, Difficulty.VERY_HARD, wild = false, random)
 }
 
-/** One that attacks with its better stat, with the nature and the moves for it */
-private fun lentPokemon(species: Species, random: Random): NewPokemon {
+/**
+ * One that attacks with its better stat, with the nature and the moves for it; no attack it is given has more than
+ * [maxPower].
+ */
+internal fun lentPokemon(species: Species, level: Int, random: Random, maxPower: Int = Int.MAX_VALUE): NewPokemon {
     val (attack, special) = species.baseStats.run { attack to specialAttack }
     val physical = if (abs(attack - special) < EVEN_ATTACKS) random.nextBoolean() else attack > special
     val (used, unused) = if (physical) "attack" to "specialAttack" else "specialAttack" to "attack"
@@ -77,9 +80,9 @@ private fun lentPokemon(species: Species, random: Random): NewPokemon {
     val details = PokemonDetails(
         nature = nature.id,
         ability = species.soundAbilities.random(random),
-        moves = lentMoves(species, physical, random),
+        moves = lentMoves(species, level, physical, maxPower, random),
     )
-    return newPokemon(species.id, false, TOURNAMENT_LEVEL, random, details)
+    return newPokemon(species.id, false, level, random, details)
 }
 
 /** Its power, counting how often it hits and how many times */
@@ -98,9 +101,9 @@ private fun List<Move>.goodOne(random: Random): Move {
  * Four of the moves it can be taught: an attack of each one of its types, others of different types and, half of
  * the times, one that helps it.
  */
-private fun lentMoves(species: Species, physical: Boolean, random: Random): List<String> {
-    val known = Pokedex.learnableMoves(species.id, TOURNAMENT_LEVEL).sorted().map(Pokedex::move)
-    val attacks = known.filter { it.damageClass != "status" && it.power != null && it.id !in AWKWARD }
+private fun lentMoves(species: Species, level: Int, physical: Boolean, maxPower: Int, random: Random): List<String> {
+    val known = Pokedex.learnableMoves(species.id, level).sorted().map(Pokedex::move)
+    val attacks = known.filter { it.damageClass != "status" && it.power != null && it.power <= maxPower && it.id !in AWKWARD }
     val (own, other) = attacks.partition { (it.damageClass == "physical") == physical }
     fun byType(moves: List<Move>) = moves.groupBy { it.type }.values.map { it.goodOne(random) }.shuffled(random)
     val (stab, rest) = byType(own).partition { it.type in species.types }
@@ -113,6 +116,6 @@ private fun lentMoves(species: Species, physical: Boolean, random: Random): List
     val chosen = (stab + coverage).map { it.id }.take(if (help == null) MOVES else MOVES - 1) + listOfNotNull(help)
     // Those that learn few of their own kind
     val spare = byType(other).sortedByDescending { it.type in species.types }.map { it.id } +
-        Pokedex.movesAt(species.id, TOURNAMENT_LEVEL)
+        Pokedex.movesAt(species.id, level)
     return (chosen + spare).distinct().take(MOVES)
 }

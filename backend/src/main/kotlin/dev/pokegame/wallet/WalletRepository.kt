@@ -1,7 +1,7 @@
 package dev.pokegame.wallet
 
 import dev.pokegame.workshop.effectBonusOf
-import dev.pokegame.shop.activeBerryOf
+import dev.pokegame.shop.activeBerriesOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
@@ -121,7 +121,7 @@ fun payCapture(
         it[FirstCaptureBonuses.userId] = userId
         it[FirstCaptureBonuses.pokemonId] = pokemonId
     }.insertedCount > 0
-    val berry = activeBerryOf(userId, now)?.berry
+    val berry = activeBerriesOf(userId, now).map { it.berry }.firstOrNull { it.effect == BerryEffect.MORE_MONEY }
     val base = Rewards.storyCapture(pokemonId, shiny, first, berry)
     val earnings = base.withEffectBonus(effectBonusOf(userId, ball, base.total.pokedollars))
     return earnings to addToWallet(userId, earnings.total)
@@ -131,9 +131,15 @@ fun payCapture(
 fun walletOf(userId: Long): Money = balanceOf(userId)
 
 /** Every balance change happens here, on the server, from what happened in the game. */
-class WalletRepository(private val database: Database) {
-    /** 0 of each for a user who never earned anything. */
-    suspend fun balance(userId: Long): Money = query { balanceOf(userId) }
+class WalletRepository(private val database: Database, private val settle: (Long) -> Unit = {}) {
+    /**
+     * 0 of each for a user who never earned anything. [settle] runs first, in the same transaction, to pay what the
+     * user has earned and not been given yet.
+     */
+    suspend fun balance(userId: Long): Money = query {
+        settle(userId)
+        balanceOf(userId)
+    }
 
     /** Pays [earnings] and returns the new balance. */
     suspend fun credit(userId: Long, earnings: Earnings): Money = query { addToWallet(userId, earnings.total) }

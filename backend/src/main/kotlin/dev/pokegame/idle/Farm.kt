@@ -10,6 +10,7 @@ object Farm {
     val TREES: List<String> =
         listOf("red", "blue", "yellow", "green", "pink", "white", "black").map { "$it-apricorn" }
 
+    /** The workers that fit without the upgrade that makes room for more */
     const val MAX_WORKERS = 5
 
     /** How many Apricorns a tree gives. */
@@ -25,9 +26,9 @@ object Farm {
         Rarity.LEGENDARY -> 516
     }
 
-    /** How long a tree takes to grow with those workers. */
-    fun secondsPerTree(workers: List<Rarity>): Int =
-        (BASE_SECONDS - workers.sumOf(::secondsSaved)).coerceAtLeast(MIN_SECONDS)
+    /** How long a tree takes to grow with those workers, [fasterPercent] faster than that with the fertilizer. */
+    fun secondsPerTree(workers: List<Rarity>, fasterPercent: Int = 0): Int =
+        (BASE_SECONDS - workers.sumOf(::secondsSaved)).coerceAtLeast(MIN_SECONDS) * 100 / (100 + fasterPercent)
 
     /** Seconds until [readyAt], rounded up; 0 once it is ready. */
     fun secondsLeft(readyAt: Instant, now: Instant): Int =

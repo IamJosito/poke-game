@@ -12,6 +12,7 @@ import {
   HeldItem,
   HeldItemFilter,
   heldItemIconUrl,
+  isGlobalItem,
   isHeldBerry,
   loadHeldItems,
 } from '../catalog/held-items';
@@ -44,7 +45,15 @@ import { InventoryStore } from '../store/inventory.store';
 import { MineStore } from '../store/mine.store';
 import { TrainerStore } from '../store/trainer.store';
 import { WorkshopStore } from '../store/workshop.store';
-import { CARD_STYLES, findCardStyle, THEMES } from '../Trainer/catalog/catalog';
+import {
+  CARD_STYLES,
+  findCardStyle,
+  SHINY_CARD_STYLE,
+  SHINY_STYLE_UPGRADE,
+  SHINY_THEME,
+  THEMES,
+} from '../Trainer/catalog/catalog';
+import { ShinyShopStore } from '../store/shiny-shop.store';
 import { reportUnlock } from '../Workshop/unlock-recipe';
 import {
   ballName,
@@ -57,9 +66,10 @@ import {
 } from '../Workshop/workshop-items';
 import { BagTeamComponent } from './BagTeam/bag-team';
 import { EquipDialogComponent } from './EquipDialog/equip-dialog';
+import { OtherItemsComponent } from './OtherItems/other-items';
 import { ItemPictureComponent, PictureKind } from './ItemPicture/item-picture';
 
-export type BagSection = 'materials' | 'balls' | 'berries' | 'objects' | 'keys';
+export type BagSection = 'materials' | 'balls' | 'berries' | 'objects' | 'keys' | 'others';
 
 /** One row of the bag, ready to show */
 export type BagItem = {
@@ -81,12 +91,13 @@ const EMPTY_KEYS = {
   berries: 'bag.emptyBerries',
   objects: 'bag.emptyObjects',
   keys: 'bag.emptyKeys',
+  others: 'bag.emptyOthers',
 } as const;
 
 /** The sections in sight at once on phones, where the rest are behind a button */
 const SECTION_PAGES: readonly (readonly BagSection[])[] = [
   ['materials', 'balls', 'berries'],
-  ['objects', 'keys'],
+  ['objects', 'keys', 'others'],
 ];
 
 const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
@@ -95,7 +106,8 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
  * The bag: everything the trainer owns, by sections. The chosen item is described beside the
  * list, in a card from the bottom on phones, and from there berries are used, card designs and themes worn, and
  * balls, berries, materials and recipes thrown away. Recipes are used here or in the Workshop.
- * Items and berries are given from here to the Pokémon that hold them. It needs an account.
+ * Items and berries are given from here to the Pokémon that hold them, and the global items are turned
+ * on and off. It needs an account.
  */
 @Component({
   selector: 'app-bag',
@@ -113,6 +125,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
     BagTeamComponent,
     ConfirmDialogComponent,
     EquipDialogComponent,
+    OtherItemsComponent,
     HeldItemFiltersComponent,
     HeldItemIconComponent,
     HeldItemSlotComponent,
@@ -122,6 +135,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
 })
 export class BagComponent {
   protected readonly inventory = inject(InventoryStore);
+  private readonly shinyShop = inject(ShinyShopStore);
   private readonly trainer = inject(TrainerStore);
   private readonly workshop = inject(WorkshopStore);
   private readonly mine = inject(MineStore);
@@ -284,6 +298,10 @@ export class BagComponent {
     if (!berry) {
       return null;
     }
+    // With «lasting berries» none replaces another, and how long they work was told when buying it
+    if (this.inventory.lastingBerries()) {
+      return berryEffectText(berry, this.languageService);
+    }
     const texts = [
       berryEffectText(berry, this.languageService),
       this.languageService.translate('bag.captureTime', { minutes: BERRY_DURATION_MS / 60_000 }),
@@ -312,6 +330,7 @@ export class BagComponent {
   });
 
   constructor() {
+    void this.shinyShop.load();
     // A rare item just won leads to where it is
     const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('section');
     const page = SECTION_PAGES.findIndex((sections) => sections.some((name) => name === asked));
@@ -545,7 +564,7 @@ export class BagComponent {
   /** The ones a Pokémon holds first */
   private objectItems(): BagItem[] {
     const items = [...this.heldItems.owned().values()]
-      .filter(({ id }) => !isHeldBerry(id))
+      .filter(({ id }) => !isHeldBerry(id) && !isGlobalItem(id))
       .map(({ id }) => this.heldItemOf('object', id));
     const held = this.heldItems.holders();
     return [...items.filter(({ id }) => held.has(id)), ...items.filter(({ id }) => !held.has(id))];
@@ -592,9 +611,12 @@ export class BagComponent {
   /** The free designs and themes are everybody's, so there is a way back to them */
   private cardItems(): BagItem[] {
     const worn = findCardStyle(this.trainer.cardStyleId()).id;
-    return CARD_STYLES.filter(
-      ({ id, price }) => price === 0 || this.inventory.owns('card-style', id),
-    ).map(({ id, name }) => ({
+    return [
+      ...CARD_STYLES.filter(
+        ({ id, price }) => price === 0 || this.inventory.owns('card-style', id),
+      ),
+      ...(this.shinyShop.has(SHINY_STYLE_UPGRADE) ? [SHINY_CARD_STYLE] : []),
+    ].map(({ id, name }) => ({
       kind: 'card-style',
       id,
       name: name[this.language()],
@@ -606,15 +628,16 @@ export class BagComponent {
 
   private themeItems(): BagItem[] {
     const worn = this.trainer.themeId();
-    return THEMES.filter(({ id, price }) => price === 0 || this.inventory.owns('theme', id)).map(
-      ({ id, name }) => ({
-        kind: 'theme',
-        id,
-        name: name[this.language()],
-        image: null,
-        quantity: null,
-        inUse: worn === id,
-      }),
-    );
+    return [
+      ...THEMES.filter(({ id, price }) => price === 0 || this.inventory.owns('theme', id)),
+      ...(this.shinyShop.has(SHINY_STYLE_UPGRADE) ? [SHINY_THEME] : []),
+    ].map(({ id, name }) => ({
+      kind: 'theme',
+      id,
+      name: name[this.language()],
+      image: null,
+      quantity: null,
+      inUse: worn === id,
+    }));
   }
 }

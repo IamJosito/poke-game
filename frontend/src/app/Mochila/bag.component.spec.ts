@@ -12,6 +12,10 @@ import { LanguageService } from '../services/language.service';
 import { TRAINER_URL } from '../services/trainer.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { ToastService } from '../shared/Toast/toast.service';
+import { GlobalItemId } from '../models/global-item.model';
+import { GLOBAL_ITEMS_URL } from '../services/global-item.service';
+import { candiesOf, flushCandies } from '../testing/candy';
+import { flushGlobalItems, globalItemsOf } from '../testing/global-items';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { flushMine, mineOf } from '../testing/mine';
@@ -566,6 +570,20 @@ describe('BagComponent', () => {
     );
   });
 
+  it('leaves the global items out of the ones to equip', async () => {
+    const { click, find } = await setup(
+      {},
+      true,
+      {},
+      { copies: HOLDERS, items: { ...ITEMS, 'lucky-egg': 1, 'amulet-coin': 1 } },
+    );
+    await click('[data-section="objects"]');
+
+    expect(find('[data-item="leftovers"]')).not.toBeNull();
+    expect(find('[data-item="lucky-egg"]')).toBeNull();
+    expect(find('[data-item="amulet-coin"]')).toBeNull();
+  });
+
   it('takes an item off its Pokémon', async () => {
     const { http, click, pick, find, answer, toasts } = await setup(
       {},
@@ -627,12 +645,131 @@ describe('BagComponent', () => {
     expect(sections()).toEqual(['materials', 'balls', 'berries']);
 
     await click('[data-turn-sections]');
-    expect(sections()).toEqual(['objects', 'keys']);
+    expect(sections()).toEqual(['objects', 'keys', 'others']);
     expect(find('[data-section="objects"]')!.getAttribute('aria-pressed')).toBe('true');
     await pick('leftovers');
     expect(snapshotHtml(main())).toMatchSnapshot();
     await click('[data-turn-sections]');
     expect(sections()).toEqual(['materials', 'balls', 'berries']);
+  });
+
+  describe('the global items', () => {
+    async function others(owned: GlobalItemId[], disabled: GlobalItemId[] = []) {
+      const screen = await setup({}, true, {}, { section: 'others' });
+      await flushGlobalItems(screen.http, globalItemsOf(owned, disabled));
+      await screen.fixture.whenStable();
+      const switchOf = (id: GlobalItemId) =>
+        screen.element.querySelector<HTMLElement>(`[data-item="${id}"] [role="switch"]`)!;
+      const flip = async (id: GlobalItemId) => {
+        switchOf(id).click();
+        await screen.fixture.whenStable();
+      };
+      const main = () => screen.element.querySelector<HTMLElement>('app-other-items')!;
+      return { ...screen, switchOf, flip, main };
+    }
+
+    it('lists those owned, each one with its switch', async () => {
+      const { rows, switchOf, main } = await others(
+        ['exp-share', 'lucky-egg', 'amulet-coin'],
+        ['amulet-coin'],
+      );
+
+      expect(rows()).toEqual(['exp-share', 'lucky-egg', 'amulet-coin']);
+      expect(switchOf('exp-share').getAttribute('aria-checked')).toBe('true');
+      expect(switchOf('amulet-coin').getAttribute('aria-checked')).toBe('false');
+      expect(snapshotHtml(main())).toMatchSnapshot();
+    });
+
+    it('leaves out those not owned, and says when there are none', async () => {
+      const { rows, main } = await others([]);
+
+      expect(rows()).toEqual([]);
+      expect(snapshotHtml(main())).toMatchSnapshot();
+    });
+
+    it('lists the Rare Candies first, with how many there are, and opens their dialog', async () => {
+      const { rows, main, http, fixture, element } = await others(['exp-share']);
+      await flushCandies(http, candiesOf({ quantity: 8 }));
+      await fixture.whenStable();
+
+      expect(rows()).toEqual(['rare-candy', 'exp-share']);
+      expect(snapshotHtml(main())).toMatchSnapshot();
+
+      element.querySelector<HTMLElement>('[data-use-candy]')!.click();
+      await fixture.whenStable();
+      expect(element.querySelector('app-candy-dialog')).not.toBeNull();
+      await flushCandies(http, candiesOf({ quantity: 8 }));
+      element.querySelector<HTMLElement>('app-candy-dialog [data-cancel]')!.click();
+      await fixture.whenStable();
+      expect(element.querySelector('app-candy-dialog')).toBeNull();
+    });
+
+    it('has no hint about the whole team with candies alone', async () => {
+      const { rows, main, http, fixture } = await others([]);
+      await flushCandies(http, candiesOf({ quantity: 1 }));
+      await fixture.whenStable();
+
+      expect(rows()).toEqual(['rare-candy']);
+      expect(snapshotHtml(main())).toMatchSnapshot();
+    });
+
+    it('turns one off at once', async () => {
+      const { http, flip, switchOf } = await others(['exp-share']);
+
+      await flip('exp-share');
+      expect(switchOf('exp-share').getAttribute('aria-checked')).toBe('false');
+
+      const request = http.expectOne(`${GLOBAL_ITEMS_URL}/exp-share`);
+      expect(request.request.body).toEqual({ enabled: false });
+      request.flush(globalItemsOf(['exp-share'], ['exp-share']));
+      await settle();
+      expect(switchOf('exp-share').getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('goes back and says so when the server fails', async () => {
+      const { http, fixture, flip, switchOf, main } = await others(['lucky-egg']);
+
+      await flip('lucky-egg');
+      http
+        .expectOne(`${GLOBAL_ITEMS_URL}/lucky-egg`)
+        .flush({}, { status: 500, statusText: 'Error' });
+      await settle();
+      await fixture.whenStable();
+
+      expect(switchOf('lucky-egg').getAttribute('aria-checked')).toBe('true');
+      expect(TestBed.inject(ToastService).toasts()[0].ok).toBe(false);
+      expect(snapshotHtml(main())).toMatchSnapshot();
+    });
+
+    it('keeps the last press when two are on their way', async () => {
+      const { http, flip, switchOf } = await others(['lucky-egg']);
+
+      await flip('lucky-egg');
+      await flip('lucky-egg');
+      http
+        .expectOne(`${GLOBAL_ITEMS_URL}/lucky-egg`)
+        .flush(globalItemsOf(['lucky-egg'], ['lucky-egg']));
+      await settle();
+      expect(switchOf('lucky-egg').getAttribute('aria-checked')).toBe('true');
+
+      http.expectOne(`${GLOBAL_ITEMS_URL}/lucky-egg`).flush(globalItemsOf(['lucky-egg']));
+      await settle();
+      expect(switchOf('lucky-egg').getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('can be asked for again when they could not be loaded', async () => {
+      const { http, fixture, element, rows } = await setup({}, true, {}, { section: 'others' });
+      await settle();
+      http.expectOne(GLOBAL_ITEMS_URL).flush({}, { status: 500, statusText: 'Error' });
+      await settle();
+      await fixture.whenStable();
+
+      element.querySelector<HTMLElement>('app-other-items [data-retry]')!.click();
+      await flushGlobalItems(http, globalItemsOf(['exp-share']));
+      await fixture.whenStable();
+
+      expect(rows()).toEqual(['exp-share']);
+    });
   });
 
   it('goes to the items of the shop when there are none', async () => {
@@ -671,5 +808,23 @@ describe('BagComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-guest] button')!.click();
     expect(logIn).toHaveBeenCalled();
     http.verify();
+  });
+
+  it('shows every berry working with «lasting berries», which none replaces', async () => {
+    const { pick, click, text, find } = await setup({
+      berries: [{ id: 'occa-berry', quantity: 3 }],
+      activeBerry: { id: 'rawst-berry', endsAt: '2026-12-12T10:10:00Z', secondsLeft: 582 },
+      activeBerries: [
+        { id: 'rawst-berry', endsAt: '2026-12-12T10:10:00Z', secondsLeft: 582 },
+        { id: 'occa-berry', endsAt: '2026-12-12T10:07:00Z', secondsLeft: 365 },
+      ],
+    });
+    await click('[data-section="berries"]');
+    await pick('occa-berry');
+
+    expect(text('[data-capture-use] [data-description]')).toBe(
+      'Fire-type Pokémon show up more often.',
+    );
+    expect(snapshotHtml(find('app-active-berry')!)).toMatchSnapshot();
   });
 });

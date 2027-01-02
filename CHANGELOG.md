@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.8.0 - 2027-01-02
+
+- Shiny token shop with 37 permanent upgrades, bought with shiny tokens
+- Shiny tokens from one-time rewards (medals, Champion, every 100 species in the Pokédex), weekly missions, the weekly Random Tournament and the weekly challenge
+- Daycare: two Pokémon leave an egg after some battles, and it hatches at level 1
+- Exp. Share, Lucky Egg and Amulet Coin work for the whole team, turned on and off in the Bag
+- Every Pokémon that fought the beaten rival gets experience
+- A free daily gift for every account
+- Rare Candy, one level per candy
+- Shiny token shop upgrades: five saved teams, the Link Cable, the Camp, farm, mine and workshop upgrades, the Iridescent theme and card, and Sparkle
+- Reputation multiplied by the streak: up to ×4 in battles and ×5 in captures and the Arcade
+
 ## 1.7.0 - 2026-12-27
 
 - 649 Pokémon, from the first five generations, with their abilities, evolutions and animations, and a Pokédex split by generations

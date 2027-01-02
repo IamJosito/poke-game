@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.pokedex.Pokedex
@@ -46,6 +47,8 @@ data class Lock(val kind: LockKind, val move: String, val turns: Int = 0)
 /** Small things a move leaves on who is out */
 @Serializable
 enum class Volatile {
+    /** It is the one who sang the Perish Song it counts down */
+    SINGER,
     MINIMIZED,
     CURLED,
     CHARGED,
@@ -481,8 +484,10 @@ data class ExperienceMultipliers(
     val notEvolving: Double = 1.0,
     val friendship: Double = 1.0,
     val other: Double = 1.0,
+    /** The part of it for one that has not fought */
+    val share: Double = 1.0,
 ) {
-    val total: Double get() = trade * luckyEgg * notEvolving * friendship * other
+    val total: Double get() = trade * luckyEgg * notEvolving * friendship * other * share
 }
 
 /** The battle [number], from 1 to 5, of a league: [rival] is their key, the region and the id */
@@ -492,6 +497,17 @@ data class LeagueMatch(val rival: String, val number: Int)
 /** The battle of a [round] of the tournament, from 1 to 4: the [rival] by their index in the bracket, and who they are */
 @Serializable
 data class TournamentMatch(val round: Int, val rival: Int, val name: String, val woman: Boolean)
+
+/**
+ * What the upgrades of the shiny shop change in the experience of a side: the percentage its Exp. Share gives to those
+ * that have not fought, if not the usual one, and what multiplies it below [earlyUntilLevel].
+ */
+@Serializable
+data class ExperienceUpgrades(val sharePercent: Int? = null, val earlyMultiplier: Int = 1, val earlyUntilLevel: Int = 0)
+
+/** One of the other side that has given experience */
+@Serializable
+data class Defeated(val pokemonId: Int, val level: Int)
 
 @Serializable
 data class BattleRules(
@@ -511,13 +527,32 @@ data class BattleRules(
     val moneyBonus: Int = 0,
     /** The id of the gym leader it is fought against, if any; it changes nothing by itself either */
     val leader: String? = null,
+    /** The week of the weekly challenge it is, against that [leader] with another team; null when it is not one */
+    val weekly: String? = null,
     /** Which of the five battles of the league it is, if any; nor does it */
     val league: LeagueMatch? = null,
     /** Which battle of the tournament it is, if any. The Pokémon of the player are lent, so nothing of them is saved */
     val tournament: TournamentMatch? = null,
     /** The one of the gyms and of the league, normal in any other battle */
     val gymDifficulty: GymDifficulty = GymDifficulty.NORMAL,
+    /**
+     * The global items of each side that were enabled when it started, which changing them does not touch. Null only
+     * in the battles saved when they were still held, see [withGlobalItems]
+     */
+    val globalItems: Map<SideId, Set<GlobalItem>>? = null,
+    /** Those of each side when it started, which buying them halfway does not touch */
+    val upgrades: Map<SideId, ExperienceUpgrades> = emptyMap(),
 ) {
+    fun upgradesOf(side: SideId): ExperienceUpgrades = upgrades[side] ?: ExperienceUpgrades()
+
+    fun withUpgrades(player: ExperienceUpgrades, rival: ExperienceUpgrades = ExperienceUpgrades()) =
+        copy(upgrades = mapOf(SideId.PLAYER to player, SideId.RIVAL to rival))
+
+    fun has(side: SideId, item: GlobalItem): Boolean = item in globalItems?.get(side).orEmpty()
+
+    fun withGlobalItems(player: Set<GlobalItem>, rival: Set<GlobalItem> = emptySet()) =
+        copy(globalItems = mapOf(SideId.PLAYER to player, SideId.RIVAL to rival))
+
     /** The level the Pokémon of the player do not go over, if there is any */
     val levelCap: Int? get() = gymDifficulty.levelCap
 
@@ -541,6 +576,10 @@ enum class Phase { CHOOSING, REPLACING, ENDED }
 @Serializable
 enum class Outcome { WON, LOST, FLED, CAUGHT }
 
+/** A member of the player and one of the rival, by their indexes, that have been out against each other */
+@Serializable
+data class Matchup(val player: Int, val rival: Int)
+
 @Serializable
 data class BattleState(
     val player: Team,
@@ -553,11 +592,15 @@ data class BattleState(
     val levelledUp: Set<Int> = emptySet(),
     /** The same of the rival, only in a versus battle */
     val rivalLevelledUp: Set<Int> = emptySet(),
+    /** Who has fought whom, which shares out the experience. Empty in the battles saved before it was kept */
+    val faced: Set<Matchup> = emptySet(),
     /** In a versus battle, the sides that have to choose who comes out */
     val replacing: Set<SideId> = emptySet(),
+    /** By the side that got the experience, those it was given for, in order: what the Camp gets it for too */
+    val defeated: Map<SideId, List<Defeated>> = emptyMap(),
     /** Money of the Pay Days of the player, paid on winning */
     val coins: Int = 0,
-    /** One of the player with an Amulet Coin has been out, so the money is worth twice as much */
+    /** Only true in battles saved when the Amulet Coin was held, which had doubled the money already */
     val prizeDoubled: Boolean = false,
     /** The player has used Happy Hour, which doubles it once more */
     val happyHour: Boolean = false,
@@ -597,6 +640,8 @@ data class BattleState(
     val reviving: Set<SideId> = emptySet(),
     /** The last move anybody has used, for Copycat */
     val lastMove: String? = null,
+    /** The HP nothing done to the rival leaves it under, with Gentle Hit on against a wild one; 0 without it */
+    val rivalFloor: Int = 0,
     /** The last Fusion Flare or Fusion Bolt that has worked */
     val fused: Fused? = null,
     /** Until the turn ends, the Normal moves are Electric because of Plasma Fists or Ion Deluge */
@@ -612,6 +657,16 @@ data class BattleState(
     fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
 
     fun levelledUp(side: SideId): Set<Int> = if (side == SideId.PLAYER) levelledUp else rivalLevelledUp
+
+    /** The members of [side] that have been out against the one of the other side now in front */
+    fun opponentsOf(side: SideId): Set<Int> {
+        val front = team(side.other).active
+        return if (side == SideId.PLAYER) {
+            faced.filter { it.rival == front }.map { it.player }.toSet()
+        } else {
+            faced.filter { it.player == front }.map { it.rival }.toSet()
+        }
+    }
 }
 
 /** What one side does in a turn */

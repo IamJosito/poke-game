@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { PokemonCopy } from '../../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../../services/guest-progress.service';
+import { SHINY_SHOP_URL } from '../../services/shiny-shop.service';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { SoundService } from '../../sound/sound.service';
@@ -12,6 +13,7 @@ import { copyOf } from '../../testing/captures';
 import { flushHeldItems } from '../../testing/held-items';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
+import { shinyShopOf } from '../../testing/shiny-shop';
 import { loadWholeCatalog } from '../../testing/catalog';
 import { cryUrl, PokemonDataComponent } from './pokemon-data';
 
@@ -82,6 +84,7 @@ describe('PokemonDataComponent', () => {
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
       http.expectOne(COPIES_URL).flush({ copies: [COPY], boxSize: 30, boxes: 40 });
       flushHeldItems(http, [COPY]);
+      http.expectOne(SHINY_SHOP_URL).flush(shinyShopOf());
     }
     await loadWholeCatalog();
     await fixture.whenStable();

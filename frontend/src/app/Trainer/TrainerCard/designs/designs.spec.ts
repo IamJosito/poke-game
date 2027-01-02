@@ -72,6 +72,54 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 }
 
 describe('trainer card designs', () => {
+  it('draws the iridescent card: the classic one with its colours, sheen and stars', () => {
+    const { fixture, element } = render(ClassicCardComponent, VETERAN);
+    fixture.componentRef.setInput('iridescent', true);
+    fixture.detectChanges();
+
+    const card = element.querySelector('article')!;
+    expect(card.dataset['layout']).toBe('iridescent');
+    expect(card.classList).toContain('iri');
+    expect(card.classList).toContain('pg-shine');
+    expect(card.querySelectorAll('svg.star')).toHaveLength(4);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('pins the stars of the iridescent card to its margins and corners', () => {
+    const { fixture, element } = render(ClassicCardComponent, VETERAN);
+    fixture.componentRef.setInput('iridescent', true);
+    fixture.detectChanges();
+
+    const stars = [...element.querySelectorAll<SVGElement>('svg.star')];
+    // One on the frame of the scene, the others straight on the card, over no block of it
+    expect(stars.map((star) => [star.getAttribute('class'), star.parentElement!.tagName])).toEqual([
+      ['star star--scene', 'DIV'],
+      ['star star--right', 'ARTICLE'],
+      ['star star--corner', 'ARTICLE'],
+      ['star star--left', 'ARTICLE'],
+    ]);
+    expect(stars[0].parentElement!.classList).toContain('scene');
+    // No place worked out from the size of the card, and each one fits in the 18px margin
+    for (const star of stars) {
+      expect(star.style.left + star.style.top).toBe('');
+      expect(Number(star.getAttribute('width'))).toBeLessThanOrEqual(16);
+    }
+  });
+
+  it('gives the iridescent card its own faint and seldom sheen, still with less motion', () => {
+    render(ClassicCardComponent, VETERAN);
+    const css = [...document.querySelectorAll('style')]
+      .map((style) => style.textContent)
+      .join('')
+      .replace(/\s+/g, ' ');
+
+    expect(css).toMatch(/rgba\(255, 255, 255, 0?\.32\)/);
+    expect(css).toMatch(/animation: [\w-]*iri-sheen 12s ease-in-out infinite/);
+    expect(css).toMatch(
+      /prefers-reduced-motion: ?reduce[^{]*\{ ?\.iri[^{]*::?after ?\{ ?animation: none/,
+    );
+  });
+
   it.each(DESIGNS)('shows the %s card of a friend with nothing to press', (_, design) => {
     const { fixture, element } = render(design, NEWCOMER);
     expect(element.querySelector('[data-testid="change-character"] img')).not.toBeNull();

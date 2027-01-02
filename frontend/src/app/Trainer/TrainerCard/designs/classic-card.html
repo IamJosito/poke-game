@@ -1,6 +1,8 @@
 <article
   class="pg-card flex h-full flex-col overflow-hidden !p-0 font-barlow"
-  data-layout="classic"
+  [class.iri]="iridescent()"
+  [class.pg-shine]="iridescent()"
+  [attr.data-layout]="iridescent() ? 'iridescent' : 'classic'"
 >
   <header class="head flex items-center justify-between gap-2.5 px-[18px] py-3 text-white">
     <h2 class="m-0 min-w-0 truncate text-[20px] font-bold leading-[1.15]">
@@ -53,6 +55,9 @@
         <small class="card-credit absolute inset-x-2 bottom-1 text-center text-white">{{
           'credits.spriteBy' | translate: { artist }
         }}</small>
+      }
+      @if (iridescent()) {
+        <ng-container *ngTemplateOutlet="star; context: { $implicit: sceneStar }" />
       }
     </div>
     <div class="min-w-0 flex-1">
@@ -151,4 +156,26 @@
       </ul>
     </section>
   </div>
+  @if (iridescent()) {
+    @for (item of cardStars; track item.at) {
+      <ng-container *ngTemplateOutlet="star; context: { $implicit: item }" />
+    }
+  }
+  <ng-template #star let-item>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      [attr.class]="'star star--' + item.at"
+      [attr.width]="item.size"
+      [attr.height]="item.size"
+      [style.filter]="'drop-shadow(0 0 5px ' + item.color + ')'"
+    >
+      <path
+        d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"
+        fill="#fff"
+        stroke-width="1.5"
+        [attr.stroke]="item.color"
+      />
+    </svg>
+  </ng-template>
 </article>

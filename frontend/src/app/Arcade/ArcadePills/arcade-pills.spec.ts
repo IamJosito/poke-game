@@ -8,7 +8,12 @@ import { ArcadePillsComponent } from './arcade-pills';
 
 describe('ArcadePillsComponent', () => {
   function setup(mode: EncounterMode, { best = 5 as number | null, loggedIn = true } = {}) {
-    const store = { gameCaptures: signal(3), nextReward: signal(40), personalBest: signal(best) };
+    const store = {
+      gameCaptures: signal(3),
+      nextReward: signal(40),
+      personalBest: signal(best),
+      boost: signal(null),
+    };
     const authStore = { isLoggedIn: signal(loggedIn) };
     TestBed.configureTestingModule({
       providers: [

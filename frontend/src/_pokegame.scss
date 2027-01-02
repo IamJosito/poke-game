@@ -23,7 +23,9 @@
   font-display: swap;
   src: url(/assets/fonts/barlow-semi-condensed-latin-800-normal.woff2) format('woff2');
 }
-:root {
+/* Kanto, the default theme, is named too so that its previews keep its colours under another one */
+:root,
+[data-theme='kanto'] {
   --rep-fill: #ad5a00;
   --pen-ink: #1f4f9e;
   --bg: #242f4a;
@@ -60,6 +62,9 @@
   --red: #cf2a41;
   --red2: #a81c32;
   --gold: #f6c532;
+  /* The signs of the sex of a Pokémon, on the light cards and dialogs */
+  --female: #c2185b;
+  --male: #1f5fc4;
   --gold2: #c98a12;
   --green: #30d675;
   --green2: #127a3f;
@@ -370,6 +375,41 @@
   --avat: #6f5e5f;
   --avad: #251a1b;
   --scr: #060304;
+}
+/* of the shiny token shop */
+[data-theme='iridescent'] {
+  --rep-fill: #ad5a00;
+  --pen-ink: #2b2d63;
+  --bg: #232046;
+  --side: #1c1a3c;
+  --panel: #21204a;
+  --inner: #2d2c62;
+  --line: #45458c;
+  --line2: #4f97ad;
+  --card: #eff4ff;
+  --card2: #e2e4ff;
+  --cline: #c3c2ee;
+  --ink: #14103a;
+  --ink2: #49468a;
+  --mut: #a9d6e6;
+  --navt: #30276a;
+  --navb: #123a4c;
+  --deep: #191838;
+  --track: #13122e;
+  --cardt: #edfcff;
+  --cardb: #f3e6ff;
+  --edge: #6a5fb8;
+  --ctrl: #8c86cf;
+  --trackl: #bcb6e6;
+  --tagb: #d5d8fb;
+  --tagd: #3c3478;
+  --navh: #8fd6d0;
+  --soft: #e8e6ff;
+  --innerh: #3a3a7a;
+  --avab: #83c7d6;
+  --avat: #5a62b0;
+  --avad: #34306e;
+  --scr: #0c0a24;
 }
 @layer tailwind-base {
   .pg-mut {
@@ -1126,6 +1166,15 @@
     width: auto;
     padding: 0 9px;
     font-size: 13px;
+  }
+  /* The shiny token shop and its door */
+  .pg-shiny {
+    background: radial-gradient(
+      ellipse 90% 70% at 50% 0%,
+      color-mix(in srgb, var(--vio) 38%, var(--scr)),
+      var(--scr) 75%
+    );
+    color: var(--txt);
   }
   .pg-scrim {
     position: absolute;

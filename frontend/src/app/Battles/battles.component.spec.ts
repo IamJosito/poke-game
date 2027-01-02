@@ -25,6 +25,7 @@ describe('BattlesComponent', () => {
   });
 
   async function setup({
+    lasting = false,
     loggedIn = true,
     zones = battleZones(22, ['costa']) as BattleZones | null,
     medals = 0,
@@ -60,6 +61,14 @@ describe('BattlesComponent', () => {
         [CAPTURES_URL]: capturesOf([]),
         [INVENTORY_URL]: inventoryOf({
           activeBerry: { id: 'occa-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 95 },
+          ...(lasting
+            ? {
+                activeBerries: [
+                  { id: 'occa-berry', endsAt: '2026-12-07T10:10:00Z', secondsLeft: 582 },
+                  { id: 'cheri-berry', endsAt: '2026-12-07T10:06:00Z', secondsLeft: 78 },
+                ],
+              }
+            : {}),
         }),
       };
       for (const [url, body] of Object.entries(answers)) {
@@ -154,5 +163,18 @@ describe('BattlesComponent', () => {
     expect(navigate).toHaveBeenLastCalledWith('/register');
     find('[data-login]')!.click();
     expect(navigate).toHaveBeenLastCalledWith('/login');
+  });
+
+  it('shows every berry working by the title with «lasting berries»', async () => {
+    const { element, find } = await setup({ lasting: true });
+
+    const times = (within: Element) =>
+      [...within.querySelectorAll('[data-berry-time]')].map((time) => time.textContent!.trim());
+    const [title, phone] = element.querySelectorAll('app-active-berry');
+    expect(times(title)).toEqual(['9:42', '1:18']);
+    expect(times(phone)).toEqual(['9:42', '1:18']);
+    expect(find('[data-carry] app-active-berry')).toBeNull();
+    expect(snapshotHtml(title as HTMLElement)).toMatchSnapshot();
+    expect(snapshotHtml(phone as HTMLElement)).toMatchSnapshot();
   });
 });

@@ -45,6 +45,7 @@ import { LeaveDialogComponent } from '../leave-dialog';
 import { SpeedSelectorComponent } from '../speed-selector';
 import { TeamDialogComponent } from '../team-dialog';
 import { FriendResultComponent } from './friend-result';
+import { TeamExperienceComponent } from '../team-experience';
 import { TurnTimerComponent } from './turn-timer';
 
 /** What was told, as the director plays it */
@@ -72,12 +73,13 @@ function answerOf({ events, view, gains }: ToldBattle, battle: Battle): TurnResp
   if (!gains) {
     return { events: told, battle };
   }
-  const { money, reputation, wallet, standing } = gains;
+  const { money, reputation, wallet, standing, camp } = gains;
   return {
     events: view.outcome === 'WON' ? [...told, { type: 'rewards', money, reputation }] : told,
     battle,
     wallet,
     reputation: standing,
+    ...(camp ? { camp } : {}),
   };
 }
 
@@ -117,6 +119,7 @@ function confettiOver() {
     BattleSayComponent,
     BattleSceneComponent,
     FriendResultComponent,
+    TeamExperienceComponent,
     GameFrameComponent,
     LeaveDialogComponent,
     NgTemplateOutlet,

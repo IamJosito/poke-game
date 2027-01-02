@@ -122,3 +122,20 @@
     top: 75%;
   }
 }
+
+/* The ore detector, over its cell and letting the clicks through to it */
+.pg-detected {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--gold);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px #2a1a1c,
+    0 0 14px 3px var(--gold);
+  background: rgba(20, 14, 40, 0.6);
+  color: var(--gold);
+  pointer-events: none;
+}

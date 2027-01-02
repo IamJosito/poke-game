@@ -3,6 +3,7 @@ import { guestOnlyGuard } from './Auth/guest-only.guard';
 import { adminGuard } from './Admin/admin.guard';
 import { visitorCaptureGuard } from './Minigames/visitor-capture.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
+import { shinyShopGuard } from './ShinyShop/shiny-shop.guard';
 import { reputationGuard } from './shared/Reputation/reputation.guard';
 import { starterPageGuard, withStarter } from './Starter/starter.guard';
 
@@ -126,6 +127,11 @@ export const routes: Routes = withStarter([
     loadComponent: () => import('./Idle/Mine/mine.component').then((m) => m.MineComponent),
   },
   {
+    path: 'idle/daycare',
+    title: 'titles.daycare',
+    loadComponent: () => import('./Idle/Daycare/daycare.component').then((m) => m.DaycareComponent),
+  },
+  {
     path: 'training',
     title: 'titles.training',
     canDeactivate: [canLeaveGuard],
@@ -190,6 +196,13 @@ export const routes: Routes = withStarter([
       import('./Leaders/league-team.component').then((m) => m.LeagueTeamComponent),
   },
   {
+    path: 'leaders/challenge/team',
+    title: 'titles.chooseTeam',
+    data: { weekly: true },
+    loadComponent: () =>
+      import('./Leaders/leader-team.component').then((m) => m.LeaderTeamComponent),
+  },
+  {
     path: 'leaders/:leader/team',
     title: 'titles.chooseTeam',
     loadComponent: () =>
@@ -199,6 +212,20 @@ export const routes: Routes = withStarter([
     path: 'shop',
     title: 'titles.shop',
     loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),
+  },
+  {
+    path: 'shop/tokens',
+    title: 'titles.shinyShop',
+    canActivate: [shinyShopGuard],
+    loadComponent: () =>
+      import('./ShinyShop/shiny-shop.component').then((m) => m.ShinyShopComponent),
+  },
+  {
+    path: 'shop/tokens/earn',
+    title: 'titles.shinyEarn',
+    canActivate: [shinyShopGuard],
+    loadComponent: () =>
+      import('./ShinyShop/earn-tokens.component').then((m) => m.EarnTokensComponent),
   },
   {
     path: 'workshop',

@@ -1,6 +1,8 @@
 package dev.pokegame.captures
 
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.pokedex.HATCH_LEVEL
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
@@ -71,7 +73,8 @@ fun PokemonDetails.errorCode(pokemonId: Int, level: Int, quantity: Long): String
             points.size != 6 || points.any { it !in 0..MAX_POINTS_PER_STAT } || points.sum() > MAX_STAT_POINTS
             ) -> "INVALID_POINTS"
         heldItem != null && (
-            HeldItemCatalog.item(heldItem) == null || (HeldItemCatalog.isObject(heldItem) && quantity != 1L)
+            HeldItemCatalog.item(heldItem) == null || GlobalItem.of(heldItem) != null ||
+                (HeldItemCatalog.isObject(heldItem) && quantity != 1L)
             ) -> "INVALID_HELD_ITEM"
         else -> null
     }
@@ -94,18 +97,30 @@ fun newPokemon(
     level: Int,
     random: Random = Random.Default,
     details: PokemonDetails = PokemonDetails(),
-): NewPokemon {
+): NewPokemon = pokemonAt(pokemonId, shiny, givenLevel(pokemonId, level), random, details)
+
+/**
+ * One that has just hatched: of level [HATCH_LEVEL], whatever the lowest one of its species is, with
+ * the moves its species has at that level. What it inherits from its parents goes in [details].
+ */
+fun newHatchling(
+    pokemonId: Int,
+    shiny: Boolean,
+    random: Random = Random.Default,
+    details: PokemonDetails = PokemonDetails(),
+): NewPokemon = pokemonAt(pokemonId, shiny, HATCH_LEVEL, random, details)
+
+private fun pokemonAt(pokemonId: Int, shiny: Boolean, level: Int, random: Random, details: PokemonDetails): NewPokemon {
     val species = Pokedex.species(pokemonId)
-    val actual = givenLevel(pokemonId, level)
     val gender = randomGender(pokemonId, random)
     return NewPokemon(
         pokemonId,
         shiny,
-        actual,
+        level,
         details.nature ?: Pokedex.natures.random(random).id,
         details.ability ?: species.abilities.map { it.id }.distinct().random(random),
         details.gender ?: gender,
-        details.moves?.filterNotNull() ?: Pokedex.movesAt(pokemonId, actual),
+        details.moves?.filterNotNull() ?: Pokedex.movesAt(pokemonId, level),
         details.experience ?: 0,
         details.nickname?.trim()?.ifEmpty { null },
         details.points?.let { StatBlock(it[0], it[1], it[2], it[3], it[4], it[5]) } ?: StatBlock(),

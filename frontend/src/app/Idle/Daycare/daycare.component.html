@@ -1,0 +1,268 @@
+<app-screen [heading]="'daycare.heading' | translate" backLink="/idle">
+  <div class="flex flex-col gap-3 p-3 md:gap-3.5 md:px-6 md:pb-5 md:pt-3">
+    @if (!authStore.isLoggedIn()) {
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'daycare.guest' | translate }}</p>
+        <button type="button" class="pg-btn pg-s" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (daycare.failed()) {
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-failed>
+        <p class="m-0 font-bold" role="alert">{{ 'daycare.loadFailed' | translate }}</p>
+        <button type="button" class="pg-btn pg-s" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </section>
+    } @else if (!daycare.loaded()) {
+      <p class="pg-panel m-0 p-4 text-center" role="status" data-loading>
+        {{ 'daycare.loading' | translate }}
+      </p>
+    } @else {
+      <p class="pg-mut m-0 max-md:-order-2 max-md:text-[13px]">{{ 'daycare.intro' | translate }}</p>
+      <ul class="m-0 grid list-none gap-3 p-0 md:grid-cols-3 md:gap-4">
+        @for (place of places(); track place.slot) {
+          <li class="flex flex-col" [attr.data-place]="place.slot">
+            @switch (place.kind) {
+              @case ('couple') {
+                <ng-container
+                  [ngTemplateOutlet]="couple"
+                  [ngTemplateOutletContext]="{ $implicit: $any(place).pair }"
+                />
+              }
+              @case ('free') {
+                <div
+                  class="pg-card flex h-[258px] flex-col items-center justify-center gap-3.5 text-center md:h-[calc(530px+var(--tall))]"
+                  data-free
+                >
+                  <img
+                    ngSrc="assets/items/egg.png"
+                    alt=""
+                    width="32"
+                    height="32"
+                    class="pg-pixel h-[72px] w-[72px] opacity-[0.18] brightness-0 md:h-[130px] md:w-[130px]"
+                  />
+                  <div>
+                    <h2 class="m-0">{{ 'daycare.choose' | translate }}</h2>
+                    <p class="pg-mut m-0 mt-1">{{ 'daycare.chooseHint' | translate }}</p>
+                  </div>
+                  <button
+                    type="button"
+                    class="pg-btn !min-h-11"
+                    [disabled]="busy()"
+                    (click)="choose()"
+                    data-choose
+                    data-silent
+                  >
+                    <app-pg-icon name="plus" [size]="18" />
+                    {{ 'daycare.chooseButton' | translate }}
+                  </button>
+                </div>
+              }
+              @default {
+                <div
+                  class="pg-panel pg-mut flex h-[132px] flex-col items-center justify-center gap-2.5 text-center md:h-[calc(530px+var(--tall))]"
+                  data-locked
+                >
+                  <app-pg-icon name="lock" [size]="40" />
+                  <h3 class="m-0 text-[var(--txt)]">{{ 'daycare.locked' | translate }}</h3>
+                  <p class="m-0 text-[13px]">{{ 'daycare.lockedHint' | translate }}</p>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+      @if (daycare.mysteryEgg(); as egg) {
+        <!-- After the couples on a wide screen and before them on a phone, as it is drawn -->
+        <section
+          class="pg-card flex h-[150px] shrink-0 flex-col justify-between gap-1.5 !px-3 !py-2.5 max-md:-order-1 md:h-[92px] md:flex-row md:items-center md:gap-4 md:!px-4 md:!py-2"
+          [attr.data-mystery]="egg.stage"
+          aria-labelledby="mystery-egg-title"
+        >
+          <div class="flex items-center gap-2.5 md:min-w-0 md:flex-1 md:gap-4">
+            <img
+              ngSrc="assets/items/egg.png"
+              alt=""
+              width="32"
+              height="32"
+              class="pg-pixel h-[52px] w-[52px] shrink-0 md:h-[68px] md:w-[68px]"
+              [class.grayscale]="egg.stage === 'waiting' || egg.stage === 'complete'"
+              [class.opacity-35]="egg.stage === 'waiting' || egg.stage === 'complete'"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2 md:justify-start">
+                <h2 id="mystery-egg-title" class="m-0 max-md:!text-[18px]">
+                  {{ 'daycare.mysteryEgg' | translate }}
+                </h2>
+                <span class="pg-tag" [class]="mysteryLooks[egg.stage].style">{{
+                  mysteryLooks[egg.stage].tag | translate
+                }}</span>
+              </div>
+              <p class="pg-mut m-0 max-md:text-[13px] max-md:leading-[1.2]">
+                {{ mysteryLooks[egg.stage].text | translate }}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 md:gap-4">
+            <div class="min-w-0 flex-1 md:w-[260px] md:flex-none">
+              @if (mysteryLooks[egg.stage].progress; as progress) {
+                <div class="mb-1 flex items-center justify-between gap-2 text-[13px] font-bold">
+                  <span>{{ progress | translate }}</span>
+                  <span class="tabular-nums">{{ egg.wins }} / {{ egg.needed }}</span>
+                </div>
+                <span
+                  class="pg-bar"
+                  [class.pg-gr]="egg.stage === 'ready'"
+                  role="img"
+                  [attr.aria-label]="
+                    'daycare.battles' | translate: { wins: egg.wins, needed: egg.needed }
+                  "
+                >
+                  <i [style.width.%]="(egg.wins / egg.needed) * 100"></i>
+                </span>
+              }
+            </div>
+            @if (mysteryLooks[egg.stage].progress) {
+              <button
+                type="button"
+                class="pg-btn !min-h-11 w-[130px] shrink-0 md:w-[150px]"
+                [disabled]="egg.stage !== 'ready' || busy()"
+                (click)="open('mystery')"
+                data-mystery-open
+                data-silent
+              >
+                {{ 'daycare.openEgg' | translate }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="pg-btn !min-h-11 w-[130px] shrink-0 md:w-[150px]"
+                [disabled]="egg.stage !== 'available' || busy()"
+                (click)="takeMysteryEgg()"
+                data-mystery-take
+                data-silent
+              >
+                {{ 'daycare.mysteryTake' | translate }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+    }
+  </div>
+</app-screen>
+
+<ng-template #couple let-pair>
+  <div
+    class="pg-card flex h-[258px] flex-col justify-between gap-2.5 md:h-[calc(530px+var(--tall))]"
+    [attr.data-stage]="pair.stage"
+  >
+    <div class="flex items-center justify-between gap-2.5">
+      <h2 class="m-0">{{ 'daycare.couple' | translate: { number: pair.slot } }}</h2>
+      <span class="pg-tag" [class]="tags[asStage(pair.stage)].style">{{
+        tags[asStage(pair.stage)].key | translate
+      }}</span>
+    </div>
+    <div class="flex items-center gap-2.5">
+      @for (parent of pair.parents; track parent.copyId) {
+        <div class="min-w-0 flex-1 text-center" data-parent>
+          <img
+            [ngSrc]="sprite(parent)"
+            alt=""
+            width="96"
+            height="96"
+            class="pg-pixel mx-auto h-[72px] w-[72px] object-contain md:h-[112px] md:w-[112px]"
+          />
+          <b class="flex justify-center gap-1 whitespace-nowrap">
+            <span class="truncate">{{ nameOf(parent) }}</span>
+            @if (parent.gender === 'female') {
+              <b class="text-[var(--female)]" [attr.aria-label]="'pokemonData.female' | translate"
+                >♀</b
+              >
+            } @else if (parent.gender === 'male') {
+              <b class="text-[var(--male)]" [attr.aria-label]="'pokemonData.male' | translate">♂</b>
+            }
+          </b>
+        </div>
+      }
+      <div class="flex w-14 shrink-0 justify-center md:hidden">
+        <img
+          ngSrc="assets/items/egg.png"
+          alt=""
+          width="32"
+          height="32"
+          class="pg-pixel h-12 w-12"
+          [class]="pair.stage === 'breeding' ? 'opacity-[0.18] brightness-0' : null"
+        />
+      </div>
+    </div>
+    <div class="pg-well flex h-[150px] items-center justify-center max-md:!hidden">
+      <img
+        ngSrc="assets/items/egg.png"
+        alt=""
+        width="32"
+        height="32"
+        class="pg-pixel h-[110px] w-[110px]"
+        [class]="pair.stage === 'breeding' ? 'opacity-[0.18] brightness-0' : null"
+        data-egg
+      />
+    </div>
+    <div>
+      <div class="mb-1 flex items-center justify-between gap-2 text-[13px] font-bold">
+        <span>{{ progressKeys[asStage(pair.stage)] | translate }}</span>
+        <span class="tabular-nums">{{ pair.wins }} / {{ pair.needed }}</span>
+      </div>
+      <span
+        class="pg-bar"
+        [class.pg-gr]="pair.stage === 'ready'"
+        role="img"
+        [attr.aria-label]="'daycare.battles' | translate: { wins: pair.wins, needed: pair.needed }"
+      >
+        <i [style.width.%]="(pair.wins / pair.needed) * 100"></i>
+      </span>
+    </div>
+    <div class="flex gap-2">
+      <button
+        type="button"
+        class="pg-btn pg-lt !min-h-11 flex-1 !px-2"
+        [disabled]="busy()"
+        (click)="askToTakeBack(pair)"
+        data-take-back
+        data-silent
+      >
+        {{ 'daycare.takeBack' | translate }}
+      </button>
+      <button
+        type="button"
+        class="pg-btn !min-h-11 flex-1 !px-2"
+        [disabled]="pair.stage !== 'ready' || busy()"
+        (click)="open(pair)"
+        data-open
+        data-silent
+      >
+        {{ 'daycare.openEgg' | translate }}
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+@if (choosing()) {
+  <app-choose-pair (chosen)="leave($event)" (closed)="choosing.set(false)" />
+}
+
+@if (leaving(); as pair) {
+  <app-confirm-dialog
+    [heading]="'daycare.takeBackTitle' | translate"
+    [message]="'daycare.takeBackWarning' | translate"
+    [confirmLabel]="'daycare.takeBack' | translate"
+    [danger]="true"
+    [compact]="true"
+    (confirmed)="takeBack(pair)"
+    (cancelled)="leaving.set(null)"
+  />
+}
+
+@if (opening(); as egg) {
+  <app-hatch-dialog [pair]="pairOf(egg)" (closed)="opening.set(null)" />
+}

@@ -1,0 +1,49 @@
+<div class="pg-card flex h-[72px] items-center gap-3 !px-3.5 !py-2" data-weekly>
+  @if (!phone()) {
+    <span
+      class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] text-[#3d2700]"
+    >
+      <app-pg-icon name="star" [size]="24" />
+    </span>
+  }
+  <div class="min-w-0 flex-1">
+    <div class="flex items-center gap-2">
+      <h2 class="m-0 whitespace-nowrap" [class]="phone() ? '!text-[17px]' : '!text-[20px]'">
+        {{ 'weekly.title' | translate }}
+      </h2>
+      @if (!phone()) {
+        <span class="pg-tag" [class]="challenge().won ? 'pg-gr' : 'pg-gold'">{{
+          (challenge().won ? 'weekly.wonTag' : 'weekly.prize') | translate
+        }}</span>
+      }
+    </div>
+    <p class="pg-mut m-0 text-[13px] leading-[1.2]" data-text>
+      {{
+        (challenge().won ? 'weekly.wonText' : phone() ? 'weekly.textShort' : 'weekly.text')
+          | translate: { name: name() }
+      }}
+    </p>
+  </div>
+  @if (challenge().won) {
+    <button
+      type="button"
+      class="pg-btn !min-h-11"
+      [class]="phone() ? 'w-24 !px-0' : 'w-[150px]'"
+      disabled
+    >
+      {{ 'weekly.won' | translate }}
+    </button>
+  } @else {
+    @if (phone()) {
+      <span class="pg-tag pg-gold">{{ 'weekly.prizeShort' | translate }}</span>
+    }
+    <a
+      class="pg-btn !min-h-11"
+      [class]="phone() ? 'w-24 !px-0' : 'w-[150px]'"
+      [routerLink]="path"
+      data-challenge
+    >
+      {{ 'weekly.fight' | translate }}
+    </a>
+  }
+</div>

@@ -6,6 +6,7 @@ import dev.pokegame.captures.WildPlace
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.captures.pick
 import dev.pokegame.captures.randomGender
+import dev.pokegame.challenge.WeeklyChallenge
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.Gyms
@@ -97,7 +98,7 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
         }
 
         BattleMode.WILD -> error("It is met, not made up")
-        BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT -> error("They have their own team")
+        BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT, BattleMode.WEEKLY -> error("They have their own team")
     }
 }
 
@@ -133,14 +134,27 @@ fun zoneTrainer(zone: BattleZone, team: List<NewPokemon>, moneyBonus: Int, rando
     )
 }
 
-/** A wild Pokémon of the [zone] that can be caught, as the captures [meet] one of a level in a place */
+/** The lowest level a Pokémon of that species comes out at in the zone, if the whistle calls it */
+fun BattleZone.lowestLevelOf(species: Int): Int = maxOf(minLevel, Pokedex.minLevel(species))
+
+/** Whether the species can come out in the zone, whose levels it has to reach, knowing some move */
+fun BattleZone.canHold(species: Int): Boolean =
+    Pokedex.has(species) && lowestLevelOf(species) <= maxLevel &&
+        Pokedex.movesAt(species, lowestLevelOf(species)).isNotEmpty()
+
+/**
+ * A wild Pokémon of the [zone] that can be caught, as the captures [meet] one of a level in a place. With a
+ * [species], which the zone [canHold], the level is one it reaches.
+ */
 fun zoneWild(
     zone: BattleZone,
     legendaries: Boolean,
     random: Random,
+    species: Int? = null,
     meet: (level: Int, place: WildPlace) -> WildMeeting,
 ): Rival {
-    val met = meet(zone.level(random), WildPlace(zone.types, legendaries))
+    val level = if (species == null) zone.level(random) else random.nextInt(zone.lowestLevelOf(species), zone.maxLevel + 1)
+    val met = meet(level, WildPlace(zone.types, legendaries, zone.id))
     return Rival(
         listOf(met.pokemon.copy(heldItem = met.heldItem)),
         BattleRules(
@@ -162,6 +176,18 @@ fun leaderRival(leader: GymLeader, random: Random, difficulty: GymDifficulty = G
         TrainerCategory.GYM_LEADER,
         leader = leader.id,
         gymDifficulty = difficulty,
+    ),
+)
+
+/** The leader of the weekly challenge, who plays as in their gym with the team drawn for that week */
+fun challengeRival(challenge: WeeklyChallenge): Rival = Rival(
+    challenge.team,
+    BattleRules(
+        OpponentKind.LEADER,
+        Difficulty.BOSS,
+        TrainerCategory.GYM_LEADER,
+        leader = challenge.leader.id,
+        weekly = challenge.week,
     ),
 )
 

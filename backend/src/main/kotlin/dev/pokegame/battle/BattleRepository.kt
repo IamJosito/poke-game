@@ -1,6 +1,14 @@
 package dev.pokegame.battle
 
 import dev.pokegame.arcade.saveBattleRun
+import dev.pokegame.camp.CampGrowth
+import dev.pokegame.camp.trainCamp
+import dev.pokegame.gift.giftDay
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.experienceUpgradesOf
+import dev.pokegame.shinyshop.fameOf
+import dev.pokegame.shinyshop.forgivenLossesOf
+import dev.pokegame.shinyshop.streakBonusOf
 import dev.pokegame.captures.KeptCatch
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.PokemonCopy
@@ -8,11 +16,25 @@ import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.holdAnother
 import dev.pokegame.captures.keepCatch
+import dev.pokegame.shinyshop.OLD_WHISTLE
+import dev.pokegame.shinyshop.ShinyChain
+import dev.pokegame.shinyshop.blowWhistle
+import dev.pokegame.shinyshop.ETERNAL_BERRIES
+import dev.pokegame.shinyshop.ballComesBack
+import dev.pokegame.shinyshop.chainOf
+import dev.pokegame.shinyshop.gentleHitFloor
+import dev.pokegame.shinyshop.gentleHitOf
+import dev.pokegame.shinyshop.putGentleHit
+import dev.pokegame.shinyshop.hasShinyUpgrade
+import dev.pokegame.shinyshop.whistlesLeft
 import dev.pokegame.captures.meetWild
 import dev.pokegame.captures.restoreBerry
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.spendBerry
 import dev.pokegame.captures.teamCopies
+import dev.pokegame.challenge.WEEKLY_CHALLENGE
+import dev.pokegame.challenge.weeklyChallengeOf
+import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.GymLeagues
@@ -33,17 +55,28 @@ import dev.pokegame.gyms.teamProblem
 import dev.pokegame.gyms.winGym
 import dev.pokegame.gyms.winLeague
 import dev.pokegame.items.ItemGain
+import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.items.gainItem
 import dev.pokegame.prices.PriceList
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.battleBoost
 import dev.pokegame.reputation.battleStreakOf
+import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.raiseBattleStreak
 import dev.pokegame.reputation.reputationOf
-import dev.pokegame.reputation.resetBattleStreak
+import dev.pokegame.reputation.loseBattleStreak
 import dev.pokegame.shop.Shop
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
+import dev.pokegame.tokens.TOKENS_PER_WEEKLY
+import dev.pokegame.tokens.TOURNAMENT_SOURCE
+import dev.pokegame.tokens.WeeklyMission
+import dev.pokegame.tokens.claimTokens
+import dev.pokegame.tokens.countMission
+import dev.pokegame.tokens.settleTokens
+import dev.pokegame.tokens.tokenWeek
 import dev.pokegame.tournament.PLAYER
 import dev.pokegame.tournament.Tournament
 import dev.pokegame.tournament.TournamentEnd
@@ -56,8 +89,6 @@ import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import dev.pokegame.wallet.lockWallet
-import java.time.Clock
-import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -73,6 +104,8 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Clock
+import kotlin.random.Random
 
 private object Battles : Table("battles") {
     val id = long("id").autoIncrement()
@@ -103,6 +136,9 @@ enum class BattleMode(val id: String) {
 
     /** One of the four of the tournament, with Pokémon that are lent. It waits apart as well */
     TOURNAMENT("tournament"),
+
+    /** The weekly challenge: a gym leader with another team. It waits apart too */
+    WEEKLY("weekly"),
     ;
 
     companion object {
@@ -130,6 +166,10 @@ data class Battle(
     val number: Int? = null,
     /** Which one of the tournament it is, if it is of it */
     val tournament: TournamentMatch? = null,
+    /** The shiny chain of the user, only against a wild one with the upgrade that keeps it */
+    val chain: ShinyChain? = null,
+    /** Whether Gentle Hit is on, only against a wild one and with the upgrade */
+    val gentleHit: Boolean? = null,
     /** The percentage of extra money that [streak] gives in a zone: once it is won, the one of the next battle */
     val streakBonus: Int = 0,
     /** Only of the one that has just started */
@@ -141,6 +181,11 @@ sealed interface StartResult {
     data class Started(val battle: Battle) : StartResult
 
     data object NoTeam : StartResult
+
+    /** A species was asked for without the whistle, with it already used today, or one it cannot call there */
+    data object NoWhistle : StartResult
+    data object WhistleUsed : StartResult
+    data object BadSpecies : StartResult
 
     /** The user has not reached the reputation the zone asks for */
     data object ZoneClosed : StartResult
@@ -186,6 +231,12 @@ sealed interface StartResult {
 
     /** The user is in no tournament */
     data object NoTournament : StartResult
+
+    /** The user has not bought the upgrade of the weekly challenge */
+    data object ChallengeLocked : StartResult
+
+    /** The challenge of this week is already won */
+    data object ChallengeWon : StartResult
 }
 
 private fun TeamProblem.toResult(): StartResult = when (this) {
@@ -196,7 +247,7 @@ private fun TeamProblem.toResult(): StartResult = when (this) {
 }
 
 /** The member of the team at [index] ate a [berry]: [left] in the bag, and whether it now [holds] another one */
-data class EatenBerry(val index: Int, val berry: String, val left: Int, val holds: Boolean)
+data class EatenBerry(val index: Int, val berry: String, val left: Int, val holds: Boolean, val returned: Boolean = false)
 
 /** What the member of the team at [index] took from a wild Pokémon: [money] is what it paid, if it was a repeated one */
 data class WonItem(val index: Int, val itemId: String, val money: Long?)
@@ -214,6 +265,8 @@ data class Abandoned(
     val tournament: TournamentEnd? = null,
     /** Of which league it was */
     val difficulty: GymDifficulty = GymDifficulty.NORMAL,
+    /** It was of a trainer, and the Protected streak has kept the streak */
+    val streakProtected: Boolean = false,
 )
 
 /** What happened when a turn was asked for */
@@ -236,6 +289,12 @@ sealed interface PlayResult {
         val league: LeagueResult? = null,
         /** The same of the tournament */
         val tournament: TournamentEnd? = null,
+        /** Only when it gave reputation, but for that of a capture */
+        val boost: ReputationBoost? = null,
+        /** What those of the Camp got, once the battle is over */
+        val camp: List<CampGrowth> = emptyList(),
+        /** It was lost against a trainer, and the Protected streak has kept the streak */
+        val streakProtected: Boolean = false,
     ) : PlayResult
 
     data object NotFound : PlayResult
@@ -264,7 +323,17 @@ fun battleWaits(userId: Long, mode: BattleMode, difficulty: GymDifficulty): Bool
     .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) and (Battles.difficulty eq difficulty.id) }
     .any { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
 
+/** The copies of the user that are in a battle halfway, of any mode. Inside a transaction only. */
+fun copiesInBattle(userId: Long): Set<Long> = Battles.select(Battles.copyIds, Battles.state)
+    .where { Battles.userId eq userId }
+    .filter { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
+    .flatMapTo(mutableSetOf()) { row -> row[Battles.copyIds].split(',').mapNotNull(String::toLongOrNull) }
+
 /** Keeps the battle of each user and saves what it gave once it is over */
+/** The modes whose battles are against a trainer: those of the arcade and of a wild Pokémon are not */
+private val TRAINER_BATTLES =
+    setOf(BattleMode.STORY, BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT, BattleMode.WEEKLY)
+
 class BattleRepository(
     private val database: Database,
     private val zones: BattleZones,
@@ -272,6 +341,7 @@ class BattleRepository(
     private val tournament: Tournament,
     private val random: Random = Random.Default,
     private val clock: Clock = Clock.systemUTC(),
+    private val shop: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /**
      * Starts a battle with the team of the user, in the place of the one they had; leaving a story
@@ -279,7 +349,7 @@ class BattleRepository(
      * which the arcade has none of, the rival is one of those there. The one against a gym leader is
      * started by [startGym], and stays as it was.
      */
-    suspend fun start(userId: Long, mode: BattleMode, zone: BattleZone? = null): StartResult = query {
+    suspend fun start(userId: Long, mode: BattleMode, zone: BattleZone? = null, species: Int? = null): StartResult = query {
         lock(userId)
         // Both are known before touching anything of the battle there was
         if (teamCopies(userId).isEmpty()) {
@@ -288,13 +358,17 @@ class BattleRepository(
         if (zone != null && !zone.isOpenFor(userId)) {
             return@query StartResult.ZoneClosed
         }
+        if (species != null) {
+            val refused = whistleRefusal(userId, mode, zone, species)
+            if (refused != null) return@query refused
+        }
         val before = battleOf(userId, mode)
         if (before != null && before.state().phase != Phase.ENDED) {
             replaceBerries(userId, before.copyIds(), before.state())
         }
         val copies = teamCopies(userId)
         if (before != null && before[Battles.mode] == BattleMode.STORY.id && before.state().phase != Phase.ENDED) {
-            resetBattleStreak(userId)
+            loseStreak(userId)
         }
 
         val team = copies.map { it.toBattle() }
@@ -310,18 +384,29 @@ class BattleRepository(
         }
         val streak = streakOf(userId, mode)
         val now = clock.instant()
+        if (species != null) blowWhistle(userId, now)
         val rival = when {
             zone != null && mode == BattleMode.WILD ->
-                zoneWild(zone, zones.hasLegendaries(zone), random) { level, place ->
-                    meetWild(userId, now, random, level, place)
+                zoneWild(zone, zones.hasLegendaries(zone), random, species) { level, place ->
+                    meetWild(userId, now, random, level, place, shop, species)
                 }
-            zone != null -> zoneTrainer(zone, team, zones.streak.of(streak), random)
-            mode == BattleMode.WILD -> wildRival(team, random) { level -> meetWild(userId, now, random, level) }
+            zone != null -> zoneTrainer(zone, team, shop.streakBonusOf(userId, zones.streak).of(streak), random)
+            mode == BattleMode.WILD -> wildRival(team, random) { level -> meetWild(userId, now, random, level, shop = shop) }
             else -> rivalFor(mode, team, reputationOf(userId).level, streak, random)
         }
-        val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
+        val rules = rulesFor(userId, rival)
+        val (started, events) = BattleEngine.start(team, rival.team, rules, random)
+        val state = held(userId, started)
         val id = replace(before, userId, mode, copies.map { it.id }, state, runWins)
-        StartResult.Started(battle(id, mode, 1, state, streak, runWins).copy(events = events))
+        StartResult.Started(battle(id, mode, 1, state, streak, runWins, userId).copy(events = events))
+    }
+
+    /** Why the whistle cannot call that species there, or null when it can */
+    private fun whistleRefusal(userId: Long, mode: BattleMode, zone: BattleZone?, species: Int): StartResult? = when {
+        !hasShinyUpgrade(userId, OLD_WHISTLE) -> StartResult.NoWhistle
+        shop.whistlesLeft(userId, clock.instant()) == 0 -> StartResult.WhistleUsed
+        mode != BattleMode.WILD || zone == null || species !in whistleChoices(userId, zone) -> StartResult.BadSpecies
+        else -> null
     }
 
     /**
@@ -351,6 +436,25 @@ class BattleRepository(
             replaceBerries(userId, before.copyIds(), before.state())
         }
         fight(userId, BattleMode.GYM, copyIds, leaderRival(leader, random, difficulty), before)
+    }
+
+    /**
+     * Starts the weekly challenge with those copies, as [startGym] does with a leader, in the place of the one there
+     * was. Any level will do.
+     */
+    suspend fun startWeekly(userId: Long, copyIds: List<Long>): StartResult = query {
+        lock(userId)
+        val challenge = weeklyChallengeOf(userId, gyms[GymDifficulty.NORMAL], clock.instant(), random)
+            ?: return@query StartResult.ChallengeLocked
+        val refused = refusal(userId, copyIds, level = 1) { StartResult.ChallengeWon.takeIf { challenge.won } }
+        if (refused != null) {
+            return@query refused
+        }
+        val before = battleOf(userId, BattleMode.WEEKLY)
+        if (before != null && before.state().phase != Phase.ENDED) {
+            replaceBerries(userId, before.copyIds(), before.state())
+        }
+        fight(userId, BattleMode.WEEKLY, copyIds, challengeRival(challenge), before)
     }
 
     /**
@@ -486,7 +590,8 @@ class BattleRepository(
         rival: Rival,
         before: ResultRow?,
     ): StartResult.Started {
-        val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
+        val rules = rulesFor(userId, rival)
+        val (state, events) = BattleEngine.start(team, rival.team, rules, random)
         val id = replace(before, userId, mode, copyIds, state)
         return StartResult.Started(battle(id, mode, 1, state, 0, 0).copy(events = events))
     }
@@ -501,7 +606,8 @@ class BattleRepository(
         difficulty: GymDifficulty = GymDifficulty.NORMAL,
     ): ResultRow? = Battles.selectAll()
         .where {
-            val apart = listOf(BattleMode.GYM.id, BattleMode.LEAGUE.id, BattleMode.TOURNAMENT.id)
+            val apart =
+                listOf(BattleMode.GYM.id, BattleMode.LEAGUE.id, BattleMode.TOURNAMENT.id, BattleMode.WEEKLY.id)
             (Battles.userId eq userId) and (Battles.difficulty eq difficulty.id) and
                 (if (mode.id in apart) Battles.mode eq mode.id else Battles.mode notInList apart)
         }
@@ -539,7 +645,7 @@ class BattleRepository(
             }
             .singleOrNull() ?: return@query null
         val state = row.state().takeIf { it.phase != Phase.ENDED } ?: return@query null
-        battle(row[Battles.id], mode, row[Battles.version], state, streakOf(userId, mode), row[Battles.runWins])
+        battle(row[Battles.id], mode, row[Battles.version], state, streakOf(userId, mode), row[Battles.runWins], userId)
     }
 
     /**
@@ -558,8 +664,9 @@ class BattleRepository(
         if (state.phase == Phase.ENDED) {
             Abandoned(emptyList())
         } else {
+            var protected = false
             when (row[Battles.mode]) {
-                BattleMode.STORY.id -> resetBattleStreak(userId)
+                BattleMode.STORY.id -> protected = loseStreak(userId)
                 BattleMode.ARCADE.id -> saveBattleRun(userId, row[Battles.runWins])
             }
             Battles.deleteWhere { Battles.id eq battleId }
@@ -568,6 +675,7 @@ class BattleRepository(
                 state.rules.league?.let { LeagueResult(lose(userId, it, state.rules.gymDifficulty)) },
                 state.rules.tournament?.let { loseTournament(userId, runOf(userId)) },
                 state.rules.gymDifficulty,
+                protected,
             )
         }
     }
@@ -601,10 +709,12 @@ class BattleRepository(
         if (row[Battles.version] != version) {
             return@query PlayResult.Stale
         }
-        val played = turn(state, action) ?: return@query PlayResult.Invalid
+        val played = turn(held(userId, state), action) ?: return@query PlayResult.Invalid
+        var ballBack = false
         if (action is Action.ThrowBall) {
             val left = Shop.throwBall(itemsOf(userId), action.ball) ?: return@query PlayResult.NoBall
-            setItem(userId, action.ball, left.getValue(action.ball))
+            ballBack = played.state.outcome != Outcome.CAUGHT && shop.ballComesBack(userId, random)
+            if (!ballBack) setItem(userId, action.ball, left.getValue(action.ball))
         }
         val result = played.copy(state = settleBerries(userId, row.copyIds(), played.state))
 
@@ -628,9 +738,17 @@ class BattleRepository(
         var gym: LeaderWin? = null
         var league: LeagueResult? = null
         var cup: TournamentEnd? = null
+        var boost: ReputationBoost? = null
+        var camp: List<CampGrowth> = emptyList()
+        var protected = false
         var events = result.events
+        if (ballBack) {
+            events = events.map { if (it is BattleEvent.BallThrown) it.copy(returned = true) else it }
+        }
         if (result.state.phase == Phase.ENDED) {
             val evolved = saveTeam(userId, row.copyIds(), result)
+            val lost = result.state.outcome == Outcome.LOST
+            camp = shop.trainCamp(userId, result.state, SideId.PLAYER, row.copyIds(), lost, random, clock.instant())
             berries = replaceBerries(userId, row.copyIds(), result.state)
             items = result.state.spoils().map { (index, item) ->
                 WonItem(index, item, gainItem(userId, item, prices).money)
@@ -640,7 +758,16 @@ class BattleRepository(
             }
             val difficulty = result.state.rules.gymDifficulty
             val leader = result.state.rules.leader?.let(gyms[difficulty]::leader)
-            if (leader != null && result.state.outcome == Outcome.WON) {
+            val week = result.state.rules.weekly
+            if (leader != null && week != null && result.state.outcome == Outcome.WON) {
+                // Neither a medal nor a win over that leader: it pays as beating them again, and the token of its week
+                claimTokens(userId, WEEKLY_CHALLENGE, week, TOKENS_PER_WEEKLY, clock.instant())
+                val reward = gyms[difficulty].reward(leader, firstWin = false)
+                val paid = leaderRewards(result.state, reward)
+                events = events.map { if (it is BattleEvent.Rewards) paid else it }
+                gym = LeaderWin(GymWin(false, medal = null, opened = null, reward, allMedals = false), paid.money, null)
+            }
+            if (leader != null && week == null && result.state.outcome == Outcome.WON) {
                 val win = winGym(userId, difficulty, gyms[difficulty], leader, clock.instant())
                 val paid = leaderRewards(result.state, win.reward)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
@@ -661,30 +788,79 @@ class BattleRepository(
                 val paid = BattleEvent.Rewards(cup.reputation, cup.money)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
             }
-            val rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
+            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random, shop)
+            // The streak counts with this win, which only the story battles add to
+            val streak = if (mode != BattleMode.STORY) {
+                battleStreakOf(userId)
+            } else if (result.state.outcome == Outcome.WON) {
+                raiseBattleStreak(userId)
+            } else {
+                protected = loseStreak(userId)
+                battleStreakOf(userId)
+            }
+            var rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
+            if (rewards != null) {
+                val earnedBoost = when (mode) {
+                    // A battle of the arcade counts the wins of its series
+                    BattleMode.ARCADE -> battleBoost(runWins, raised = true)
+                    else -> battleBoost(streak, raised = mode == BattleMode.STORY)
+                }
+                // The gyms, the league and the tournament pay by their tables, and the rest by the formula
+                val (points, divisor) = if (gym != null || league != null || cup != null) {
+                    rewards.reputation to 1
+                } else {
+                    reputationBase(result.state)
+                }
+                val fame = shop.fameOf(userId)
+                val earned = rewards.copy(reputation = earnedReputation(points, earnedBoost, divisor, fame))
+                events = events.map { if (it is BattleEvent.Rewards) earned else it }
+                rewards = earned
+                if (earned.reputation > 0) boost = earnedBoost
+                gym = gym?.let { it.copy(win = it.win.copy(reward = it.win.reward.copy(reputation = earned.reputation))) }
+                league = league?.let { result ->
+                    val end = result.end
+                    result.copy(end = end.copy(reward = end.reward?.copy(reputation = earned.reputation)))
+                }
+            }
             if (result.state.outcome == Outcome.CAUGHT) {
                 val ranked = checkNotNull(result.state.rules.catching).ranked
                 val wild = result.state.rival.current.pokemon
                 val ball = (action as? Action.ThrowBall)?.ball
-                caught = keepCatch(userId, wild, ranked, result.state.itemOfCaught(), prices, clock.instant(), ball)
+                caught = keepCatch(
+                    userId, wild, ranked, result.state.itemOfCaught(), prices, clock.instant(), ball, shop.fameOf(userId),
+                )
             }
             // After the one that was caught, which goes first if there is room for one only
             events = events.map {
                 if (it is BattleEvent.Evolved && it in evolved) it.copy(shed = giveShed(userId, row.copyIds()[it.index], it.from)) else it
             }
+            if (result.state.outcome == Outcome.WON && mode in TRAINER_BATTLES) {
+                countMission(userId, WeeklyMission.TRAINER_WINS, clock.instant())
+            }
+            if (cup?.champion == true) {
+                val week = tokenWeek(clock.instant())
+                claimTokens(userId, TOURNAMENT_SOURCE, week, TOKENS_PER_WEEKLY, clock.instant())
+            }
+            settleTokens(userId, gyms, clock.instant())
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)
-            if (mode == BattleMode.STORY) {
-                if (result.state.outcome == Outcome.WON) raiseBattleStreak(userId) else resetBattleStreak(userId)
-            }
             // Losing or fleeing ends the series, which is then ranked
             if (mode == BattleMode.ARCADE && result.state.outcome != Outcome.WON) {
                 saveBattleRun(userId, runWins)
             }
         }
-        val battle = battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
-        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league, cup)
+        val battle = battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins, userId)
+        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league, cup, boost, camp, protected)
     }
+
+    /** Those of the rival, with what [userId] takes into it: their global items and upgrades */
+    private fun rulesFor(userId: Long, rival: Rival): BattleRules = rival.rules
+        .withGlobalItems(enabledGlobalItems(userId))
+        .withUpgrades(shop.experienceUpgradesOf(userId))
+
+    /** A battle against a trainer is lost; true when the Protected streak keeps the streak as it was */
+    private fun loseStreak(userId: Long): Boolean =
+        loseBattleStreak(userId, giftDay(clock.instant()), shop.forgivenLossesOf(userId))
 
     /** The tournament of a battle that is of one */
     private fun runOf(userId: Long): TournamentRun =
@@ -707,9 +883,18 @@ class BattleRepository(
         loseLeague(userId, difficulty, gyms[difficulty].league, match.number, random)
 
     /** With what its zone adds, which is kept in its rules */
-    private fun battle(id: Long, mode: BattleMode, version: Int, state: BattleState, streak: Int, runWins: Int): Battle {
+    private fun battle(
+        id: Long,
+        mode: BattleMode,
+        version: Int,
+        state: BattleState,
+        streak: Int,
+        runWins: Int,
+        userId: Long? = null,
+    ): Battle {
         val zone = state.rules.zone?.let(zones::zone)
-        val streakBonus = if (zone == null) 0 else zones.streak.of(streak)
+        val bonus = userId?.let { shop.streakBonusOf(it, zones.streak) } ?: zones.streak
+        val streakBonus = if (zone == null) 0 else bonus.of(streak)
         val match = state.rules.league
         val own = gyms[state.rules.gymDifficulty]
         return Battle(
@@ -724,8 +909,31 @@ class BattleRepository(
             match?.rival?.let(own.league::rival),
             match?.number,
             state.rules.tournament,
+            userId?.takeIf { mode == BattleMode.WILD }?.let(shop::chainOf),
+            userId?.takeIf { holdsBack(state) }?.let(::gentleHitOf),
             streakBonus,
         )
+    }
+
+    /**
+     * Turns the switch of Gentle Hit on or off, which the battle there is takes from its next turn. False without
+     * the upgrade.
+     */
+    suspend fun setGentleHit(userId: Long, on: Boolean): Boolean = query {
+        lock(userId)
+        if (gentleHitOf(userId) == null) return@query false
+        putGentleHit(userId, on)
+        true
+    }
+
+    /** Whether Gentle Hit has anything to do in that battle: only where the wild one can be caught */
+    private fun holdsBack(state: BattleState) =
+        state.rules.opponent == OpponentKind.WILD && state.rules.catching != null
+
+    /** [state] as the switch of the user is now */
+    private fun held(userId: Long, state: BattleState): BattleState {
+        val on = holdsBack(state) && gentleHitOf(userId) == true
+        return state.copy(rivalFloor = if (on) shop.gentleHitFloor else 0)
     }
 
     /** The rare item to choose, if there is one pending, and how far the next one is */
@@ -787,12 +995,23 @@ class BattleRepository(
         return state.copy(paidBerries = state.paidBerries - back + paid.keys)
     }
 
-    /** Gives another one to those of a battle that has just ended that ate theirs, and tells how each was left */
-    private fun replaceBerries(userId: Long, copyIds: List<Long>, last: BattleState): List<EatenBerry> =
-        if (copyIds.isEmpty()) emptyList() else last.berriesEaten().map { (index, berry) ->
-            val holds = holdAnother(userId, copyIds[index], berry)
-            EatenBerry(index, berry, itemsOf(userId)[berry] ?: 0, holds)
+    /**
+     * Gives another one to those of a battle that has just ended that ate theirs, and tells how each was left. With
+     * Eternal Berries what was taken from the user comes back, so none of theirs is spent.
+     */
+    private fun replaceBerries(userId: Long, copyIds: List<Long>, last: BattleState): List<EatenBerry> {
+        if (copyIds.isEmpty()) return emptyList()
+        val eternal = hasShinyUpgrade(userId, ETERNAL_BERRIES)
+        return last.berriesEaten().map { (index, berry) ->
+            val returned = eternal && index in last.paidBerries
+            val holds = if (returned) {
+                restoreBerry(userId, copyIds[index], berry)
+            } else {
+                holdAnother(userId, copyIds[index], berry)
+            }
+            EatenBerry(index, berry, itemsOf(userId)[berry] ?: 0, holds, returned)
         }
+    }
 
     private fun ResultRow.copyIds(): List<Long> = this[Battles.copyIds].split(',').filter { it.isNotEmpty() }.map(String::toLong)
 
@@ -800,7 +1019,7 @@ class BattleRepository(
         if (mode == BattleMode.STORY) battleStreakOf(userId) else 0
 
     private fun ResultRow.state(): BattleState =
-        Json.decodeFromString<BattleState>(this[Battles.state]).withBerries()
+        Json.decodeFromString<BattleState>(this[Battles.state]).withBerries().withGlobalItems()
 
     /** One battle change at a time for each user */
     private fun lock(userId: Long) {

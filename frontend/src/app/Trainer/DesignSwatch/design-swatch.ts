@@ -11,6 +11,7 @@ const BACKGROUNDS: Record<CardLayout, string> = {
   hologram: 'linear-gradient(130deg, #8a63e0, #3aa7c9)',
   journal: 'linear-gradient(130deg, #b98b52, #7a5630)',
   collector: 'linear-gradient(130deg, var(--deep), #c98a12)',
+  iridescent: 'linear-gradient(100deg, #3b2a8c, #5c3596 40%, #1d6a86 75%, #17705e)',
 };
 
 /**

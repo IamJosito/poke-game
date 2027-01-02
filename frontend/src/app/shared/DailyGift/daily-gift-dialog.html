@@ -1,0 +1,123 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="daily-gift-title"
+  class="pg-dlg fixed inset-0 z-50 h-[530px] max-h-[calc(var(--svh)-1rem)] w-[min(440px,calc(var(--vw)-1rem))] max-md:h-[600px] max-md:!w-full"
+  (cancel)="cancel($event)"
+>
+  <header>
+    <h2 id="daily-gift-title" class="min-w-0 flex-1">{{ 'dailyGift.title' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="store.close()"
+      data-close-x
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </header>
+  <div class="min-h-0 flex-1">
+    <div class="relative flex h-[230px] shrink-0 items-center justify-center overflow-hidden">
+      <span
+        class="pg-rays motion-decor"
+        aria-hidden="true"
+        style="width: 380px; height: 380px; left: 50%; top: 50%; margin: -190px 0 0 -190px"
+      ></span>
+      @if (store.gift(); as gift) {
+        @if (gift.itemId === candy.id) {
+          <img
+            [ngSrc]="candy.image"
+            alt=""
+            width="120"
+            height="120"
+            class="pg-pixel relative h-[120px] w-[120px] object-contain"
+          />
+        } @else {
+          <app-held-item-icon class="relative" [id]="gift.itemId" [size]="120" />
+        }
+      } @else {
+        <svg
+          class="relative"
+          viewBox="0 0 120 120"
+          width="150"
+          height="150"
+          aria-hidden="true"
+          data-box
+        >
+          <rect x="18" y="52" width="84" height="54" rx="6" fill="var(--red)" />
+          <rect x="12" y="36" width="96" height="22" rx="6" fill="#e0445a" />
+          <rect x="52" y="36" width="16" height="70" fill="var(--gold)" />
+          <path
+            d="M60 36c-8-22-34-22-30-6 2 8 18 8 30 6zM60 36c8-22 34-22 30-6-2 8-18 8-30 6z"
+            fill="none"
+            stroke="var(--gold)"
+            stroke-width="8"
+            stroke-linejoin="round"
+          />
+        </svg>
+      }
+    </div>
+    <div class="h-[120px] text-center text-[15px] leading-[1.3]" aria-live="polite">
+      @if (store.gift(); as gift) {
+        <span
+          class="pg-tag"
+          [class.pg-gold]="gift.rarity === 'rare'"
+          [class.pg-vi]="gift.rarity === 'special'"
+          data-rarity
+          >{{ rarity() | translate }}</span
+        >
+        <h2 class="mt-1.5" style="font-size: 22px">{{ name() }}</h2>
+        <p class="mt-1">
+          @if (gift.money === null) {
+            {{ 'dailyGift.stored' | translate }}
+          } @else {
+            <app-bold-text
+              key="dailyGift.repeated"
+              [params]="{ money: '₽' + (gift.money | amount) }"
+            />
+          }
+        </p>
+        <p class="pg-mut mt-1" style="font-size: 13px">{{ 'dailyGift.next' | translate }}</p>
+      } @else if (store.taken()) {
+        <h2 style="font-size: 22px">{{ 'dailyGift.taken' | translate }}</h2>
+        <p class="pg-mut mt-1.5">{{ 'dailyGift.next' | translate }}</p>
+      } @else {
+        <h2 style="font-size: 22px">{{ 'dailyGift.found' | translate }}</h2>
+        @if (store.failed()) {
+          <p class="pg-mut mt-1.5" role="alert">{{ 'dailyGift.failed' | translate }}</p>
+        } @else {
+          <p class="pg-mut mt-1.5">{{ 'dailyGift.hint' | translate }}</p>
+        }
+      }
+    </div>
+  </div>
+  <footer class="max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5">
+    @if (store.gift() || store.taken()) {
+      <button type="button" class="pg-btn" (click)="store.close()" data-accept>
+        {{ 'dailyGift.accept' | translate }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="pg-btn"
+        [disabled]="store.opening()"
+        (click)="store.open()"
+        data-open
+      >
+        {{ 'dailyGift.open' | translate }}
+      </button>
+    }
+  </footer>
+</dialog>

@@ -23,6 +23,7 @@ import { InventoryStore } from './inventory.store';
 import { LiveTradeStore } from './live-trade.store';
 import { PriceStore } from './price.store';
 import { StarterStore } from './starter.store';
+import { ShinyShopStore } from './shiny-shop.store';
 import { WalletStore } from './wallet.store';
 
 type NoticeState = {
@@ -62,6 +63,7 @@ export const NoticeStore = signalStore(
     _session: inject(SessionStorageService),
     _auth: inject(AuthStore),
     _wallet: inject(WalletStore),
+    _shinyShop: inject(ShinyShopStore),
     _inventory: inject(InventoryStore),
     _heldItems: inject(HeldItemStore),
     _captures: inject(CaptureStore),
@@ -110,6 +112,9 @@ export const NoticeStore = signalStore(
     /** What the notices changed shows in the rest of the app */
     function reloadAll(): void {
       void store._wallet.load();
+      void store._shinyShop.reload();
+      // A reset takes the upgrades that lower prices away
+      void store._prices.load();
       void store._inventory.load();
       void store._heldItems.load();
       void store._auth.refresh();

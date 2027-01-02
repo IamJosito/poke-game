@@ -11,9 +11,11 @@ import { SoundService } from '../sound/sound.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
+import { TurnResponse } from '../models/battle.model';
 import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
+import { FeedbackService } from '../shared/Feedback/feedback.service';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -107,13 +109,18 @@ describe('BattleComponent', () => {
       }
       set(text);
     };
-    const turn = async (events: BattleEvent[], after = battleOf({ version: 2 })) => {
+    const turn = async (
+      events: BattleEvent[],
+      after = battleOf({ version: 2 }),
+      extra: Partial<TurnResponse> = {},
+    ) => {
       await click('[data-fight]');
       await click('[data-move="scratch"]');
       const request = screen.http.expectOne(`${BATTLES_URL}/7/turn`);
       request.flush({
         ...turnOf(events, after),
         ...(after.phase === 'ENDED' ? { wallet: { pokedollars: 14, shinyTokens: 0 } } : {}),
+        ...extra,
       });
       await play(screen.fixture, screen.director);
     };
@@ -953,6 +960,166 @@ describe('BattleComponent', () => {
     expect(element.querySelector<HTMLButtonElement>('[data-again]')!.disabled).toBe(false);
   });
 
+  it('gives experience and levels to one on the bench without touching the one out', async () => {
+    const { turn, messages, element, director } = await started();
+    const after = battleOf({ version: 2 });
+    after.player.members[1] = {
+      ...after.player.members[1],
+      level: 15,
+      experience: 10,
+      experienceToNext: 90,
+      maxHp: 41,
+      hp: 41,
+    };
+    const exp = vi.spyOn(director.exp, 'set');
+    const float = vi.spyOn(TestBed.inject(FeedbackService), 'float');
+    const showStats = vi.spyOn(director.stats, 'set');
+
+    await turn(
+      [
+        { type: 'experience', index: 1, amount: 120, level: 15, experience: 10 },
+        { type: 'levelUp', index: 1, level: 15, before: statsOf(20), after: statsOf(23) },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(exp).not.toHaveBeenCalled();
+    expect(float).not.toHaveBeenCalled();
+    expect(showStats).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'level', subtitle: expect.stringContaining('#25') }),
+    );
+    expect(element.querySelector('.mebox')!.textContent).toContain('15');
+    expect(director.exp()).toBe(85);
+  });
+
+  /** The panel of experience of the team, as it was each time it was put away */
+  function panels({ fixture, director, element }: Awaited<ReturnType<typeof started>>) {
+    const seen: string[][] = [];
+    const markup: string[] = [];
+    const set = director.teamExperience.set.bind(director.teamExperience);
+    director.teamExperience.set = (rows) => {
+      if (!rows && director.teamExperience()) {
+        fixture.detectChanges();
+        const panel = element.querySelector<HTMLElement>('app-team-experience')!;
+        seen.push(
+          [...panel.querySelectorAll('li')].map((row) =>
+            [...row.querySelectorAll('.tx-who b, .tx-who span, [data-gain]')]
+              .map((part) => part.textContent!.trim())
+              .join(' '),
+          ),
+        );
+        markup.push(snapshotHtml(panel));
+      }
+      set(rows);
+    };
+    return { seen, markup };
+  }
+
+  const gain = (index: number, amount: number, experience: number, level = 15) =>
+    ({ type: 'experience', index, amount, level, experience }) as const;
+
+  it('has no panel when only the one fighting gets experience', async () => {
+    const screen = await started();
+    const { seen } = panels(screen);
+
+    await screen.turn([gain(0, 5, 90)]);
+
+    expect(seen).toEqual([]);
+  });
+
+  it('shows the whole team after the one fighting, with the fainted ones', async () => {
+    const screen = await started();
+    const { seen, markup } = panels(screen);
+
+    await screen.turn([gain(0, 240, 90), gain(1, 120, 95, 14)]);
+
+    expect(seen).toEqual([
+      ['#4 Lv. 15 +240 EXP', '#25 Lv. 14 +120 EXP', 'Bulbasaur Lv. 13 Fainted'],
+    ]);
+    expect(markup).toMatchSnapshot();
+    expect(screen.director.teamExperience()).toBeNull();
+  });
+
+  it('says which one of the team is at the top level', async () => {
+    const battle = battleOf();
+    battle.player.members[2] = memberOf({ pokemonId: 1, level: 100, experienceToNext: 0 });
+    const screen = await started({}, battle);
+    const { seen } = panels(screen);
+    const after = battleOf({ version: 2 });
+    after.player.members[2] = battle.player.members[2];
+
+    await screen.turn([gain(0, 240, 90), gain(1, 120, 95, 14)], after);
+
+    expect(seen[0][2]).toBe('Bulbasaur Lv. 100 Max level');
+  });
+
+  it('tells the level of one on the bench once the panel has filled its bar', async () => {
+    const screen = await started();
+    const { seen } = panels(screen);
+    const after = battleOf({ version: 2 });
+    after.player.members[1] = { ...after.player.members[1], level: 15, experienceToNext: 90 };
+    const showStats = vi.spyOn(screen.director.stats, 'set');
+
+    await screen.turn(
+      [
+        gain(0, 5, 90),
+        gain(1, 120, 10),
+        { type: 'levelUp', index: 1, level: 15, before: statsOf(20), after: statsOf(23) },
+      ],
+      after,
+    );
+
+    expect(seen[0][1]).toBe('#25 Lv. 15 +120 EXP');
+    expect(showStats).toHaveBeenCalledWith(expect.objectContaining({ kind: 'level' }));
+  });
+
+  it('shows a panel for each rival beaten in the same turn', async () => {
+    const screen = await started();
+    const { seen } = panels(screen);
+
+    await screen.turn([gain(0, 5, 90), gain(1, 10, 20), gain(0, 6, 96), gain(1, 12, 32)]);
+
+    expect(seen.map((rows) => rows[1])).toEqual(['#25 Lv. 14 +10 EXP', '#25 Lv. 14 +12 EXP']);
+  });
+
+  it('keeps the experience of one on the bench for when it comes out', async () => {
+    const { turn, director } = await started();
+    const after = battleOf({ version: 2 });
+    after.player.active = 1;
+    after.player.members[1] = { ...after.player.members[1], experience: 25, experienceToNext: 75 };
+
+    await turn(
+      [
+        { type: 'experience', index: 1, amount: 40, level: 14, experience: 25 },
+        { type: 'switch', side: 'PLAYER', from: 0, to: 1 },
+      ],
+      after,
+    );
+
+    expect(director.exp()).toBe(25);
+  });
+
+  it('evolves one on the bench once the battle is over', async () => {
+    const { turn, messages, director } = await started();
+    const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' });
+
+    await turn(
+      [
+        { type: 'fainted', side: 'RIVAL' },
+        { type: 'experience', index: 0, amount: 5, level: 15, experience: 90 },
+        { type: 'experience', index: 1, amount: 100, level: 15, experience: 4 },
+        { type: 'levelUp', index: 1, level: 15, before: statsOf(20), after: statsOf(22) },
+        { type: 'evolution', index: 1, from: 25, to: 26, before: statsOf(22), after: statsOf(26) },
+        { type: 'end', outcome: 'WON' },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(director.menu()).toBe('over');
+  });
+
   it('tells what a Pokémon leaves behind on evolving, right after it', async () => {
     const { turn, messages } = await started();
     const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' });
@@ -976,6 +1143,40 @@ describe('BattleComponent', () => {
 
     const evolved = messages.findIndex((message) => message.includes('evolved into'));
     expect(messages[evolved + 1]).toBe('And a BULBASAUR has appeared in your Box!');
+  });
+
+  it('tells what those of the Camp went up and evolved, once the battle is over', async () => {
+    const { turn, messages, http, element } = await started();
+    const one = { copyId: 9, shiny: false, gained: 40 };
+
+    await turn(
+      [{ type: 'end', outcome: 'WON' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' }),
+      {
+        camp: [
+          { ...one, pokemonId: 1, nickname: null, fromLevel: 15, level: 16, evolvedTo: 2 },
+          { ...one, pokemonId: 2, nickname: 'Ivy', fromLevel: 8, level: 9 },
+          { ...one, pokemonId: 1, nickname: 'Quiet', fromLevel: 30, level: 30 },
+        ],
+      },
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(messages.join()).not.toContain('Quiet');
+    expect(element.querySelector('app-result-card')).not.toBeNull();
+    http.expectNone(BATTLES_URL);
+  });
+
+  it('says that the Protected streak has kept the streak of a lost battle', async () => {
+    const { turn, element } = await started();
+
+    await turn(
+      [{ type: 'end', outcome: 'LOST' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST', streak: 4 }),
+      { streakProtected: true },
+    );
+
+    expect(snapshotHtml(element.querySelector('app-result-card')!)).toMatchSnapshot();
   });
 
   it('turns grey the ball of each Pokémon the trainer loses, and has none in the wild', async () => {

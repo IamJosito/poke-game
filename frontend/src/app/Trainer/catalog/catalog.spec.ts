@@ -6,6 +6,7 @@ import trainerSprites from './trainer-sprites.json';
 import {
   CARD_STYLES,
   findCardStyle,
+  SHINY_CARD_STYLE,
   findSoundStyle,
   SOUND_STYLES,
   soundStyleTape,
@@ -74,7 +75,9 @@ describe('trainer catalogs', () => {
       'hologram:hologram:6000',
       'collector:collector:8000',
     ]);
-    expect(CARD_STYLES.map(({ layout }) => layout)).toEqual([...CARD_LAYOUTS]);
+    expect([...CARD_STYLES, SHINY_CARD_STYLE].map(({ layout }) => layout)).toEqual([
+      ...CARD_LAYOUTS,
+    ]);
   });
 
   it('fall back to the defaults for unknown identifiers', () => {

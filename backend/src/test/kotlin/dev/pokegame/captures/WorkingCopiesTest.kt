@@ -24,8 +24,8 @@ import kotlin.test.assertTrue
 
 /** What can and cannot be done with a copy that works on the farm. */
 class WorkingCopiesTest {
-    private val cannotRelease = """409 {"error":"A Pokémon working on the farm cannot be released"}"""
-    private val cannotMove = """409 {"error":"A Pokémon working on the farm cannot be moved"}"""
+    private val cannotRelease = """409 {"error":"A Pokémon on the farm or at the daycare cannot be released"}"""
+    private val cannotMove = """409 {"error":"A Pokémon on the farm or at the daycare cannot be moved"}"""
 
     @Test
     fun `the list says which copies work`() = withApi {

@@ -1,3 +1,5 @@
+import { LanguageService } from '../services/language.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, PLATFORM_ID } from '@angular/core';
@@ -36,12 +38,15 @@ import { WalletStore } from './wallet.store';
 /**
  * `noTeam`: nobody to fight with; `zoneClosed` and `noZone`: the zone asked for is not open yet, or
  * there is none like that; `medalClosed`, `hardClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
- * Pokémon chosen cannot fight them; `noRun`: the player is not in the league or the tournament, or its team cannot go on; `noBall`: none of the ball to throw; `gone`: this battle is over for the
+ * Pokémon chosen cannot fight them; `noRun`: the player is not in the league or the tournament, or its team cannot go on; `noBall`: none of the ball to throw; `noChallenge`: there is no weekly
+ * challenge to fight, not bought or already won; `gone`: this battle is over for the
  * server; `failed`: retry
  */
 export type BattleError =
   | 'noTeam'
   | 'zoneClosed'
+  /** The whistle could not call the species asked for */
+  | 'noWhistle'
   | 'noZone'
   | 'medalClosed'
   | 'hardClosed'
@@ -49,6 +54,7 @@ export type BattleError =
   | 'badTeam'
   | 'noRun'
   | 'noBall'
+  | 'noChallenge'
   | 'gone'
   | 'failed';
 
@@ -72,6 +78,11 @@ type BattleState = {
   rare: BattleRare | null;
   /** The pending one is being chosen */
   choosing: boolean;
+  /**
+   * The switch of «gentle hit» as the player has just left it, which counts over what a turn sent
+   * before it says; null until it is touched
+   */
+  gentleChosen: boolean | null;
 };
 
 const initialState: BattleState = {
@@ -81,11 +92,15 @@ const initialState: BattleState = {
   speed: 1,
   rare: null,
   choosing: false,
+  gentleChosen: null,
 };
 
 const CODES: Partial<Record<string, BattleError>> = {
   NO_TEAM: 'noTeam',
   ZONE_CLOSED: 'zoneClosed',
+  NOT_OWNED: 'noWhistle',
+  WHISTLE_USED: 'noWhistle',
+  BAD_SPECIES: 'noWhistle',
   NO_ZONE: 'noZone',
   MEDAL_CLOSED: 'medalClosed',
   HARD_CLOSED: 'hardClosed',
@@ -99,6 +114,8 @@ const CODES: Partial<Record<string, BattleError>> = {
   NO_TOURNAMENT: 'noRun',
   COPY_GONE: 'noRun',
   NO_BALL: 'noBall',
+  CHALLENGE_LOCKED: 'noChallenge',
+  CHALLENGE_WON: 'noChallenge',
 };
 
 function errorOf(failure: unknown): BattleError {
@@ -119,6 +136,8 @@ export const BattleStore = signalStore(
   withProps(() => ({
     _service: inject(BattleService),
     _wallet: inject(WalletStore),
+    _toasts: inject(ToastService),
+    _language: inject(LanguageService),
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
     _gyms: inject(GymStore),
@@ -129,7 +148,12 @@ export const BattleStore = signalStore(
     _session: inject(SessionStorageService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
-  withComputed(({ battle, _captures, _auth }) => ({
+  withComputed(({ battle, gentleChosen, _captures, _auth }) => ({
+    /** Whether the switch of «gentle hit» is on; null where there is none */
+    gentleHit: computed(() => {
+      const told = battle()?.gentleHit;
+      return told === undefined ? null : (gentleChosen() ?? told);
+    }),
     /** Story battles won in a row, as of the last battle seen; null before any */
     streak: computed(() => (battle()?.mode === 'story' ? battle()!.streak : null)),
     /** Arcade battles won in a row in the series, as of the last battle seen */
@@ -214,9 +238,13 @@ export const BattleStore = signalStore(
         }
       },
       /** A new battle, in that zone if there is one, which throws away the one before */
-      async start(mode: BattleMode, zone: string | null = null): Promise<Battle | null> {
-        patchState(store, { battle: null });
-        const battle = await ask(() => firstValueFrom(store._service.start(mode, zone)));
+      async start(
+        mode: BattleMode,
+        zone: string | null = null,
+        species?: number,
+      ): Promise<Battle | null> {
+        patchState(store, { battle: null, gentleChosen: null });
+        const battle = await ask(() => firstValueFrom(store._service.start(mode, zone, species)));
         patchState(store, { battle });
         return battle;
       },
@@ -225,6 +253,15 @@ export const BattleStore = signalStore(
         patchState(store, { battle: null });
         const battle = await ask(() =>
           firstValueFrom(store._service.startGym(leader, store._gyms.team(difficulty), difficulty)),
+        );
+        patchState(store, { battle });
+        return battle;
+      },
+      /** The weekly challenge, with the last team chosen against a leader */
+      async startWeekly(): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() =>
+          firstValueFrom(store._service.startWeekly(store._gyms.team())),
         );
         patchState(store, { battle });
         return battle;
@@ -280,7 +317,10 @@ export const BattleStore = signalStore(
         } catch {
           return null;
         }
-        const { berries, league, tournament } = left;
+        const { berries, league, tournament, streakProtected } = left;
+        if (streakProtected) {
+          store._toasts.success(store._language.translate('battle.streakProtected'));
+        }
         if (league) {
           store._gyms.leagueEnded(league);
         }
@@ -297,6 +337,18 @@ export const BattleStore = signalStore(
         patchState(store, { speed });
         if (store._browser) {
           localStorage.setItem(BATTLE_SPEED_KEY, String(speed));
+        }
+      },
+      /** Flips the switch of «gentle hit» at once; false when the server could not keep it */
+      async setGentleHit(on: boolean): Promise<boolean> {
+        const before = store.gentleChosen();
+        patchState(store, { gentleChosen: on });
+        try {
+          await firstValueFrom(store._service.setGentleHit(on));
+          return true;
+        } catch {
+          patchState(store, { gentleChosen: before });
+          return false;
         }
       },
       /** Loads the copies, to know whether there is a team to battle with */
@@ -321,7 +373,7 @@ export const BattleStore = signalStore(
         }
         if (answer) {
           for (const event of answer.events) {
-            if (event.type === 'ball') {
+            if (event.type === 'ball' && !event.returned) {
               store._inventory.ballSpent(event.ball);
             }
           }
@@ -329,7 +381,11 @@ export const BattleStore = signalStore(
             battle: answer.battle,
             ...(answer.rare ? { rare: answer.rare } : {}),
           });
-          if (answer.gym) {
+          if (answer.gym && battle.mode === 'weekly') {
+            // Neither a medal nor a win over that leader. The battle may be one of last week, so only
+            // the server knows whether the challenge of this one is won
+            void store._gyms.load();
+          } else if (answer.gym) {
             store._gyms.won(battle.leader!, answer.gym);
           }
           if (answer.league) {

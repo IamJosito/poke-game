@@ -141,6 +141,8 @@
       } @else if (view(); as view) {
         @if (director.stats(); as stats) {
           <app-stats-card [stats]="stats" [phone]="phone" />
+        } @else if (director.teamExperience(); as rows) {
+          <app-team-experience [rows]="rows" [phone]="phone" />
         } @else if (director.result(); as result) {
           @if (!director.evolution() && result.wild) {
             <app-wild-result
@@ -188,7 +190,11 @@
             />
           }
         }
-        @if (!director.stats() && (!director.result() || director.evolution())) {
+        @if (
+          !director.stats() &&
+          !director.teamExperience() &&
+          (!director.result() || director.evolution())
+        ) {
           <app-battle-say
             [message]="director.message()"
             [hint]="director.hint()"

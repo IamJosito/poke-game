@@ -220,6 +220,20 @@ export type ResultView = {
   berries?: BerryView[];
 };
 
+/** A Pokémon of the team in the panel of experience */
+export type TeamExperienceRow = {
+  index: number;
+  name: string;
+  image: string;
+  level: number;
+  /** The fill of its bar, from 0 to 100 */
+  percent: number;
+  /** What it gets; null when nothing */
+  gain: number | null;
+  /** Why it gets nothing, when that shows */
+  state: 'ready' | 'fainted' | 'max';
+};
+
 export type EvolutionView = {
   from: string;
   to: string;

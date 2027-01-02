@@ -543,5 +543,12 @@
         null
       ]
     }
+  ],
+  "itemRecipes": [
+    {
+      "item": "exp-share",
+      "yield": 1,
+      "grid": ["diamond", "diamond", "diamond", "iron", "iron", "iron", "iron", null, "iron"]
+    }
   ]
 }

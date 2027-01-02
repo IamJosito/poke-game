@@ -183,6 +183,29 @@ describe('FriendBattleComponent', () => {
     expect(find('.pg-gh').textContent).toContain('Against Brock');
   });
 
+  it('shows the experience of the whole team too', async () => {
+    const { director, fixture, element, tell } = await setup();
+    await tell({ mode: 'normal', events: [] });
+    const seen: number[] = [];
+    const set = director.teamExperience.set.bind(director.teamExperience);
+    director.teamExperience.set = (rows) => {
+      if (!rows && director.teamExperience()) {
+        fixture.detectChanges();
+        seen.push(element.querySelectorAll('app-team-experience li').length);
+      }
+      set(rows);
+    };
+    const { player } = friendBattleOf().view;
+
+    await tell({
+      mode: 'normal',
+      version: 2,
+      events: [{ type: 'experience', index: 1, amount: 40, level: 14, experience: 25 }],
+    });
+
+    expect(seen).toEqual([player.members.length]);
+  });
+
   it('shows the types, the changes of stats and the item of each one', async () => {
     const { find, tell, click, element } = await setup();
     await tell({ events: [] });

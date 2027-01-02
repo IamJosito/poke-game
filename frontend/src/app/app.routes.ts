@@ -127,6 +127,11 @@ export const routes: Routes = withStarter([
     loadComponent: () => import('./Idle/Mine/mine.component').then((m) => m.MineComponent),
   },
   {
+    path: 'idle/daycare',
+    title: 'titles.daycare',
+    loadComponent: () => import('./Idle/Daycare/daycare.component').then((m) => m.DaycareComponent),
+  },
+  {
     path: 'training',
     title: 'titles.training',
     canDeactivate: [canLeaveGuard],

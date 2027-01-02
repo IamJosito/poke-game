@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { WorkshopStore } from '../../store/workshop.store';
+import { flushGlobalItems, globalItemsOf } from '../../testing/global-items';
 import { snapshotHtml } from '../../testing/html';
 import { ASH_SESSION, storeSession } from '../../testing/session';
 import { flushWorkshop } from '../../testing/workshop';
@@ -41,15 +42,26 @@ describe('RecipeBookComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('has nothing yet for other items', async () => {
+  it('has the recipe of the Exp. Share in the other items, from the start', async () => {
     const { element, balls, click } = await setup();
 
     await click('[data-section="items"]');
-    expect(balls()).toEqual([]);
-    expect(element.querySelector('[data-no-recipes]')).not.toBeNull();
+    expect(balls()).toEqual(['exp-share']);
+    expect(snapshotHtml(element)).toMatchSnapshot();
 
     await click('[data-section="all"]');
-    expect(balls()).toHaveLength(2);
+    expect(balls()).toHaveLength(3);
+  });
+
+  it('says the Exp. Share is already had, with nothing to place', async () => {
+    const { element, fixture, click } = await setup();
+    await flushGlobalItems(TestBed.inject(HttpTestingController), globalItemsOf(['exp-share']));
+    await fixture.whenStable();
+
+    await click('[data-section="items"]');
+
+    expect(element.querySelector('[data-fill]')).toBeNull();
+    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
   it('asks for the materials of a recipe to be placed', async () => {

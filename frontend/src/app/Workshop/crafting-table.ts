@@ -61,18 +61,18 @@ export function fitTable(table: Table, owned: ReadonlyMap<string, number>): Tabl
   });
 }
 
+/** Whether the table has the shape of a recipe, which is not mirrored */
+export function matches(table: Table, grid: readonly (string | null)[]): boolean {
+  return grid.every((id, index) => (table[index]?.itemId ?? null) === id);
+}
+
 /** The unlocked recipe with the shape of the table, which is not mirrored */
 export function recipeFor(
   table: Table,
   recipes: readonly Recipe[],
   unlocked: ReadonlySet<string>,
 ): Recipe | null {
-  return (
-    recipes.find(
-      ({ ball, grid }) =>
-        unlocked.has(ball) && grid.every((id, index) => (table[index]?.itemId ?? null) === id),
-    ) ?? null
-  );
+  return recipes.find(({ ball, grid }) => unlocked.has(ball) && matches(table, grid)) ?? null;
 }
 
 /** Times the table can be crafted: as many units as its slot with the fewest */

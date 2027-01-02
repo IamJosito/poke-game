@@ -1,0 +1,186 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="choose-pair-title"
+  class="pg-dlg fixed inset-0 z-50 flex h-[min(560px,calc(var(--svh)-1rem))] w-[min(700px,calc(var(--vw)-1rem))] flex-col overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!h-[min(756px,calc(var(--svh)-1rem))] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  (cancel)="close($event)"
+>
+  <header>
+    <h2 id="choose-pair-title" class="min-w-0 flex-1">{{ 'daycare.chooseButton' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+      data-silent
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="flex min-h-0 flex-1 flex-col gap-3">
+    <div class="flex shrink-0 items-center gap-2">
+      @if (first(); as copy) {
+        <button
+          type="button"
+          class="pg-well flex h-[72px] min-w-0 flex-1 items-center justify-center gap-1.5"
+          [attr.aria-label]="'daycare.remove' | translate: { name: nameOf(copy) }"
+          (click)="dropFirst()"
+          data-first
+          data-silent
+        >
+          <img
+            [ngSrc]="sprite(copy)"
+            alt=""
+            width="96"
+            height="96"
+            class="pg-pixel h-[52px] w-[52px] shrink-0 object-contain"
+          />
+          <b class="flex min-w-0 gap-1">
+            <span class="truncate">{{ nameOf(copy) }}</span>
+            @if (copy.gender === 'female') {
+              <b class="text-[var(--female)]">♀</b>
+            } @else if (copy.gender === 'male') {
+              <b class="text-[var(--male)]">♂</b>
+            }
+          </b>
+        </button>
+      } @else {
+        <div
+          class="pg-well flex h-[72px] min-w-0 flex-1 items-center justify-center !border-dashed"
+          data-first-empty
+        >
+          <span class="pg-mut">{{ 'daycare.firstPokemon' | translate }}</span>
+        </div>
+      }
+      <b class="text-xl" aria-hidden="true">+</b>
+      @if (second(); as copy) {
+        <button
+          type="button"
+          class="pg-well flex h-[72px] min-w-0 flex-1 items-center justify-center gap-1.5"
+          [attr.aria-label]="'daycare.remove' | translate: { name: nameOf(copy) }"
+          (click)="dropSecond()"
+          data-second
+          data-silent
+        >
+          <img
+            [ngSrc]="sprite(copy)"
+            alt=""
+            width="96"
+            height="96"
+            class="pg-pixel h-[52px] w-[52px] shrink-0 object-contain"
+          />
+          <b class="flex min-w-0 gap-1">
+            <span class="truncate">{{ nameOf(copy) }}</span>
+            @if (copy.gender === 'female') {
+              <b class="text-[var(--female)]">♀</b>
+            } @else if (copy.gender === 'male') {
+              <b class="text-[var(--male)]">♂</b>
+            }
+          </b>
+        </button>
+      } @else {
+        <div
+          class="pg-well flex h-[72px] min-w-0 flex-1 items-center justify-center !border-dashed"
+          data-second-empty
+        >
+          <span class="pg-mut">{{ 'daycare.secondPokemon' | translate }}</span>
+        </div>
+      }
+    </div>
+
+    <p class="m-0 h-10 shrink-0 font-bold leading-5 md:h-5" role="status" data-hint>
+      @if (offspring().length === 1) {
+        {{ 'daycare.willHatch' | translate: offspringParams() }}
+      } @else if (offspring().length) {
+        {{ 'daycare.willHatchEither' | translate: offspringParams() }}
+      } @else if (first(); as copy) {
+        {{ 'daycare.secondHint' | translate: { name: nameOf(copy) } }}
+      } @else {
+        {{ 'daycare.firstHint' | translate }}
+      }
+    </p>
+
+    @if (dataFailed() || captureStore.copiesError()) {
+      <div class="pg-well flex items-center justify-center gap-3" data-failed>
+        <p class="m-0" role="alert">{{ errorText() }}</p>
+        <button
+          type="button"
+          class="pg-btn pg-s"
+          (click)="dataFailed() ? loadData() : captureStore.reloadCopies()"
+        >
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    } @else if (!data() || (captureStore.copiesLoading() && !captureStore.copies().length)) {
+      <p class="m-0 p-6 text-center font-bold" role="status" data-loading>
+        {{ 'box.loading' | translate }}
+      </p>
+    } @else {
+      <ul
+        appSpriteList
+        class="m-0 grid min-h-0 flex-1 list-none grid-cols-2 content-start gap-2.5 overflow-auto p-1 md:grid-cols-4"
+      >
+        @for (choice of choices(); track choice.copy.id) {
+          <li class="flex" appSpritePlace #place="spritePlace">
+            <button
+              type="button"
+              class="pg-slot h-[118px] w-full min-w-0 !justify-start !pt-2 disabled:cursor-not-allowed md:h-[122px]"
+              [class.pg-off]="choice.refusal"
+              [class.pg-sel]="second()?.id === choice.copy.id"
+              [disabled]="choice.refusal"
+              [attr.aria-pressed]="second()?.id === choice.copy.id"
+              (click)="pick(choice.copy)"
+              [attr.data-copy]="choice.copy.id"
+              data-silent
+            >
+              <span class="flex h-14 w-14 shrink-0">
+                @if (place.near()) {
+                  <img
+                    [ngSrc]="sprite(choice.copy)"
+                    loading="eager"
+                    alt=""
+                    width="96"
+                    height="96"
+                    class="pg-pixel h-14 w-14 object-contain"
+                  />
+                }
+              </span>
+              <span class="max-w-full truncate whitespace-nowrap"
+                >{{ choice.name
+                }}{{
+                  choice.copy.gender === 'female' ? ' ♀' : choice.copy.gender === 'male' ? ' ♂' : ''
+                }}</span
+              >
+              <small class="leading-[1.1]">{{
+                choice.refusal
+                  ? (refusalKeys[choice.refusal] | translate)
+                  : ('daycare.level' | translate: { level: choice.copy.level })
+              }}</small>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+  <footer>
+    <button
+      type="button"
+      class="pg-btn pg-lt max-md:!min-h-11 max-md:flex-1"
+      (click)="close()"
+      data-silent
+    >
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn max-md:!min-h-11 max-md:flex-1 max-md:!px-2.5"
+      [disabled]="!second()"
+      (click)="confirm()"
+      data-confirm
+      data-silent
+    >
+      {{ 'daycare.leave' | translate }}
+    </button>
+  </footer>
+</dialog>

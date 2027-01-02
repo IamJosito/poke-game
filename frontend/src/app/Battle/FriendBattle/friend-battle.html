@@ -51,7 +51,9 @@
       </div>
 
       @if (view(); as view) {
-        @if (director.result() && gains(); as gains) {
+        @if (director.teamExperience(); as rows) {
+          <app-team-experience [rows]="rows" [phone]="phone" />
+        } @else if (director.result() && gains(); as gains) {
           <app-friend-result
             [friend]="friend()"
             [won]="director.result()!.outcome === 'WON'"

@@ -1,5 +1,6 @@
 package dev.pokegame.workshop
 
+import kotlinx.serialization.EncodeDefault
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
@@ -27,7 +28,13 @@ data class WorkshopResponse(
 data class CraftRequest(val grid: List<GridSlot?>)
 
 @Serializable
-data class CraftResponse(val ballId: String, val crafts: Int, val units: Int, val total: Int)
+data class CraftResponse(
+    val ballId: String,
+    val crafts: Int,
+    val units: Int,
+    val total: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val free: Int = 0,
+)
 
 /** The craft would go past [max] of what is crafted; there are [total] of them now. */
 @Serializable
@@ -66,7 +73,9 @@ fun Route.workshopRoutes(workshops: WorkshopRepository, sessions: SessionReposit
             val userId = call.requireUserId(sessions) ?: return@post
             when (val result = workshops.craft(userId, call.receive<CraftRequest>().grid)) {
                 is CraftResult.Crafted ->
-                    call.respond(CraftResponse(result.item, result.crafts, result.units, result.total))
+                    call.respond(
+                        CraftResponse(result.item, result.crafts, result.units, result.total, result.free),
+                    )
                 is CraftResult.Invalid -> call.respond(HttpStatusCode.BadRequest, ErrorResponse(result.reason))
                 CraftResult.NoRecipe ->
                     call.respond(HttpStatusCode.UnprocessableEntity, ErrorResponse("nothing can be crafted like that"))

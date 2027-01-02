@@ -15,7 +15,9 @@ import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { formatAmount } from '../shared/Reputation/format-amount';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
+import { ShinyChain } from '../models/battle.model';
 import { ResultView, WildView } from './battle-view';
+import { BoostTagComponent } from '../shared/Reputation/Tiers/boost-tag';
 
 /** What came of the battle with a wild Pokémon, caught or knocked out, in the block under the scene */
 @Component({
@@ -30,6 +32,7 @@ import { ResultView, WildView } from './battle-view';
     RouterLink,
     TranslatePipe,
     TypeLabelComponent,
+    BoostTagComponent,
   ],
   host: { class: 'pg-out', role: 'status', 'data-bt': 'card', '[class.pg-tight]': 'tight()' },
 })
@@ -44,6 +47,8 @@ export class WildResultComponent {
   readonly ready = input(false);
   readonly phone = input(false);
   readonly again = output<void>();
+  /** The shiny chain with this capture counted, with the upgrade that keeps it */
+  readonly chain = input<ShinyChain | null>(null);
 
   /** What the catch paid, with the token of a shiny one */
   protected readonly money = computed(() => {
@@ -52,6 +57,21 @@ export class WildResultComponent {
       ? `+₽${formatAmount(earned.pokedollars, this.language.language())}` +
           (earned.shinyTokens ? ` · +${earned.shinyTokens} ✦` : '')
       : '';
+  });
+
+  /** What the chain adds now, which only a capture tells */
+  protected readonly chainCell = computed(() => {
+    const chain = this.wild().caught ? this.chain() : null;
+    if (!chain) {
+      return null;
+    }
+    const percent = new Intl.NumberFormat(this.language.language()).format(chain.percent);
+    return {
+      label: this.language.translate(this.phone() ? 'battle.chainCellLong' : 'battle.chainCell', {
+        count: chain.length,
+      }),
+      value: this.language.translate('battle.chainValue', { percent }),
+    };
   });
 
   protected readonly cells = computed(() => {

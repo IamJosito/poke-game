@@ -1,3 +1,4 @@
+import { ReputationBoost } from '../models/reputation.model';
 import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
@@ -200,6 +201,8 @@ export type ResultView = {
   trainer: boolean;
   experience: number;
   reputation: number;
+  /** What multiplied it, if it gave any */
+  boost?: ReputationBoost;
   money: number;
   streak: number;
   /** Wins in a row of the Arcade series; only there */
@@ -216,6 +219,20 @@ export type ResultView = {
   tournament?: TournamentView;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
+};
+
+/** A Pokémon of the team in the panel of experience */
+export type TeamExperienceRow = {
+  index: number;
+  name: string;
+  image: string;
+  level: number;
+  /** The fill of its bar, from 0 to 100 */
+  percent: number;
+  /** What it gets; null when nothing */
+  gain: number | null;
+  /** Why it gets nothing, when that shows */
+  state: 'ready' | 'fainted' | 'max';
 };
 
 export type EvolutionView = {

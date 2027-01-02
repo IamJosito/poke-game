@@ -8,6 +8,12 @@ type Shape =
 
 /** The line icons of the new style, drawn on a 24 × 24 grid as in the reference screens */
 export const PG_ICONS = {
+  lure: [
+    {
+      path: 'M12 3v9a4 4 0 1 1-8 0M4 12l3 3M12 3a2 2 0 1 0 .01 0M17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14',
+    },
+  ],
+  whistle: [{ circle: [9, 14, 6] }, { path: 'M9 8h12v4h-6M9 14h.01M9 2v3M4 4l2 2' }],
   home: [{ path: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' }],
   story: [{ path: 'M9 4L3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.500zM9 4v13M15 6.500v13' }],
   medal: [
@@ -89,6 +95,7 @@ export const PG_ICONS = {
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],
   trade: [{ path: 'M4 8h14l-3-3M20 16H6l3 3' }],
+  target: [{ circle: [12, 12, 9] }, { circle: [12, 12, 4] }, { path: 'M12 12l6-6' }],
   gift: [
     { rect: [3, 9, 18, 12, 1] },
     { path: 'M3 13h18M12 9v12M12 9C10 5 6 5 6 7.500S10 9 12 9zM12 9c2-4 6-4 6-1.500S14 9 12 9z' },

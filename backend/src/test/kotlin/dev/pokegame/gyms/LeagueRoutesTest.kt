@@ -61,7 +61,7 @@ class LeagueRoutesTest {
 
         assertEquals(
             """{"open":false,"requiredLevel":50,"beaten":0,"run":null,""" +
-                """"firstReward":{"battles":[1500,2000,2500,3000],"money":15000,"reputation":300,"item":{"id":"choice-band","money":null}},""" +
+                """"firstReward":{"battles":[1500,2000,2500,3000],"money":15000,"reputation":450,"item":{"id":"choice-band","money":null}},""" +
                 """"repeatReward":{"battles":[40,60,80,100],"money":400,"reputation":0,"item":null}}""",
             league(ash).toString(),
         )
@@ -158,11 +158,13 @@ class LeagueRoutesTest {
         val end = turn(ash, last).jsonObject()
         val won = end["league"]!!.jsonObject
 
-        assertEquals("""{"money":15000,"reputation":300,"item":{"id":"choice-band","money":null}}""", won["reward"].toString())
+        assertEquals("""{"money":15000,"reputation":450,"item":{"id":"choice-band","money":null}}""", won["reward"].toString())
         assertEquals("true", won.string("champion"))
         assertEquals(before + paid + 15_000, money(database))
         val rewards = end.list("events").single { it.string("type") == "rewards" }
-        assertEquals("""{"type":"rewards","reputation":300,"money":15000}""", rewards.toString())
+        assertEquals("""{"type":"rewards","reputation":450,"money":15000}""", rewards.toString())
+        // 450 at once pass three levels, of 100, 110 and 120 points
+        assertEquals("""{"level":4,"points":120,"next":130}""", end["reputation"].toString())
         assertEquals(listOf("choice-band"), database.strings("SELECT item_id FROM held_items"))
         assertFalse("rare" in end)
 
@@ -329,7 +331,7 @@ class LeagueRoutesTest {
 
         postJson("/api/idle/farm/workers", """{"copyIds":[${team[0]}]}""", ash)
         assertEquals("COPY_WORKING", run(ash).string("blocked"))
-        assertEquals("""409 {"error":"A Pokémon is working on the farm","code":"COPY_WORKING"}""", next(ash).describe())
+        assertEquals("""409 {"error":"A Pokémon is on the farm or at the daycare","code":"COPY_WORKING"}""", next(ash).describe())
         client.delete("/api/idle/farm/workers/${team[0]}") { bearerAuth(ash) }
         assertEquals(JsonNull, run(ash)["blocked"])
 
@@ -389,7 +391,7 @@ class LeagueRoutesTest {
         val before = money(database)
 
         assertEquals(
-            """{"money":15000,"reputation":300,"item":{"id":"choice-band","money":10000}}""",
+            """{"money":15000,"reputation":450,"item":{"id":"choice-band","money":10000}}""",
             win(ash, database)["reward"].toString(),
         )
         assertEquals(before + 25_000, money(database))

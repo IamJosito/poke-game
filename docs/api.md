@@ -50,9 +50,18 @@ the Link Cable answers 409 `CANNOT_EVOLVE` or `BUSY`.
 | `DELETE /battles/{id}`                            | Leave it                                  |
 | `GET /battles/rare` · `POST /battles/rare/choice` | Choose a rare item won in battle          |
 | `GET /battles/zones` · `POST /battles/zones/seen` | The battle zones and which are open       |
+| `PUT /battles/zones/{id}/lure`                    | Put a lure in a zone                      |
+| `GET /battles/zones/{id}/whistle`                 | The species the whistle can call there    |
 | `GET /gyms`                                       | Gym leaders, badges and rewards           |
 | `POST` · `DELETE /gyms/league`                    | Enter or leave the Elite Four             |
 | `GET` · `POST` · `DELETE /tournament`             | See, start or leave the random tournament |
+
+The upgrades of the shiny shop for the wild Pokémon are applied by the server. With the lure, `GET /battles/zones`
+also answers `lures` (the type of each zone that has one) and, with the old whistle, `whistlesLeft` (it is blown once a
+day, which changes at midnight in Spain). `PUT /battles/zones/{id}/lure` takes `type`; `POST /battles` takes
+`species`, with `mode: "wild"` and a `zone`, to blow the whistle. Without the upgrade they answer 409 `NOT_OWNED`; a
+type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`, and a second use in a day
+`WHISTLE_USED`. With the shiny chain, a wild battle answers `chain` (`pokemonId`, `length`, `percent`, `full`).
 
 ## Arcade and gathering
 
@@ -103,6 +112,36 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 `GET /shiny-shop` answers `upgrades` (`id`, `group`, `price`, `available`), `owned` and `shinyTokens`. Buying
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
+
+The upgrades bought change these answers (their extra fields are only there with the upgrade):
+
+- **Farm:** `maxWorkers` grows, and `fasterPercent` and `autoHarvest` are told. With the automatic harvest the ready
+  trees are collected whenever the farm, the Workshop or the bag are read or spent; there are no background jobs.
+- **Mine:** `maxEnergy`, `refillSeconds` and the margin of hits of a new expedition change, and `expedition.detected`
+  is a cell with a mineral under it.
+- **Workshop:** `POST /workshop/craft` answers `free`, the crafts that spent nothing.
+- **Releasing** (`DELETE /captures/copies/{id}`, `POST /captures/copies/release`) answers `recycled`: `materials`
+  given and how many were `lost` for lack of room.
+- **Prices:** `GET /prices` with a session answers `shopPercent` and `trainingPercent`, what the account pays of each
+  price. Each unit is rounded once, halves up; the shop, the pickaxes and the training charge the same.
+
+### Reputation multiplier
+
+The reputation earned is multiplied by a streak: ×1.5 from 0, ×2 from 3, ×2.5 from 6, ×3 from 10 and ×4 from 20. It is
+multiplied at the end and rounded up once, and what is answered is what is saved.
+
+- Trainers of the zones use the battles won in a row against them, counting the one just won. Gym leaders, the league,
+  the Torneo Random, friends and wild Pokémon that are knocked out use that streak without adding to it or ending it.
+- A battle against a friend that the rival gives up, or does not come back to, is not multiplied.
+- Captures use their own streak and the Arcade that of the game (an Arcade battle, the wins of its series). There the
+  greater of the tier and of their own multiplier applies, never one times the other, up to ×5.
+- What gives reputation answers `reputationBoost: {"multiplier": 20, "streak": 3, "tierUp": true}`, `multiplier` in
+  tenths and `tierUp` only for the win or capture that reaches a tier: in the turn that ends a battle (inside `caught`
+  for a capture), in the `gains` of a friend battle, in `POST /arcade/captures` and in
+  `PUT /captures/encounter/{id}`. It is not there when nothing was multiplied.
+- `GET /battles/zones` adds `reputationMultiplier` (that of the current streak), `reputationTiers`
+  (`[{"from": 0, "multiplier": 15}, …]`) and `maxReputationMultiplier`.
+- The reputation of the rewards in `GET /gyms` and `GET /tournament` is what a win would give now, already multiplied.
 
 ### Global items
 

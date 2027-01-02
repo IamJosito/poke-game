@@ -1,0 +1,19 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`BattleComponent in a zone > tells the multiplied reputation and, on reaching a tier, the little tag (phone: false) 1`] = `
+{
+  "html": "<span class="max-md:hidden">Streak of 3 · Reputation ×2</span><span class="md:hidden">REP ×2</span>",
+  "label": "Streak of 3: reputation times 2",
+}
+`;
+
+exports[`BattleComponent in a zone > tells the multiplied reputation and, on reaching a tier, the little tag (phone: false) 2`] = `"<span class="pg-mut text-[13px] block whitespace-nowrap">Reputation<app-boost-tag class="contents"> <b data-boost="" class="text-[#8a5a00]">×2</b><!--container--></app-boost-tag></span><b class="whitespace-nowrap tabular-nums block text-[19px]">+15</b>"`;
+
+exports[`BattleComponent in a zone > tells the multiplied reputation and, on reaching a tier, the little tag (phone: true) 1`] = `
+{
+  "html": "<span class="max-md:hidden">Streak of 3 · Reputation ×2</span><span class="md:hidden">REP ×2</span>",
+  "label": "Streak of 3: reputation times 2",
+}
+`;
+
+exports[`BattleComponent in a zone > tells the multiplied reputation and, on reaching a tier, the little tag (phone: true) 2`] = `"<span class="pg-mut text-[13px] whitespace-nowrap">Reputation<app-boost-tag class="contents"> <b data-boost="" class="text-[#8a5a00]">×2</b><!--container--></app-boost-tag></span><b class="whitespace-nowrap tabular-nums text-[15px]">+15</b>"`;

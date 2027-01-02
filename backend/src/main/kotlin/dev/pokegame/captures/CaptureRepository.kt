@@ -1,5 +1,13 @@
 package dev.pokegame.captures
 
+import kotlin.random.Random
+import dev.pokegame.wallet.Limits
+import dev.pokegame.workshop.WorkshopCatalog
+import dev.pokegame.prices.trainingPercentOf
+import dev.pokegame.prices.percentOf
+import dev.pokegame.shinyshop.boughtFigure
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.daycare.daycareCopiesOf
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.friends.offeredCopiesOf
 import dev.pokegame.friends.giftedCopiesOf
@@ -124,6 +132,8 @@ data class PokemonCopy(
     val isProtected: Boolean = false,
     val shiny: Boolean = false,
     val working: Boolean = false,
+    /** It is working because it is at the daycare, not on the farm */
+    val atDaycare: Boolean = false,
     val reserved: Boolean = false,
     val level: Int,
     val experience: Int = 0,
@@ -193,9 +203,12 @@ enum class MoveResult { MOVED, NOT_FOUND, NO_SUCH_BOX, WORKING }
 /** What happened when several copies were moved together. */
 enum class MoveManyResult { MOVED, NOT_FOUND, NO_SUCH_BOX, NO_ROOM, WORKING }
 
+/** What the recycling gave for the released Pokémon: the [materials], and how many were [lost] for not fitting. */
+data class Recycled(val materials: Map<String, Int>, val lost: Int)
+
 /** What happened when one copy was released: [Released] has how many of its species are left. */
 sealed interface ReleaseCopyResult {
-    data class Released(val left: CaptureCount) : ReleaseCopyResult
+    data class Released(val left: CaptureCount, val recycled: Recycled? = null) : ReleaseCopyResult
     data object NotFound : ReleaseCopyResult
     data object Protected : ReleaseCopyResult
     data object Working : ReleaseCopyResult
@@ -205,6 +218,14 @@ sealed interface ReleaseCopyResult {
 
 /** What happened when several copies were released: either all of them or none. */
 enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING, RESERVED, LAST }
+
+/** The species the user has in their Pokédex. Runs inside the caller's transaction. */
+fun speciesOwnedBy(userId: Long): Set<Int> = PokemonCopies
+    .select(PokemonCopies.pokemonId)
+    .where { PokemonCopies.userId eq userId }
+    .withDistinct()
+    .map { it[PokemonCopies.pokemonId] }
+    .toSet()
 
 /** How many species the user has. Runs inside the caller's transaction. */
 fun speciesCountOf(userId: Long): Int = PokemonCopies
@@ -227,7 +248,13 @@ fun latestSpeciesOf(userId: Long, limit: Int): List<Int> {
 }
 
 /** Every user has their own copies, each one in a slot of their Boxes or in their team. */
-class CaptureRepository(private val database: Database) {
+class CaptureRepository(
+    private val database: Database,
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
+    private val random: Random = Random.Default,
+    /** What runs before the recycling adds materials, with the user's row locked: the automatic harvest of the farm */
+    private val beforeRecycling: (userId: Long) -> Unit = {},
+) {
     /** How many copies of each species, in Pokédex order. */
     suspend fun findAll(userId: Long): List<CaptureCount> = query {
         val copies = PokemonCopies.id.count()
@@ -267,17 +294,17 @@ class CaptureRepository(private val database: Database) {
         returnHeldItems(listOf(copyId))
         PokemonCopies.deleteWhere { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
         compactTeam(userId)
-        ReleaseCopyResult.Released(CaptureCount(pokemonId, quantityOf(userId, pokemonId)))
+        ReleaseCopyResult.Released(CaptureCount(pokemonId, quantityOf(userId, pokemonId)), recycle(userId, 1))
     }
 
     /** Releases all those copies, or none when one of them is not the user's, is protected, works or is reserved, or none would be left. */
-    suspend fun releaseCopies(userId: Long, copyIds: Set<Long>): ReleaseManyResult = query {
+    suspend fun releaseCopies(userId: Long, copyIds: Set<Long>): Pair<ReleaseManyResult, Recycled?> = query {
         lock(userId)
         val found = PokemonCopies
             .select(PokemonCopies.isProtected)
             .where { (PokemonCopies.userId eq userId) and (PokemonCopies.id inList copyIds) }
             .map { it[PokemonCopies.isProtected] }
-        when {
+        val result = when {
             found.size != copyIds.size -> ReleaseManyResult.NOT_FOUND
             found.any { it } -> ReleaseManyResult.PROTECTED
             workingCopiesOf(userId).any { it in copyIds } -> ReleaseManyResult.WORKING
@@ -290,6 +317,33 @@ class CaptureRepository(private val database: Database) {
                 ReleaseManyResult.RELEASED
             }
         }
+        result to if (result == ReleaseManyResult.RELEASED) recycle(userId, copyIds.size) else null
+    }
+
+    /**
+     * With the recycling, gives a random material of the Workshop for each of the [released] Pokémon, among the ones
+     * that still fit; null without it. Inside a transaction that holds the user's row.
+     */
+    private fun recycle(userId: Long, released: Int): Recycled? {
+        val each = catalog.boughtFigure(userId, "recycling", "materials") ?: return null
+        beforeRecycling(userId)
+        // The wallet is what the shop and the Workshop lock while they change the inventory
+        lockWallet(userId)
+        val items = itemsOf(userId)
+        val stock = WorkshopCatalog.MATERIALS.associateWith { items[it] ?: 0 }.toMutableMap()
+        val given = mutableMapOf<String, Int>()
+        var lost = 0
+        repeat(released * each) {
+            val material = WorkshopCatalog.MATERIALS.filter { stock.getValue(it) < Limits.MAX_ITEMS }.randomOrNull(random)
+            if (material == null) {
+                lost++
+            } else {
+                stock[material] = stock.getValue(material) + 1
+                given.merge(material, 1, Int::plus)
+            }
+        }
+        given.keys.forEach { setItem(userId, it, stock.getValue(it)) }
+        return Recycled(WorkshopCatalog.MATERIALS.filter { it in given }.associateWith { given.getValue(it) }, lost)
     }
 
     /** Protects that copy from being released, or takes the protection off, unless it is reserved. */
@@ -333,10 +387,12 @@ class CaptureRepository(private val database: Database) {
             training.points.specialDefense - old.specialDefense,
             training.points.speed - old.speed,
         ).sumOf { kotlin.math.abs(it) }
-        val price = pointsChanged * prices.training(TrainingPrices.POINT) +
-            training.moves.count { it !in copy.moves } * prices.training(TrainingPrices.MOVE) +
-            (if (training.nature != copy.nature) prices.training(TrainingPrices.NATURE) else 0L) +
-            (if (training.ability != copy.ability) prices.training(TrainingPrices.ABILITY) else 0L)
+        val percent = catalog.trainingPercentOf(userId)
+        fun unit(id: String) = percentOf(prices.training(id), percent)
+        val price = pointsChanged * unit(TrainingPrices.POINT) +
+            training.moves.count { it !in copy.moves } * unit(TrainingPrices.MOVE) +
+            (if (training.nature != copy.nature) unit(TrainingPrices.NATURE) else 0L) +
+            (if (training.ability != copy.ability) unit(TrainingPrices.ABILITY) else 0L)
 
         val money = lockWallet(userId)
         if (money.pokedollars < price) {
@@ -928,6 +984,7 @@ fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): I
 /** The copies of the user, or only the ones of [ids], the team first and then the Boxes. Inside a transaction only. */
 private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonCopy> {
     val working = workingCopiesOf(userId)
+    val daycare = daycareCopiesOf(userId)
     val reserved = reservedCopiesOf(userId)
     val trainer = Users.select(Users.username).where { Users.id eq userId }.singleOrNull()?.get(Users.username)
     return PokemonCopies
@@ -952,6 +1009,7 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
                 isProtected = it[PokemonCopies.isProtected],
                 shiny = it[PokemonCopies.shiny],
                 working = it[PokemonCopies.id] in working,
+                atDaycare = it[PokemonCopies.id] in daycare,
                 reserved = it[PokemonCopies.id] in reserved,
                 level = it[PokemonCopies.level],
                 experience = it[PokemonCopies.experience],

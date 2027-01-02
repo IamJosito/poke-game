@@ -186,14 +186,16 @@ fun Application.configureApi(
     val sessions = SessionRepository(database, noticeHub, liveSessions)
     val users = UserRepository(database)
     val wallets = WalletRepository(database)
-    val inventories = InventoryRepository(database, clock)
+    val farms = FarmRepository(database, clock, harvest, shinyCatalog)
+    val mines = MineRepository(database, clock, random, shinyCatalog)
+    val inventories = InventoryRepository(database, clock, shinyCatalog, farms::collectByItself)
     val heldItems = HeldItemRepository(database)
     val admins = AdminRepository(database, clock, noticeHub)
-    val prices = PriceRepository(database, clock, noticeHub)
+    val prices = PriceRepository(database, clock, noticeHub, shinyCatalog)
     val zones = BattleZones.load()
     val gyms = GymLeagues.load()
     val tournament = Tournament.load()
-    val battles = BattleRepository(database, zones, gyms, tournament, random, clock)
+    val battles = BattleRepository(database, zones, gyms, tournament, random, clock, shinyCatalog)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -203,15 +205,16 @@ fun Application.configureApi(
     )
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database), sessions, wallets, prices)
+        val captures = CaptureRepository(database, shinyCatalog, random, farms::collectByItself)
+        captureRoutes(captures, sessions, wallets, prices)
         savedTeamRoutes(SavedTeamRepository(database), shinyCatalog, sessions)
         linkCableRoutes(LinkCableRepository(database), sessions)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
+        encounterRoutes(EncounterRepository(database, clock, random, shinyCatalog), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
         dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
-        farmRoutes(FarmRepository(database, clock, harvest), sessions)
+        farmRoutes(farms, sessions)
         daycareRoutes(DaycareRepository(database, random, daycareSlots), sessions)
-        mineRoutes(MineRepository(database, clock), sessions, prices)
+        mineRoutes(mines, sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
         reputationRoutes(
             ReputationRepository(database),
@@ -221,19 +224,23 @@ fun Application.configureApi(
             prices,
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
-        zoneRoutes(ZoneRepository(database, zones), zones, sessions)
+        zoneRoutes(ZoneRepository(database, zones, shinyCatalog, clock), zones, sessions)
         gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
         tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions)
-        shinyShopRoutes(ShinyShopRepository(database, clock), shinyCatalog, sessions)
+        val shinyShop = ShinyShopRepository(database, clock) { userId, upgradeId, grant ->
+            farms.aroundPurchase(userId, upgradeId) { mines.aroundPurchase(userId, upgradeId, grant) }
+        }
+        shinyShopRoutes(shinyShop, shinyCatalog, sessions)
         heldItemRoutes(heldItems, sessions)
         globalItemRoutes(heldItems, sessions)
         shopRoutes(inventories, sessions, prices, clock)
         priceRoutes(prices, sessions, clock)
-        workshopRoutes(WorkshopRepository(database), sessions)
+        val workshops = WorkshopRepository(database, shinyCatalog, random, farms::collectByItself)
+        workshopRoutes(workshops, sessions)
         effectRoutes(SeenEffectRepository(database), sessions)
         adminRoutes(users, sessions, AdminAccess(admins, heldItems, LoginLimiter(clock), clock))
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)

@@ -8,7 +8,12 @@ export type Capture = {
   /** National Pokédex number */
   pokemonId: number;
   quantity: number;
+  /** What releasing gave, with the recycling */
+  recycled?: Recycled;
 };
+
+/** The materials given for the released Pokémon, and how many gave none for lack of room */
+export type Recycled = { materials: { itemId: string; quantity: number }[]; lost: number };
 
 /** The wild Pokémon the server made for the story mode; the answer of `POST /api/encounters` */
 export type Encounter = {
@@ -69,8 +74,10 @@ export type PokemonCopy = {
   /** A protected copy cannot be released until the protection is taken off */
   protected: boolean;
   shiny?: boolean;
-  /** Working in the farm, so it cannot be released or moved; only accounts have it */
+  /** Working in the farm or left at the daycare, so it cannot be released or moved; only accounts have it */
   working?: boolean;
+  /** It is working because it is at the daycare, not on the farm */
+  atDaycare?: boolean;
   /** In a trade or a gift a friend has not answered: as a protected one, and it cannot be used */
   reserved?: boolean;
   level: number;
@@ -108,4 +115,6 @@ export type CopyList = {
   boxSize: number;
   /** How many boxes there are */
   boxes: number;
+  /** What releasing gave, with the recycling */
+  recycled?: Recycled;
 };

@@ -6,6 +6,7 @@
       [heading]="heading() | translate"
       [subtitle]="subtitle()"
       [phoneSubtitle]="phoneSubtitle()"
+      [phoneHighlight]="phone && !!chainTag()"
       [scene]="scene()"
       [phone]="phone"
       [backLink]="exitLink"
@@ -14,6 +15,15 @@
       [label]="'battle.heading' | translate"
     >
       <!-- Each block has a single node, or it would not reach its place in the header -->
+      @if (!phone && chainTag(); as text) {
+        <span
+          frameEnd
+          class="pg-tag pg-gold !text-[15px] [padding:5px_14px]"
+          role="status"
+          data-chain
+          >{{ text }}</span
+        >
+      }
       @if (phone) {
         <app-speed-selector frameEnd [class.hidden]="!!caught() || crowned()" />
       } @else if (!wild) {
@@ -42,6 +52,10 @@
       }
 
       <div frameScene class="contents">
+        <app-tier-pill
+          class="absolute left-2.5 top-2.5 z-[31] md:left-3.5 md:top-3.5"
+          [boost]="director.result()?.boost"
+        />
         @if (view(); as view) {
           <app-battle-scene
             [player]="view.player"
@@ -131,11 +145,14 @@
       } @else if (view(); as view) {
         @if (director.stats(); as stats) {
           <app-stats-card [stats]="stats" [phone]="phone" />
+        } @else if (director.teamExperience(); as rows) {
+          <app-team-experience [rows]="rows" [phone]="phone" />
         } @else if (director.result(); as result) {
           @if (!director.evolution() && result.wild) {
             <app-wild-result
               [result]="result"
               [wild]="result.wild"
+              [chain]="store.battle()?.chain ?? null"
               [exitLink]="exitLink"
               [ready]="director.menu() === 'over'"
               [phone]="phone"
@@ -156,6 +173,7 @@
             <app-tournament-result
               [match]="match"
               [reputation]="result.reputation"
+              [boost]="result.boost"
               [ready]="director.menu() === 'over'"
               [phone]="phone"
             />
@@ -177,7 +195,11 @@
             />
           }
         }
-        @if (!director.stats() && (!director.result() || director.evolution())) {
+        @if (
+          !director.stats() &&
+          !director.teamExperience() &&
+          (!director.result() || director.evolution())
+        ) {
           <app-battle-say
             [message]="director.message()"
             [hint]="director.hint()"

@@ -9,9 +9,10 @@ import dev.pokegame.gyms.beatenLeaders
 import dev.pokegame.items.ChosenRare
 import dev.pokegame.items.giveMissingRare
 import dev.pokegame.items.hasEveryRare
+import dev.pokegame.reputation.battleBoost
+import dev.pokegame.reputation.battleStreakOf
+import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.users.Users
-import java.time.Instant
-import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -25,6 +26,8 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Instant
+import kotlin.random.Random
 
 private object TournamentRuns : Table("tournament_runs") {
     val userId = long("user_id")
@@ -141,7 +144,11 @@ class TournamentRepository(
             TournamentStanding(
                 Users.select(Users.username).where { Users.id eq userId }.single()[Users.username],
                 gyms[GymDifficulty.NORMAL].medals(beatenLeaders(userId, GymDifficulty.NORMAL)).size,
-                tournament.rewards.win.reputation(first = timesWon(userId) == 0),
+                // What winning it now would give, with the streak against trainers
+                earnedReputation(
+                    tournament.rewards.win.reputation(first = timesWon(userId) == 0),
+                    battleBoost(battleStreakOf(userId)),
+                ),
                 hasEveryRare(userId),
                 tournamentRunOf(userId),
                 battleWaits(userId, BattleMode.TOURNAMENT, GymDifficulty.NORMAL),

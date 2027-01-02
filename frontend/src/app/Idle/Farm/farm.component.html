@@ -21,7 +21,9 @@
     } @else {
       <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div class="min-w-0">
-          <p class="pg-mut m-0">{{ 'farm.treesHint' | translate }}</p>
+          <p class="pg-mut m-0">
+            {{ (farm.autoHarvest() ? 'farm.autoHint' : 'farm.treesHint') | translate }}
+          </p>
         </div>
         <button
           type="button"
@@ -107,11 +109,16 @@
             {{ 'farm.timePerApricorn' | translate }}
             <b class="tabular-nums">{{ 'farm.minutes' | translate: { count: minutes() } }}</b>
             @if (savedMinutes() > 0) {
-              <span class="pg-mut tabular-nums"> ({{ baseMinutes }} − {{ savedMinutes() }})</span>
+              <span class="pg-mut tabular-nums"> ({{ baseMinutes() }} − {{ savedMinutes() }})</span>
             }
           </p>
         </div>
-        <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-5">
+        <!-- With room for more workers, two rows of four -->
+        <ul
+          class="m-0 grid list-none grid-cols-2 gap-3 p-0"
+          [class.md:grid-cols-5]="farm.maxWorkers() <= 5"
+          [class.md:grid-cols-4]="farm.maxWorkers() > 5"
+        >
           @for (worker of workers(); track worker.copyId) {
             <li class="relative flex" [attr.data-worker]="worker.copyId">
               <div class="pg-slot w-full !p-2">

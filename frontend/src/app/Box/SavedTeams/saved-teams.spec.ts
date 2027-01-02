@@ -171,6 +171,16 @@ describe('SavedTeamsComponent', () => {
     await reply('POST', `${SAVED_TEAMS_URL}/2/use`, savedTeams());
   });
 
+  it('tells one at the Daycare apart from one at the Farm', async () => {
+    const answer = savedTeams();
+    answer.teams[2].members[2] = { ...answer.teams[2].members[2], state: 'daycare' };
+    const { row, foot } = await setup(answer);
+
+    await row(2, '[data-use]');
+
+    expect(foot()).toContain('Snorlax is at the Farm and Ivysaur is at the Daycare.');
+  });
+
   it('changes nothing when none of them is available', async () => {
     const answer = savedTeams();
     answer.teams[1].members.forEach((member) => (member.state = 'gone'));

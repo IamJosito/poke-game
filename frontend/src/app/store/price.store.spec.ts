@@ -1,3 +1,5 @@
+import { SessionStorageService } from '../services/session-storage.service';
+import { ASH_SESSION, storeSession } from '../testing/session';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
@@ -77,5 +79,29 @@ describe('PriceStore', () => {
 
     http.expectNone(PRICES_URL);
     expect(store.changed()).toMatchSnapshot();
+  });
+
+  it('takes off what the upgrades of the account lower, rounded once for each unit', async () => {
+    storeSession(ASH_SESSION);
+    const { store, http } = setup();
+    const cart = TestBed.inject(CartStore);
+    cart.add('ball', 'luxury-ball', 3);
+
+    void store.load();
+    http.expectOne(PRICES_URL).flush({ ...luxury(205), shopPercent: 90, trainingPercent: 50 });
+    await settle();
+
+    expect(store.priceOf('ball', 'luxury-ball')).toBe(185);
+    expect(cart.total()).toBe(555);
+    expect(store.priceOf('ball', 'poke-ball')).toBe(180);
+    expect(store.priceOf('ball', 'master-ball')).toBeNull();
+    expect(store.trainingPrice('point')).toBe(3);
+    expect(store.trainingPrice('move')).toBe(125);
+
+    // Another session has its own discounts
+    TestBed.inject(SessionStorageService).clear();
+    expect(store.priceOf('ball', 'poke-ball')).toBe(200);
+    expect(store.trainingPrice('point')).toBe(5);
+    localStorage.clear();
   });
 });

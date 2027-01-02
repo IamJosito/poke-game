@@ -15,6 +15,7 @@ import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { ResultView } from './battle-view';
+import { BoostTagComponent } from '../shared/Reputation/Tiers/boost-tag';
 
 /** What a battle gave and how to go on, in the block under the scene */
 @Component({
@@ -22,7 +23,14 @@ import { ResultView } from './battle-view';
   templateUrl: './result-card.html',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BoldTextComponent, HeldItemIconComponent, TranslatePipe, RouterLink, PgIconComponent],
+  imports: [
+    BoldTextComponent,
+    HeldItemIconComponent,
+    TranslatePipe,
+    RouterLink,
+    PgIconComponent,
+    BoostTagComponent,
+  ],
   host: { class: 'pg-out', role: 'status', 'data-bt': 'card', '[class.pg-tight]': 'tight()' },
 })
 export class ResultCardComponent {

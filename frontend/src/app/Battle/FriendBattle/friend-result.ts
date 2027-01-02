@@ -12,6 +12,7 @@ import { BattleGains } from '../../models/friend-battle.model';
 import { LanguageService } from '../../services/language.service';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { BoostTagComponent } from '../../shared/Reputation/Tiers/boost-tag';
 
 /**
  * Who has won a battle against a friend and what it gave, in the block under the scene, which is as
@@ -56,9 +57,10 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
           [style.padding]="padding()"
           [attr.data-gain]="cell.key"
         >
-          <span class="pg-mut min-w-0 truncate text-[13px]" [class.block]="!rows()">{{
-            cell.label | translate: { name: friend() }
-          }}</span>
+          <span class="pg-mut min-w-0 truncate text-[13px]" [class.block]="!rows()"
+            >{{ cell.label | translate: { name: friend() }
+            }}<app-boost-tag [boost]="cell.key === 'reputation' ? gains().reputationBoost : null"
+          /></span>
           <b
             class="shrink-0 tabular-nums"
             [class.block]="!rows()"
@@ -84,7 +86,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PgIconComponent, TranslatePipe],
+  imports: [PgIconComponent, TranslatePipe, BoostTagComponent],
   host: { class: 'pg-out', role: 'status', 'data-bt': 'card' },
 })
 export class FriendResultComponent {

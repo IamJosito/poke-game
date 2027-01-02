@@ -72,9 +72,11 @@ import { SpeciesNames } from './trade-names';
               <small class="whitespace-nowrap tabular-nums">{{
                 locked
                   ? ('friends.locked' | translate)
-                  : copy.working
-                    ? ('friends.working' | translate)
-                    : ('friends.level' | translate: { level: copy.level })
+                  : copy.atDaycare
+                    ? ('friends.atDaycare' | translate)
+                    : copy.working
+                      ? ('friends.working' | translate)
+                      : ('friends.level' | translate: { level: copy.level })
               }}</small>
               @if (copy.shiny) {
                 <span class="pg-tr" aria-hidden="true">✦</span>

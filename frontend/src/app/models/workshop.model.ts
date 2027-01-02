@@ -13,4 +13,11 @@ export type Workshop = {
 export type GridSlot = { itemId: string; quantity: number };
 
 /** What crafting made: [units] balls in [crafts] crafts, [total] of them now */
-export type Crafted = { ballId: string; crafts: number; units: number; total: number };
+export type Crafted = {
+  ballId: string;
+  crafts: number;
+  units: number;
+  total: number;
+  /** How many of the crafts spent no materials, with the master workshop */
+  free?: number;
+};

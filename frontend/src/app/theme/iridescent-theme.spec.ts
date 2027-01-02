@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 
-/** The tokens of a theme, or those of `:root` */
-function tokens(styles: string, selector: string): Map<string, string> {
-  const start = styles.indexOf(`${selector} {`);
+/** The tokens of the top-level block that opens with `selector` */
+function tokens(styles: string, selector: RegExp): Map<string, string> {
+  const start = styles.search(selector);
+  if (start < 0) {
+    throw new Error(`No block matching ${selector} in _pokegame.scss`);
+  }
   const block = styles.slice(start, styles.indexOf('}', start));
   return new Map(
     [...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]),
@@ -25,13 +28,14 @@ function contrast(a: string, b: string): number {
 
 describe('iridescent theme', () => {
   const styles = readFileSync('src/_pokegame.scss', 'utf8');
-  const root = tokens(styles, ':root');
-  const theme = tokens(styles, "[data-theme='iridescent']");
+  // Kanto's colours are the default ones, so its block is also the `:root` one
+  const root = tokens(styles, /^:root,\s*\[data-theme='kanto'\]\s*\{/m);
+  const theme = tokens(styles, /^\[data-theme='iridescent'\]\s*\{/m);
   const token = (name: string) => theme.get(name) ?? root.get(name)!;
 
   it('defines every token the other themes define, and no other', () => {
     expect([...theme.keys()].sort()).toEqual(
-      [...tokens(styles, "[data-theme='lavender']").keys()].sort(),
+      [...tokens(styles, /^\[data-theme='lavender'\]\s*\{/m).keys()].sort(),
     );
   });
 

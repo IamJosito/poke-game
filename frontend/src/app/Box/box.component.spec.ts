@@ -1,3 +1,4 @@
+import { ToastService } from '../shared/Toast/toast.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
@@ -905,6 +906,33 @@ describe('BoxComponent', () => {
       await vi.waitFor(async () => {
         await fixture.whenStable();
         expect(filled()).toEqual([0, 1]);
+      });
+    });
+
+    it('says what the recycling gave for the released ones, and what did not fit', async () => {
+      const context = setup();
+      const { fixture, http, load, click } = context;
+      await load();
+
+      await drag(context, 7, trash(context.element));
+      await click('Release');
+      http.expectOne(`${COPIES_URL}/release`).flush({
+        copies: [COPIES[0], COPIES[1], COPIES[3]],
+        boxSize: 30,
+        boxes: 40,
+        recycled: { materials: [{ itemId: 'red-apricorn', quantity: 2 }], lost: 1 },
+      });
+
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(
+          TestBed.inject(ToastService)
+            .toasts()
+            .map(({ ok, message }) => [ok, message]),
+        ).toEqual([
+          [true, 'Recycling: 2 × Red Apricorn'],
+          [false, 'Inventory full: 1 without material'],
+        ]);
       });
     });
 

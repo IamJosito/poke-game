@@ -1,5 +1,7 @@
 package dev.pokegame.prices
 
+import kotlinx.serialization.EncodeDefault
+import dev.pokegame.sessions.sessionToken
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireAdmin
@@ -17,8 +19,16 @@ import java.time.Clock
 @Serializable
 data class ChangedPrice(val kind: PriceKind, val id: String, val price: Long)
 
+/**
+ * The changed prices and, for a user with the upgrades of the shiny token shop that make them cheaper, what they pay
+ * of each price of the shop and of the training zone, in percent.
+ */
 @Serializable
-data class PricesResponse(val prices: List<ChangedPrice>)
+data class PricesResponse(
+    val prices: List<ChangedPrice>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val shopPercent: Int = 100,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val trainingPercent: Int = 100,
+)
 
 /** An item with what it costs now and what it is sold back for; null when it is not. */
 @Serializable
@@ -36,7 +46,9 @@ private fun PriceList.itemPrice(key: PriceKey) = ItemPrice(key.kind, key.id, buy
 fun Route.priceRoutes(prices: PriceRepository, sessions: SessionRepository, clock: Clock) {
     get("/api/prices") {
         val changed = prices.current().changedBuys().map { (key, price) -> ChangedPrice(key.kind, key.id, price) }
-        call.respond(PricesResponse(changed))
+        val userId = call.sessionToken()?.let { sessions.findUserId(it) }
+        val (shopPercent, trainingPercent) = userId?.let { prices.percentsOf(it) } ?: (100 to 100)
+        call.respond(PricesResponse(changed, shopPercent, trainingPercent))
     }
 
     route("/api/admin/prices") {

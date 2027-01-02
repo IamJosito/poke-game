@@ -1,5 +1,6 @@
 package dev.pokegame.idle
 
+import dev.pokegame.prices.percentOf
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import dev.pokegame.prices.PriceList
@@ -64,15 +65,15 @@ data class ExpeditionResponse(val mine: MineResponse, val result: ExpeditionResu
 
 private fun MineState.toResponse(prices: PriceList) = MineResponse(
     energy,
-    Mine.MAX_ENERGY,
+    rules.maxEnergy,
     Mine.COST,
     Mine.REGEN,
     secondsToNext,
-    Mine.REGEN_PERIOD.seconds.toInt(),
+    rules.regenPeriod.seconds.toInt(),
     Mine.PICKAXES.mapIndexed { index, pickaxe ->
         PickaxeResponse(
             pickaxe.id,
-            prices.pickaxe(pickaxe),
+            percentOf(prices.pickaxe(pickaxe), shopPercent),
             pickaxe.materials.map { MaterialCostResponse(it.key, it.value) },
             index <= level,
         )

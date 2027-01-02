@@ -216,6 +216,8 @@
     "teamFull": "El equipo ya tiene 6 Pokémon: arrastra este encima de uno para cambiarlos",
     "reserved": "Espera la respuesta de un amigo o está combatiendo",
     "copyLabelReserved": "{name}, N.º {number}, hueco {slot}, reservado para un amigo",
+    "recycled": "Reciclaje: {materials}",
+    "recycleFull": "Inventario lleno: {count} sin material",
     "atDaycare": "En la Guardería",
     "copyLabelAtDaycare": "{name}, número {number}, hueco {slot}, en la Guardería",
     "releaseAtDaycare": "Recógelo de la Guardería para liberarlo",
@@ -1737,6 +1739,7 @@
     "pickHint": "Lo que pones en la mesa no se gasta hasta fabricar. Cada toque añade una unidad.",
     "pickNamed": "Añadir {name}, quedan {count}",
     "tabs": "Secciones del Taller",
+    "craftedFree": "{message}. Crafteos gratis: {count}",
     "onlyOnce": "Solo se fabrica una vez",
     "owned": "Ya lo tienes"
   },
@@ -1797,6 +1800,7 @@
     "toBag": "Ir a la Mochila",
     "keepCollecting": "Seguir recolectando",
     "copyReserved": "{name}, rareza {rarity}, reservado para un amigo",
+    "autoHint": "Los árboles listos se recogen solos. Si no caben sus bonguris, esperan en el árbol.",
     "copyAtDaycare": "{name}, rareza {rarity}, está en la Guardería"
   },
   "farmColors": {
@@ -1847,7 +1851,10 @@
     "overCleared": "Esto es lo que te llevas a la Mochila.",
     "nothing": "No has desenterrado ningún mineral entero.",
     "toBag": "Ir a la Mochila",
-    "backToMine": "Volver a la mina"
+    "backToMine": "Volver a la mina",
+    "detector": "Detector de minerales: hay uno bajo la casilla marcada",
+    "detectorShort": "Detector: mineral marcado",
+    "detected": "Aquí hay un mineral"
   },
   "pickaxes": {
     "wood": "Pico de madera",

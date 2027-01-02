@@ -65,6 +65,20 @@
         ></button>
       }
     </div>
+    @if (detected(); as mark) {
+      <span
+        class="pg-detected"
+        role="img"
+        [attr.aria-label]="'mine.detected' | translate"
+        [style.left.%]="mark.left"
+        [style.top.%]="mark.top"
+        [style.width.%]="mark.width"
+        [style.height.%]="mark.height"
+        data-detected
+      >
+        <app-pg-icon name="target" [size]="22" />
+      </span>
+    }
     <!-- A new drawing with each blow, so the swing plays again -->
     @for (blow of strike() ? [strike()!] : []; track blow.id) {
       <span

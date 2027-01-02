@@ -92,6 +92,7 @@ export const PG_ICONS = {
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],
   trade: [{ path: 'M4 8h14l-3-3M20 16H6l3 3' }],
+  target: [{ circle: [12, 12, 9] }, { circle: [12, 12, 4] }, { path: 'M12 12l6-6' }],
   gift: [
     { rect: [3, 9, 18, 12, 1] },
     { path: 'M3 13h18M12 9v12M12 9C10 5 6 5 6 7.500S10 9 12 9zM12 9c2-4 6-4 6-1.500S14 9 12 9z' },

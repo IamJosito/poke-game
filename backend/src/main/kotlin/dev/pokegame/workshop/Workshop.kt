@@ -1,5 +1,6 @@
 package dev.pokegame.workshop
 
+import kotlin.random.Random
 import dev.pokegame.wallet.Limits
 import kotlinx.serialization.Serializable
 
@@ -19,6 +20,8 @@ sealed interface CraftResult {
         val units: Int,
         val total: Int,
         val items: Map<String, Int>,
+        /** How many of the [crafts] spent nothing */
+        val free: Int = 0,
     ) : CraftResult
 
     data class Invalid(val reason: String) : CraftResult
@@ -38,14 +41,17 @@ object Workshop {
 
     /**
      * Crafts what [grid] makes, as many times as its slot with the fewest units allows, spending one
-     * unit of each used slot per craft; what is not a ball, once, and only when it is not [owned].
-     * Recipes are not mirrored.
+     * unit of each used slot per craft; what is not a ball, once, and only when it is not [owned]. Each craft spends
+     * nothing [freePercent] times out of 100, though the materials of all of them have to be there. Recipes are not
+     * mirrored.
      */
     fun craft(
         items: Map<String, Int>,
         unlocked: Collection<String>,
         grid: List<GridSlot?>,
         owned: Collection<String> = emptySet(),
+        freePercent: Int = 0,
+        random: Random = Random.Default,
     ): CraftResult {
         validate(grid)?.let { return CraftResult.Invalid(it) }
         val shape = grid.map { it?.itemId }
@@ -72,10 +78,11 @@ object Workshop {
             return CraftResult.ItemLimit(before, max)
         }
 
+        val free = if (freePercent > 0) (1..crafts).count { random.nextInt(100) < freePercent } else 0
         val spent = used.groupingBy { it.itemId }.eachCount()
-            .mapValues { (id, slots) -> items.getValue(id) - slots * crafts }
+            .mapValues { (id, slots) -> items.getValue(id) - slots * (crafts - free) }
         val changed = if (ball != null) spent + (recipe.item to before + units) else spent
-        return CraftResult.Crafted(recipe.item, crafts, units, before + units, changed)
+        return CraftResult.Crafted(recipe.item, crafts, units, before + units, changed, free)
     }
 
     private fun validate(grid: List<GridSlot?>): String? = when {

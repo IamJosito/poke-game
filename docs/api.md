@@ -104,6 +104,18 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
 
+The upgrades bought change these answers (their extra fields are only there with the upgrade):
+
+- **Farm:** `maxWorkers` grows, and `fasterPercent` and `autoHarvest` are told. With the automatic harvest the ready
+  trees are collected whenever the farm, the Workshop or the bag are read or spent; there are no background jobs.
+- **Mine:** `maxEnergy`, `refillSeconds` and the margin of hits of a new expedition change, and `expedition.detected`
+  is a cell with a mineral under it.
+- **Workshop:** `POST /workshop/craft` answers `free`, the crafts that spent nothing.
+- **Releasing** (`DELETE /captures/copies/{id}`, `POST /captures/copies/release`) answers `recycled`: `materials`
+  given and how many were `lost` for lack of room.
+- **Prices:** `GET /prices` with a session answers `shopPercent` and `trainingPercent`, what the account pays of each
+  price. Each unit is rounded once, halves up; the shop, the pickaxes and the training charge the same.
+
 ### Reputation multiplier
 
 The reputation earned is multiplied by a streak: ×1.5 from 0, ×2 from 3, ×2.5 from 6, ×3 from 10 and ×4 from 20. It is

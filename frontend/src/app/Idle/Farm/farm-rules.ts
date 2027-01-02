@@ -15,6 +15,11 @@ export function speciesRarity(pokemonId: number): Rarity {
   return rarityOf(pokemonId, captureRateOf(pokemonId) ?? 255);
 }
 
+/** What those minutes are when the trees grow `percent` faster */
+export function faster(minutes: number, percent: number): number {
+  return roundMinutes((minutes * 100) / (100 + percent));
+}
+
 /** At most one decimal, without it for whole numbers */
 export function roundMinutes(minutes: number): number {
   return Math.round(minutes * 10) / 10;

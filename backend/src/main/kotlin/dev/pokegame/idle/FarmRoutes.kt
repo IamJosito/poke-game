@@ -1,5 +1,6 @@
 package dev.pokegame.idle
 
+import kotlinx.serialization.EncodeDefault
 import dev.pokegame.ErrorResponse
 import dev.pokegame.captures.MAX_COPIES
 import dev.pokegame.sessions.SessionRepository
@@ -26,6 +27,8 @@ data class FarmResponse(
     val workers: List<FarmWorkerResponse>,
     val secondsPerTree: Int,
     val maxWorkers: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val autoHarvest: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val fasterPercent: Int = 0,
 )
 
 @Serializable
@@ -41,7 +44,9 @@ private fun FarmState.toResponse() = FarmResponse(
     trees.map { FarmTreeResponse(it.slot, it.itemId, it.secondsLeft) },
     workers.map { FarmWorkerResponse(it.copyId, it.pokemonId, it.shiny, it.rarity.name.lowercase()) },
     secondsPerTree,
-    Farm.MAX_WORKERS,
+    maxWorkers,
+    autoHarvest,
+    fasterPercent,
 )
 
 private fun CollectResult.Collected.toResponse() =
@@ -73,7 +78,7 @@ fun Route.farmRoutes(farms: FarmRepository, sessions: SessionRepository) {
                 HireResult.AlreadyWorking -> "That copy already works on the farm"
                 HireResult.InTeam -> "A Pokémon of the team cannot work on the farm"
                 HireResult.Reserved -> "That Pokémon waits for the answer of a friend"
-                HireResult.TooMany -> "The farm has room for ${Farm.MAX_WORKERS} workers"
+                is HireResult.TooMany -> "The farm has room for ${result.max} workers"
             }
             call.respond(HttpStatusCode.Conflict, ErrorResponse(error))
         }

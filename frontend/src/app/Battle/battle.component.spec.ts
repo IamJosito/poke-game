@@ -987,6 +987,96 @@ describe('BattleComponent', () => {
     expect(director.exp()).toBe(85);
   });
 
+  /** The panel of experience of the team, as it was each time it was put away */
+  function panels({ fixture, director, element }: Awaited<ReturnType<typeof started>>) {
+    const seen: string[][] = [];
+    const markup: string[] = [];
+    const set = director.teamExperience.set.bind(director.teamExperience);
+    director.teamExperience.set = (rows) => {
+      if (!rows && director.teamExperience()) {
+        fixture.detectChanges();
+        const panel = element.querySelector<HTMLElement>('app-team-experience')!;
+        seen.push(
+          [...panel.querySelectorAll('li')].map((row) =>
+            [...row.querySelectorAll('.tx-who b, .tx-who span, [data-gain]')]
+              .map((part) => part.textContent!.trim())
+              .join(' '),
+          ),
+        );
+        markup.push(snapshotHtml(panel));
+      }
+      set(rows);
+    };
+    return { seen, markup };
+  }
+
+  const gain = (index: number, amount: number, experience: number, level = 15) =>
+    ({ type: 'experience', index, amount, level, experience }) as const;
+
+  it('has no panel when only the one fighting gets experience', async () => {
+    const screen = await started();
+    const { seen } = panels(screen);
+
+    await screen.turn([gain(0, 5, 90)]);
+
+    expect(seen).toEqual([]);
+  });
+
+  it('shows the whole team after the one fighting, with the fainted ones', async () => {
+    const screen = await started();
+    const { seen, markup } = panels(screen);
+
+    await screen.turn([gain(0, 240, 90), gain(1, 120, 95, 14)]);
+
+    expect(seen).toEqual([
+      ['#4 Lv. 15 +240 EXP', '#25 Lv. 14 +120 EXP', 'Bulbasaur Lv. 13 Fainted'],
+    ]);
+    expect(markup).toMatchSnapshot();
+    expect(screen.director.teamExperience()).toBeNull();
+  });
+
+  it('says which one of the team is at the top level', async () => {
+    const battle = battleOf();
+    battle.player.members[2] = memberOf({ pokemonId: 1, level: 100, experienceToNext: 0 });
+    const screen = await started({}, battle);
+    const { seen } = panels(screen);
+    const after = battleOf({ version: 2 });
+    after.player.members[2] = battle.player.members[2];
+
+    await screen.turn([gain(0, 240, 90), gain(1, 120, 95, 14)], after);
+
+    expect(seen[0][2]).toBe('Bulbasaur Lv. 100 Max level');
+  });
+
+  it('tells the level of one on the bench once the panel has filled its bar', async () => {
+    const screen = await started();
+    const { seen } = panels(screen);
+    const after = battleOf({ version: 2 });
+    after.player.members[1] = { ...after.player.members[1], level: 15, experienceToNext: 90 };
+    const showStats = vi.spyOn(screen.director.stats, 'set');
+
+    await screen.turn(
+      [
+        gain(0, 5, 90),
+        gain(1, 120, 10),
+        { type: 'levelUp', index: 1, level: 15, before: statsOf(20), after: statsOf(23) },
+      ],
+      after,
+    );
+
+    expect(seen[0][1]).toBe('#25 Lv. 15 +120 EXP');
+    expect(showStats).toHaveBeenCalledWith(expect.objectContaining({ kind: 'level' }));
+  });
+
+  it('shows a panel for each rival beaten in the same turn', async () => {
+    const screen = await started();
+    const { seen } = panels(screen);
+
+    await screen.turn([gain(0, 5, 90), gain(1, 10, 20), gain(0, 6, 96), gain(1, 12, 32)]);
+
+    expect(seen.map((rows) => rows[1])).toEqual(['#25 Lv. 14 +10 EXP', '#25 Lv. 14 +12 EXP']);
+  });
+
   it('keeps the experience of one on the bench for when it comes out', async () => {
     const { turn, director } = await started();
     const after = battleOf({ version: 2 });

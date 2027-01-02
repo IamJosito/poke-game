@@ -79,6 +79,9 @@ import dev.pokegame.reputation.ReputationRewardRepository
 import dev.pokegame.reputation.RewardTable
 import dev.pokegame.reputation.reputationRoutes
 import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.ShinyShopRepository
+import dev.pokegame.shinyshop.shinyShopRoutes
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
 import dev.pokegame.keepalive.keepAlive
@@ -135,7 +138,7 @@ fun Application.module() {
  * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
  * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches and [random]
  * picks the wild Pokémon and decides what happens in battles. [liveOrigins] are the pages that can open
- * a live trade or battle, which waits as [liveTimes] says.
+ * a live trade or battle, which waits as [liveTimes] says. [shinyCatalog] is what the shiny token shop sells.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -148,6 +151,7 @@ fun Application.configureApi(
     random: Random = Random.Default,
     liveOrigins: Set<String> = LOCAL_ORIGINS,
     liveTimes: LiveTimes = LiveTimes(),
+    shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -213,6 +217,7 @@ fun Application.configureApi(
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions)
+        shinyShopRoutes(ShinyShopRepository(database, clock), shinyCatalog, sessions)
         heldItemRoutes(heldItems, sessions)
         globalItemRoutes(heldItems, sessions)
         shopRoutes(inventories, sessions, prices, clock)

@@ -8,9 +8,15 @@ import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import java.time.Duration
+import javax.sql.DataSource
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -78,6 +84,45 @@ class MineUpgradesTest {
     }
 
     @Test
+    fun `an expedition starts with the lantern holding more than 100`() = withApi(clock) { db ->
+        val ash = registerAndGetToken("ash")
+        chargeAboveHundred(ash, db)
+
+        val response = postJson("/api/idle/mine/expedition", """{"layout":"wide"}""", ash)
+
+        assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+        assertEquals(120, mine(ash).energy)
+    }
+
+    @Test
+    fun `a pickaxe is equipped with the lantern holding more than 100`() = withApi(clock) { db ->
+        val ash = registerAndGetToken("ash")
+        chargeAboveHundred(ash, db)
+
+        val response = client.put("/api/idle/mine/pickaxe") {
+            bearerAuth(ash)
+            contentType(ContentType.Application.Json)
+            setBody("""{"pickaxe":"wood"}""")
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+        assertEquals(125, mine(ash).energy)
+    }
+
+    @Test
+    fun `the energy drink is bought with the lantern holding more than 100 and keeps it`() = withApi(clock) { db ->
+        val ash = registerAndGetToken("ash")
+        chargeAboveHundred(ash, db)
+
+        buyUpgrade(ash, db, "energy-drink")
+
+        mine(ash).let {
+            assertEquals(125, it.energy)
+            assertEquals(300, it.refillSeconds)
+        }
+    }
+
+    @Test
     fun `the helmet gives five more hits of margin`() {
         val hits = listOf(Mine.SPARE_CLICKS, 10).map {
             Mine.board(Mine.PICKAXES[0], BoardLayout.WIDE, Random(7), it).maxClicks
@@ -126,6 +171,14 @@ class MineUpgradesTest {
         val board = assertNotNull(mine(ash).expedition)
         val cell = assertNotNull(board.detected)
         assertContains(board.minerals.flatMap(board::cellsOf), cell)
+    }
+
+    /** A full mine that buys the lantern and waits for one refill: 125 of energy. */
+    private suspend fun ApplicationTestBuilder.chargeAboveHundred(token: String, db: DataSource) {
+        mine(token)
+        clock.advance(Duration.ofHours(3))
+        buyUpgrade(token, db, "miner-lantern")
+        clock.advance(Duration.ofMinutes(10))
     }
 
     private suspend fun ApplicationTestBuilder.mine(token: String) =

@@ -87,7 +87,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V73__add_weekly_challenge.sql`; la V60 es del regalo diario, la V61, de la tienda de tokens shiny, y V63 a V67 y V69 a V72, de otros bloques de la 1.8.0). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V74__lift_mine_energy_limit.sql`; la V60 es del regalo diario, la V61, de la tienda de tokens shiny, y V63 a V67 y V69 a V72, de otros bloques de la 1.8.0). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

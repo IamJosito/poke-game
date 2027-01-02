@@ -41,9 +41,18 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `DELETE /battles/{id}`                            | Leave it                                  |
 | `GET /battles/rare` · `POST /battles/rare/choice` | Choose a rare item won in battle          |
 | `GET /battles/zones` · `POST /battles/zones/seen` | The battle zones and which are open       |
+| `PUT /battles/zones/{id}/lure`                    | Put a lure in a zone                      |
+| `GET /battles/zones/{id}/whistle`                 | The species the whistle can call there    |
 | `GET /gyms`                                       | Gym leaders, badges and rewards           |
 | `POST` · `DELETE /gyms/league`                    | Enter or leave the Elite Four             |
 | `GET` · `POST` · `DELETE /tournament`             | See, start or leave the random tournament |
+
+The upgrades of the shiny shop for the wild Pokémon are applied by the server. With the lure, `GET /battles/zones`
+also answers `lures` (the type of each zone that has one) and, with the old whistle, `whistlesLeft` (it is blown once a
+day, which changes at midnight in Spain). `PUT /battles/zones/{id}/lure` takes `type`; `POST /battles` takes
+`species`, with `mode: "wild"` and a `zone`, to blow the whistle. Without the upgrade they answer 409 `NOT_OWNED`; a
+type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`, and a second use in a day
+`WHISTLE_USED`. With the shiny chain, a wild battle answers `chain` (`pokemonId`, `length`, `percent`, `full`).
 
 ## Arcade and gathering
 

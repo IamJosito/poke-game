@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -116,7 +117,13 @@ describe('BattleComponent against a wild Pokémon', () => {
     };
   }
 
-  async function started({ phone = false, battle = wildBattle(), balls = 3 } = {}) {
+  async function started({
+    phone = false,
+    battle = wildBattle(),
+    balls = 3,
+    query = {} as Record<string, string>,
+    body = { mode: 'wild' } as object,
+  } = {}) {
     storeSession(ASH_SESSION);
     const animator = fakeAnimator();
     TestBed.configureTestingModule({
@@ -127,7 +134,7 @@ describe('BattleComponent against a wild Pokémon', () => {
         fakeImages({ cached: true }).provider,
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap({ mode: 'wild' }) } },
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ mode: 'wild', ...query }) } },
         },
         { provide: CaptureAnimator, useValue: animator },
         { provide: CALM_MOTION, useValue: () => true },
@@ -154,7 +161,7 @@ describe('BattleComponent against a wild Pokémon', () => {
       await settle(fixture);
     };
     const start = http.expectOne(BATTLES_URL);
-    expect(start.request.body).toEqual({ mode: 'wild' });
+    expect(start.request.body).toEqual(body);
     start.flush(battle);
     http.expectOne(ALL_POKEMON_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     http.expectOne(INVENTORY_URL).flush(
@@ -534,5 +541,76 @@ describe('BattleComponent against a wild Pokémon', () => {
     await settle(fixture);
 
     expect(find('app-leave-dialog')!.textContent).toContain('the wild Pokémon will get away');
+  });
+
+  const chain = { pokemonId: 2, length: 6, percent: 3, full: false };
+
+  it.each([
+    ['a wide screen', false, 'Ivysaur chain ×6 · +3% shiny'],
+    ['a phone', true, 'Chain ×6 · +3% shiny'],
+  ])('tells the shiny chain over the battle, on %s', async (_, phone, told) => {
+    const { element, find } = await started({ phone, battle: wildBattle({ chain }) });
+
+    const header = find('[data-testid="game-frame"] .pg-gh')!;
+    expect(header.textContent).toContain(told);
+    expect(find('[data-chain]') !== null).toBe(!phone);
+    expect(snapshotHtml(element.querySelector<HTMLElement>('.pg-gh')!)).toMatchSnapshot();
+  });
+
+  it.each([
+    ['a wide screen', false, 'Ivysaur chain ×10 · +5% shiny (max)'],
+    ['a phone', true, 'Chain ×10 · +5% shiny (max)'],
+  ])('says when the chain cannot add more, on %s', async (_, phone, told) => {
+    const full = { pokemonId: 2, length: 10, percent: 5, full: true };
+
+    const { find } = await started({ phone, battle: wildBattle({ chain: full }) });
+
+    expect(find('.pg-gh')!.textContent).toContain(told);
+  });
+
+  it.each([
+    ['a wide screen', false, 'Chain ×7'],
+    ['a phone', true, 'Shiny chain ×7'],
+  ])('tells what the chain adds once the wild one is caught, on %s', async (_, phone, label) => {
+    const { throwBall, answer, find } = await started({ phone, battle: wildBattle({ chain }) });
+
+    await answer(await throwBall(), {
+      events: [thrown(true, 3), { type: 'end', outcome: 'CAUGHT' }],
+      battle: wildBattle({
+        ...ENDED,
+        outcome: 'CAUGHT',
+        chain: { ...chain, length: 7, percent: 3.5 },
+      }),
+      wallet: WALLET,
+      caught: {
+        copy: copyOf({ pokemonId: 2 }),
+        quantity: 1,
+        reputationGained: 11,
+        heldItem: null,
+        earned: EARNED,
+      },
+    });
+
+    expect(find('[data-cell="chain"]')!.textContent).toContain(label);
+    expect(find('[data-cell="chain"]')!.textContent).toContain('+3.5%');
+    expect(find('[data-chain]')).toBeNull();
+    expect(snapshotHtml(find('app-wild-result')!)).toMatchSnapshot();
+  });
+
+  it('says nothing of a chain without the upgrade', async () => {
+    const { find } = await started();
+
+    expect(find('[data-chain]')).toBeNull();
+    expect(find('.pg-gh')!.textContent).not.toContain('shiny');
+  });
+
+  it('blows the whistle for the first battle only, and takes it out of the address', async () => {
+    const { http } = await started({
+      query: { zone: 'costa', species: '25' },
+      body: { mode: 'wild', zone: 'costa', species: 25 },
+    });
+
+    expect(TestBed.inject(Location).path()).toBe('/battle?mode=wild&zone=costa');
+    http.expectNone(BATTLES_URL);
   });
 });

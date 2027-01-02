@@ -11,9 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org). What is planned next 
 - Every Pokémon that fought the beaten rival gets experience
 - A free daily gift for every account
 - Rare Candy, one level per candy
-- Five saved teams per account, and the Link Cable for trade evolutions
-- Reputation multiplied by the streak, up to ×4
-- Farm, Mine and Workshop upgrades, a Camp for Boxed Pokémon, and the Iridescent theme and Sparkle throw
+- Shiny token shop upgrades: five saved teams, the Link Cable, the Camp, farm, mine and workshop upgrades, the Iridescent theme and card, and Sparkle
+- Reputation multiplied by the streak: up to ×4 in battles and ×5 in captures and the Arcade
 
 ## 1.7.0 - 2026-12-27
 

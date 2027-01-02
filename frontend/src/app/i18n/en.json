@@ -851,17 +851,16 @@
     "tokensTitle": "Shiny token shop",
     "tokensShop": "New shiny token shop: 37 permanent upgrades, bought with shiny tokens.",
     "tokensEarn": "Shiny tokens come from medals, the Champion title, every 100 species in the Pokédex, weekly missions, the Random Tournament and the weekly challenge.",
+    "tokensUpgrades": "Among them: saved teams (up to 5), the Link Cable, the Camp, farm, mine and workshop upgrades, the Iridescent theme and card, and Sparkle.",
     "daycareTitle": "Daycare",
     "daycareBreed": "Two Pokémon in the Daycare leave an egg. After some battles, it hatches a level 1 Pokémon.",
     "teamTitle": "Team items",
     "teamItems": "Exp. Share, Lucky Egg and Amulet Coin count for the whole team: turn them on in the Bag.",
     "teamExp": "Every Pokémon that fought the beaten rival gets experience.",
-    "teamStreak": "Reputation is multiplied by your streak, up to ×4.",
+    "teamStreak": "Reputation is multiplied by your streak: up to ×4 in battles and ×5 in captures and the Arcade.",
     "generalTitle": "And more",
     "generalGift": "A free daily gift every day, with a random item.",
-    "generalCandy": "Rare Candy raises a Pokémon by one level.",
-    "generalTeams": "Saved teams (up to 5) and the Link Cable for trade evolutions.",
-    "generalUpgrades": "Farm, Mine and Workshop upgrades, a Camp for Boxed Pokémon, and the Iridescent style and Sparkle throw."
+    "generalCandy": "Rare Candy raises a Pokémon by one level."
   },
   "release161": {
     "date": "December 26, 2026",

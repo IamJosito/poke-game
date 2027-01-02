@@ -14,7 +14,7 @@ export const RELEASES: Release[] = [
     sections: [
       {
         titleKey: 'release180.tokensTitle',
-        itemKeys: ['release180.tokensShop', 'release180.tokensEarn'],
+        itemKeys: ['release180.tokensShop', 'release180.tokensEarn', 'release180.tokensUpgrades'],
       },
       {
         titleKey: 'release180.daycareTitle',
@@ -26,12 +26,7 @@ export const RELEASES: Release[] = [
       },
       {
         titleKey: 'release180.generalTitle',
-        itemKeys: [
-          'release180.generalGift',
-          'release180.generalCandy',
-          'release180.generalTeams',
-          'release180.generalUpgrades',
-        ],
+        itemKeys: ['release180.generalGift', 'release180.generalCandy'],
       },
     ],
   },

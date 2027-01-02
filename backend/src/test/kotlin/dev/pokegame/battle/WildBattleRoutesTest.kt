@@ -191,7 +191,7 @@ class WildBattleRoutesTest {
         withApi { database ->
             val (ash, first) = ready(database, balls = 9, ball = "master-ball")
             // Neither the Amulet Coin, nor the coins and the Happy Hour of its moves, nor the streak count
-            database.run("UPDATE pokemon_copies SET held_item = 'amulet-coin'")
+            database.run("INSERT INTO held_items (user_id, item_id) SELECT id, 'amulet-coin' FROM users")
             database.run("INSERT INTO reputation (user_id, battle_streak) SELECT id, 9 FROM users ON CONFLICT (user_id) DO UPDATE SET battle_streak = 9")
             suspend fun caught(battle: JsonObject): JsonObject {
                 database.rig { state ->

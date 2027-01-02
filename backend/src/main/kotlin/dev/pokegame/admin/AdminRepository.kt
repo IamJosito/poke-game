@@ -19,6 +19,7 @@ import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
 import dev.pokegame.shinyshop.forgetShinyUpgrades
 import dev.pokegame.tokens.forgetShinyTokens
+import dev.pokegame.shinyshop.forgetWildUpgrades
 import dev.pokegame.starter.forgetStarter
 import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.database.InstantColumnType
@@ -450,7 +451,7 @@ class AdminRepository(
 
     /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
-     * the cosmetics bought and worn, the upgrades of the shiny shop, its weekly challenge, the unlocked recipes, the mine and the money, and
+     * the cosmetics bought and worn, the upgrades of the shiny shop and what they remember, its weekly challenge, the unlocked recipes, the mine and the money, and
      * turns "always shiny" off. The starter is asked for again. The trades and gifts waiting are cancelled, those of friends too. The Arcade ranking, the first capture bonuses already paid, the effects seen, the language and the
      * starter pack stay.
      */
@@ -466,6 +467,7 @@ class AdminRepository(
             forgetShinyUpgrades(target.id)
             forgetShinyTokens(target.id)
             forgetWeeklyChallenge(target.id)
+            forgetWildUpgrades(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

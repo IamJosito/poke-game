@@ -2416,7 +2416,14 @@
     "tryAgain": "Reintentar",
     "levelFromTo": "¡Nivel {from} → {level}!",
     "levelUpFrom": "¡{name} ha subido del nivel {from} al {level}!",
-    "statsUpCapped": "en este combate sigue a nivel {level}"
+    "statsUpCapped": "en este combate sigue a nivel {level}",
+    "chain": "Cadena {name} ×{count} · +{percent} % shiny",
+    "chainFull": "Cadena {name} ×{count} · +{percent} % shiny (máximo)",
+    "chainShort": "Cadena ×{count} · +{percent} % shiny",
+    "chainFullShort": "Cadena ×{count} · +{percent} % shiny (máx.)",
+    "chainCell": "Cadena ×{count}",
+    "chainCellLong": "Cadena shiny ×{count}",
+    "chainValue": "+{percent} %"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -3402,7 +3409,25 @@
     "fight": "Combatir",
     "locked": "Bloqueada",
     "opened": "¡Zona abierta: {name}!",
-    "openedLevels": "Salvajes y entrenadores de nivel {min} a {max}."
+    "openedLevels": "Salvajes y entrenadores de nivel {min} a {max}.",
+    "lure": "Señuelo",
+    "lureHint": "Un tipo más sale el doble",
+    "lureSet": "{type} sale el doble aquí",
+    "lureChoose": "Elegir tipo",
+    "lureChange": "Cambiar",
+    "lureIntro": "Elige un tipo más que salga el doble {zone}. Puedes cambiarlo cuando quieras.",
+    "lureTaken": "Ya sale el doble",
+    "lurePut": "Poner señuelo",
+    "lureFailed": "No se pudo poner el señuelo. Inténtalo de nuevo.",
+    "whistle": "Silbato antiguo",
+    "whistleHint": "Elige especie, 1 al día",
+    "whistleUsedHint": "Vuelve mañana",
+    "whistleUse": "Usar",
+    "whistleUsed": "Usado",
+    "whistleIntro": "Elige una especie de tu Pokédex y saldrá {zone}. Sin legendarios. Un uso al día.",
+    "whistleSearch": "Buscar en tu Pokédex",
+    "whistleGo": "Usar y buscar",
+    "whistleNone": "Ninguna especie coincide"
   },
   "zoneDifficulties": {
     "EASY": "Fácil",
@@ -3772,6 +3797,16 @@
     "sentOut": "{trainer} sacó a {name}.",
     "withdraws": "{trainer} retira a {name}.",
     "beaten": "¡Has derrotado a {trainer}!"
+  },
+  "zoneIn": {
+    "pradera": "en la Pradera",
+    "bosque": "en el Bosque",
+    "costa": "en la Costa",
+    "cueva": "en la Cueva",
+    "ruinas": "en las Ruinas",
+    "nieve": "en el Monte nevado",
+    "volcan": "en el Volcán",
+    "dragon": "en la Cima del dragón"
   },
   "dailyGift": {
     "title": "Regalo diario",

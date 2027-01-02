@@ -43,6 +43,8 @@ import { WalletStore } from './wallet.store';
 export type BattleError =
   | 'noTeam'
   | 'zoneClosed'
+  /** The whistle could not call the species asked for */
+  | 'noWhistle'
   | 'noZone'
   | 'medalClosed'
   | 'hardClosed'
@@ -88,6 +90,9 @@ const initialState: BattleState = {
 const CODES: Partial<Record<string, BattleError>> = {
   NO_TEAM: 'noTeam',
   ZONE_CLOSED: 'zoneClosed',
+  NOT_OWNED: 'noWhistle',
+  WHISTLE_USED: 'noWhistle',
+  BAD_SPECIES: 'noWhistle',
   NO_ZONE: 'noZone',
   MEDAL_CLOSED: 'medalClosed',
   HARD_CLOSED: 'hardClosed',
@@ -218,9 +223,13 @@ export const BattleStore = signalStore(
         }
       },
       /** A new battle, in that zone if there is one, which throws away the one before */
-      async start(mode: BattleMode, zone: string | null = null): Promise<Battle | null> {
+      async start(
+        mode: BattleMode,
+        zone: string | null = null,
+        species?: number,
+      ): Promise<Battle | null> {
         patchState(store, { battle: null });
-        const battle = await ask(() => firstValueFrom(store._service.start(mode, zone)));
+        const battle = await ask(() => firstValueFrom(store._service.start(mode, zone, species)));
         patchState(store, { battle });
         return battle;
       },

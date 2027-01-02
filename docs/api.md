@@ -41,6 +41,8 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `DELETE /battles/{id}`                            | Leave it                                  |
 | `GET /battles/rare` · `POST /battles/rare/choice` | Choose a rare item won in battle          |
 | `GET /battles/zones` · `POST /battles/zones/seen` | The battle zones and which are open       |
+| `PUT /battles/zones/{id}/lure`                    | Put a lure in a zone                      |
+| `GET /battles/zones/{id}/whistle`                 | The species the whistle can call there    |
 | `GET /gyms`                                       | Gym leaders, badges and rewards           |
 | `POST` · `DELETE /gyms/league`                    | Enter or leave the Elite Four             |
 | `GET` · `POST` · `DELETE /tournament`             | See, start or leave the random tournament |
@@ -49,6 +51,13 @@ With the weekly challenge upgrade of the shiny token shop, `GET /gyms` also answ
 open badge with a new team of their type, drawn once a week (Monday 00:00 in Spain) at the level of the best Pokémon of
 the account. It is fought with `POST /battles` and `{"mode": "weekly", "team": [...]}` (409 `CHALLENGE_LOCKED` or
 `CHALLENGE_WON`); winning it gives one shiny token, once a week, and what repeating that leader gives.
+
+The upgrades of the shiny shop for the wild Pokémon are applied by the server. With the lure, `GET /battles/zones`
+also answers `lures` (the type of each zone that has one) and, with the old whistle, `whistlesLeft` (it is blown once a
+day, which changes at midnight in Spain). `PUT /battles/zones/{id}/lure` takes `type`; `POST /battles` takes
+`species`, with `mode: "wild"` and a `zone`, to blow the whistle. Without the upgrade they answer 409 `NOT_OWNED`; a
+type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`, and a second use in a day
+`WHISTLE_USED`. With the shiny chain, a wild battle answers `chain` (`pokemonId`, `length`, `percent`, `full`).
 
 ## Arcade and gathering
 
@@ -85,6 +94,7 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 | `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
+| `GET /global-items` · `PUT /global-items/{id}`                 | The team-wide items, on or off            |
 | `POST /inventory/throws` · `/berries` · `/rescue` · `/discard` | Use or throw away an item                 |
 | `GET /shiny-shop`                                              | Every upgrade, those owned and the tokens |
 | `POST /shiny-shop/{id}/buy`                                    | Buy an upgrade with shiny tokens          |
@@ -109,6 +119,19 @@ Besides catching shinies and the reputation, shiny tokens come from these, which
 
 `GET /shiny-tokens` answers `missions` (`id`: `catch-wild`, `beat-trainers` or `hatch-eggs`; `progress`, `goal` and
 `tokens`).
+
+### Global items
+
+Exp. Share (`exp-share`), Lucky Egg (`lucky-egg`) and Amulet Coin (`amulet-coin`) are not held by a Pokémon: once owned
+they count for the whole team while they are enabled, which they are from the start.
+
+- `GET /global-items` answers `{"items":[{"id":"exp-share","owned":false,"enabled":false}, …]}` with the three of them.
+- `PUT /global-items/{id}` with `{"enabled":false}` answers the same; `404` for any other id and `409` without the item.
+- `GET /held-items` still lists Lucky Egg and Amulet Coin when owned, and `PUT /captures/copies/{id}/held-item` refuses
+  them as it does an unknown item.
+- `POST /workshop/craft` also crafts Exp. Share, once: its `ballId` is `exp-share`, and a second one is a `409`.
+- A battle keeps those enabled when it started, in `globalItems` (in the `view` of a battle between friends).
+  The experience of the whole team comes as `experience` events, the one out first.
 
 ## Friends
 

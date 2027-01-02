@@ -134,14 +134,27 @@ fun zoneTrainer(zone: BattleZone, team: List<NewPokemon>, moneyBonus: Int, rando
     )
 }
 
-/** A wild Pokémon of the [zone] that can be caught, as the captures [meet] one of a level in a place */
+/** The lowest level a Pokémon of that species comes out at in the zone, if the whistle calls it */
+fun BattleZone.lowestLevelOf(species: Int): Int = maxOf(minLevel, Pokedex.minLevel(species))
+
+/** Whether the species can come out in the zone, whose levels it has to reach, knowing some move */
+fun BattleZone.canHold(species: Int): Boolean =
+    Pokedex.has(species) && lowestLevelOf(species) <= maxLevel &&
+        Pokedex.movesAt(species, lowestLevelOf(species)).isNotEmpty()
+
+/**
+ * A wild Pokémon of the [zone] that can be caught, as the captures [meet] one of a level in a place. With a
+ * [species], which the zone [canHold], the level is one it reaches.
+ */
 fun zoneWild(
     zone: BattleZone,
     legendaries: Boolean,
     random: Random,
+    species: Int? = null,
     meet: (level: Int, place: WildPlace) -> WildMeeting,
 ): Rival {
-    val met = meet(zone.level(random), WildPlace(zone.types, legendaries))
+    val level = if (species == null) zone.level(random) else random.nextInt(zone.lowestLevelOf(species), zone.maxLevel + 1)
+    val met = meet(level, WildPlace(zone.types, legendaries, zone.id))
     return Rival(
         listOf(met.pokemon.copy(heldItem = met.heldItem)),
         BattleRules(

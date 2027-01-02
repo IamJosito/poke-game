@@ -71,6 +71,7 @@ import dev.pokegame.idle.farmRoutes
 import dev.pokegame.idle.MineRepository
 import dev.pokegame.idle.mineRoutes
 import dev.pokegame.items.HeldItemRepository
+import dev.pokegame.items.globalItemRoutes
 import dev.pokegame.items.heldItemRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
@@ -193,7 +194,7 @@ fun Application.configureApi(
     val prices = PriceRepository(database, clock, noticeHub)
     val zones = BattleZones.load()
     val tournament = Tournament.load()
-    val battles = BattleRepository(database, zones, gyms, tournament, random, clock)
+    val battles = BattleRepository(database, zones, gyms, tournament, random, clock, shinyCatalog)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -204,7 +205,7 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets, prices)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
+        encounterRoutes(EncounterRepository(database, clock, random, shinyCatalog), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
         dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
@@ -219,7 +220,7 @@ fun Application.configureApi(
             prices,
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
-        zoneRoutes(ZoneRepository(database, zones), zones, sessions)
+        zoneRoutes(ZoneRepository(database, zones, shinyCatalog, clock), zones, sessions)
         val challenges = WeeklyChallengeRepository(database, gyms, random, clock)
         gymRoutes(GymRepository(database, gyms), battles, challenges, gyms, sessions)
         tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
@@ -230,6 +231,7 @@ fun Application.configureApi(
         shinyTokenRoutes(ShinyTokenRepository(database, gyms, clock), sessions)
         shinyShopRoutes(ShinyShopRepository(database, clock, settle), shinyCatalog, sessions)
         heldItemRoutes(heldItems, sessions)
+        globalItemRoutes(heldItems, sessions)
         shopRoutes(inventories, sessions, prices, clock)
         priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)

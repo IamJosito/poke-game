@@ -1,0 +1,67 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="lure-title"
+  class="pg-dlg fixed inset-0 z-50 h-[min(500px,calc(var(--svh)-1rem))] !w-[min(700px,calc(var(--vw)-1rem))] overflow-hidden max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:h-[min(690px,calc(var(--svh)-1rem))] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  (cancel)="close($event)"
+  data-lure-dialog
+>
+  <header class="shrink-0">
+    <h2 id="lure-title" class="min-w-0 flex-1">{{ 'zones.lure' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb max-md:!h-11 max-md:!w-11"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1 !gap-2.5 !overflow-hidden">
+    <p class="pg-mut m-0 shrink-0 leading-tight">
+      {{ 'zones.lureIntro' | translate: { zone: where() } }}
+    </p>
+    @if (failed()) {
+      <p class="m-0 shrink-0 font-bold text-[var(--red2)]" role="alert">
+        {{ 'zones.lureFailed' | translate }}
+      </p>
+    }
+    <div
+      class="grid min-h-0 flex-1 auto-rows-[64px] grid-cols-3 content-start gap-2 overflow-auto p-1 md:auto-rows-[88px] md:grid-cols-6"
+    >
+      @for (type of types(); track type.id) {
+        <button
+          type="button"
+          class="pg-slot !gap-1 disabled:cursor-not-allowed disabled:opacity-60"
+          [class.pg-sel]="chosen() === type.id"
+          [disabled]="type.taken"
+          [attr.aria-pressed]="chosen() === type.id"
+          (click)="chosen.set(type.id)"
+          [attr.data-type]="type.id"
+        >
+          <app-type-label [type]="type.id" />
+          @if (type.taken) {
+            <small>{{ 'zones.lureTaken' | translate }}</small>
+          }
+        </button>
+      }
+    </div>
+  </div>
+  <footer
+    class="shrink-0 max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5"
+  >
+    <button type="button" class="pg-btn pg-lt" (click)="close()" data-cancel>
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn"
+      [disabled]="!chosen()"
+      (click)="picked.emit(chosen()!)"
+      data-put
+    >
+      {{ 'zones.lurePut' | translate }}
+    </button>
+  </footer>
+</dialog>

@@ -28,8 +28,11 @@ export class BattleService {
    * A new battle, in a zone if one is given. 409 `ZONE_CLOSED` when it is not open yet and 400
    * `NO_ZONE` when there is no such one: the battle there was goes on in both
    */
-  start(mode: BattleMode, zone: string | null = null): Observable<Battle> {
-    return this.http.post<Battle>(BATTLES_URL, zone === null ? { mode } : { mode, zone });
+  start(mode: BattleMode, zone: string | null = null, species?: number): Observable<Battle> {
+    return this.http.post<Battle>(
+      BATTLES_URL,
+      zone === null ? { mode } : { mode, zone, ...(species ? { species } : {}) },
+    );
   }
 
   /**

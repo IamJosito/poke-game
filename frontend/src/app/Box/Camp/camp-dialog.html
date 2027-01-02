@@ -1,0 +1,138 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="camp-title"
+  class="pg-dlg fixed inset-0 z-50 flex h-[min(580px,calc(var(--svh)-1rem))] w-[min(700px,calc(var(--vw)-1rem))] flex-col overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!h-[min(680px,calc(var(--svh)-3rem))] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  (cancel)="close($event)"
+  data-camp
+>
+  <header>
+    <h2 id="camp-title" class="min-w-0 flex-1">{{ 'camp.title' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+
+  <div class="min-h-0 flex-1 !gap-2.5" [attr.aria-busy]="saving()">
+    <p class="m-0 shrink-0 font-bold leading-tight">{{ 'camp.about' | translate }}</p>
+
+    @if (failed()) {
+      <p class="pg-tag pg-rd m-0 shrink-0 self-start !px-3 !py-1 !text-sm" role="alert">
+        {{ 'camp.failed' | translate }}
+      </p>
+    }
+
+    @if (places().length) {
+      <ul class="m-0 grid shrink-0 list-none grid-cols-3 gap-2.5 p-1">
+        @for (place of places(); track place.number) {
+          <li class="flex min-w-0" [attr.data-place]="place.number">
+            @if (place.member; as member) {
+              <div class="pg-slot h-[150px] w-full !gap-[3px] !py-0.5 max-md:!gap-0">
+                <app-mini-sprite
+                  [pokemonId]="member.copy.pokemonId"
+                  [shiny]="member.copy.shiny ?? false"
+                  [size]="60"
+                />
+                <b class="max-w-full shrink-0 truncate text-[15px]">{{ member.name }}</b>
+                <small class="tabular-nums">{{
+                  'box.level' | translate: { level: member.copy.level }
+                }}</small>
+                <button
+                  type="button"
+                  class="pg-lnk min-h-7 max-md:!min-h-11"
+                  [disabled]="saving()"
+                  [attr.aria-label]="'camp.removeLabel' | translate: { name: member.name }"
+                  (click)="remove(place.number)"
+                  data-remove
+                >
+                  {{ 'camp.remove' | translate }}
+                </button>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="pg-slot pg-vac h-[150px] w-full !gap-1.5"
+                [class.pg-sel]="picking() === place.number"
+                [attr.aria-label]="'camp.emptyPlace' | translate: { place: place.number }"
+                [attr.aria-pressed]="picking() === place.number"
+                [disabled]="saving()"
+                (click)="pick(place.number)"
+                data-empty
+              >
+                <span>{{ 'camp.free' | translate }}</span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (picking() !== null) {
+        <p class="pg-over m-0 shrink-0">{{ 'camp.choose' | translate }}</p>
+        <ul
+          class="m-0 grid min-h-0 flex-1 list-none grid-cols-4 content-start gap-2 overflow-auto p-1 md:grid-cols-8"
+        >
+          @for (candidate of candidates(); track candidate.copy.id) {
+            <li class="flex min-w-0">
+              <button
+                type="button"
+                class="pg-slot h-16 w-full !p-[3px] md:h-[72px]"
+                [class.pg-sel]="chosen() === candidate.copy.id"
+                [attr.aria-pressed]="chosen() === candidate.copy.id"
+                [attr.aria-label]="candidate.name"
+                (click)="choose(candidate.copy.id)"
+                [attr.data-candidate]="candidate.copy.id"
+              >
+                <app-mini-sprite
+                  [pokemonId]="candidate.copy.pokemonId"
+                  [shiny]="candidate.copy.shiny ?? false"
+                  [size]="48"
+                />
+              </button>
+            </li>
+          } @empty {
+            <li class="pg-mut col-span-full text-center">{{ 'camp.nobody' | translate }}</li>
+          }
+        </ul>
+      } @else if (empty() || full()) {
+        <div
+          class="pg-well flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 text-center"
+        >
+          <h3 class="m-0">{{ (full() ? 'camp.fullTitle' : 'camp.emptyTitle') | translate }}</h3>
+          <p class="pg-mut m-0">{{ (full() ? 'camp.fullText' : 'camp.emptyText') | translate }}</p>
+        </div>
+      }
+    }
+  </div>
+
+  <footer class="shrink-0">
+    @if (picking() !== null) {
+      <button type="button" class="pg-btn pg-lt max-md:!min-h-11 max-md:flex-1" (click)="cancel()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="pg-btn max-md:!min-h-11 max-md:flex-1"
+        [disabled]="chosen() === null || saving()"
+        (click)="add()"
+        data-add
+      >
+        {{ 'camp.add' | translate }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="pg-btn max-md:!min-h-11 max-md:flex-1"
+        (click)="close()"
+        data-done
+      >
+        {{ 'camp.done' | translate }}
+      </button>
+    }
+  </footer>
+</dialog>

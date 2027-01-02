@@ -9,6 +9,7 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
+import { CAMP_URL } from '../services/camp.service';
 import { SAVED_TEAMS_URL } from '../services/saved-team.service';
 import { SHINY_SHOP_URL } from '../services/shiny-shop.service';
 import { AuthStore } from '../store/auth.store';
@@ -104,6 +105,21 @@ describe('BoxComponent', () => {
   }
 
   type Context = ReturnType<typeof setup>;
+
+  it('offers the Camp once the upgrade is owned, and opens it', async () => {
+    const { element, load, http, fixture } = setup();
+    await load(COPIES, ['camp']);
+    expect(snapshotHtml(element.querySelector('[data-testid="camp"]')!)).toMatchSnapshot();
+    expect(element.querySelector('[data-testid="camp-phone"]')).not.toBeNull();
+    element.querySelector<HTMLButtonElement>('[data-testid="camp"]')!.click();
+    await fixture.whenStable();
+
+    http.expectOne(CAMP_URL).flush({ slots: 3, members: [] });
+    await fixture.whenStable();
+    element.querySelector<HTMLButtonElement>('app-camp-dialog [data-close-x]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('app-camp-dialog')).toBeNull();
+  });
 
   it('offers the saved teams once the upgrade is owned, and opens them', async () => {
     const { element, load, http, fixture } = setup();

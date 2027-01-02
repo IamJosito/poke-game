@@ -2287,6 +2287,7 @@
     "unchanged": "Con su habilidad y sus stats de siempre."
   },
   "battle": {
+    "streakProtected": "Racha protegida: tu racha se queda como estaba.",
     "itemOf": "Objeto de {name}",
     "heldItem": "Objeto: {item}",
     "abilityBanner": "Habilidad {ability} de {name}",
@@ -4075,5 +4076,22 @@
     "ditto": "Ditto",
     "dragon": "Dragón",
     "no-eggs": "Sin descubrir"
+  },
+  "camp": {
+    "title": "Campamento",
+    "about": "3 Pokémon de la Caja ganan la mitad de experiencia en cada combate.",
+    "free": "Plaza libre",
+    "emptyPlace": "Plaza {place}, vacía",
+    "choose": "Elige de la Caja",
+    "remove": "Quitar",
+    "removeLabel": "Quitar a {name}",
+    "emptyTitle": "El campamento está vacío",
+    "emptyText": "Toca una plaza libre y elige un Pokémon de la Caja.",
+    "fullTitle": "Campamento completo",
+    "fullText": "Ganan experiencia desde el próximo combate. Quita uno para cambiarlo.",
+    "add": "Añadir",
+    "done": "Listo",
+    "nobody": "No hay ningún Pokémon en la Caja que pueda entrar.",
+    "failed": "No se ha podido cambiar el campamento. Vuelve a intentarlo."
   }
 }

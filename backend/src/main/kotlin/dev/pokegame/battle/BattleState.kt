@@ -498,6 +498,17 @@ data class LeagueMatch(val rival: String, val number: Int)
 @Serializable
 data class TournamentMatch(val round: Int, val rival: Int, val name: String, val woman: Boolean)
 
+/**
+ * What the upgrades of the shiny shop change in the experience of a side: the percentage its Exp. Share gives to those
+ * that have not fought, if not the usual one, and what multiplies it below [earlyUntilLevel].
+ */
+@Serializable
+data class ExperienceUpgrades(val sharePercent: Int? = null, val earlyMultiplier: Int = 1, val earlyUntilLevel: Int = 0)
+
+/** One of the other side that has given experience */
+@Serializable
+data class Defeated(val pokemonId: Int, val level: Int)
+
 @Serializable
 data class BattleRules(
     val opponent: OpponentKind,
@@ -527,7 +538,14 @@ data class BattleRules(
      * in the battles saved when they were still held, see [withGlobalItems]
      */
     val globalItems: Map<SideId, Set<GlobalItem>>? = null,
+    /** Those of each side when it started, which buying them halfway does not touch */
+    val upgrades: Map<SideId, ExperienceUpgrades> = emptyMap(),
 ) {
+    fun upgradesOf(side: SideId): ExperienceUpgrades = upgrades[side] ?: ExperienceUpgrades()
+
+    fun withUpgrades(player: ExperienceUpgrades, rival: ExperienceUpgrades = ExperienceUpgrades()) =
+        copy(upgrades = mapOf(SideId.PLAYER to player, SideId.RIVAL to rival))
+
     fun has(side: SideId, item: GlobalItem): Boolean = item in globalItems?.get(side).orEmpty()
 
     fun withGlobalItems(player: Set<GlobalItem>, rival: Set<GlobalItem> = emptySet()) =
@@ -576,6 +594,8 @@ data class BattleState(
     val faced: Set<Matchup> = emptySet(),
     /** In a versus battle, the sides that have to choose who comes out */
     val replacing: Set<SideId> = emptySet(),
+    /** By the side that got the experience, those it was given for, in order: what the Camp gets it for too */
+    val defeated: Map<SideId, List<Defeated>> = emptyMap(),
     /** Money of the Pay Days of the player, paid on winning */
     val coins: Int = 0,
     /** Only true in battles saved when the Amulet Coin was held, which had doubled the money already */

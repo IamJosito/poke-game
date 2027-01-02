@@ -22,6 +22,8 @@ import dev.pokegame.battle.BattleZones
 import dev.pokegame.battle.ZoneRepository
 import dev.pokegame.battle.battleRoutes
 import dev.pokegame.battle.zoneRoutes
+import dev.pokegame.camp.CampRepository
+import dev.pokegame.camp.campRoutes
 import dev.pokegame.candy.CandyRepository
 import dev.pokegame.candy.candyRoutes
 import dev.pokegame.captures.CaptureRepository
@@ -223,7 +225,7 @@ fun Application.configureApi(
         farmRoutes(farms, sessions)
         daycareRoutes(DaycareRepository(database, random, shinyCatalog, clock), sessions)
         mineRoutes(mines, sessions, prices)
-        arcadeRoutes(ArcadeRepository(database), sessions)
+        arcadeRoutes(ArcadeRepository(database, shinyCatalog), sessions)
         reputationRoutes(
             ReputationRepository(database),
             ReputationRewardRepository(database, clock, random),
@@ -233,14 +235,15 @@ fun Application.configureApi(
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
         zoneRoutes(ZoneRepository(database, zones, shinyCatalog, clock), zones, sessions)
-        gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
-        tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
+        gymRoutes(GymRepository(database, gyms, shinyCatalog), battles, gyms, sessions)
+        tournamentRoutes(TournamentRepository(database, gyms, tournament, shinyCatalog), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories, shinyShop)
         walletRoutes(wallets, sessions)
         shinyTokenRoutes(ShinyTokenRepository(database, gyms, clock), sessions)
         shinyShopRoutes(shinyShop, shinyCatalog, sessions)
+        campRoutes(CampRepository(database, shinyCatalog), sessions)
         heldItemRoutes(heldItems, sessions)
         globalItemRoutes(heldItems, sessions)
         shopRoutes(inventories, sessions, prices, clock)

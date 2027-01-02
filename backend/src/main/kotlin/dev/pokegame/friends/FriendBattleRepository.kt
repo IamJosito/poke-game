@@ -1,5 +1,10 @@
 package dev.pokegame.friends
 
+import dev.pokegame.camp.trainCamp
+import dev.pokegame.camp.CampGrowth
+import dev.pokegame.battle.SideId
+import dev.pokegame.battle.BattleState
+import dev.pokegame.battle.ExperienceUpgrades
 import dev.pokegame.captures.CopyGrowth
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.addBattleExperience
@@ -17,6 +22,8 @@ import dev.pokegame.reputation.battleBoost
 import dev.pokegame.reputation.battleStreakOf
 import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.reputationOf
+import dev.pokegame.shinyshop.experienceUpgradesOf
+import dev.pokegame.shinyshop.fameOf
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import java.time.Clock
@@ -99,6 +106,15 @@ data class EndedBattle(
     val progress: Map<Long, List<CopyProgress>>,
     /** The winner fought with an Amulet Coin, so they get twice the money */
     val doubled: Boolean = false,
+    /** What the Camp of each one is trained with; null when nothing of it is to be given */
+    val camp: CampBattle? = null,
+)
+
+/** The battle as it ended, and the side and the copies that fought it of each user */
+data class CampBattle(
+    val last: BattleState,
+    val sides: Map<Long, Pair<SideId, List<Long>>>,
+    val random: Random,
 )
 
 data class Tally(val wins: Int, val losses: Int)
@@ -113,6 +129,8 @@ data class BattleGains(
     val against: Tally,
     /** Only of who won a battle that was fought to the end */
     val boost: ReputationBoost?,
+    /** What those of the Camp got */
+    val camp: List<CampGrowth> = emptyList(),
 )
 
 /** A battle that was fought. [forfeit] says that the loser did not go on to the end. */
@@ -156,6 +174,11 @@ class FriendBattleRepository(
         listOf(userId, otherId).associateWith { enabledGlobalItems(it) }
     }
 
+    /** What the upgrades of each of the two change in the experience of the battle that starts now */
+    suspend fun experienceUpgrades(userId: Long, otherId: Long): Map<Long, ExperienceUpgrades> = query {
+        listOf(userId, otherId).associateWith { shop.experienceUpgradesOf(it) }
+    }
+
     /** The battle goes on, so its copies are still held. */
     suspend fun keepHolding(room: String): Unit = query {
         FriendBattleCopies.update({ FriendBattleCopies.room eq room }) { it[heldUntil] = holdEnd() }
@@ -185,7 +208,9 @@ class FriendBattleRepository(
             // With the streak against trainers, which it neither adds to nor ends; one given up is not multiplied,
             // or two could do it over and over
             val boost = if (won && !battle.forfeit) battleBoost(battleStreakOf(userId)) else null
-            val reputation = if (won) earnedReputation(FriendBattleRewards.REPUTATION, boost) else 0
+            val reputation = if (won) earnedReputation(
+                FriendBattleRewards.REPUTATION, boost, bonusPercent = shop.fameOf(userId),
+            ) else 0
             if (won) advanceDaycare(userId, random, shop)
             BattleGains(
                 money,
@@ -199,6 +224,10 @@ class FriendBattleRepository(
                 },
                 historyOf(userId, friendId).total,
                 boost,
+                battle.camp?.let {
+                    val (side, fighting) = it.sides.getValue(userId)
+                    shop.trainCamp(userId, it.last, side, fighting, !won, it.random, clock.instant())
+                }.orEmpty(),
             )
         }
     }

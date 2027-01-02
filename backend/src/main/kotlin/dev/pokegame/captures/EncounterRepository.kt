@@ -13,6 +13,7 @@ import dev.pokegame.reputation.capturePoints
 import dev.pokegame.reputation.raiseStoryStreak
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.fameOf
 import dev.pokegame.shinyshop.chainCapture
 import dev.pokegame.shinyshop.wildBoostsOf
 import dev.pokegame.shop.activeBerriesOf
@@ -151,6 +152,7 @@ fun keepCatch(
     prices: PriceList,
     now: Instant,
     ball: String?,
+    fame: Int,
 ): KeptCatch {
     val saved = addCopy(userId, pokemon, countsForRanking = ranked)
     val counts = saved.added || saved.full
@@ -158,7 +160,7 @@ fun keepCatch(
     val item = heldItem?.takeIf { counts }?.let { gainItem(userId, it, prices) }
     val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
     val boost = if (counts) captureBoost(raiseStoryStreak(userId)) else null
-    val gained = boost?.let { capturePoints(rarityOf(pokemon.pokemonId), it) } ?: 0
+    val gained = boost?.let { capturePoints(rarityOf(pokemon.pokemonId), it, fame) } ?: 0
     if (counts) {
         countMission(userId, WeeklyMission.CATCHES, now)
         settleSpeciesTokens(userId, now)
@@ -200,7 +202,7 @@ class EncounterRepository(
     ): CatchResult<AccountCatch> = query {
         use(encounterId, { it[Encounters.userId] == userId }) { pokemon, row ->
             val ranked = row[Encounters.ranked]
-            val kept = keepCatch(userId, pokemon, ranked, row[Encounters.heldItem], prices, clock.instant(), ball)
+            val kept = keepCatch(userId, pokemon, ranked, row[Encounters.heldItem], prices, clock.instant(), ball, shop.fameOf(userId))
             AccountCatch(
                 kept.copy,
                 kept.quantity,

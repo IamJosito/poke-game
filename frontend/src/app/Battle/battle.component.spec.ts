@@ -11,6 +11,7 @@ import { SoundService } from '../sound/sound.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
+import { TurnResponse } from '../models/battle.model';
 import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
@@ -108,13 +109,18 @@ describe('BattleComponent', () => {
       }
       set(text);
     };
-    const turn = async (events: BattleEvent[], after = battleOf({ version: 2 })) => {
+    const turn = async (
+      events: BattleEvent[],
+      after = battleOf({ version: 2 }),
+      extra: Partial<TurnResponse> = {},
+    ) => {
       await click('[data-fight]');
       await click('[data-move="scratch"]');
       const request = screen.http.expectOne(`${BATTLES_URL}/7/turn`);
       request.flush({
         ...turnOf(events, after),
         ...(after.phase === 'ENDED' ? { wallet: { pokedollars: 14, shinyTokens: 0 } } : {}),
+        ...extra,
       });
       await play(screen.fixture, screen.director);
     };
@@ -1137,6 +1143,40 @@ describe('BattleComponent', () => {
 
     const evolved = messages.findIndex((message) => message.includes('evolved into'));
     expect(messages[evolved + 1]).toBe('And a BULBASAUR has appeared in your Box!');
+  });
+
+  it('tells what those of the Camp went up and evolved, once the battle is over', async () => {
+    const { turn, messages, http, element } = await started();
+    const one = { copyId: 9, shiny: false, gained: 40 };
+
+    await turn(
+      [{ type: 'end', outcome: 'WON' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' }),
+      {
+        camp: [
+          { ...one, pokemonId: 1, nickname: null, fromLevel: 15, level: 16, evolvedTo: 2 },
+          { ...one, pokemonId: 2, nickname: 'Ivy', fromLevel: 8, level: 9 },
+          { ...one, pokemonId: 1, nickname: 'Quiet', fromLevel: 30, level: 30 },
+        ],
+      },
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(messages.join()).not.toContain('Quiet');
+    expect(element.querySelector('app-result-card')).not.toBeNull();
+    http.expectNone(BATTLES_URL);
+  });
+
+  it('says that the Protected streak has kept the streak of a lost battle', async () => {
+    const { turn, element } = await started();
+
+    await turn(
+      [{ type: 'end', outcome: 'LOST' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST', streak: 4 }),
+      { streakProtected: true },
+    );
+
+    expect(snapshotHtml(element.querySelector('app-result-card')!)).toMatchSnapshot();
   });
 
   it('turns grey the ball of each Pokémon the trainer loses, and has none in the wild', async () => {

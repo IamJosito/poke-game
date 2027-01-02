@@ -1,3 +1,4 @@
+
 # API
 
 [← Back to the README](../README.md)
@@ -189,6 +190,19 @@ they count for the whole team while they are enabled, which they are from the st
 - `POST /workshop/craft` also crafts Exp. Share, once: its `ballId` is `exp-share`, and a second one is a `409`.
 - A battle keeps those enabled when it started, in `globalItems` (in the `view` of a battle between friends).
   The experience of the whole team comes as `experience` events, the one out first.
+
+### Camp and battle upgrades
+
+- `GET /camp` answers `{"slots":3,"members":[{"place":1,"copyId":12}]}`; `slots` is 0 until the Camp is bought.
+- `PUT /camp/{place}` with `{"copyId":12}` puts a Pokémon of the Boxes in that place and answers the same. `404` for an
+  unknown place or copy, and `409` with `CAMP_CLOSED`, `PLACE_TAKEN`, `ALREADY_IN_CAMP`, `IN_TEAM` or
+  `COPY_RESERVED`. `DELETE /camp/{place}` empties it. Joining the team, releasing or sending a copy takes it out.
+- The turn that ends a battle, and the `gains` of a battle between friends, add `camp`: what those of the Camp got
+  (`copyId`, `pokemonId`, `shiny`, `nickname`, `gained`, `fromLevel`, `level` and, if it evolved, `evolvedTo` and
+  `shed`). Reserved copies get nothing.
+- Exp. Share Plus, Early growth, Golden streak and Fame change the figures the routes already answer. With the
+  Protected streak, the turn or `DELETE /battles/{id}` that loses against a trainer answers `streakProtected: true`
+  when the streak has been kept.
 
 ### Rare Candy
 

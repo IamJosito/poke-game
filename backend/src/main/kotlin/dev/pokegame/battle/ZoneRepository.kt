@@ -21,6 +21,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import dev.pokegame.shinyshop.streakBonusOf
 
 private object SeenZones : Table("seen_zones") {
     val userId = long("user_id")
@@ -35,6 +36,8 @@ private object SeenZones : Table("seen_zones") {
 data class ZoneProgress(
     val reputationLevel: Int,
     val streak: Int,
+    /** The percentage of extra money that [streak] gives this user now */
+    val streakBonus: Int,
     val open: Set<String>,
     val new: Set<String>,
     val lures: Map<String, String>? = null,
@@ -68,9 +71,11 @@ class ZoneRepository(
             .map { it[SeenZones.zone] }
             .toSet()
         val owned = shinyUpgradesOf(userId)
+        val streak = battleStreakOf(userId)
         ZoneProgress(
             level,
-            battleStreakOf(userId),
+            streak,
+            shop.streakBonusOf(userId, zones.streak).of(streak),
             open,
             if (seen.isEmpty()) emptySet() else open - seen,
             if (LURE in owned) luresOf(userId) else null,

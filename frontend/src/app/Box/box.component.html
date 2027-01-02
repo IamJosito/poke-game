@@ -23,17 +23,34 @@
       class="relative grid gap-3 md:grid-cols-[minmax(0,1fr)_330px] md:grid-rows-[auto_1fr] md:items-start md:gap-x-4 md:gap-y-3.5"
     >
       @let savedTeams = authStore.isLoggedIn() && shinyShop.has('saved-teams');
-      @if (savedTeams) {
-        <button
-          type="button"
-          class="pg-btn pg-sec !min-h-11 md:hidden"
-          (click)="openSavedTeams()"
-          data-testid="saved-teams-phone"
-          data-silent
-        >
-          <app-pg-icon name="team" [size]="18" />
-          {{ 'savedTeams.button' | translate }}
-        </button>
+      @let camp = authStore.isLoggedIn() && shinyShop.has('camp');
+      @if (savedTeams || camp) {
+        <div class="flex gap-2 md:hidden">
+          @if (savedTeams) {
+            <button
+              type="button"
+              class="pg-btn pg-sec !min-h-11 flex-1"
+              (click)="openSavedTeams()"
+              data-testid="saved-teams-phone"
+              data-silent
+            >
+              <app-pg-icon name="team" [size]="18" />
+              {{ 'savedTeams.button' | translate }}
+            </button>
+          }
+          @if (camp) {
+            <button
+              type="button"
+              class="pg-btn pg-sec !min-h-11 flex-1"
+              (click)="openCamp()"
+              data-testid="camp-phone"
+              data-silent
+            >
+              <app-pg-icon name="camp" [size]="16" />
+              {{ 'camp.title' | translate }}
+            </button>
+          }
+        </div>
       }
 
       <!-- The team: the first ones fight first -->
@@ -475,6 +492,18 @@
               {{ 'box.sortAll' | translate }}
             </button>
             <span class="min-w-0 flex-1"></span>
+            @if (camp) {
+              <button
+                type="button"
+                class="pg-btn pg-sec pg-s !min-h-11 max-md:!hidden"
+                (click)="openCamp()"
+                data-testid="camp"
+                data-silent
+              >
+                <app-pg-icon name="camp" [size]="16" />
+                {{ 'camp.title' | translate }}
+              </button>
+            }
             <!-- The bin takes what is dropped on it -->
             <button
               type="button"
@@ -709,6 +738,10 @@
       (cancelled)="cancelRelease()"
     />
   }
+}
+
+@if (campOpen()) {
+  <app-camp-dialog (closed)="campOpen.set(false)" />
 }
 
 @if (savedTeamsOpen()) {

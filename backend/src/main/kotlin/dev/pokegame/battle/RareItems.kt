@@ -130,7 +130,7 @@ internal fun BattleTurn.dent(side: SideId, move: String) {
 /** What [member] of [side] gets with the Lucky Egg of its side, and with the Exp. Share when it has not [fought] */
 internal fun BattleRules.experienceOf(side: SideId, fought: Boolean): ExperienceMultipliers = experience.copy(
     luckyEgg = if (has(side, GlobalItem.LUCKY_EGG)) experience.luckyEgg * EGG_EXPERIENCE else experience.luckyEgg,
-    share = if (fought) experience.share else UNFOUGHT_SHARE,
+    share = if (fought) experience.share else upgradesOf(side).sharePercent?.let { it / 100.0 } ?: UNFOUGHT_SHARE,
 )
 
 /**

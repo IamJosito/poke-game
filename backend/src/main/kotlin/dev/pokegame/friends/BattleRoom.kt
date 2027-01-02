@@ -88,7 +88,9 @@ class BattleRoom(
                 val globals = battles.globalItems(one.person.id, two.person.id)
                 val rules = versusRules(experience = mode == FriendBattleMode.NORMAL)
                     .withGlobalItems(globals.getValue(one.person.id), globals.getValue(two.person.id))
-                goOn(BattleEngine.start(one.team, two.team, rules, random))
+                val upgrades = battles.experienceUpgrades(one.person.id, two.person.id)
+                val own = rules.withUpgrades(upgrades.getValue(one.person.id), upgrades.getValue(two.person.id))
+                goOn(BattleEngine.start(one.team, two.team, own, random))
             }
         } else {
             tell(userId, LiveEvent.Waiting(id, mode, friendOf(userId)))
@@ -195,6 +197,14 @@ class BattleRoom(
                     two.person.id to two.progress(last.state.rival.members),
                 ),
                 last.state.rules.has(if (winner == one) SideId.PLAYER else SideId.RIVAL, GlobalItem.AMULET_COIN),
+                CampBattle(
+                    last.state,
+                    mapOf(
+                        one.person.id to (SideId.PLAYER to one.copyIds),
+                        two.person.id to (SideId.RIVAL to two.copyIds),
+                    ),
+                    random,
+                ),
             ),
         )
         val events = last.events.map { event ->

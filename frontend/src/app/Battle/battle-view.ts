@@ -217,6 +217,8 @@ export type ResultView = {
   league?: LeagueView;
   /** Only in the tournament */
   tournament?: TournamentView;
+  /** The Protected streak has kept the streak of a loss */
+  streakProtected?: boolean;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };

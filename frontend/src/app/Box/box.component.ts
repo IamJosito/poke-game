@@ -35,6 +35,7 @@ import { CaptureStore } from '../store/capture.store';
 import { ShinyShopStore } from '../store/shiny-shop.store';
 import { SavedTeamsComponent } from './SavedTeams/saved-teams';
 import { PokemonStore } from '../store/pokemon.store';
+import { CampDialogComponent } from './Camp/camp-dialog';
 import { menuPlace } from './menu-place';
 import { menuIconUrl, shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
 import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
@@ -92,6 +93,7 @@ export const ARROW_HOVER_MS = 700;
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,
     LeavingItemsComponent,
+    CampDialogComponent,
     SavedTeamsComponent,
     WorkBadgeComponent,
   ],
@@ -107,6 +109,8 @@ export class BoxComponent {
   protected readonly captureStore = inject(CaptureStore);
   protected readonly authStore = inject(AuthStore);
   protected readonly shinyShop = inject(ShinyShopStore);
+  /** The dialog of the Camp, which the shiny token shop unlocks */
+  protected readonly campOpen = signal(false);
   /** The dialog of the saved teams, which the shiny token shop unlocks */
   protected readonly savedTeamsOpen = signal(false);
   private readonly sound = inject(SoundService);
@@ -365,6 +369,12 @@ export class BoxComponent {
     void this.captureStore.releaseCopies(copies).then((recycled) => this.tellRecycled(recycled));
     this.selecting.set(false);
     this.selectedIds.set(new Set());
+  }
+
+  protected openCamp(): void {
+    this.sound.play('open');
+    this.menu.set(null);
+    this.campOpen.set(true);
   }
 
   protected openSavedTeams(): void {

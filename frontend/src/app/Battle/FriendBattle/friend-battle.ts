@@ -73,12 +73,13 @@ function answerOf({ events, view, gains }: ToldBattle, battle: Battle): TurnResp
   if (!gains) {
     return { events: told, battle };
   }
-  const { money, reputation, wallet, standing } = gains;
+  const { money, reputation, wallet, standing, camp } = gains;
   return {
     events: view.outcome === 'WON' ? [...told, { type: 'rewards', money, reputation }] : told,
     battle,
     wallet,
     reputation: standing,
+    ...(camp ? { camp } : {}),
   };
 }
 

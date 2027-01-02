@@ -2287,6 +2287,7 @@
     "unchanged": "With its usual Ability and stats."
   },
   "battle": {
+    "streakProtected": "Protected streak: your streak stays as it was.",
     "itemOf": "{name}’s item",
     "heldItem": "Item: {item}",
     "abilityBanner": "{name}’s {ability} ability",
@@ -4075,5 +4076,22 @@
     "ditto": "Ditto",
     "dragon": "Dragon",
     "no-eggs": "No Eggs Discovered"
+  },
+  "camp": {
+    "title": "Camp",
+    "about": "3 Pokémon in your Box get half the experience in every battle.",
+    "free": "Free place",
+    "emptyPlace": "Place {place}, empty",
+    "choose": "Choose from your Box",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "emptyTitle": "The camp is empty",
+    "emptyText": "Tap a free place and choose a Pokémon from your Box.",
+    "fullTitle": "The camp is full",
+    "fullText": "They gain experience from the next battle. Remove one to swap it.",
+    "add": "Add",
+    "done": "Done",
+    "nobody": "There is no Pokémon in your Box that can join.",
+    "failed": "The camp could not be changed. Try again."
   }
 }

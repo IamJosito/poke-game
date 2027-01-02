@@ -80,6 +80,9 @@ private object PokemonCopies : Table("pokemon_copies") {
     val boxNumber = integer("box_number").nullable()
     val boxSlot = integer("box_slot").nullable()
     val teamSlot = integer("team_slot").nullable()
+
+    /** Its place in the Camp, which joining the team or changing hands takes away. The rest is in `camp/` */
+    val campPlace = integer("camp_place").nullable()
     val isProtected = bool("protected").default(false)
     val shiny = bool("shiny").default(false)
     val countsForRanking = bool("counts_for_ranking").default(true)
@@ -643,6 +646,7 @@ private fun joinTeam(copyId: Long, slot: Int) {
         it[boxNumber] = null
         it[boxSlot] = null
         it[teamSlot] = slot
+        it[campPlace] = null
     }
 }
 
@@ -1174,6 +1178,7 @@ private fun handOver(copyId: Long, userId: Long, box: Int, slot: Int) {
         it[boxNumber] = box
         it[boxSlot] = slot
         it[fromFriend] = true
+        it[campPlace] = null
     }
 }
 

@@ -1,6 +1,14 @@
 package dev.pokegame.battle
 
 import dev.pokegame.arcade.saveBattleRun
+import dev.pokegame.camp.CampGrowth
+import dev.pokegame.camp.trainCamp
+import dev.pokegame.gift.giftDay
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.experienceUpgradesOf
+import dev.pokegame.shinyshop.fameOf
+import dev.pokegame.shinyshop.forgivenLossesOf
+import dev.pokegame.shinyshop.streakBonusOf
 import dev.pokegame.captures.KeptCatch
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.PokemonCopy
@@ -9,7 +17,6 @@ import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.holdAnother
 import dev.pokegame.captures.keepCatch
 import dev.pokegame.shinyshop.OLD_WHISTLE
-import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.shinyshop.ShinyChain
 import dev.pokegame.shinyshop.blowWhistle
 import dev.pokegame.shinyshop.ETERNAL_BERRIES
@@ -57,7 +64,7 @@ import dev.pokegame.reputation.battleStreakOf
 import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.raiseBattleStreak
 import dev.pokegame.reputation.reputationOf
-import dev.pokegame.reputation.resetBattleStreak
+import dev.pokegame.reputation.loseBattleStreak
 import dev.pokegame.shop.Shop
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
@@ -247,6 +254,8 @@ data class Abandoned(
     val tournament: TournamentEnd? = null,
     /** Of which league it was */
     val difficulty: GymDifficulty = GymDifficulty.NORMAL,
+    /** It was of a trainer, and the Protected streak has kept the streak */
+    val streakProtected: Boolean = false,
 )
 
 /** What happened when a turn was asked for */
@@ -271,6 +280,10 @@ sealed interface PlayResult {
         val tournament: TournamentEnd? = null,
         /** Only when it gave reputation, but for that of a capture */
         val boost: ReputationBoost? = null,
+        /** What those of the Camp got, once the battle is over */
+        val camp: List<CampGrowth> = emptyList(),
+        /** It was lost against a trainer, and the Protected streak has kept the streak */
+        val streakProtected: Boolean = false,
     ) : PlayResult
 
     data object NotFound : PlayResult
@@ -343,7 +356,7 @@ class BattleRepository(
         }
         val copies = teamCopies(userId)
         if (before != null && before[Battles.mode] == BattleMode.STORY.id && before.state().phase != Phase.ENDED) {
-            resetBattleStreak(userId)
+            loseStreak(userId)
         }
 
         val team = copies.map { it.toBattle() }
@@ -365,11 +378,11 @@ class BattleRepository(
                 zoneWild(zone, zones.hasLegendaries(zone), random, species) { level, place ->
                     meetWild(userId, now, random, level, place, shop, species)
                 }
-            zone != null -> zoneTrainer(zone, team, zones.streak.of(streak), random)
+            zone != null -> zoneTrainer(zone, team, shop.streakBonusOf(userId, zones.streak).of(streak), random)
             mode == BattleMode.WILD -> wildRival(team, random) { level -> meetWild(userId, now, random, level, shop = shop) }
             else -> rivalFor(mode, team, reputationOf(userId).level, streak, random)
         }
-        val rules = rival.rules.withGlobalItems(enabledGlobalItems(userId))
+        val rules = rulesFor(userId, rival)
         val (started, events) = BattleEngine.start(team, rival.team, rules, random)
         val state = held(userId, started)
         val id = replace(before, userId, mode, copies.map { it.id }, state, runWins)
@@ -546,7 +559,7 @@ class BattleRepository(
         rival: Rival,
         before: ResultRow?,
     ): StartResult.Started {
-        val rules = rival.rules.withGlobalItems(enabledGlobalItems(userId))
+        val rules = rulesFor(userId, rival)
         val (state, events) = BattleEngine.start(team, rival.team, rules, random)
         val id = replace(before, userId, mode, copyIds, state)
         return StartResult.Started(battle(id, mode, 1, state, 0, 0).copy(events = events))
@@ -619,8 +632,9 @@ class BattleRepository(
         if (state.phase == Phase.ENDED) {
             Abandoned(emptyList())
         } else {
+            var protected = false
             when (row[Battles.mode]) {
-                BattleMode.STORY.id -> resetBattleStreak(userId)
+                BattleMode.STORY.id -> protected = loseStreak(userId)
                 BattleMode.ARCADE.id -> saveBattleRun(userId, row[Battles.runWins])
             }
             Battles.deleteWhere { Battles.id eq battleId }
@@ -629,6 +643,7 @@ class BattleRepository(
                 state.rules.league?.let { LeagueResult(lose(userId, it, state.rules.gymDifficulty)) },
                 state.rules.tournament?.let { loseTournament(userId, runOf(userId)) },
                 state.rules.gymDifficulty,
+                protected,
             )
         }
     }
@@ -692,12 +707,16 @@ class BattleRepository(
         var league: LeagueResult? = null
         var cup: TournamentEnd? = null
         var boost: ReputationBoost? = null
+        var camp: List<CampGrowth> = emptyList()
+        var protected = false
         var events = result.events
         if (ballBack) {
             events = events.map { if (it is BattleEvent.BallThrown) it.copy(returned = true) else it }
         }
         if (result.state.phase == Phase.ENDED) {
             val evolved = saveTeam(userId, row.copyIds(), result)
+            val lost = result.state.outcome == Outcome.LOST
+            camp = shop.trainCamp(userId, result.state, SideId.PLAYER, row.copyIds(), lost, random, clock.instant())
             berries = replaceBerries(userId, row.copyIds(), result.state)
             items = result.state.spoils().map { (index, item) ->
                 WonItem(index, item, gainItem(userId, item, prices).money)
@@ -735,8 +754,8 @@ class BattleRepository(
             } else if (result.state.outcome == Outcome.WON) {
                 raiseBattleStreak(userId)
             } else {
-                resetBattleStreak(userId)
-                0
+                protected = loseStreak(userId)
+                battleStreakOf(userId)
             }
             var rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             if (rewards != null) {
@@ -751,7 +770,8 @@ class BattleRepository(
                 } else {
                     reputationBase(result.state)
                 }
-                val earned = rewards.copy(reputation = earnedReputation(points, earnedBoost, divisor))
+                val fame = shop.fameOf(userId)
+                val earned = rewards.copy(reputation = earnedReputation(points, earnedBoost, divisor, fame))
                 events = events.map { if (it is BattleEvent.Rewards) earned else it }
                 rewards = earned
                 if (earned.reputation > 0) boost = earnedBoost
@@ -765,7 +785,9 @@ class BattleRepository(
                 val ranked = checkNotNull(result.state.rules.catching).ranked
                 val wild = result.state.rival.current.pokemon
                 val ball = (action as? Action.ThrowBall)?.ball
-                caught = keepCatch(userId, wild, ranked, result.state.itemOfCaught(), prices, clock.instant(), ball)
+                caught = keepCatch(
+                    userId, wild, ranked, result.state.itemOfCaught(), prices, clock.instant(), ball, shop.fameOf(userId),
+                )
             }
             // After the one that was caught, which goes first if there is room for one only
             events = events.map {
@@ -787,8 +809,17 @@ class BattleRepository(
             }
         }
         val battle = battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins, userId)
-        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league, cup, boost)
+        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league, cup, boost, camp, protected)
     }
+
+    /** Those of the rival, with what [userId] takes into it: their global items and upgrades */
+    private fun rulesFor(userId: Long, rival: Rival): BattleRules = rival.rules
+        .withGlobalItems(enabledGlobalItems(userId))
+        .withUpgrades(shop.experienceUpgradesOf(userId))
+
+    /** A battle against a trainer is lost; true when the Protected streak keeps the streak as it was */
+    private fun loseStreak(userId: Long): Boolean =
+        loseBattleStreak(userId, giftDay(clock.instant()), shop.forgivenLossesOf(userId))
 
     /** The tournament of a battle that is of one */
     private fun runOf(userId: Long): TournamentRun =
@@ -821,7 +852,8 @@ class BattleRepository(
         userId: Long? = null,
     ): Battle {
         val zone = state.rules.zone?.let(zones::zone)
-        val streakBonus = if (zone == null) 0 else zones.streak.of(streak)
+        val bonus = userId?.let { shop.streakBonusOf(it, zones.streak) } ?: zones.streak
+        val streakBonus = if (zone == null) 0 else bonus.of(streak)
         val match = state.rules.league
         val own = gyms[state.rules.gymDifficulty]
         return Battle(

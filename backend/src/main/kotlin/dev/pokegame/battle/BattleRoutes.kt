@@ -2,6 +2,7 @@ package dev.pokegame.battle
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.camp.CampGrowth
 import dev.pokegame.captures.CaughtItemResponse
 import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.KeptCatch
@@ -326,6 +327,8 @@ data class AbandonResponse(
     val berries: List<EatenBerryResponse>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val league: LeagueEndResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentEndResponse? = null,
+    /** It was against a trainer, and the Protected streak has kept the streak */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val streakProtected: Boolean = false,
 )
 
 /**
@@ -394,6 +397,10 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentEndResponse? = null,
     /** Only when the battle gave reputation, but for that of a capture, which is in [caught] */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
+    /** What those of the Camp got, once the battle is over */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val camp: List<CampGrowth> = emptyList(),
+    /** Lost against a trainer, but the Protected streak has kept the streak */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val streakProtected: Boolean = false,
 )
 
 private const val NO_MODE = "mode must be story, arcade, wild, gym, league or tournament"
@@ -487,6 +494,7 @@ fun Route.battleRoutes(
                     left.berries.map { it.toResponse() },
                     left.league?.toResponse(gyms, left.difficulty),
                     left.tournament?.toResponse(),
+                    left.streakProtected,
                 ),
             )
         }
@@ -598,6 +606,8 @@ private fun PlayResult.Played.toResponse(gyms: GymLeagues) =
         league?.toResponse(gyms, battle.state.rules.gymDifficulty),
         tournament?.toResponse(),
         boost,
+        camp,
+        streakProtected,
     )
 
 private fun LeagueResult.toResponse(gyms: GymLeagues, difficulty: GymDifficulty) = LeagueEndResponse(

@@ -1,3 +1,4 @@
+import { CampGrowth } from './camp.model';
 import { BattleAction, BattleEvent, BattleTeam, Battle, SideId } from './battle.model';
 import { Friend } from './friend.model';
 import { Reputation, ReputationBoost } from './reputation.model';
@@ -52,6 +53,7 @@ export type BattleGains = BattleTally & {
   pokemon: CopyGrowth[];
   /** Only of who won a battle fought to the end */
   reputationBoost?: ReputationBoost;
+  camp?: CampGrowth[];
 };
 
 /** A battle that was fought; `forfeit` when who lost gave it up or did not come back */

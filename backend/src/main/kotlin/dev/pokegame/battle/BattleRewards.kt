@@ -11,15 +11,46 @@ import kotlin.math.roundToInt
 /**
  * The official formula for the experience a Pokémon of [level] gets for beating one of [beatenLevel]
  * whose species gives [baseExperience]. Nobody who fought shares it; the part of the Exp. Share is in [multipliers].
+ * With [early], what is gained below its level is multiplied: what goes past it counts once.
  */
 fun experienceFor(
     baseExperience: Int,
     beatenLevel: Int,
     level: Int,
     multipliers: ExperienceMultipliers = ExperienceMultipliers(),
+    early: EarlyGrowth? = null,
 ): Int {
     val ratio = (2.0 * beatenLevel + 10) / (beatenLevel + level + 10)
-    return ((baseExperience * beatenLevel / 5.0 * ratio.pow(2.5) + 1) * multipliers.total).roundToInt()
+    val gained = (baseExperience * beatenLevel / 5.0 * ratio.pow(2.5) + 1) * multipliers.total
+    return (early?.of(gained) ?: gained).roundToInt()
+}
+
+/** The experience counts [multiplier] times until the [missing] one to reach the level it ends at is gained */
+data class EarlyGrowth(val multiplier: Int, val missing: Int) {
+    fun of(gained: Double): Double = when {
+        missing <= 0 -> gained
+        gained * multiplier <= missing -> gained * multiplier
+        else -> gained + missing - missing.toDouble() / multiplier
+    }
+}
+
+/**
+ * What a Pokémon of that species, at [level] with [experience] in it, gets for [beaten], with the [upgrades] of its
+ * side: the one place, for those of the team and those of the Camp.
+ */
+internal fun experienceGained(
+    pokemonId: Int,
+    level: Int,
+    experience: Int,
+    beaten: Defeated,
+    multipliers: ExperienceMultipliers,
+    upgrades: ExperienceUpgrades,
+): Int {
+    val early = upgrades.earlyUntilLevel.takeIf { upgrades.earlyMultiplier > 1 && level < it }?.let {
+        val totals = Pokedex.experienceTotals(pokemonId)
+        EarlyGrowth(upgrades.earlyMultiplier, totals[it - 1] - totals[level - 1] - experience)
+    }
+    return experienceFor(Pokedex.species(beaten.pokemonId).baseExperience, beaten.level, level, multipliers, early)
 }
 
 /** The stats of [this] worked out again, keeping the damage it had taken */
@@ -51,6 +82,9 @@ private fun Combatant.restated(): Combatant {
 internal fun BattleTurn.awardExperience(side: SideId) {
     val team = state.team(side)
     val active = team.active
+    val fallen = active(side.other).pokemon
+    val defeated = state.defeated[side].orEmpty() + Defeated(fallen.pokemonId, fallen.level)
+    state = state.copy(defeated = state.defeated + (side to defeated))
     val fought = state.opponentsOf(side) + active
     val benched = if (state.rules.has(side, GlobalItem.EXP_SHARE)) team.members.indices.toSet() else fought
     for (index in listOf(active) + (benched - active).sorted()) gainExperience(side, index, index in fought)
@@ -66,11 +100,13 @@ private fun BattleTurn.gainExperience(side: SideId, index: Int, fought: Boolean)
         return
     }
     val beaten = active(side.other).pokemon
-    val amount = experienceFor(
-        Pokedex.species(beaten.pokemonId).baseExperience,
-        beaten.level,
+    val amount = experienceGained(
+        pokemon.pokemonId,
         before.level,
+        before.experience,
+        Defeated(beaten.pokemonId, beaten.level),
         state.rules.experienceOf(side, fought),
+        state.rules.upgradesOf(side),
     )
     val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, before.level, before.experience, amount)
     val grown = member.at(level, experience, state.rules.levelCap).restated()

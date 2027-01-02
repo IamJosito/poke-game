@@ -7,6 +7,7 @@ import dev.pokegame.prices.trainingPercentOf
 import dev.pokegame.prices.percentOf
 import dev.pokegame.shinyshop.boughtFigure
 import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.daycare.daycareCopiesOf
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.friends.offeredCopiesOf
 import dev.pokegame.friends.giftedCopiesOf
@@ -104,6 +105,9 @@ private object PokemonCopies : Table("pokemon_copies") {
     /** Sent by a friend: these may repeat a unique Pokémon too */
     val fromFriend = bool("from_friend").default(false)
 
+    /** Hatched at the daycare: a Phione may repeat one the user has */
+    val fromDaycare = bool("from_daycare").default(false)
+
     /** What it holds. An equipped berry is not in the inventory; the other items are always in `held_items` */
     val heldItem = varchar("held_item", 32).nullable()
 
@@ -128,6 +132,8 @@ data class PokemonCopy(
     val isProtected: Boolean = false,
     val shiny: Boolean = false,
     val working: Boolean = false,
+    /** It is working because it is at the daycare, not on the farm */
+    val atDaycare: Boolean = false,
     val reserved: Boolean = false,
     val level: Int,
     val experience: Int = 0,
@@ -212,6 +218,14 @@ sealed interface ReleaseCopyResult {
 
 /** What happened when several copies were released: either all of them or none. */
 enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING, RESERVED, LAST }
+
+/** The species the user has in their Pokédex. Runs inside the caller's transaction. */
+fun speciesOwnedBy(userId: Long): Set<Int> = PokemonCopies
+    .select(PokemonCopies.pokemonId)
+    .where { PokemonCopies.userId eq userId }
+    .withDistinct()
+    .map { it[PokemonCopies.pokemonId] }
+    .toSet()
 
 /** How many species the user has. Runs inside the caller's transaction. */
 fun speciesCountOf(userId: Long): Int = PokemonCopies
@@ -823,6 +837,27 @@ fun addCopy(
     return SaveResult(owned + 1, copyId)
 }
 
+/** What hatched, and whether the user had none of its species */
+data class Born(val copy: PokemonCopy, val newSpecies: Boolean)
+
+/**
+ * Adds what hatched from an egg of the daycare in the first free slot of the Boxes, or answers null
+ * when they are full. It is no capture, so it pays nothing and counts for no ranking. Inside a
+ * transaction that holds the user's row only.
+ */
+fun addHatchling(userId: Long, pokemon: NewPokemon): Born? {
+    val trainer = lock(userId)
+    val position = freePositions(userId).firstOrNull() ?: return null
+    val newSpecies = quantityOf(userId, pokemon.pokemonId) == 0
+    val copyId = PokemonCopies.insert {
+        it.fill(userId, pokemon, position)
+        it[countsForRanking] = false
+        it[originalTrainer] = trainer
+        it[fromDaycare] = true
+    }[PokemonCopies.id]
+    return Born(copiesOf(userId, listOf(copyId)).single(), newSpecies)
+}
+
 /**
  * Gives the starter the user chose: in the team if there is a place, or else in the first free slot of
  * the Boxes, past the last one when they are full. It is no capture, so it pays nothing and counts for no
@@ -936,6 +971,7 @@ fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): I
 /** The copies of the user, or only the ones of [ids], the team first and then the Boxes. Inside a transaction only. */
 private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonCopy> {
     val working = workingCopiesOf(userId)
+    val daycare = daycareCopiesOf(userId)
     val reserved = reservedCopiesOf(userId)
     val trainer = Users.select(Users.username).where { Users.id eq userId }.singleOrNull()?.get(Users.username)
     return PokemonCopies
@@ -960,6 +996,7 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
                 isProtected = it[PokemonCopies.isProtected],
                 shiny = it[PokemonCopies.shiny],
                 working = it[PokemonCopies.id] in working,
+                atDaycare = it[PokemonCopies.id] in daycare,
                 reserved = it[PokemonCopies.id] in reserved,
                 level = it[PokemonCopies.level],
                 experience = it[PokemonCopies.experience],

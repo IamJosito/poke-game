@@ -1,0 +1,33 @@
+<!-- `contents`: the card takes its own place in the grid of the entry -->
+@if (data.error() || card()) {
+  <section class="pg-card min-w-0 md:col-start-2" data-breeding>
+    <h3 class="m-0 mb-1 text-[17px] font-bold leading-[1.15]">
+      {{ 'breeding.title' | translate }}
+    </h3>
+    @if (card(); as shown) {
+      <dl class="m-0">
+        <div class="pg-kv">
+          <span>{{ 'breeding.groups' | translate }}</span>
+          <b>{{ shown.groups }}</b>
+        </div>
+        <div class="pg-kv">
+          <span>{{ 'breeding.with' | translate }}</span>
+          <b>{{ shown.partner | translate }}</b>
+        </div>
+        @if (shown.hatches; as hatches) {
+          <div class="pg-kv">
+            <span>{{ 'breeding.born' | translate }}</span>
+            <b>{{ hatches.key | translate: hatches.params }}</b>
+          </div>
+        }
+      </dl>
+    } @else {
+      <div class="flex items-center justify-between gap-2.5">
+        <p class="m-0" role="alert">{{ 'breeding.failed' | translate }}</p>
+        <button type="button" class="pg-btn pg-s" (click)="data.reload()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    }
+  </section>
+}

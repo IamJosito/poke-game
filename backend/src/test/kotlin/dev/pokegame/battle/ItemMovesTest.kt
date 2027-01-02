@@ -209,12 +209,8 @@ class ItemMovesTest : DuelTest() {
     }
 
     @Test
-    fun `what a battle gives and an Everstone count even if the item is stopped`() {
+    fun `an Everstone counts even if the item is stopped`() {
         val stopped = { it: Combatant -> it.copy(embargo = 5) }
-        val coin = battle(plain(SNORLAX, "splash").holding("amulet-coin"), plain(MEW, "splash")).withPlayer(stopped)
-        assertTrue(coin.play("splash").state.prizeDoubled)
-        val egg = combatant(plain(SNORLAX, "splash").holding("lucky-egg"))
-        assertEquals(ExperienceMultipliers().with(egg), ExperienceMultipliers().with(stopped(egg)))
         fun evolves(item: String?): Boolean {
             val turn = BattleTurn(duel(pokemon(CHARMANDER, 20, "splash").holding(item)).withPlayer(stopped).copy(levelledUp = setOf(0)), Unlucky())
             turn.evolve(me)

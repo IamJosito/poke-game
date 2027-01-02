@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.gyms.GymReward
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import kotlin.math.pow
@@ -8,7 +9,7 @@ import kotlin.math.roundToInt
 
 /**
  * The official formula for the experience a Pokémon of [level] gets for beating one of [beatenLevel]
- * whose species gives [baseExperience]. It is never shared, so s is always 1.
+ * whose species gives [baseExperience]. Nobody who fought shares it; the part of the Exp. Share is in [multipliers].
  */
 fun experienceFor(
     baseExperience: Int,
@@ -53,12 +54,22 @@ internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
 }
 
 /**
- * Gives the Pokémon fighting for [side] the experience of the one in front, which has just fainted. One that fights
- * at a lower level gets that of its own, where it goes up while the one it fights at stays.
+ * Gives experience for the Pokémon in front of the other side, which has just fainted or been caught, to those of
+ * [side] that fought it and can still fight: the one out first, then the rest in the order of the team. Each gets
+ * all of it, worked out with its own level. With the Exp. Share the others get their part of it too.
  */
 internal fun BattleTurn.awardExperience(side: SideId) {
-    val index = state.team(side).active
-    val member = active(side)
+    val team = state.team(side)
+    val active = team.active
+    val fought = state.opponentsOf(side) + active
+    val benched = if (state.rules.has(side, GlobalItem.EXP_SHARE)) team.members.indices.toSet() else fought
+    for (index in listOf(active) + (benched - active).sorted()) gainExperience(side, index, index in fought)
+}
+
+/** One that fights at a lower level gets that of its own, where it goes up while the one it fights at stays */
+private fun BattleTurn.gainExperience(side: SideId, index: Int, fought: Boolean) {
+    val team = state.team(side)
+    val member = team.members[index]
     val pokemon = member.pokemon
     val before = member.progress
     if (member.fainted || before.level >= MAX_LEVEL) {
@@ -69,11 +80,11 @@ internal fun BattleTurn.awardExperience(side: SideId) {
         Pokedex.species(beaten.pokemonId).baseExperience,
         beaten.level,
         before.level,
-        state.rules.experience.with(member),
+        state.rules.experienceOf(side, fought),
     )
     val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, before.level, before.experience, amount)
     val grown = member.at(level, experience, state.rules.levelCap).restated()
-    update(side) { grown }
+    setTeam(side, team.copy(members = team.members.mapIndexed { i, other -> if (i == index) grown else other }))
     emit(BattleEvent.Experience(index, amount, level, experience, side))
     if (level > before.level) {
         val levelledUp = state.levelledUp(side) + index
@@ -120,7 +131,7 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     val levels = state.rival.members.sumOf { it.pokemon.level }
     val count = state.rival.members.size
     fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor
-    val reputation = ceil((800 * count + 15 * levels) * state.rules.opponent.reputation, 1000 * count)
+    val reputation = reputationBase(state).let { (points, divisor) -> ceil(points, divisor) }
     val money = state.rules.trainer?.let {
         val exact = (2 * it.money * count + levels) * state.rules.difficulty.money
         ceil(exact * (100 + state.rules.moneyBonus), 200 * count * 100)
@@ -129,8 +140,17 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     return BattleEvent.Rewards(reputation, state.paid(money ?: 0))
 }
 
+/** The reputation of [rewards] before it is rounded up, as a fraction: it is multiplied first */
+fun reputationBase(state: BattleState): Pair<Int, Int> {
+    val levels = state.rival.members.sumOf { it.pokemon.level }
+    val count = state.rival.members.size
+    return (800 * count + 15 * levels) * state.rules.opponent.reputation to 1000 * count
+}
+
 /** That [money] with the Pay Days, and what doubles both */
-private fun BattleState.paid(money: Int) = (money + coins) * (if (prizeDoubled) 2 else 1) * (if (happyHour) 2 else 1)
+private fun BattleState.paid(money: Int) =
+    (money + coins) * (if (prizeDoubled || rules.has(SideId.PLAYER, GlobalItem.AMULET_COIN)) 2 else 1) *
+        (if (happyHour) 2 else 1)
 
 /** What beating a gym leader, or a rival of the league, pays by its own table, in the place of the formula of [rewards] */
 fun leaderRewards(state: BattleState, reward: GymReward): BattleEvent.Rewards =

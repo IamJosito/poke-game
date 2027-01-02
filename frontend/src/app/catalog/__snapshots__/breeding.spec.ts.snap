@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`breeding > has every species of the game, and brings them once 1`] = `
+{
+  "cycles": 10,
+  "first": 172,
+  "groups": [
+    "ground",
+    "fairy",
+  ],
+}
+`;

@@ -22,9 +22,18 @@
       [collapsing]="collapsing()"
       (hit)="hit($event)"
     />
+    <!-- Five minerals do not fit on a phone: they scroll, from the top, inside their box -->
     <div
       class="pg-say pg-stack"
-      style="grid-template-columns: minmax(0, 1fr); gap: 0; align-content: center; font-size: 16px"
+      style="
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        align-content: safe center;
+        align-items: safe center;
+        overflow-y: auto;
+        font-size: 16px;
+      "
+      data-minerals
     >
       @if (!phone) {
         <b class="mb-2.5">{{ 'mine.minerals' | translate: { count: minerals().length } }}</b>
@@ -32,7 +41,7 @@
       <span
         class="flex flex-wrap items-center justify-start"
         [style.gap.px]="phone ? 20 : 28"
-        style="display: flex !important"
+        style="display: flex !important; overflow: visible; min-height: max-content"
       >
         @for (mineral of minerals(); track mineral.id) {
           <span

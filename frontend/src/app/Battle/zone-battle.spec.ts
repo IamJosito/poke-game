@@ -10,6 +10,7 @@ import { PHONE_SCREEN } from '../shared/phone-screen';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { battleOf, memberOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
+import { snapshotHtml } from '../testing/html';
 import { inventoryOf } from '../testing/inventory';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -172,6 +173,47 @@ describe('BattleComponent in a zone', () => {
     expect(find('[data-again]')!.textContent).toContain('Next battle');
     await click('[data-again]');
     expect(http.expectOne(BATTLES_URL).request.body).toEqual(coast);
+  });
+
+  it.each([false, true])(
+    'tells the multiplied reputation and, on reaching a tier, the little tag (phone: %s)',
+    async (phone) => {
+      const { finish, find, director } = await started(coast, COAST, phone);
+      // The tag goes away by itself, so it is read as soon as the result is on screen
+      let pill: { label: string | null; html: string } | null = null;
+      const set = director.result.set.bind(director.result);
+      director.result.set = (result) => {
+        set(result);
+        TestBed.tick();
+        TestBed.tick();
+        const shown = find('[data-tier-pill]');
+        pill ??= shown && { label: shown.getAttribute('aria-label'), html: snapshotHtml(shown) };
+      };
+
+      await finish(
+        { ...COAST, outcome: 'WON', streak: 3, streakBonus: 15 },
+        { reputationBoost: { multiplier: 20, streak: 3, tierUp: true } },
+      );
+
+      expect(find('[data-reputation]')!.textContent!.replace(/\s+/g, ' ')).toContain(
+        'Reputation ×2',
+      );
+      expect(pill).toMatchObject({ label: 'Streak of 3: reputation times 2' });
+      expect(pill).toMatchSnapshot();
+      expect(snapshotHtml(find('[data-reputation]')!)).toMatchSnapshot();
+    },
+  );
+
+  it('says the multiplier but no tag when the tier is the same', async () => {
+    const { finish, find } = await started(coast, COAST);
+
+    await finish(
+      { ...COAST, outcome: 'WON', streak: 4, streakBonus: 20 },
+      { reputationBoost: { multiplier: 20, streak: 4, tierUp: false } },
+    );
+
+    expect(find('[data-reputation] [data-boost]')!.textContent).toBe('×2');
+    expect(find('[data-tier-pill]')).toBeNull();
   });
 
   it('tells a defeat with the streak lost, still in the zone', async () => {

@@ -5,6 +5,7 @@ import dev.pokegame.shinyshop.boughtFigure
 import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.daycare.daycareCopiesOf
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
 import dev.pokegame.users.lockUser
@@ -80,8 +81,14 @@ sealed interface CollectResult {
     data object Full : CollectResult
 }
 
-/** The copies of the user working on the farm, in the order they were hired. Inside a transaction only. */
-fun workingCopiesOf(userId: Long): Set<Long> = FarmWorkers
+/**
+ * The copies of the user that are busy, on the farm or at the daycare: they can do nothing else meanwhile.
+ * Inside a transaction only.
+ */
+fun workingCopiesOf(userId: Long): Set<Long> = farmCopiesOf(userId) + daycareCopiesOf(userId)
+
+/** The copies of the user working on the farm, in the order they were hired */
+private fun farmCopiesOf(userId: Long): Set<Long> = FarmWorkers
     .select(FarmWorkers.copyId)
     .where { FarmWorkers.userId eq userId }
     .orderBy(FarmWorkers.id, SortOrder.ASC)
@@ -98,7 +105,7 @@ fun dismissWorkers(userId: Long, now: Instant) {
 }
 
 private fun workersOf(userId: Long): List<FarmWorker> {
-    val ids = workingCopiesOf(userId)
+    val ids = farmCopiesOf(userId)
     val copies = copiesWithIds(userId, ids).associateBy { it.id }
     return ids.mapNotNull { id ->
         copies[id]?.let { FarmWorker(id, it.pokemonId, it.shiny, rarityOf(it.pokemonId)) }
@@ -151,7 +158,7 @@ class FarmRepository(
         val copies = copiesWithIds(userId, copyIds)
         when {
             copies.size != copyIds.size -> HireResult.NotOwned
-            copyIds.any { it in working } -> HireResult.AlreadyWorking
+            copyIds.any { it in working } || copies.any { it.working } -> HireResult.AlreadyWorking
             copies.any { it.teamSlot != null } -> HireResult.InTeam
             copies.any { it.reserved } -> HireResult.Reserved
             workers.size + copyIds.size > maxWorkersOf(userId) -> HireResult.TooMany(maxWorkersOf(userId))

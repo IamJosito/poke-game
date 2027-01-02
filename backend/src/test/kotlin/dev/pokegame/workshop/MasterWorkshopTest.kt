@@ -49,7 +49,7 @@ class MasterWorkshopTest {
         val items = mapOf("red-apricorn" to 40, "copper" to 10)
         val grid = GRID.map { item -> item?.let { GridSlot(if (it == "red") "red-apricorn" else it, 10) } }
 
-        val result = Workshop.craft(items, listOf("poke-ball"), grid, 25, Random(3)) as CraftResult.Crafted
+        val result = Workshop.craft(items, listOf("poke-ball"), grid, freePercent = 25, random = Random(3)) as CraftResult.Crafted
 
         val luck = Random(3)
         val free = (1..10).count { luck.nextInt(100) < 25 }

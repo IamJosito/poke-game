@@ -41,8 +41,21 @@ class WorkshopCatalogTest {
     }
 
     @Test
+    fun `the recipes of what is not a ball are the ones of the frontend`() {
+        val recipes = frontend.getValue("itemRecipes").jsonArray.map { it.jsonObject }.map { recipe ->
+            Recipe(
+                recipe.getValue("item").jsonPrimitive.content,
+                recipe.getValue("yield").jsonPrimitive.int,
+                recipe.getValue("grid").jsonArray.map { if (it == JsonNull) null else it.jsonPrimitive.content },
+            )
+        }
+
+        assertEquals(recipes, WorkshopCatalog.ITEM_RECIPES)
+    }
+
+    @Test
     fun `every ball of the game has a recipe but three`() {
-        val balls = WorkshopCatalog.RECIPES.map { it.ball }
+        val balls = WorkshopCatalog.RECIPES.map { it.item }
 
         assertEquals(35, balls.size)
         assertEquals(BallCatalog.BALLS.toSet() - setOf("cherish-ball", "lastrange-ball", "laorigin-ball"), balls.toSet())
@@ -73,10 +86,10 @@ class WorkshopCatalogTest {
             val items = WorkshopCatalog.MATERIALS.associateWith { 9 }
             val grid = recipe.grid.map { material -> material?.let { GridSlot(it, 1) } }
 
-            val result = Workshop.craft(items, listOf(recipe.ball), grid) as CraftResult.Crafted
+            val result = Workshop.craft(items, listOf(recipe.item), grid) as CraftResult.Crafted
 
-            assertEquals(recipe.ball, result.ball)
-            assertEquals(recipe.yield, result.units, recipe.ball)
+            assertEquals(recipe.item, result.item)
+            assertEquals(recipe.yield, result.units, recipe.item)
         }
     }
 }

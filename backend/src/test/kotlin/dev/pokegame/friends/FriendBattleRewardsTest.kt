@@ -60,6 +60,57 @@ class FriendBattleRewardsTest {
     }
 
     @Test
+    fun `the Amulet Coin of the winner doubles the money, and each one fights with their own items`() = battles {
+        sql("INSERT INTO held_items (user_id, item_id) VALUES (1, 'amulet-coin'), (2, 'lucky-egg')")
+        val (one, two) = arrive(openBattle())
+        // Turned off halfway, it still counts for this battle
+        sql("UPDATE held_items SET enabled = FALSE")
+        two.say("""{"type":"forfeit"}""")
+
+        val won = one.until("battle")
+        assertEquals("""["amulet-coin"]""", won.view.getValue("globalItems").toString())
+        assertEquals("""["lucky-egg"]""", two.until("battle").view.getValue("globalItems").toString())
+        assertEquals(300, won.getValue("gains").jsonObject.int("money"))
+        assertEquals(300L, money(ash))
+    }
+
+    @Test
+    fun `a battle fought to the end is multiplied by the streak against trainers, which it leaves as it was`() = battles {
+        sql("INSERT INTO reputation (user_id, level, battle_streak) VALUES (1, 1, 20), (2, 1, 20)")
+        val (won, lost) = play()
+
+        val prize = won.getValue("gains").jsonObject
+        assertEquals("""{"multiplier":40,"streak":20,"tierUp":false}""", prize["reputationBoost"].toString())
+        assertEquals(160, prize.int("reputation"))
+        // 100 of the level 1 and 60 more
+        assertEquals("""{"level":2,"points":60,"next":110}""", prize["standing"].toString())
+        assertTrue("reputationBoost" !in lost.getValue("gains").jsonObject)
+    }
+
+    @Test
+    fun `one the rival gives up is not multiplied`() = battles {
+        sql("INSERT INTO reputation (user_id, level, battle_streak) VALUES (1, 1, 20)")
+        val (one, two) = arrive(openBattle())
+        two.say("""{"type":"forfeit"}""")
+
+        val prize = one.until("battle").getValue("gains").jsonObject
+
+        assertEquals(40, prize.int("reputation"))
+        assertTrue("reputationBoost" !in prize)
+        assertEquals("""{"level":1,"points":40,"next":100}""", prize["standing"].toString())
+    }
+
+    @Test
+    fun `the Amulet Coin of the loser gives nothing`() = battles {
+        sql("INSERT INTO held_items (user_id, item_id) VALUES (2, 'amulet-coin')")
+        val (one, two) = arrive(openBattle())
+        two.say("""{"type":"forfeit"}""")
+
+        assertEquals(150, one.until("battle").getValue("gains").jsonObject.int("money"))
+        assertEquals(0L, money(brock))
+    }
+
+    @Test
     fun `the winner is paid, and both keep their experience but only the winner evolves`() = battles {
         // Charmander beats Caterpie, which is enough for the level of its evolution, and then Mewtwo beats it
         teams(
@@ -70,11 +121,11 @@ class FriendBattleRewardsTest {
 
         val prize = won.getValue("gains").jsonObject
         assertEquals("WON", won.view.string("outcome"))
-        assertEquals(150 to 40, prize.int("money") to prize.int("reputation"))
+        assertEquals(150 to 60, prize.int("money") to prize.int("reputation"))
         assertEquals(150L, prize.getValue("wallet").jsonObject.long("pokedollars"))
-        assertEquals(40, prize.getValue("standing").jsonObject.int("points"))
+        assertEquals(60, prize.getValue("standing").jsonObject.int("points"))
         assertEquals(1 to 0, prize.int("wins") to prize.int("losses"))
-        assertEquals(150L to 40, money(ash) to points(ash))
+        assertEquals(150L to 60, money(ash) to points(ash))
 
         val consolation = lost.getValue("gains").jsonObject
         assertEquals("LOST", lost.view.string("outcome"))

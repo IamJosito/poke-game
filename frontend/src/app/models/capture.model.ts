@@ -74,8 +74,10 @@ export type PokemonCopy = {
   /** A protected copy cannot be released until the protection is taken off */
   protected: boolean;
   shiny?: boolean;
-  /** Working in the farm, so it cannot be released or moved; only accounts have it */
+  /** Working in the farm or left at the daycare, so it cannot be released or moved; only accounts have it */
   working?: boolean;
+  /** It is working because it is at the daycare, not on the farm */
+  atDaycare?: boolean;
   /** In a trade or a gift a friend has not answered: as a protected one, and it cannot be used */
   reserved?: boolean;
   level: number;

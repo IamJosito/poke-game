@@ -2,6 +2,7 @@ package dev.pokegame.captures
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
@@ -192,7 +193,7 @@ fun Route.captureRoutes(
             val userId = call.requireUserId(sessions) ?: return@put
             val copyId = call.requireCopyId() ?: return@put
             val itemId = call.receive<HeldItemRequest>().itemId
-            if (itemId != null && HeldItemCatalog.item(itemId) == null) {
+            if (itemId != null && (HeldItemCatalog.item(itemId) == null || GlobalItem.of(itemId) != null)) {
                 call.respond(
                     HttpStatusCode.BadRequest,
                     CodedErrorResponse("There is no such item to hold", "UNKNOWN_ITEM"),
@@ -399,12 +400,12 @@ internal fun isValidNickname(nickname: String) =
     nickname.codePointCount(0, nickname.length) <= MAX_NICKNAME && nickname.none { it.isISOControl() }
 
 private const val BAD_NICKNAME = "nickname must be at most $MAX_NICKNAME characters, none of them control ones"
-private const val WORKING_TEAM = "A Pokémon working on the farm cannot join the team"
+private const val WORKING_TEAM = "A Pokémon on the farm or at the daycare cannot join the team"
 private const val NO_ROOM_FOR_TEAM = "There is no room in the Boxes for the Pokémon leaving the team"
 private const val NO_SUCH_BOX = "That Box does not exist"
 private const val PROTECTED_COPY = "A protected copy cannot be released"
-private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"
-private const val WORKING_MOVE = "A Pokémon working on the farm cannot be moved"
+private const val WORKING_RELEASE = "A Pokémon on the farm or at the daycare cannot be released"
+private const val WORKING_MOVE = "A Pokémon on the farm or at the daycare cannot be moved"
 
 /** Nobody is left with no Pokémon: without one there is no way to battle nor to catch another. */
 internal suspend fun ApplicationCall.respondLast() = respond(

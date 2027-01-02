@@ -3,6 +3,7 @@ import {
   HELD_ITEM_FILTERS,
   heldItem,
   heldItemIconUrl,
+  isGlobalItem,
   loadHeldItems,
   raresFirst,
 } from './held-items';
@@ -17,6 +18,15 @@ describe('held items', () => {
       items.filter(({ id }) => ['leftovers', 'fire-gem', 'oran-berry'].includes(id)),
     ).toMatchSnapshot();
     expect(await loadHeldItems()).toBe(items);
+  });
+
+  it('tells apart the global ones, which nobody holds', async () => {
+    const items = await loadHeldItems();
+
+    expect(items.filter(({ id }) => isGlobalItem(id)).map(({ id }) => id)).toEqual([
+      'lucky-egg',
+      'amulet-coin',
+    ]);
   });
 
   it('takes the icons from PokeAPI', async () => {

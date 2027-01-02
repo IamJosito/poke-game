@@ -223,45 +223,6 @@
     "releaseAtDaycare": "Recógelo de la Guardería para liberarlo",
     "teamAtDaycare": "Recógelo de la Guardería para meterlo en el equipo"
   },
-  "savedTeams": {
-    "button": "Equipos",
-    "title": "Equipos guardados",
-    "empty": "Hueco libre",
-    "name": "Nombre del equipo",
-    "options": "Opciones de {name}",
-    "overwrite": "Guardar el equipo actual encima de {name}",
-    "inUse": "En uso",
-    "use": "Usar",
-    "save": "Guardar",
-    "saveTeam": "Guardar equipo",
-    "rename": "Cambiar nombre",
-    "remove": "Borrar equipo",
-    "delete": "Borrar",
-    "hint": "Con «Usar» cambias de equipo. Con el disquete guardas el que llevas.",
-    "menuHint": "Cambia el nombre o borra el equipo «{name}».",
-    "overwriteAsk": "¿Guardar el equipo que llevas en «{name}»?",
-    "removeAsk": "¿Borrar el equipo «{name}»? Sus Pokémon no se tocan.",
-    "used": "Ahora llevas el equipo «{name}».",
-    "missing": "{list}. Sus huecos quedarán libres.",
-    "gone": "{name} ya no está en tu Caja",
-    "working": "{name} está en la Granja",
-    "daycare": "{name} está en la Guardería",
-    "reserved": "{name} está con un amigo",
-    "useOne": "Usar el otro",
-    "useSome": "Usar los {count}",
-    "noneAvailable": "Ninguno de sus Pokémon está disponible. Tu equipo no cambia.",
-    "failed": "No se ha podido hacer. Inténtalo de nuevo.",
-    "loadFailed": "No se han podido cargar los equipos guardados."
-  },
-  "linkCable": {
-    "evolve": "Evolucionar",
-    "ask": "¿Evolucionar a {name}?",
-    "explain": "Evolucionará a {evolution} sin intercambio, con el Cable Unión. No se puede deshacer.",
-    "doneTitle": "Evolución",
-    "done": "¡Enhorabuena! Tu {name} ha evolucionado a {evolution}.",
-    "close": "Listo",
-    "failed": "Ahora mismo no puede evolucionar."
-  },
   "pokemonData": {
     "nicknameLabel": "Mote",
     "title": "Datos del Pokémon",
@@ -452,7 +413,8 @@
     "common": "Común",
     "uncommon": "Poco común",
     "rare": "Raro",
-    "legendary": "Legendario"
+    "legendary": "Legendario",
+    "special": "Especial"
   },
   "detail": {
     "looks": "Aspecto en cada generación",
@@ -1375,7 +1337,7 @@
     "effects": "Efectos",
     "music": "Música",
     "objects": "Objetos",
-    "objectRule": "Cada objeto se compra una sola vez y es para siempre.",
+    "objectRule": "Lo que compres va a la Mochila.",
     "notBought": "Sin comprar",
     "objectsLoading": "Cargando los objetos...",
     "captureBerries": "Para la captura",
@@ -1778,9 +1740,9 @@
     "pickHint": "Lo que pones en la mesa no se gasta hasta fabricar. Cada toque añade una unidad.",
     "pickNamed": "Añadir {name}, quedan {count}",
     "tabs": "Secciones del Taller",
-    "craftedFree": "{message}. Crafteos gratis: {count}",
     "onlyOnce": "Solo se fabrica una vez",
-    "owned": "Ya lo tienes"
+    "owned": "Ya lo tienes",
+    "craftedFree": "{message}. Crafteos gratis: {count}"
   },
   "idle": {
     "heading": "Recolección",
@@ -2081,7 +2043,8 @@
     "effect": "Efectos",
     "soundStyle": "Música",
     "held-item": "Objetos",
-    "duplicate": "Si sale repetido"
+    "duplicate": "Si sale repetido",
+    "item": "Consumibles"
   },
   "training": {
     "heading": "Zona de entrenamiento",
@@ -2452,15 +2415,15 @@
     "levelFromTo": "¡Nivel {from} → {level}!",
     "levelUpFrom": "¡{name} ha subido del nivel {from} al {level}!",
     "statsUpCapped": "en este combate sigue a nivel {level}",
+    "teamExperience": "Experiencia del equipo",
+    "maxLevel": "Nivel máximo",
     "chain": "Cadena {name} ×{count} · +{percent} % shiny",
     "chainFull": "Cadena {name} ×{count} · +{percent} % shiny (máximo)",
     "chainShort": "Cadena ×{count} · +{percent} % shiny",
     "chainFullShort": "Cadena ×{count} · +{percent} % shiny (máx.)",
     "chainCell": "Cadena ×{count}",
     "chainCellLong": "Cadena shiny ×{count}",
-    "chainValue": "+{percent} %",
-    "teamExperience": "Experiencia del equipo",
-    "maxLevel": "Nivel máximo"
+    "chainValue": "+{percent} %"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -3843,16 +3806,6 @@
     "withdraws": "{trainer} retira a {name}.",
     "beaten": "¡Has derrotado a {trainer}!"
   },
-  "zoneIn": {
-    "pradera": "en la Pradera",
-    "bosque": "en el Bosque",
-    "costa": "en la Costa",
-    "cueva": "en la Cueva",
-    "ruinas": "en las Ruinas",
-    "nieve": "en el Monte nevado",
-    "volcan": "en el Volcán",
-    "dragon": "en la Cima del dragón"
-  },
   "dailyGift": {
     "title": "Regalo diario",
     "found": "¡Tienes un regalo!",
@@ -3864,6 +3817,114 @@
     "accept": "Aceptar",
     "failed": "No se ha podido abrir. Inténtalo de nuevo.",
     "taken": "Ya has abierto el de hoy"
+  },
+  "globalItems": {
+    "hint": "Valen para todo el equipo sin equiparlos.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "failed": "No se ha podido cambiar el objeto. Vuelve a intentarlo.",
+    "loadFailed": "No se han podido cargar tus objetos."
+  },
+  "globalItemNames": {
+    "exp-share": "Repartir Experiencia",
+    "lucky-egg": "Huevo Suerte",
+    "amulet-coin": "Moneda Amuleto"
+  },
+  "globalItemTexts": {
+    "exp-share": "Los que no han combatido ganan la mitad de experiencia.",
+    "lucky-egg": "Todo el equipo gana un 50 % más de experiencia.",
+    "amulet-coin": "El dinero del combate se dobla, también con amigos."
+  },
+  "candy": {
+    "name": "Caramelo Raro",
+    "description": "Sube un nivel al Pokémon que elijas.",
+    "use": "Usar",
+    "title": "Usar Caramelo Raro",
+    "have": "Tienes ×{count}",
+    "left": "Te quedan ×{count}",
+    "where": "De dónde",
+    "team": "Equipo",
+    "box": "Caja",
+    "boxN": "Caja {box}",
+    "previousBox": "Caja anterior",
+    "nextBox": "Caja siguiente",
+    "level": "Nv. {level}",
+    "maxLevel": "Nv. 100 · Máximo",
+    "trading": "En un intercambio",
+    "farm": "En la Granja",
+    "daycare": "En la Guardería",
+    "battle": "En un combate",
+    "emptyTeam": "No tienes ningún Pokémon en el equipo.",
+    "emptyBox": "Esta caja está vacía.",
+    "quantity": "Cantidad de caramelos",
+    "fewer": "Quitar uno",
+    "more": "Añadir uno",
+    "max": "Máx.",
+    "willEvolve": "Evolucionará a {name}.",
+    "willEvolveOne": "Evolucionará.",
+    "useOne": "Usar 1 caramelo",
+    "useMany": "Usar {count} caramelos",
+    "levelUpTitle": "¡Sube de nivel!",
+    "levelUp": "¡{name} ha subido de nivel!",
+    "evolved": "¡{name} ha evolucionado a {into}!",
+    "shed": "{name} ha aparecido en tu Caja.",
+    "another": "Usar otro",
+    "done": "Listo",
+    "errorWorking": "Ese Pokémon está ocupado.",
+    "errorReserved": "Ese Pokémon está en un intercambio.",
+    "errorBattle": "Ese Pokémon está en un combate.",
+    "errorMaxLevel": "Ese Pokémon no puede subir tantos niveles.",
+    "errorNotEnough": "No te quedan tantos caramelos.",
+    "errorFailed": "No se ha podido usar. Inténtalo de nuevo."
+  },
+  "savedTeams": {
+    "button": "Equipos",
+    "title": "Equipos guardados",
+    "empty": "Hueco libre",
+    "name": "Nombre del equipo",
+    "options": "Opciones de {name}",
+    "overwrite": "Guardar el equipo actual encima de {name}",
+    "inUse": "En uso",
+    "use": "Usar",
+    "save": "Guardar",
+    "saveTeam": "Guardar equipo",
+    "rename": "Cambiar nombre",
+    "remove": "Borrar equipo",
+    "delete": "Borrar",
+    "hint": "Con «Usar» cambias de equipo. Con el disquete guardas el que llevas.",
+    "menuHint": "Cambia el nombre o borra el equipo «{name}».",
+    "overwriteAsk": "¿Guardar el equipo que llevas en «{name}»?",
+    "removeAsk": "¿Borrar el equipo «{name}»? Sus Pokémon no se tocan.",
+    "used": "Ahora llevas el equipo «{name}».",
+    "missing": "{list}. Sus huecos quedarán libres.",
+    "gone": "{name} ya no está en tu Caja",
+    "working": "{name} está en la Granja",
+    "daycare": "{name} está en la Guardería",
+    "reserved": "{name} está con un amigo",
+    "useOne": "Usar el otro",
+    "useSome": "Usar los {count}",
+    "noneAvailable": "Ninguno de sus Pokémon está disponible. Tu equipo no cambia.",
+    "failed": "No se ha podido hacer. Inténtalo de nuevo.",
+    "loadFailed": "No se han podido cargar los equipos guardados."
+  },
+  "linkCable": {
+    "evolve": "Evolucionar",
+    "ask": "¿Evolucionar a {name}?",
+    "explain": "Evolucionará a {evolution} sin intercambio, con el Cable Unión. No se puede deshacer.",
+    "doneTitle": "Evolución",
+    "done": "¡Enhorabuena! Tu {name} ha evolucionado a {evolution}.",
+    "close": "Listo",
+    "failed": "Ahora mismo no puede evolucionar."
+  },
+  "zoneIn": {
+    "pradera": "en la Pradera",
+    "bosque": "en el Bosque",
+    "costa": "en la Costa",
+    "cueva": "en la Cueva",
+    "ruinas": "en las Ruinas",
+    "nieve": "en el Monte nevado",
+    "volcan": "en el Volcán",
+    "dragon": "en la Cima del dragón"
   },
   "daycare": {
     "heading": "Guardería",
@@ -3958,22 +4019,5 @@
     "ditto": "Ditto",
     "dragon": "Dragón",
     "no-eggs": "Sin descubrir"
-  },
-  "globalItems": {
-    "hint": "Valen para todo el equipo sin equiparlos.",
-    "on": "Activado",
-    "off": "Desactivado",
-    "failed": "No se ha podido cambiar el objeto. Vuelve a intentarlo.",
-    "loadFailed": "No se han podido cargar tus objetos."
-  },
-  "globalItemNames": {
-    "exp-share": "Repartir Experiencia",
-    "lucky-egg": "Huevo Suerte",
-    "amulet-coin": "Moneda Amuleto"
-  },
-  "globalItemTexts": {
-    "exp-share": "Los que no han combatido ganan la mitad de experiencia.",
-    "lucky-egg": "Todo el equipo gana un 50 % más de experiencia.",
-    "amulet-coin": "El dinero del combate se dobla, también con amigos."
   }
 }

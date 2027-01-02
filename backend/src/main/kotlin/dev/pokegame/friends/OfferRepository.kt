@@ -1,9 +1,9 @@
 package dev.pokegame.friends
 
-import dev.pokegame.battle.evolvedAbility
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.captures.evolveCopy
+import dev.pokegame.captures.evolvedAbility
 import dev.pokegame.captures.giveCopy
 import dev.pokegame.captures.leavesNone
 import dev.pokegame.captures.swapCopies

@@ -65,19 +65,19 @@ type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`,
 
 ## Arcade and gathering
 
-| Endpoint                                                       | Description                    |
-| -------------------------------------------------------------- | ------------------------------ |
-| `POST /arcade/games` · `/captures` · `/escapes` · `/finish`    | Play an arcade game            |
-| `GET /arcade/ranking`                                          | The best players of a minigame |
-| `GET /idle/farm` · `POST /idle/farm/collect`                   | The apricorn farm              |
-| `POST /idle/farm/trees/{slot}/collect`                         | Collect one tree               |
-| `POST /idle/farm/workers` · `DELETE /idle/farm/workers/{id}`   | Which Pokémon work in the farm |
-| `GET /idle/mine`                                               | The mine                       |
-| `POST` · `DELETE /idle/mine/expedition` · `POST …/hits`        | Dig in the mine                |
-| `PUT /idle/mine/pickaxe` · `POST /idle/mine/pickaxes/{id}/buy` | Choose or buy a pickaxe        |
+| Endpoint                                                       | Description                     |
+| -------------------------------------------------------------- | ------------------------------- |
+| `POST /arcade/games` · `/captures` · `/escapes` · `/finish`    | Play an arcade game             |
+| `GET /arcade/ranking`                                          | The best players of a minigame  |
+| `GET /idle/farm` · `POST /idle/farm/collect`                   | The apricorn farm               |
+| `POST /idle/farm/trees/{slot}/collect`                         | Collect one tree                |
+| `POST /idle/farm/workers` · `DELETE /idle/farm/workers/{id}`   | Which Pokémon work in the farm  |
+| `GET /idle/mine`                                               | The mine                        |
+| `POST` · `DELETE /idle/mine/expedition` · `POST …/hits`        | Dig in the mine                 |
+| `PUT /idle/mine/pickaxe` · `POST /idle/mine/pickaxes/{id}/buy` | Choose or buy a pickaxe         |
 | `GET /daycare`                                                 | The daycare: places and couples |
-| `POST /daycare/pairs` · `DELETE /daycare/pairs/{id}`           | Leave a couple or take it back |
-| `POST /daycare/pairs/{id}/hatch`                               | Open a ready egg               |
+| `POST /daycare/pairs` · `DELETE /daycare/pairs/{id}`           | Leave a couple or take it back  |
+| `POST /daycare/pairs/{id}/hatch`                               | Open a ready egg                |
 
 The daycare gives `slots` (the couples that fit now), `maxSlots` and `pairs`, each with its `parents`, its `stage`
 (`breeding`, `incubating` or `ready`) and `wins` of `needed`; what will hatch is not told. Every battle won, in any mode,
@@ -96,6 +96,7 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 | -------------------------------------------------------------- | ----------------------------------------- |
 | `GET /wallet` · `/prices`                                      | The player's money and the shop's prices  |
 | `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
+| `GET /candies` · `POST /candies/use`                           | The Rare Candies, and using them          |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
 | `GET /global-items` · `PUT /global-items/{id}`                 | The team-wide items, on or off            |
@@ -155,6 +156,23 @@ they count for the whole team while they are enabled, which they are from the st
 - `POST /workshop/craft` also crafts Exp. Share, once: its `ballId` is `exp-share`, and a second one is a `409`.
 - A battle keeps those enabled when it started, in `globalItems` (in the `view` of a battle between friends).
   The experience of the whole team comes as `experience` events, the one out first.
+
+### Rare Candy
+
+The Rare Candy (`rare-candy`) raises a Pokémon one level. It is bought for 1,000 pokédollars (a cart line of kind
+`item`, also in the admin prices), and given by the levels of reputation ending in 5 (1) and in 0 (3), each new medal
+(2) and one daily gift in ten (`rarity` `special`).
+
+- `GET /candies` answers
+  `{"quantity":8,"battling":[12],"evolutions":[{"copyId":3,"level":16,"from":4,"pokemonId":5}]}`: `battling` are the
+  copies in a battle, which take none, and `evolutions` what is still ahead of each copy, the whole chain.
+- `POST /candies/use` with `{"copyId":3,"quantity":2}` answers the `pokemonId` it ends as, the `quantity` left and the
+  `steps` of the way up, one for each evolution and one more for the levels after the last: `fromLevel`, `level`, `from`,
+  `into` (null when it does not evolve), `shed` and the stats `before` and `after`. The new level starts with no
+  experience. It evolves at most once at each level, as if the candies were given one by one, unless it holds an
+  Everstone.
+- `404` for a copy that is not the player's, `400` for a quantity out of 1 to 99 and `409` with a `code`:
+  `COPY_WORKING`, `COPY_RESERVED`, `COPY_IN_BATTLE`, `MAX_LEVEL`, `LEVEL_LIMIT` or `NOT_ENOUGH_CANDIES`.
 
 ## Friends
 

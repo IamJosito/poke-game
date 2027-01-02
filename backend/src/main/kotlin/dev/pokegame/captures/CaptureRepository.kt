@@ -1037,6 +1037,9 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
 /** The copies of the user among [ids]. Inside a transaction only. */
 fun copiesWithIds(userId: Long, ids: Collection<Long>): List<PokemonCopy> = copiesOf(userId, ids)
 
+/** Every copy of the user. Inside a transaction only. */
+fun copiesOfUser(userId: Long): List<PokemonCopy> = copiesOf(userId)
+
 /** The team of the user, in its order. Inside a transaction only. */
 fun teamCopies(userId: Long): List<PokemonCopy> = copiesOf(userId).filter { it.teamSlot != null }
 
@@ -1159,6 +1162,14 @@ private fun handOver(copyId: Long, userId: Long, box: Int, slot: Int) {
         it[boxNumber] = box
         it[boxSlot] = slot
         it[fromFriend] = true
+    }
+}
+
+/** Puts a copy at [level] with no experience inside it, as a Rare Candy leaves it. Inside a transaction only. */
+fun setCopyLevel(copyId: Long, level: Int) {
+    PokemonCopies.update({ PokemonCopies.id eq copyId }) {
+        it[PokemonCopies.level] = level
+        it[experience] = 0
     }
 }
 

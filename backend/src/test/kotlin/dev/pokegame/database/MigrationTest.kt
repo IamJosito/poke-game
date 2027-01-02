@@ -227,6 +227,7 @@ class MigrationTest {
                 pokemon_copies.from_friend boolean not null
                 pokemon_copies.held_item character varying null
                 pokemon_copies.legendary boolean not null
+                pokemon_copies.camp_place integer null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null
@@ -265,6 +266,9 @@ class MigrationTest {
                 starter_choices.chosen_at timestamp with time zone not null
                 starting_batch.id boolean not null
                 starting_batch.resources text not null
+                streak_shields.user_id bigint not null
+                streak_shields.used_on date not null
+                streak_shields.losses integer not null
                 tournament_runs.user_id bigint not null
                 tournament_runs.state text not null
                 tournament_runs.started_at timestamp with time zone not null

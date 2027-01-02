@@ -1,9 +1,17 @@
 <app-screen [heading]="'nav.battles' | translate" backLink="/" [guestNotice]="false">
   <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'battles.intro' | translate }}</p>
 
+  <!-- With «lasting berries» they are by the title, and on a phone over the cards -->
+  @if (inventoryStore.lastingBerries()) {
+    <app-active-berry screenTitle class="hidden flex-wrap gap-2 md:flex" [compact]="true" />
+  }
+
   <div
     class="flex flex-col gap-3 p-3 text-[15px] font-medium leading-[1.3] md:gap-3.5 md:px-6 md:pb-5 md:pt-3.5"
   >
+    @if (inventoryStore.lastingBerries()) {
+      <app-active-berry class="block shrink-0 empty:hidden md:hidden" />
+    }
     <div class="grid shrink-0 gap-3 md:grid-cols-3 md:gap-4">
       @for (option of options(); track option.id) {
         <section
@@ -66,7 +74,9 @@
           <h3 id="battles-carry" class="m-0 whitespace-nowrap">
             {{ 'minigames.carry' | translate }}
           </h3>
-          <app-active-berry class="shrink-0 md:order-1" [compact]="true" />
+          @if (!inventoryStore.lastingBerries()) {
+            <app-active-berry class="shrink-0 md:order-1" [compact]="true" />
+          }
         </div>
         <!-- With many kinds it scrolls inside, so the panel keeps its size -->
         <ul

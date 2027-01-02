@@ -117,14 +117,14 @@ private fun likelierLegendaries(weights: Map<Rarity, Int>, multiplier: Int): Map
 
 /**
  * A wild Pokémon within the [limits] of a trainer, never one of [excluded]. The limits pick the rarity,
- * a rarity [berry] makes uncommon and rare ones likelier and a type berry favours its type inside
- * the rarity. [alwaysShiny] skips the roll. With a [level] it is of that one, whatever the cap is, and
- * knows some move. The types of the [place] also count, on top of those of the berry, and so do the
+ * a rarity berry of the [berries] working makes uncommon and rare ones likelier and each type berry favours its
+ * type inside the rarity, each effect once however many berries there are. [alwaysShiny] skips the roll. With a [level] it is of that one, whatever the cap is, and
+ * knows some move. The types of the [place] also count, on top of those of the berries, and so do the
  * [boosts] of the upgrades of the trainer; a shiny berry doubles the chance they leave.
  */
 fun generateWild(
     limits: WildLimits,
-    berry: Berry?,
+    berries: List<Berry>,
     excluded: Set<Int> = emptySet(),
     alwaysShiny: Boolean = false,
     random: Random = Random.Default,
@@ -141,7 +141,8 @@ fun generateWild(
         .groupBy { rarityOf(it.id) }
         .filterKeys { place.legendaries || it != Rarity.LEGENDARY }
 
-    val rarer = berry?.effect == BerryEffect.HIGHER_RARITY
+    val rarer = berries.any { it.effect == BerryEffect.HIGHER_RARITY }
+    val types = berries.filter { it.effect == BerryEffect.MORE_OF_A_TYPE }.mapNotNull { it.type }
     val weights = byRarity.keys.sorted().associateWith {
         val multiplier = when {
             rarer && it == Rarity.UNCOMMON -> BERRY_UNCOMMON_WEIGHT
@@ -158,12 +159,12 @@ fun generateWild(
         rarityWeights.keys.toList().pick(random) { rarityWeights.getValue(it) }
     }
     val species = byRarity.getValue(rarity).pick(random) { candidate: Species ->
-        val favoured = berry?.effect == BerryEffect.MORE_OF_A_TYPE && berry.type in candidate.types
+        val favoured = types.any { it in candidate.types }
         val missing = if (candidate.id in boosts.ownedSpecies) 1 else boosts.missingWeight
         (if (favoured) BERRY_TYPE_WEIGHT else 1) * typeWeight(candidate, place, boosts) * missing
     }
 
-    val doubled = if (berry?.effect == BerryEffect.MORE_SHINIES) BERRY_SHINY_MULTIPLIER else 1
+    val doubled = if (berries.any { it.effect == BerryEffect.MORE_SHINIES }) BERRY_SHINY_MULTIPLIER else 1
     val shiny = alwaysShiny || random.nextDouble() < boosts.shinyChance * doubled
     val lowest = maxOf(MIN_WILD_LEVEL, Pokedex.minLevel(species.id))
     return newPokemon(species.id, shiny, level ?: random.nextInt(lowest, cap + 1), random)

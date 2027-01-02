@@ -2235,6 +2235,8 @@
     "failed": "No se ha podido guardar. Inténtalo de nuevo."
   },
   "battleBerries": {
+    "back": "{item} de {name}: ha vuelto y la lleva.",
+    "backToBag": "{item} de {name}: ha vuelto a tu Mochila.",
     "many": "{item} de {name}: quedan {count} y lleva otra.",
     "one": "{item} de {name}: queda 1 y lleva otra.",
     "last": "{item} de {name}: lleva la última.",
@@ -2429,6 +2431,10 @@
     "hpTag": "{percent} % de PS",
     "turnSpent": "Has gastado el turno: ahora ataca {name}.",
     "ballSpent": "−1 {ball}",
+    "gentleHit": "Golpe contenido",
+    "gentleFailed": "No se ha podido cambiar Golpe contenido.",
+    "heldAtOne": "{rival} aguanta con 1 PS. ¿Qué debería hacer {name}?",
+    "ballBack": "¡{ball} recuperada!",
     "wildFainted": "{name} se debilitó",
     "cannotCatch": "Ya no se puede capturar.",
     "copyLabel": "Copia",

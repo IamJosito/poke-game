@@ -49,7 +49,7 @@ export class BattleThrow implements CatchEncounter, BattleThrowTarget {
   readonly arrived = EMPTY;
   readonly closing = NONE;
   readonly failedId = NONE;
-  readonly berry = NONE;
+  readonly berries = signal([]).asReadonly();
   readonly caught = NEVER;
   readonly searching = NEVER;
   readonly searchFailed = NEVER;

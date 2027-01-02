@@ -26,9 +26,9 @@ type InventoryState = {
   starterBatch: AdminResource[];
   /** The inventory is only asked for once something needs it */
   requested: boolean;
-  /** When the berry working ends by the clock of this device, `null` when none is */
-  berryEndsAt: number | null;
-  /** The time the countdown of the berry goes by, ticking while one is working */
+  /** When each berry working ends by the clock of this device, by its name */
+  berryEnds: Readonly<Record<string, number>>;
+  /** The time the countdowns of the berries go by, ticking while one is working */
   now: number;
 };
 
@@ -36,7 +36,7 @@ const initialState: InventoryState = {
   inventory: null,
   starterBatch: [],
   requested: false,
-  berryEndsAt: null,
+  berryEnds: {},
   now: 0,
 };
 
@@ -93,7 +93,7 @@ export const InventoryStore = signalStore(
     _queue: inject(RequestQueue),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
-  withComputed(({ inventory, berryEndsAt, now }) => ({
+  withComputed(({ inventory, berryEnds, now }) => ({
     loaded: computed(() => inventory() !== null),
     /** Units of each ball, by its PokeAPI name */
     balls: computed(
@@ -109,18 +109,24 @@ export const InventoryStore = signalStore(
       (): ReadonlyMap<string, number> =>
         new Map((inventory()?.berries ?? []).map(({ id, quantity }) => [id, quantity])),
     ),
-    /** The berry working and the seconds it has left, or `null` once its time is up */
-    activeBerry: computed((): { berry: Berry; secondsLeft: number } | null => {
-      const id = inventory()?.activeBerry?.id;
-      const endsAt = berryEndsAt();
-      const berry = id ? berryOf(id) : null;
-      const left = endsAt === null ? 0 : Math.ceil((endsAt - now()) / 1000);
-      return berry && left > 0 ? { berry, secondsLeft: left } : null;
-    }),
+    /** The berries working and the seconds each has left, the one with most of them first */
+    activeBerries: computed((): readonly { berry: Berry; secondsLeft: number }[] =>
+      Object.entries(berryEnds())
+        .flatMap(([id, endsAt]) => {
+          const berry = berryOf(id);
+          const secondsLeft = Math.ceil((endsAt - now()) / 1000);
+          return berry && secondsLeft > 0 ? [{ berry, secondsLeft }] : [];
+        })
+        .sort((one, other) => other.secondsLeft - one.secondsLeft),
+    ),
+    /** Several berries can work at once, with the «lasting berries» upgrade */
+    lastingBerries: computed(() => !!inventory()?.activeBerries),
   })),
-  withComputed(({ activeBerry }) => ({
-    /** The berry whose effect applies right now */
-    workingBerry: computed(() => activeBerry()?.berry ?? null),
+  withComputed(({ activeBerries }) => ({
+    /** The berry with most time left, or `null` once none works */
+    activeBerry: computed(() => activeBerries()[0] ?? null),
+    /** The berries whose effects apply right now */
+    workingBerries: computed(() => activeBerries().map(({ berry }) => berry)),
   })),
   withMethods((store) => {
     /** Keeps an answer, unless the session changed while it was on its way */
@@ -129,12 +135,15 @@ export const InventoryStore = signalStore(
         return false;
       }
       const given = starterOf(inventory);
-      const berry = inventory.activeBerry;
+      const working =
+        inventory.activeBerries ?? (inventory.activeBerry ? [inventory.activeBerry] : []);
       const now = Date.now();
       patchState(store, ({ starterBatch }) => ({
         inventory,
         starterBatch: [...starterBatch, ...given],
-        berryEndsAt: berry ? now + berry.secondsLeft * 1000 : null,
+        berryEnds: Object.fromEntries(
+          working.map(({ id, secondsLeft }) => [id, now + secondsLeft * 1000]),
+        ),
         now,
       }));
       return true;
@@ -304,7 +313,7 @@ export const InventoryStore = signalStore(
         store._session.token();
         store.requested();
         untracked(() => {
-          patchState(store, { inventory: null, berryEndsAt: null });
+          patchState(store, { inventory: null, berryEnds: {} });
           void store.load();
         });
       });
@@ -312,15 +321,16 @@ export const InventoryStore = signalStore(
       // The countdown of the berry ticks each second until it is over, only in the browser
       let ticking: ReturnType<typeof setInterval> | undefined;
       effect(() => {
-        const endsAt = store.berryEndsAt();
+        const ends = Object.values(store.berryEnds());
         untracked(() => {
           clearInterval(ticking);
-          if (!store._browser || endsAt === null) {
+          if (!store._browser || !ends.length) {
             return;
           }
+          const endsAt = Math.max(...ends);
           ticking = setInterval(() => {
             const now = Date.now();
-            patchState(store, now >= endsAt ? { now, berryEndsAt: null } : { now });
+            patchState(store, now >= endsAt ? { now, berryEnds: {} } : { now });
           }, 1000);
         });
       });

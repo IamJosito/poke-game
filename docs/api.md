@@ -51,6 +51,7 @@ the Link Cable answers 409 `CANNOT_EVOLVE` or `BUSY`.
 | `GET /battles/rare` · `POST /battles/rare/choice` | Choose a rare item won in battle          |
 | `GET /battles/zones` · `POST /battles/zones/seen` | The battle zones and which are open       |
 | `PUT /battles/zones/{id}/lure`                    | Put a lure in a zone                      |
+| `PUT /battles/gentle-hit`                         | Turn the «gentle hit» switch on or off    |
 | `GET /battles/zones/{id}/whistle`                 | The species the whistle can call there    |
 | `GET /gyms`                                       | Gym leaders, badges and rewards           |
 | `POST` · `DELETE /gyms/league`                    | Enter or leave the Elite Four             |
@@ -166,6 +167,11 @@ multiplied at the end and rounded up once, and what is answered is what is saved
 - `GET /battles/zones` adds `reputationMultiplier` (that of the current streak), `reputationTiers`
   (`[{"from": 0, "multiplier": 15}, …]`) and `maxReputationMultiplier`.
 - The reputation of the rewards in `GET /gyms` and `GET /tournament` is what a win would give now, already multiplied.
+
+With some upgrades other answers say more. `PUT /battles/gentle-hit` takes `{"enabled": true}` and answers the same, or
+409 with `NOT_OWNED`; a wild battle then answers `gentleHit`, and its wild Pokémon stays with 1 HP while it is on. A
+`ball` event with `returned` says the ball that failed is back. With lasting berries, `GET /inventory` also answers
+`activeBerries`, all those working. With eternal berries, a berry in the `berries` of a finished battle has `returned`.
 
 ### Global items
 

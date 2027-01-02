@@ -25,7 +25,7 @@ class WildBoostsTest {
     }
 
     private fun shiny(roll: Double, boosts: WildBoosts = WildBoosts(), berry: dev.pokegame.wallet.Berry? = null) =
-        generateWild(wildLimits(1), berry, random = Fixed(roll), boosts = boosts).shiny
+        generateWild(wildLimits(1), listOfNotNull(berry), random = Fixed(roll), boosts = boosts).shiny
 
     @Test
     fun `the shiny chance is that of the boosts, and the berry doubles whatever it is`() {
@@ -48,7 +48,7 @@ class WildBoostsTest {
 
     private fun met(boosts: WildBoosts = WildBoosts(), place: WildPlace = WildPlace(), level: Int? = null): List<Int> {
         val random = Random(11)
-        return List(SAMPLES) { generateWild(wildLimits(100), null, random = random, boosts = boosts, place = place, level = level).pokemonId }
+        return List(SAMPLES) { generateWild(wildLimits(100), emptyList(), random = random, boosts = boosts, place = place, level = level).pokemonId }
     }
 
     private fun List<Int>.shareOf(predicate: (Int) -> Boolean) = count(predicate).toDouble() / size
@@ -83,7 +83,7 @@ class WildBoostsTest {
         // Those already owned still do not come out
         val random = Random(2)
         val owned = UNIQUE_POKEMON
-        assertTrue(List(2_000) { generateWild(wildLimits(100), null, owned, random = random, boosts = trail).pokemonId }.none { it in owned })
+        assertTrue(List(2_000) { generateWild(wildLimits(100), emptyList(), owned, random = random, boosts = trail).pokemonId }.none { it in owned })
     }
 
     @Test
@@ -102,7 +102,7 @@ class WildBoostsTest {
 
     @Test
     fun `the whistle brings the species asked for, at the level asked for`() {
-        val wild = generateWild(wildLimits(1), null, random = Random(1), level = 20, boosts = WildBoosts(species = 25))
+        val wild = generateWild(wildLimits(1), emptyList(), random = Random(1), level = 20, boosts = WildBoosts(species = 25))
 
         assertEquals(25 to 20, wild.pokemonId to wild.level)
     }

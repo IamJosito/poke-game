@@ -340,7 +340,11 @@ internal fun BattleTurn.singPerish(side: SideId, move: Move): Boolean {
         message(MessageKey.FAILED, side)
         return false
     }
-    hearers.forEach { hearer -> update(hearer) { it.copy(perish = PERISH_TURNS) } }
+    hearers.forEach { hearer ->
+        update(hearer) {
+            it.copy(perish = PERISH_TURNS, volatiles = if (hearer == side) it.volatiles + Volatile.SINGER else it.volatiles - Volatile.SINGER)
+        }
+    }
     if (hearers.isNotEmpty()) message(MessageKey.PERISH_SONG, side)
     if (deaf) {
         announce(side.other)

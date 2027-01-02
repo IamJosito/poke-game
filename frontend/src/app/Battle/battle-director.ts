@@ -303,7 +303,7 @@ export class BattleDirector {
   /** Under the message, while it is there */
   readonly hint = signal('');
   /** The ball the wild one has got out of, or that has `missed` it, while it is told */
-  readonly brokeOut = signal<{ ball: string; missed: boolean } | null>(null);
+  readonly brokeOut = signal<{ ball: string; missed: boolean; returned: boolean } | null>(null);
   /** Who is being introduced, until their Pokémon is out */
   readonly trainer = signal<TrainerPresentation | null>(null);
   /** The trainer is there until the player goes on, with no hurry */
@@ -393,9 +393,19 @@ export class BattleDirector {
     const cornered =
       moves.every(({ disabled }) => disabled) &&
       moves.some(({ id, pp, block }) => id === 'teleport' && pp > 0 && !block);
-    return this.text(cornered ? 'battle.cornered' : 'battle.ask', {
-      name: this.sideName('PLAYER'),
-    });
+    const name = this.sideName('PLAYER');
+    const rival = this.active('RIVAL');
+    if (!cornered && this.store.gentleHit() && rival.hp === 1) {
+      return this.text('battle.heldAtOne', { rival: this.name(rival), name });
+    }
+    return this.text(cornered ? 'battle.cornered' : 'battle.ask', { name });
+  }
+
+  /** Asks again, if it is asking, as what it says has changed */
+  askAgain(): void {
+    if (!this.busy() && this.menu() !== 'none' && this.shown()?.phase === 'CHOOSING') {
+      this.tellAtOnce(this.askForAction());
+    }
   }
 
   openMoves(): void {
@@ -1803,7 +1813,7 @@ export class BattleDirector {
   }
 
   /** How it flew has been seen in the throw: what is left is the wild one gone, or out again */
-  private async ballThrown({ ball, caught }: EventOf<'ball'>): Promise<void> {
+  private async ballThrown({ ball, caught, returned }: EventOf<'ball'>): Promise<void> {
     const name = this.sideName('RIVAL');
     if (caught) {
       this.takeDoll('RIVAL');
@@ -1812,7 +1822,7 @@ export class BattleDirector {
       return;
     }
     const label = BALLS.find((known) => known.name === ball)?.label[this.language.language()];
-    this.brokeOut.set({ ball: label ?? ball, missed: this.missed });
+    this.brokeOut.set({ ball: label ?? ball, missed: this.missed, returned: !!returned });
     this.hint.set(this.text('battle.turnSpent', { name }));
     this.render();
     const said = this.say(this.missed ? 'capture.missed' : 'capture.brokeFree');
@@ -2429,20 +2439,24 @@ export class BattleDirector {
 
   /** What is told, once it is over, of a berry eaten in the battle by [member] */
   eatenBerry(
-    { berry, left, holds }: EatenBerry,
+    { berry, left, holds, returned }: EatenBerry,
     member: BattleMember,
   ): Pick<BerryView, 'key' | 'params'> {
-    const key = holds
-      ? left > 1
-        ? 'many'
-        : left
-          ? 'one'
-          : 'last'
-      : left > 1
-        ? 'manyLeft'
-        : left
-          ? 'oneLeft'
-          : 'none';
+    const key = returned
+      ? holds
+        ? 'back'
+        : 'backToBag'
+      : holds
+        ? left > 1
+          ? 'many'
+          : left
+            ? 'one'
+            : 'last'
+        : left > 1
+          ? 'manyLeft'
+          : left
+            ? 'oneLeft'
+            : 'none';
     return {
       key: `battleBerries.${key}`,
       params: {

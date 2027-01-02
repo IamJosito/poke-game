@@ -12,8 +12,8 @@ describe('wild weights', () => {
   });
 
   it('makes them run away less with Zreza', () => {
-    expect(fleeChanceWith(0.3, berry('cheri-berry'))).toBeCloseTo(0.15);
-    expect(fleeChanceWith(0.3, berry('rawst-berry'))).toBe(0.3);
-    expect(fleeChanceWith(0.3, null)).toBe(0.3);
+    expect(fleeChanceWith(0.3, [berry('cheri-berry')])).toBeCloseTo(0.15);
+    expect(fleeChanceWith(0.3, [berry('rawst-berry')])).toBe(0.3);
+    expect(fleeChanceWith(0.3, [])).toBe(0.3);
   });
 });

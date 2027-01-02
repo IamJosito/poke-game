@@ -39,6 +39,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -65,6 +66,9 @@ data class StartBattleRequest(
 data class LevelRangeResponse(val min: Int, val max: Int)
 
 /** [version] is the one of the battle the action was chosen in */
+@Serializable
+data class GentleHitRequest(val enabled: Boolean)
+
 @Serializable
 data class TurnRequest(val version: Int, val action: Action)
 
@@ -226,6 +230,8 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gymDifficulty: String? = null,
     /** The shiny chain, only against a wild one with the upgrade that keeps it */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val chain: ChainResponse? = null,
+    /** Whether Gentle Hit is on, only against a wild one and with the upgrade */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gentleHit: Boolean? = null,
     /** The global items of the player, as they were when it started */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val globalItems: List<GlobalItem> = emptyList(),
 )
@@ -257,7 +263,14 @@ data class LeagueBattleResponse(
  * in the bag, and whether it [holds] another one
  */
 @Serializable
-data class EatenBerryResponse(val index: Int, val berry: String, val left: Int, val holds: Boolean)
+data class EatenBerryResponse(
+    val index: Int,
+    val berry: String,
+    val left: Int,
+    val holds: Boolean,
+    /** The same one is back, with Eternal Berries */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val returned: Boolean = false,
+)
 
 /**
  * An item the member of the team at [index] took from a wild Pokémon in a battle that is over; [money]
@@ -429,6 +442,16 @@ fun Route.battleRoutes(
             call.respond(battle.toResponse())
         }
 
+        // The switch of Gentle Hit, which is kept between battles; 409 without the upgrade
+        put("/gentle-hit") {
+            val userId = call.requireUserId(sessions) ?: return@put
+            val request = runCatching { call.receive<GentleHitRequest>() }.getOrNull()
+                ?: return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("enabled must be true or false"))
+            if (!battles.setGentleHit(userId, request.enabled)) {
+                return@put call.respondCoded(HttpStatusCode.Conflict, "That upgrade is not yours", "NOT_OWNED")
+            }
+            call.respond(request)
+        }
         get("/rare") {
             val userId = call.requireUserId(sessions) ?: return@get
             call.respond(battles.rare(userId).toResponse())
@@ -613,7 +636,7 @@ private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
     options?.let { PendingRareResponse(it, REPEATED_RARE_PAY.takeIf { _ -> it.isEmpty() }) },
 )
 
-internal fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
+internal fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds, returned)
 
 private fun Battle.toResponse(): BattleResponse = BattleResponse(
     id,
@@ -646,6 +669,7 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     },
     gymDifficulty = state.rules.gymDifficulty.id.takeIf { leader != null || leagueRival != null },
     chain = chain?.let { ChainResponse(it.pokemonId, it.length, it.percent, it.full) },
+    gentleHit = gentleHit,
     globalItems = state.rules.globalItems?.get(SideId.PLAYER).orEmpty().sorted(),
 )
 

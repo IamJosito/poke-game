@@ -6,6 +6,7 @@ import dev.pokegame.captures.addBattleExperience
 import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.reputation.ReputationBoost
@@ -17,6 +18,11 @@ import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
+import java.time.Clock
+import java.time.Instant
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Op
@@ -35,10 +41,6 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
-import java.time.Clock
-import java.time.Instant
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.toJavaDuration
 
 /**
  * What beating a friend gives, the same in both modes and without a limit. The best story battle,
@@ -124,7 +126,11 @@ data class BattleHistory(val byMode: Map<FriendBattleMode, Tally>, val latest: L
  * What the battles between friends leave: the copies held while they fight, what the end gives and
  * the history. [clock] dates them.
  */
-class FriendBattleRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+class FriendBattleRepository(
+    private val database: Database,
+    private val clock: Clock = Clock.systemUTC(),
+    private val random: Random = Random.Default,
+) {
     /**
      * Holds the team of both for the battle of [room], and answers them as they are now. From here
      * on, and until the battle ends, they cannot be sent, released nor trained.
@@ -178,6 +184,7 @@ class FriendBattleRepository(private val database: Database, private val clock: 
             // or two could do it over and over
             val boost = if (won && !battle.forfeit) battleBoost(battleStreakOf(userId)) else null
             val reputation = if (won) earnedReputation(FriendBattleRewards.REPUTATION, boost) else 0
+            if (won) advanceDaycare(userId, random)
             BattleGains(
                 money,
                 reputation,

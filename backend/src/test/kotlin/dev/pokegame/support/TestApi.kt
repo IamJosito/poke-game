@@ -49,6 +49,7 @@ fun withApi(
     icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
     liveTimes: LiveTimes = LiveTimes(),
     random: Random = Random.Default,
+    daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
     daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
@@ -69,6 +70,7 @@ fun withApi(
                         icons,
                         random,
                         liveTimes = liveTimes,
+                        daycareSlots = daycareSlots,
                         shinyCatalog = shinyCatalog,
                         daycareSlots = daycareSlots,
                     )

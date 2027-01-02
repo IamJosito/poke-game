@@ -14,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class WorkshopRoutesTest {
     private val noRecipe = """422 {"error":"nothing can be crafted like that"}"""
@@ -157,6 +158,27 @@ class WorkshopRoutesTest {
         assertEquals("copper 2, poke-ball 995, red-apricorn 8", inventory(dataSource))
         // Exactly up to the limit is fine
         assertEquals("""200 {"ballId":"poke-ball","crafts":1,"units":4,"total":999}""", craft(ash, pokeBallGrid()))
+    }
+
+    @Test
+    fun `the Exp Share is crafted once, from the start, and is enabled`() = withApi { dataSource ->
+        val ash = registerAndGetToken("ash")
+        give(dataSource, "diamond", 12)
+        give(dataSource, "iron", 20)
+        val slot = { item: String -> """{"itemId":"$item","quantity":2}""" }
+        val table = (List(3) { slot("diamond") } + List(3) { slot("iron") } + slot("iron") + "null" + slot("iron"))
+            .joinToString(",", """{"grid":[""", "]}")
+        suspend fun globals() = client.get("/api/global-items") { bearerAuth(ash) }.describe()
+
+        assertEquals(
+            """200 {"ballId":"exp-share","crafts":1,"units":1,"total":1}""",
+            postJson("/api/workshop/craft", table, ash).describe(),
+        )
+        assertEquals("diamond 9, iron 15", inventory(dataSource))
+        assertTrue("""{"id":"exp-share","owned":true,"enabled":true}""" in globals())
+
+        assertEquals("""409 {"max":1,"total":1}""", postJson("/api/workshop/craft", table, ash).describe())
+        assertEquals("diamond 9, iron 15", inventory(dataSource))
     }
 
     @Test

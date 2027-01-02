@@ -13,6 +13,7 @@ import {
 import {
   heldItem,
   HeldItem,
+  isGlobalItem,
   isHeldBerry,
   loadHeldItems,
   raresFirst,
@@ -135,7 +136,8 @@ export class ResourcePickerComponent {
         };
       });
     const held = raresFirst(this.heldItems()).map(({ id }) => id);
-    const objects = held.filter((id) => !isHeldBerry(id));
+    // A global item is given to an account, never to a Pokémon to hold
+    const objects = held.filter((id) => !isHeldBerry(id) && !(this.holding() && isGlobalItem(id)));
     const battleBerries = held.filter((id) => isHeldBerry(id) && !berryOf(id));
     const items = (ids: readonly string[]) => ids.map((itemId) => ({ itemId }));
     const tiles = [

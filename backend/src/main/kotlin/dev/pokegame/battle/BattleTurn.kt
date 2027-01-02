@@ -109,7 +109,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             learn(side)
             return 0
         }
-        val taken = amount.coerceIn(0, active(side).hp)
+        val taken = amount.coerceIn(0, maxOf(active(side).hp - floorOf(side, source), 0))
         if (taken > 0) {
             val byMove = source == DamageSource.MOVE
             val before = active(side).hp
@@ -126,6 +126,20 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             emit(BattleEvent.Damage(side, taken, active(side).hp, source, seenChange(side, before)))
         }
         return taken
+    }
+
+    /** The HP the one out for [side] keeps of what [source] takes: none of what it does to itself is held back */
+    private fun floorOf(side: SideId, source: DamageSource): Int {
+        if (side != SideId.RIVAL) return 0
+        val target = active(side)
+        val own = when (source) {
+            DamageSource.RECOIL, DamageSource.SELF_DESTRUCT, DamageSource.CRASH, DamageSource.SACRIFICE -> true
+            // What it brought itself, not what it has been handed
+            DamageSource.OWN_ITEM -> target.itemOwner == null
+            DamageSource.PERISH_SONG -> Volatile.SINGER in target.volatiles
+            else -> false
+        }
+        return if (own) 0 else state.rivalFloor
     }
 
     /** Lets go a trapped or infatuated Pokémon, without telling unless it falls from the air */

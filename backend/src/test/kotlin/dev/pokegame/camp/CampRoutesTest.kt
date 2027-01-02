@@ -224,6 +224,27 @@ class CampRoutesTest {
     }
 
     @Test
+    fun `a new species from an evolution in the camp earns its tokens`() = withApi { db ->
+        val ash = ash()
+        db.own("camp")
+        val camper = boxed(ash, CHARMANDER)
+        val almost = Pokedex.experienceToNext(CHARMANDER, 15, 0) - 1
+        db.execute("UPDATE pokemon_copies SET level = 15, experience = $almost WHERE id = $camper")
+        put(ash, 1, camper)
+        // With Charmander they are 99 species, and Charmeleon is the one that makes 100
+        db.execute(
+            """INSERT INTO pokemon_copies (user_id, pokemon_id, box_number, box_slot, level, nature, ability, moves)
+            SELECT 1, id, 2 + (id - 6) / 30, (id - 6) % 30, 5, 'hardy', 'none', 'tackle'
+            FROM generate_series(6, 103) AS id""",
+        )
+
+        win(ash, db, rivalLevel = 40)
+
+        val wallet = client.get("/api/wallet") { bearerAuth(ash) }.jsonObject()
+        assertEquals(3, wallet.int("shinyTokens"))
+    }
+
+    @Test
     fun `a lost battle still gives what was won in it, and the reset of the account empties the camp`() = withApi { db ->
         val ash = ash()
         db.own("camp")

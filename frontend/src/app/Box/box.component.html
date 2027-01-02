@@ -22,18 +22,35 @@
       #grid
       class="relative grid gap-3 md:grid-cols-[minmax(0,1fr)_330px] md:grid-rows-[auto_1fr] md:items-start md:gap-x-4 md:gap-y-3.5"
     >
+      @let savedTeams = authStore.isLoggedIn() && shinyShop.has('saved-teams');
       @let camp = authStore.isLoggedIn() && shinyShop.has('camp');
-      @if (camp) {
-        <button
-          type="button"
-          class="pg-btn pg-sec !min-h-11 md:hidden"
-          (click)="openCamp()"
-          data-testid="camp-phone"
-          data-silent
-        >
-          <app-pg-icon name="camp" [size]="16" />
-          {{ 'camp.title' | translate }}
-        </button>
+      @if (savedTeams || camp) {
+        <div class="flex gap-2 md:hidden">
+          @if (savedTeams) {
+            <button
+              type="button"
+              class="pg-btn pg-sec !min-h-11 flex-1"
+              (click)="openSavedTeams()"
+              data-testid="saved-teams-phone"
+              data-silent
+            >
+              <app-pg-icon name="team" [size]="18" />
+              {{ 'savedTeams.button' | translate }}
+            </button>
+          }
+          @if (camp) {
+            <button
+              type="button"
+              class="pg-btn pg-sec !min-h-11 flex-1"
+              (click)="openCamp()"
+              data-testid="camp-phone"
+              data-silent
+            >
+              <app-pg-icon name="camp" [size]="16" />
+              {{ 'camp.title' | translate }}
+            </button>
+          }
+        </div>
       }
 
       <!-- The team: the first ones fight first -->
@@ -60,6 +77,18 @@
             <b class="pg-mut tabular-nums" data-testid="team-count"
               >{{ teamCount() }} / {{ teamSize }}</b
             >
+            @if (savedTeams) {
+              <button
+                type="button"
+                class="pg-btn pg-sec pg-s"
+                (click)="openSavedTeams()"
+                data-testid="saved-teams"
+                data-silent
+              >
+                <app-pg-icon name="team" [size]="18" />
+                {{ 'savedTeams.button' | translate }}
+              </button>
+            }
           </div>
           <ul class="m-0 grid list-none grid-cols-6 gap-2 p-0 md:grid-cols-3">
             @for (place of team(); track place.index) {
@@ -713,4 +742,8 @@
 
 @if (campOpen()) {
   <app-camp-dialog (closed)="campOpen.set(false)" />
+}
+
+@if (savedTeamsOpen()) {
+  <app-saved-teams (closed)="savedTeamsOpen.set(false)" />
 }

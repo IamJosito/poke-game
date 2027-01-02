@@ -1,3 +1,4 @@
+import { ToastService } from '../shared/Toast/toast.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
@@ -9,6 +10,7 @@ import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { CAMP_URL } from '../services/camp.service';
+import { SAVED_TEAMS_URL } from '../services/saved-team.service';
 import { SHINY_SHOP_URL } from '../services/shiny-shop.service';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
@@ -17,6 +19,7 @@ import { loadHeldItems } from '../catalog/held-items';
 import { copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
+import { savedTeams } from '../testing/saved-teams';
 import { storeSession } from '../testing/session';
 import { shinyShopOf } from '../testing/shiny-shop';
 import { ARROW_HOVER_MS, BoxComponent } from './box.component';
@@ -116,6 +119,20 @@ describe('BoxComponent', () => {
     element.querySelector<HTMLButtonElement>('app-camp-dialog [data-close-x]')!.click();
     await fixture.whenStable();
     expect(element.querySelector('app-camp-dialog')).toBeNull();
+  });
+
+  it('offers the saved teams once the upgrade is owned, and opens them', async () => {
+    const { element, load, http, fixture } = setup();
+    await load(COPIES, ['saved-teams']);
+    expect(snapshotHtml(element.querySelector('[data-testid="team"]')!)).toMatchSnapshot();
+    element.querySelector<HTMLButtonElement>('[data-testid="saved-teams-phone"]')!.click();
+    await fixture.whenStable();
+
+    http.expectOne(SAVED_TEAMS_URL).flush(savedTeams());
+    await fixture.whenStable();
+    element.querySelector<HTMLButtonElement>('app-saved-teams [data-close-x]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('app-saved-teams')).toBeNull();
   });
 
   it('locks a copy reserved for a friend: no team, no unlocking and no release', async () => {
@@ -924,6 +941,33 @@ describe('BoxComponent', () => {
       await vi.waitFor(async () => {
         await fixture.whenStable();
         expect(filled()).toEqual([0, 1]);
+      });
+    });
+
+    it('says what the recycling gave for the released ones, and what did not fit', async () => {
+      const context = setup();
+      const { fixture, http, load, click } = context;
+      await load();
+
+      await drag(context, 7, trash(context.element));
+      await click('Release');
+      http.expectOne(`${COPIES_URL}/release`).flush({
+        copies: [COPIES[0], COPIES[1], COPIES[3]],
+        boxSize: 30,
+        boxes: 40,
+        recycled: { materials: [{ itemId: 'red-apricorn', quantity: 2 }], lost: 1 },
+      });
+
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(
+          TestBed.inject(ToastService)
+            .toasts()
+            .map(({ ok, message }) => [ok, message]),
+        ).toEqual([
+          [true, 'Recycling: 2 × Red Apricorn'],
+          [false, 'Inventory full: 1 without material'],
+        ]);
       });
     });
 

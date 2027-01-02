@@ -9,20 +9,29 @@ import { ActiveBerryComponent, berryEffectText, clockTime } from './active-berry
 describe('ActiveBerryComponent', () => {
   afterEach(() => localStorage.clear());
 
-  function setup(compact = false) {
-    const active = signal<{ berry: Berry; secondsLeft: number } | null>(null);
+  function setup(compact = false, lasting = false) {
+    const active = signal<{ berry: Berry; secondsLeft: number }[]>([]);
     TestBed.configureTestingModule({
-      providers: [{ provide: InventoryStore, useValue: { activeBerry: active } }],
+      providers: [
+        {
+          provide: InventoryStore,
+          useValue: { activeBerries: active, lastingBerries: () => lasting },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(ActiveBerryComponent);
     fixture.componentRef.setInput('compact', compact);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const show = async (id: string | null, secondsLeft = 180) => {
-      active.set(id ? { berry: berryOf(id)!, secondsLeft } : null);
+      active.set(id ? [{ berry: berryOf(id)!, secondsLeft }] : []);
       await fixture.whenStable();
     };
-    return { element, show };
+    const showAll = async (...berries: [string, number][]) => {
+      active.set(berries.map(([id, secondsLeft]) => ({ berry: berryOf(id)!, secondsLeft })));
+      await fixture.whenStable();
+    };
+    return { element, show, showAll };
   }
 
   it('shows nothing while no berry works', () => {
@@ -52,6 +61,24 @@ describe('ActiveBerryComponent', () => {
     await show('cheri-berry', 9);
 
     expect(element.querySelector('[data-berry-time]')!.textContent!.trim()).toBe('0:09');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it.each([
+    ['boxes', false],
+    ['chips', true],
+  ])('shows every berry working as %s with «lasting berries»', async (_, compact) => {
+    const { element, showAll } = setup(compact, true);
+    expect(element.querySelector('[data-lasting-berry]')).toBeNull();
+
+    await showAll(['rawst-berry', 582], ['occa-berry', 365], ['cheri-berry', 78]);
+
+    expect(
+      [...element.querySelectorAll('[data-lasting-berry]')].map(
+        (berry) => `${berry.getAttribute('data-lasting-berry')} ${berry.textContent!.trim()}`,
+      ),
+    ).toHaveLength(3);
+    expect(element.querySelectorAll('[data-berry-time]')[0].textContent!.trim()).toBe('9:42');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

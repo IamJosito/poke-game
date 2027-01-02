@@ -23,6 +23,7 @@
         </div>
         @if (isLoggedIn()) {
           <ng-container *ngTemplateOutlet="nickname" />
+          <app-link-cable [copy]="copy()" [pokemon]="pokemon()" />
         }
       </div>
     } @else {
@@ -46,6 +47,9 @@
           </h2>
         }
         <ng-container *ngTemplateOutlet="experienceBar" />
+        @if (isLoggedIn()) {
+          <app-link-cable [copy]="copy()" [pokemon]="pokemon()" />
+        }
       </div>
     }
     @if (isLoggedIn()) {

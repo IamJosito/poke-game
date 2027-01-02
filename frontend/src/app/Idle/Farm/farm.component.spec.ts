@@ -317,4 +317,37 @@ describe('FarmComponent', () => {
     expect(find('app-add-workers')).toBeNull();
     http.expectNone(`${FARM_URL}/workers`);
   });
+
+  describe('with the upgrades of the shiny token shop', () => {
+    it('shows the faster times, room for eight and that the trees collect themselves', async () => {
+      const { main, text, element } = await setup({
+        farm: { maxWorkers: 8, secondsPerTree: 1920, fasterPercent: 25, autoHarvest: true },
+      });
+
+      expect(text('[data-time]')).toBe('Each apricorn takes 32 min (36 − 4)');
+      expect(text('[data-worker="1"] .pg-tag')).toBe('−4 min');
+      expect(element.querySelectorAll('[data-add-slot]')).toHaveLength(7);
+      expect(snapshotHtml(main())).toMatchSnapshot();
+    });
+
+    it('asks again when a tree that collects itself gets ready', async () => {
+      vi.useFakeTimers();
+      const { http } = await setup({ farm: { autoHarvest: true } });
+
+      await vi.advanceTimersByTimeAsync(199_000);
+      http.expectNone(FARM_URL);
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      http.expectOne(FARM_URL).flush(farmOf({ autoHarvest: true }));
+    });
+
+    it('does not ask by itself without the automatic harvest', async () => {
+      vi.useFakeTimers();
+      const { http } = await setup();
+
+      await vi.advanceTimersByTimeAsync(700_000);
+
+      http.expectNone(FARM_URL);
+    });
+  });
 });

@@ -39,7 +39,8 @@ export function berryEffectText(berry: Berry, language: LanguageService): string
 
 /**
  * The berry working and the time it has left, counting down each second. `compact` is the small
- * chip of the title bar, which shows nothing while no berry works.
+ * chip of the title bar, which shows nothing while no berry works. With «lasting berries» it is all
+ * of them: a chip each, or else a box each, three in a row.
  */
 @Component({
   selector: 'app-active-berry',
@@ -52,18 +53,15 @@ export class ActiveBerryComponent {
   private readonly language = inject(LanguageService);
   readonly compact = input(false);
 
-  protected readonly active = computed(() => {
-    const active = this.inventory.activeBerry();
-    if (!active) {
-      return null;
-    }
-    const { berry, secondsLeft } = active;
-    return {
+  protected readonly lasting = computed(() => this.inventory.lastingBerries());
+  protected readonly working = computed(() =>
+    this.inventory.activeBerries().map(({ berry, secondsLeft }) => ({
       berry,
       name: this.language.translate(berryNameKey(berry.id)),
       effect: berryEffectText(berry, this.language),
       image: berrySpriteUrl(berry.id),
       time: clockTime(secondsLeft),
-    };
-  });
+    })),
+  );
+  protected readonly active = computed(() => this.working()[0] ?? null);
 }

@@ -15,13 +15,13 @@ import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.reputation.ReputationBoost
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.battleBoost
 import dev.pokegame.reputation.battleStreakOf
 import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.reputationOf
-import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.shinyshop.experienceUpgradesOf
 import dev.pokegame.shinyshop.fameOf
 import dev.pokegame.wallet.Money
@@ -149,7 +149,7 @@ class FriendBattleRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
-    private val shiny: ShinyCatalog = ShinyCatalog.load(),
+    private val shop: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /**
      * Holds the team of both for the battle of [room], and answers them as they are now. From here
@@ -176,7 +176,7 @@ class FriendBattleRepository(
 
     /** What the upgrades of each of the two change in the experience of the battle that starts now */
     suspend fun experienceUpgrades(userId: Long, otherId: Long): Map<Long, ExperienceUpgrades> = query {
-        listOf(userId, otherId).associateWith { shiny.experienceUpgradesOf(it) }
+        listOf(userId, otherId).associateWith { shop.experienceUpgradesOf(it) }
     }
 
     /** The battle goes on, so its copies are still held. */
@@ -209,9 +209,9 @@ class FriendBattleRepository(
             // or two could do it over and over
             val boost = if (won && !battle.forfeit) battleBoost(battleStreakOf(userId)) else null
             val reputation = if (won) earnedReputation(
-                FriendBattleRewards.REPUTATION, boost, bonusPercent = shiny.fameOf(userId),
+                FriendBattleRewards.REPUTATION, boost, bonusPercent = shop.fameOf(userId),
             ) else 0
-            if (won) advanceDaycare(userId, random)
+            if (won) advanceDaycare(userId, random, shop)
             BattleGains(
                 money,
                 reputation,
@@ -226,7 +226,7 @@ class FriendBattleRepository(
                 boost,
                 battle.camp?.let {
                     val (side, fighting) = it.sides.getValue(userId)
-                    shiny.trainCamp(userId, it.last, side, fighting, !won, it.random)
+                    shop.trainCamp(userId, it.last, side, fighting, !won, it.random, clock.instant())
                 }.orEmpty(),
             )
         }

@@ -625,7 +625,13 @@ sealed interface BattleEvent {
     /** The player has thrown a [ball] at the wild Pokémon, which shook [shakes] times */
     @Serializable
     @SerialName("ball")
-    data class BallThrown(val ball: String, val shakes: Int, val caught: Boolean) : BattleEvent
+    data class BallThrown(
+        val ball: String,
+        val shakes: Int,
+        val caught: Boolean,
+        /** It broke free and the ball is back, with Return Ball */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val returned: Boolean = false,
+    ) : BattleEvent
 
     @Serializable
     @SerialName("rewards")

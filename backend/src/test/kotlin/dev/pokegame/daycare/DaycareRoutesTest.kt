@@ -160,9 +160,10 @@ class DaycareRoutesTest {
     }
 
     @Test
-    fun `there is one place, and three once the upgrade gives them`() = withApi(daycareSlots = { 3 }) { database ->
+    fun `there is one place, and three once the upgrade gives them`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         val ids = give(ash, CHARMANDER, DITTO, CHARMANDER, DITTO, CHARMANDER, DITTO, CHARMANDER, DITTO)
+        database.grant("daycare-slots")
         for (couple in 0..2) {
             assertTrue(leave(ash, ids[couple * 2], ids[couple * 2 + 1]).startsWith("200 "))
         }

@@ -666,7 +666,7 @@ export class CircleCatchComponent {
     const outcome = rollThrow(sure ? 1 : catchChance(detail.captureRate, bonus));
     const fled =
       !outcome.caught &&
-      Math.random() < fleeChanceWith(fleeChance(detail.captureRate), this.encounter.berry());
+      Math.random() < fleeChanceWith(fleeChance(detail.captureRate), this.encounter.berries());
     this.motion?.pause();
     this.lastQuality.set(quality.name);
     this.phase.set('catching');

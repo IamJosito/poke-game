@@ -36,6 +36,7 @@ export const SOUND_STYLES_ON_SALE: readonly SoundStyle[] = SOUND_STYLES.filter(
 const PRICES = new Map<string, number>([
   ...BALLS_ON_SALE.map(({ ball, price }) => [`ball:${ball.name}`, price] as const),
   ...BERRIES.map(({ id, price }) => [`berry:${id}`, price] as const),
+  ...prices.items.map(({ id, price }) => [`item:${id}`, price] as const),
   ...STYLES_ON_SALE.map(({ id, price }) => [`card-style:${id}`, price] as const),
   ...SPRITES_ON_SALE.map(({ id, price }) => [`trainer-sprite:${id}`, price] as const),
   ...THEMES_ON_SALE.map(({ id, price }) => [`theme:${id}`, price] as const),

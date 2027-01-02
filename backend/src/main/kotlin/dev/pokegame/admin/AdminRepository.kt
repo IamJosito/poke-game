@@ -1,6 +1,7 @@
 package dev.pokegame.admin
 
 import dev.pokegame.battle.dropBattle
+import dev.pokegame.captures.forgetSavedTeams
 import dev.pokegame.captures.AddedCopies
 import dev.pokegame.captures.NewCopies
 import dev.pokegame.captures.PokemonDetails
@@ -17,8 +18,10 @@ import dev.pokegame.gyms.dropLeagueRun
 import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
 import dev.pokegame.reputation.forgetStreakShields
+import dev.pokegame.shinyshop.forgetBattleUpgrades
 import dev.pokegame.shinyshop.forgetShinyUpgrades
 import dev.pokegame.shinyshop.forgetWildUpgrades
+import dev.pokegame.tokens.forgetShinyTokens
 import dev.pokegame.starter.forgetStarter
 import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.database.InstantColumnType
@@ -35,6 +38,7 @@ import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.changeWallet
 import dev.pokegame.wallet.emptyWallet
+import dev.pokegame.workshop.dropSparkleThrows
 import dev.pokegame.workshop.lockAllRecipes
 import dev.pokegame.workshop.unlockAllRecipes
 import kotlinx.coroutines.Dispatchers
@@ -465,7 +469,11 @@ class AdminRepository(
             forgetStarter(target.id)
             forgetShinyUpgrades(target.id)
             forgetStreakShields(target.id)
+            forgetSavedTeams(target.id)
             forgetWildUpgrades(target.id)
+            forgetBattleUpgrades(target.id)
+            forgetShinyTokens(target.id)
+            dropSparkleThrows(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

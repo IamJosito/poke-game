@@ -1,13 +1,12 @@
 package dev.pokegame.camp
 
 import dev.pokegame.battle.BattleState
-import dev.pokegame.battle.EVERSTONE
 import dev.pokegame.battle.ExperienceMultipliers
 import dev.pokegame.battle.SideId
-import dev.pokegame.battle.evolvedAbility
 import dev.pokegame.battle.experienceGained
 import dev.pokegame.battle.experienceOf
 import dev.pokegame.captures.copiesWithIds
+import dev.pokegame.captures.evolutionAt
 import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.friends.reservedCopiesOf
@@ -16,9 +15,11 @@ import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.shinyshop.CAMP
 import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.shinyshop.boughtFigure
+import dev.pokegame.tokens.settleSpeciesTokens
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import java.time.Instant
 import kotlin.random.Random
 
 /**
@@ -52,6 +53,7 @@ fun ShinyCatalog.trainCamp(
     fighting: List<Long>,
     lost: Boolean,
     random: Random,
+    now: Instant,
 ): List<CampGrowth> {
     val defeated = last.defeated[side].orEmpty()
     if (defeated.isEmpty()) return emptyList()
@@ -63,7 +65,7 @@ fun ShinyCatalog.trainCamp(
     // The Lucky Egg counts for them too; the Exp. Share has nothing to do with the Camp
     val multipliers: ExperienceMultipliers =
         last.rules.experienceOf(side, fought = true).copy(share = percent / 100.0)
-    return ids.mapNotNull { copies[it] }.mapNotNull { copy ->
+    val grown = ids.mapNotNull { copies[it] }.mapNotNull { copy ->
         var level = copy.level
         var experience = copy.experience
         var gained = 0
@@ -79,17 +81,19 @@ fun ShinyCatalog.trainCamp(
             gained += amount
         }
         if (gained == 0) return@mapNotNull null
-        val evolution = Pokedex.evolutionsAt(copy.pokemonId, level)
-            .takeIf { !lost && level > copy.level && copy.heldItem != EVERSTONE && it.isNotEmpty() }
-            ?.let { options -> options.singleOrNull() ?: options.random(random) }
+        val evolution = if (!lost && level > copy.level) {
+            evolutionAt(copy.pokemonId, level, copy.ability, copy.heldItem, random)
+        } else {
+            null
+        }
         val kept = saveBattleProgress(
             userId,
             copy.id,
             copy.pokemonId,
-            evolution?.id ?: copy.pokemonId,
+            evolution?.into ?: copy.pokemonId,
             level,
             experience,
-            evolution?.let { evolvedAbility(copy.ability, copy.pokemonId, it.id) },
+            evolution?.ability,
         )
         if (!kept) return@mapNotNull null
         CampGrowth(
@@ -100,8 +104,11 @@ fun ShinyCatalog.trainCamp(
             gained,
             copy.level,
             level,
-            evolution?.id,
+            evolution?.into,
             evolution?.let { giveShed(userId, copy.id, copy.pokemonId) },
         )
     }
+    // A new species of the Pokédex may have earned tokens, as any other
+    if (grown.any { it.evolvedTo != null }) settleSpeciesTokens(userId, now)
+    return grown
 }

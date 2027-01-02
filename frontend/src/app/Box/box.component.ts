@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { isLocked, PokemonCopy, TEAM_SIZE } from '../models/capture.model';
+import { isLocked, PokemonCopy, Recycled, TEAM_SIZE } from '../models/capture.model';
 import { Pokemon } from '../models/pokemon.model';
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
 import { LeavingItemsComponent } from '../shared/HeldItems/leaving-items';
@@ -25,12 +25,16 @@ import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { BoxPosition } from './box-position';
 import { TranslationKey } from '../i18n/translations';
+import { LanguageService } from '../services/language.service';
+import { ToastService } from '../shared/Toast/toast.service';
+import { WorkshopStore } from '../store/workshop.store';
 import { setTeam, TeamDrop } from '../services/guest-team';
 import { TeamService } from '../services/team.service';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
-import { PokemonStore } from '../store/pokemon.store';
 import { ShinyShopStore } from '../store/shiny-shop.store';
+import { SavedTeamsComponent } from './SavedTeams/saved-teams';
+import { PokemonStore } from '../store/pokemon.store';
 import { CampDialogComponent } from './Camp/camp-dialog';
 import { menuPlace } from './menu-place';
 import { menuIconUrl, shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
@@ -90,6 +94,7 @@ export const ARROW_HOVER_MS = 700;
     ConfirmDialogComponent,
     LeavingItemsComponent,
     CampDialogComponent,
+    SavedTeamsComponent,
     WorkBadgeComponent,
   ],
   host: {
@@ -106,7 +111,12 @@ export class BoxComponent {
   protected readonly shinyShop = inject(ShinyShopStore);
   /** The dialog of the Camp, which the shiny token shop unlocks */
   protected readonly campOpen = signal(false);
+  /** The dialog of the saved teams, which the shiny token shop unlocks */
+  protected readonly savedTeamsOpen = signal(false);
   private readonly sound = inject(SoundService);
+  private readonly toasts = inject(ToastService);
+  private readonly language = inject(LanguageService);
+  private readonly workshop = inject(WorkshopStore);
   private readonly teamService = inject(TeamService);
   private readonly router = inject(Router);
   private readonly position = inject(BoxPosition);
@@ -356,7 +366,7 @@ export class BoxComponent {
     const copies = this.trashReleasable();
     this.trashCandidates.set(null);
     this.sound.play('release');
-    this.captureStore.releaseCopies(copies);
+    void this.captureStore.releaseCopies(copies).then((recycled) => this.tellRecycled(recycled));
     this.selecting.set(false);
     this.selectedIds.set(new Set());
   }
@@ -365,6 +375,12 @@ export class BoxComponent {
     this.sound.play('open');
     this.menu.set(null);
     this.campOpen.set(true);
+  }
+
+  protected openSavedTeams(): void {
+    this.sound.play('open');
+    this.menu.set(null);
+    this.savedTeamsOpen.set(true);
   }
 
   protected hover(copy: PokemonCopy | null): void {
@@ -537,7 +553,28 @@ export class BoxComponent {
   protected release(copy: PokemonCopy): void {
     this.releaseCandidate.set(null);
     this.sound.play('release');
-    this.captureStore.releaseCopy(copy);
+    void this.captureStore.releaseCopy(copy).then((recycled) => this.tellRecycled(recycled));
+  }
+
+  /** What the recycling gave, which is also in the Bag and the Workshop from now */
+  private tellRecycled(recycled: Recycled | undefined): void {
+    if (!recycled) {
+      return;
+    }
+    const { materials, lost } = recycled;
+    if (materials.length) {
+      const list = materials
+        .map(
+          ({ itemId, quantity }) =>
+            `${quantity} × ${this.language.translate(`materials.${itemId}` as TranslationKey)}`,
+        )
+        .join(', ');
+      this.toasts.success(this.language.translate('box.recycled', { materials: list }));
+      void this.workshop.load();
+    }
+    if (lost) {
+      this.toasts.error(this.language.translate('box.recycleFull', { count: lost }));
+    }
   }
 
   /** Sorts only the box on screen, which needs no warning */

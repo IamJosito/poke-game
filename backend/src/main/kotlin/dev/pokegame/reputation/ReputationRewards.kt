@@ -1,5 +1,6 @@
 package dev.pokegame.reputation
 
+import dev.pokegame.candy.RARE_CANDY
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.shop.BallCatalog
@@ -34,11 +35,20 @@ data class RewardPackage(
     )
 }
 
-/** The normal [reward] of a level, held to its points budget, and the extra of a [milestone]. */
+/** The normal [reward] of a level, held to its points budget, the extra of a [milestone] and its Rare [candies]. */
 @Serializable
-data class RewardLevel(val level: Int, val reward: RewardPackage? = null, val milestone: RewardPackage? = null) {
-    /** Everything the level gives, both parts in one */
-    val total: RewardPackage get() = (reward ?: RewardPackage()) + (milestone ?: RewardPackage())
+data class RewardLevel(
+    val level: Int,
+    val reward: RewardPackage? = null,
+    val milestone: RewardPackage? = null,
+    val candies: Int = 0,
+) {
+    /** Everything the level gives, all of it in one */
+    val total: RewardPackage
+        get() {
+            val candy = if (candies > 0) listOf(RewardItem(RARE_CANDY, candies)) else emptyList()
+            return (reward ?: RewardPackage()) + (milestone ?: RewardPackage()) + RewardPackage(candy)
+        }
 }
 
 /** The points one unit is worth and the first level that may give it. */
@@ -74,6 +84,7 @@ data class RewardTable(
         for (level in levels) {
             val parts = listOfNotNull(level.reward, level.milestone)
             require(parts.isNotEmpty() && parts.none { it.isEmpty }) { "level ${level.level} has an empty reward" }
+            require(level.candies in 0..Limits.MAX_ITEMS) { "level ${level.level} has an invalid number of candies" }
             for (part in parts) {
                 require(part.items.all { it.id in known }) { "level ${level.level} has an unknown item" }
                 require(part.items.all { it.quantity in 1..Limits.MAX_ITEMS }) {

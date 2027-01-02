@@ -10,18 +10,31 @@
   </span>
 
   <div class="flex h-full min-h-0 flex-col gap-3 px-3 pt-3 md:px-6 md:pb-5">
-    <div class="pg-chips shrink-0" role="group" [attr.aria-label]="'shinyShop.filter' | translate">
-      @for (option of filters; track option) {
-        <button
-          type="button"
-          class="pg-chip"
-          [attr.aria-pressed]="filter() === option"
-          (click)="filter.set(option)"
-          [attr.data-group]="option"
-        >
-          {{ groupKey(option) | translate }}
-        </button>
-      }
+    <div class="flex shrink-0 flex-col gap-3 md:flex-row md:items-start md:gap-2.5">
+      <a
+        routerLink="/shop/tokens/earn"
+        class="pg-btn pg-sec !min-h-11 shrink-0 md:order-last"
+        data-earn
+      >
+        {{ 'shinyShop.howToEarn' | translate }}
+      </a>
+      <div
+        class="pg-chips min-w-0 shrink-0 md:flex-1"
+        role="group"
+        [attr.aria-label]="'shinyShop.filter' | translate"
+      >
+        @for (option of filters; track option) {
+          <button
+            type="button"
+            class="pg-chip"
+            [attr.aria-pressed]="filter() === option"
+            (click)="filter.set(option)"
+            [attr.data-group]="option"
+          >
+            {{ groupKey(option) | translate }}
+          </button>
+        }
+      </div>
     </div>
 
     @if (store.shop()) {

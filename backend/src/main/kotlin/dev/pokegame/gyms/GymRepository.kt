@@ -1,6 +1,8 @@
 package dev.pokegame.gyms
 
 import dev.pokegame.battle.BattleMode
+import dev.pokegame.candy.MEDAL_CANDIES
+import dev.pokegame.candy.giveCandies
 import dev.pokegame.battle.battleWaits
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.copiesWithIds
@@ -75,6 +77,7 @@ fun winGym(userId: Long, difficulty: GymDifficulty, gyms: Gyms, leader: GymLeade
         it[wonAt] = now
     }.insertedCount > 0
     val medal = leader.medal.takeIf { it !in before }
+    if (medal != null) giveCandies(userId, MEDAL_CANDIES)
     return GymWin(
         firstWin,
         medal,

@@ -1,0 +1,298 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="candy-title"
+  class="pg-dlg fixed inset-0 z-50 h-[650px] max-h-[calc(var(--svh)-1rem)] !w-[min(660px,calc(var(--vw)-1rem))] max-md:h-[756px] max-md:!w-full"
+  (cancel)="cancel($event)"
+>
+  <header>
+    <h2 id="candy-title" class="min-w-0 flex-1">
+      {{ (outcome() ? 'candy.levelUpTitle' : 'candy.title') | translate }}
+    </h2>
+    <span class="pg-tag" data-have>{{
+      (outcome() ? 'candy.left' : 'candy.have') | translate: { count: store.quantity() }
+    }}</span>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="closed.emit()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+
+  @if (outcome(); as shown) {
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <div
+        class="relative flex h-[220px] shrink-0 items-center justify-center overflow-hidden md:h-[190px]"
+      >
+        <span
+          class="pg-rays motion-decor"
+          aria-hidden="true"
+          style="width: 340px; height: 340px; left: 50%; top: 50%; margin: -170px 0 0 -170px"
+        ></span>
+        <img
+          [ngSrc]="shown.sprite"
+          alt=""
+          width="160"
+          height="160"
+          class="pg-pixel relative h-40 w-40 object-contain"
+        />
+      </div>
+      <div class="shrink-0 text-center" role="status">
+        <h2 class="m-0 text-[22px]" data-headline>
+          @if (shown.into) {
+            {{ 'candy.evolved' | translate: { name: shown.name, into: shown.into } }}
+          } @else {
+            {{ 'candy.levelUp' | translate: { name: shown.name } }}
+          }
+        </h2>
+        <div class="mt-1 text-[20px] font-extrabold tabular-nums" data-levels>
+          {{ 'candy.level' | translate: { level: shown.from } }} →
+          <span class="text-[var(--green2)]">{{
+            'candy.level' | translate: { level: shown.level }
+          }}</span>
+        </div>
+        @if (shown.shedName; as shed) {
+          <p class="m-0 mt-1" data-shed>{{ 'candy.shed' | translate: { name: shed } }}</p>
+        }
+      </div>
+      <div class="pg-well grid shrink-0 grid-cols-1 gap-x-7 md:grid-cols-2">
+        @for (row of shown.rows; track row.key) {
+          <div class="pg-kv !border-0 !py-1">
+            <span>{{ row.key | translate }}</span>
+            <b class="tabular-nums"
+              >{{ row.before }} → {{ row.after }}
+              <span class="text-[var(--green2)]">+{{ row.up }}</span></b
+            >
+          </div>
+        }
+      </div>
+    </div>
+    <footer class="max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1">
+      <button
+        type="button"
+        class="pg-btn pg-lt"
+        [disabled]="shown.more || !store.quantity()"
+        (click)="another()"
+        data-another
+      >
+        {{ 'candy.another' | translate }}
+      </button>
+      <button type="button" class="pg-btn" (click)="next()" data-done>
+        {{ 'candy.done' | translate }}
+      </button>
+    </footer>
+  } @else {
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <div
+        class="pg-seg pg-full shrink-0"
+        role="group"
+        [attr.aria-label]="'candy.where' | translate"
+      >
+        @for (option of places; track option.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="place() === option.id"
+            (click)="show(option.id)"
+            [attr.data-place]="option.id"
+          >
+            {{ option.key | translate }}
+          </button>
+        }
+      </div>
+
+      @if (place() === 'team') {
+        <div class="grid shrink-0 grid-cols-3 gap-2.5 p-1">
+          @for (slot of slots(); track slot.copy.id) {
+            <button
+              type="button"
+              class="pg-slot h-[112px] md:h-[124px]"
+              [class.pg-sel]="chosen()?.id === slot.copy.id"
+              [class.pg-off]="slot.reason"
+              [attr.aria-pressed]="chosen()?.id === slot.copy.id"
+              [disabled]="!!slot.reason"
+              (click)="choose(slot.copy)"
+              [attr.data-copy]="slot.copy.id"
+            >
+              <img
+                [ngSrc]="slot.sprite"
+                alt=""
+                width="64"
+                height="64"
+                class="pg-pixel h-16 w-16 shrink-0 object-contain"
+              />
+              <span class="max-w-full truncate">{{ slot.name }}</span>
+              <small class="max-w-full whitespace-normal leading-tight" data-note>
+                @if (slot.reason; as reason) {
+                  {{ reason | translate }}
+                } @else {
+                  {{ 'candy.level' | translate: { level: slot.copy.level } }}
+                }
+              </small>
+            </button>
+          } @empty {
+            <p class="pg-mut col-span-3 m-0 py-8 text-center" role="status">
+              {{ 'candy.emptyTeam' | translate }}
+            </p>
+          }
+        </div>
+      } @else {
+        <div class="flex h-[242px] shrink-0 flex-col gap-2 md:h-[266px]">
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="pg-icb"
+              [attr.aria-label]="'candy.previousBox' | translate"
+              (click)="turnBox(-1)"
+              data-previous-box
+            >
+              <app-pg-icon name="back" [size]="20" />
+            </button>
+            <b class="min-w-0 flex-1 text-center" data-box>{{
+              'candy.boxN' | translate: { box: box() }
+            }}</b>
+            <button
+              type="button"
+              class="pg-icb"
+              [attr.aria-label]="'candy.nextBox' | translate"
+              (click)="turnBox(1)"
+              data-next-box
+            >
+              <app-pg-icon name="arrow" [size]="20" />
+            </button>
+          </div>
+          <div class="grid min-h-0 flex-1 grid-cols-4 content-start gap-2.5 overflow-auto p-1">
+            @for (slot of slots(); track slot.copy.id) {
+              <button
+                type="button"
+                class="pg-slot h-[84px] md:h-[92px]"
+                [class.pg-sel]="chosen()?.id === slot.copy.id"
+                [class.pg-off]="slot.reason"
+                [attr.aria-pressed]="chosen()?.id === slot.copy.id"
+                [attr.aria-label]="
+                  slot.name +
+                  ', ' +
+                  ('candy.level' | translate: { level: slot.copy.level }) +
+                  (slot.reason ? ', ' + (slot.reason | translate) : '')
+                "
+                [disabled]="!!slot.reason"
+                [title]="slot.reason ? (slot.reason | translate) : ''"
+                (click)="choose(slot.copy)"
+                [attr.data-copy]="slot.copy.id"
+              >
+                <img
+                  [ngSrc]="slot.sprite"
+                  alt=""
+                  width="48"
+                  height="48"
+                  class="pg-pixel h-12 w-12 shrink-0 object-contain"
+                />
+                <small class="max-w-full truncate tabular-nums" data-note>
+                  @if (slot.reason; as reason) {
+                    {{ reason | translate }}
+                  } @else {
+                    {{ 'candy.level' | translate: { level: slot.copy.level } }}
+                  }
+                </small>
+              </button>
+            } @empty {
+              <p class="pg-mut col-span-4 m-0 py-8 text-center" role="status">
+                {{ 'candy.emptyBox' | translate }}
+              </p>
+            }
+          </div>
+        </div>
+      }
+
+      <div
+        class="pg-well flex h-[168px] shrink-0 flex-col items-stretch gap-2.5 md:h-[104px] md:flex-row md:items-center"
+        data-preview
+      >
+        @if (preview(); as chosenOne) {
+          <div class="flex min-w-0 flex-1 items-center gap-2">
+            <img
+              [ngSrc]="chosenOne.sprite"
+              alt=""
+              width="80"
+              height="80"
+              class="pg-pixel h-20 w-20 shrink-0 object-contain"
+            />
+            <div class="min-w-0">
+              <h3 class="m-0 truncate">{{ chosenOne.name }}</h3>
+              <div class="flex items-center gap-2 text-[24px] font-extrabold tabular-nums">
+                <span>{{ 'candy.level' | translate: { level: chosenOne.from } }}</span>
+                <span aria-hidden="true">→</span>
+                <span class="text-[var(--green2)]" data-next-level>{{
+                  'candy.level' | translate: { level: chosenOne.level }
+                }}</span>
+              </div>
+            </div>
+          </div>
+          <div
+            class="flex items-center justify-center gap-2"
+            role="group"
+            [attr.aria-label]="'candy.quantity' | translate"
+          >
+            <button
+              type="button"
+              class="pg-stp !h-11 !w-11"
+              [attr.aria-label]="'candy.fewer' | translate"
+              [disabled]="quantity() <= 1"
+              (click)="count(quantity() - 1)"
+              data-fewer
+            >
+              −
+            </button>
+            <b class="w-11 text-center text-[24px] tabular-nums" data-quantity>{{ quantity() }}</b>
+            <button
+              type="button"
+              class="pg-stp !h-11 !w-11"
+              [attr.aria-label]="'candy.more' | translate"
+              [disabled]="quantity() >= most()"
+              (click)="count(quantity() + 1)"
+              data-more
+            >
+              +
+            </button>
+            <button type="button" class="pg-stp pg-w !h-11" (click)="count(most())" data-max>
+              {{ 'candy.max' | translate }}
+            </button>
+          </div>
+        }
+      </div>
+      <p class="m-0 h-5 shrink-0 font-bold" aria-live="polite" data-message>
+        @if (error(); as message) {
+          <span role="alert">{{ message | translate }}</span>
+        } @else if (preview()?.evolves) {
+          @if (preview()!.into; as into) {
+            {{ 'candy.willEvolve' | translate: { name: into } }}
+          } @else {
+            {{ 'candy.willEvolveOne' | translate }}
+          }
+        }
+      </p>
+    </div>
+    <footer class="max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5">
+      <button type="button" class="pg-btn pg-lt" (click)="closed.emit()" data-cancel>
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="pg-btn"
+        [disabled]="!chosen() || most() < 1 || store.using()"
+        (click)="use()"
+        data-silent
+        data-use
+      >
+        @if (quantity() === 1) {
+          {{ 'candy.useOne' | translate }}
+        } @else {
+          {{ 'candy.useMany' | translate: { count: quantity() } }}
+        }
+      </button>
+    </footer>
+  }
+</dialog>

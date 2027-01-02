@@ -18,6 +18,8 @@ import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import java.time.Clock
@@ -38,8 +40,10 @@ data class ActiveBerryResponse(val id: String, val endsAt: String, val secondsLe
 /**
  * The inventory in its sections, and the cosmetics bought apart. [starterBatch] is what was given
  * just now as the starting batch, so the app can say so once, and [starterPack] how many Poké Balls
- * are among it. [activeBerry] is the berry working, null when there is none or its time is up.
+ * are among it. [activeBerry] is the berry working, null when there is none or its time is up. With Lasting
+ * Berries, [activeBerries] are all those working, and [activeBerry] the one with most time left.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class InventoryResponse(
     val pokeballs: List<ItemResponse>,
@@ -48,6 +52,7 @@ data class InventoryResponse(
     val starterPack: Int = 0,
     val starterBatch: List<JsonObject> = emptyList(),
     val activeBerry: ActiveBerryResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val activeBerries: List<ActiveBerryResponse>? = null,
 )
 
 @Serializable
@@ -94,7 +99,8 @@ fun inventoryResponse(
     cosmetics: Set<String>,
     now: Instant,
     starterBatch: List<BatchLine> = emptyList(),
-    activeBerry: ActiveBerry? = null,
+    activeBerries: List<ActiveBerry> = emptyList(),
+    lasting: Boolean = false,
 ) = InventoryResponse(
     section(items, ::isBall),
     section(items, ::isBerry),
@@ -103,10 +109,11 @@ fun inventoryResponse(
         .sumOf { it.applied }
         .toInt(),
     starterBatch.map { it.appliedJson() },
-    activeBerry?.takeIf { it.activeAt(now) }?.toResponse(now),
+    activeBerries.firstOrNull { it.activeAt(now) }?.toResponse(now),
+    activeBerries.filter { it.activeAt(now) }.map { it.toResponse(now) }.takeIf { lasting },
 )
 
-fun Inventory.toResponse(now: Instant) = inventoryResponse(items, cosmetics, now, starterBatch, activeBerry)
+fun Inventory.toResponse(now: Instant) = inventoryResponse(items, cosmetics, now, starterBatch, activeBerries, lasting)
 
 private fun Map<String, Int>.toItems() = map { (id, quantity) -> ItemResponse(id, quantity) }
 

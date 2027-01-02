@@ -60,9 +60,15 @@
   @if (!spent.missed) {
     <span class="bt-glow" aria-hidden="true"></span>
   }
-  <span class="pg-tag pg-rd bt-spent" data-ball-spent>{{
-    'battle.ballSpent' | translate: { ball: spent.ball }
-  }}</span>
+  <span
+    class="pg-tag bt-spent"
+    [class]="spent.returned ? 'pg-gold' : 'pg-rd'"
+    [attr.data-ball-spent]="spent.returned ? null : ''"
+    [attr.data-ball-back]="spent.returned ? '' : null"
+    >{{
+      (spent.returned ? 'battle.ballBack' : 'battle.ballSpent') | translate: { ball: spent.ball }
+    }}</span
+  >
 }
 @if (director.evolution(); as evolution) {
   <app-evolution-layer [evolution]="evolution" />

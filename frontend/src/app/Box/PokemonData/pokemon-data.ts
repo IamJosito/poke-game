@@ -31,6 +31,7 @@ import { CaptureStore } from '../../store/capture.store';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 import { HeldItemCardComponent } from './HeldItemCard/held-item-card';
+import { LinkCableComponent } from './LinkCable/link-cable';
 
 type StatKey = keyof StatValues;
 type Names = { es: string; en: string };
@@ -65,6 +66,7 @@ const TOP_BAR = 0.88;
     TranslatePipe,
     SpeciesNumberPipe,
     HeldItemCardComponent,
+    LinkCableComponent,
     NgOptimizedImage,
     NgTemplateOutlet,
     TypeLabelComponent,

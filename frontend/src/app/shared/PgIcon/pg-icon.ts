@@ -71,6 +71,9 @@ export const PG_ICONS = {
   edit: [{ path: 'M4 20h4L19 9l-4-4L4 16z' }],
   logOut: [{ path: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4' }],
   more: [{ path: 'M4 7h16M4 12h16M4 17h16' }],
+  dots: [{ path: 'M5 12h.01M12 12h.01M19 12h.01' }],
+  save: [{ path: 'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7' }],
+  up: [{ path: 'M12 20V5M5 12l7-7 7 7' }],
   soundOn: [{ path: 'M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11' }],
   soundOff: [{ path: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6' }],
   star: [
@@ -93,6 +96,7 @@ export const PG_ICONS = {
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],
   trade: [{ path: 'M4 8h14l-3-3M20 16H6l3 3' }],
+  target: [{ circle: [12, 12, 9] }, { circle: [12, 12, 4] }, { path: 'M12 12l6-6' }],
   gift: [
     { rect: [3, 9, 18, 12, 1] },
     { path: 'M3 13h18M12 9v12M12 9C10 5 6 5 6 7.500S10 9 12 9zM12 9c2-4 6-4 6-1.500S14 9 12 9z' },

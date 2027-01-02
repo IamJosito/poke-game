@@ -271,4 +271,39 @@ describe('MineComponent', () => {
 
     expect(element.querySelector('[data-start]')).not.toBeNull();
   });
+
+  describe('with the ore detector', () => {
+    it.each([
+      [false, 'Ore detector: there is one under the marked cell'],
+      [true, 'Detector: ore marked'],
+    ])('marks the cell and says so, on a phone: %s', async (phone, message) => {
+      const { element, text, find } = await setup({
+        phone,
+        mine: { expedition: boardOf({ detected: 1 }) },
+      });
+
+      expect(text('[data-detector]')).toBe(message);
+      expect(find('[data-detected]')!.style.left).toBe('25%');
+      expect(find('[data-detected]')!.getAttribute('aria-label')).toBe('There is an ore here');
+      expect(snapshotHtml(element)).toMatchSnapshot();
+    });
+
+    it('stops marking the cell once it is open', async () => {
+      const { find, click } = await setup({
+        mine: { expedition: boardOf({ hardness: [1, 1, 3, 1, 1, 1, 1, 1], detected: 1 }) },
+      });
+
+      await click('[data-cell="1"]');
+
+      expect(find('[data-detected]')).toBeNull();
+      expect(find('[data-detector]')).toBeNull();
+    });
+
+    it('marks nothing without it', async () => {
+      const { find } = await setup({ mine: { expedition: boardOf() } });
+
+      expect(find('[data-detected]')).toBeNull();
+      expect(find('[data-detector]')).toBeNull();
+    });
+  });
 });

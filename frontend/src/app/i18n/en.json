@@ -216,6 +216,8 @@
     "teamFull": "The team already has 6 Pokémon: drag this one onto one of them to swap them",
     "reserved": "Waiting for a friend’s reply or battling",
     "copyLabelReserved": "{name}, No. {number}, slot {slot}, reserved for a friend",
+    "recycled": "Recycling: {materials}",
+    "recycleFull": "Inventory full: {count} without material",
     "atDaycare": "At the Daycare",
     "copyLabelAtDaycare": "{name}, number {number}, slot {slot}, at the Daycare",
     "releaseAtDaycare": "Take it back from the Daycare to release it",
@@ -411,7 +413,8 @@
     "common": "Common",
     "uncommon": "Uncommon",
     "rare": "Rare",
-    "legendary": "Legendary"
+    "legendary": "Legendary",
+    "special": "Special"
   },
   "detail": {
     "looks": "Look in each generation",
@@ -1029,7 +1032,14 @@
     "starterMessage": "Welcome! This is what you get to start with:",
     "starterOk": "Thanks!"
   },
+  "shinyStyle": {
+    "locked": "Got in the shiny token shop",
+    "toShop": "Token shop",
+    "sparkleLocked": "Sparkle is got in the shiny token shop",
+    "sparkleDetail": "A trail of sparkles, an iridescent burst when it hits and a ring of light where it lands."
+  },
   "shinyShop": {
+    "howToEarn": "How to get tokens",
     "title": "Shiny token shop",
     "subtitle": "One-of-a-kind upgrades. Bought once, yours forever.",
     "tokens": "Shiny tokens: {count}",
@@ -1059,6 +1069,35 @@
     "alreadyOwned": "You already have this upgrade.",
     "notAvailable": "This upgrade cannot be bought now.",
     "failed": "The purchase failed. Try again."
+  },
+  "shinyEarn": {
+    "title": "How to get tokens",
+    "missionsTitle": "Missions of the week",
+    "resets": "They reset on Monday",
+    "catch-wild": "Catch {goal} wild Pokémon",
+    "beat-trainers": "Win {goal} battles against trainers",
+    "hatch-eggs": "Hatch {goal} eggs",
+    "plusOne": "+1 token",
+    "done": "Done",
+    "progress": "{progress} of {goal}",
+    "othersTitle": "These give tokens too",
+    "shiny": "Each shiny caught",
+    "tournament": "Winning the Random Tournament",
+    "medals": "Medals in normal",
+    "hardMedals": "Medals in hard",
+    "champion": "Being Champion, in normal and in hard",
+    "species": "Every 100 species in the Pokédex",
+    "reputation": "Reputation, from level 60",
+    "one": "1",
+    "perMedal": "1 per medal",
+    "twoPerMedal": "2 per medal",
+    "fiveEach": "5 each",
+    "threeUpTo": "3, up to 18",
+    "inTotal": "18 in total",
+    "always": "Always",
+    "weekly": "Every week",
+    "once": "Once",
+    "failedLoad": "The missions could not be loaded."
   },
   "shinyGroups": {
     "all": "All",
@@ -1334,7 +1373,7 @@
     "effects": "Effects",
     "music": "Music",
     "objects": "Items",
-    "objectRule": "Each item is bought only once and is yours forever.",
+    "objectRule": "What you buy goes to your Bag.",
     "notBought": "Not bought",
     "objectsLoading": "Loading the items...",
     "captureBerries": "For catching",
@@ -1738,7 +1777,8 @@
     "pickNamed": "Add {name}, {count} left",
     "tabs": "Workshop sections",
     "onlyOnce": "It is only crafted once",
-    "owned": "You already have it"
+    "owned": "You already have it",
+    "craftedFree": "{message}. Free crafts: {count}"
   },
   "idle": {
     "heading": "Gathering",
@@ -1797,6 +1837,7 @@
     "toBag": "Go to the Bag",
     "keepCollecting": "Keep gathering",
     "copyReserved": "{name}, {rarity} rarity, reserved for a friend",
+    "autoHint": "Ready trees are collected by themselves. If their apricorns do not fit, they wait on the tree.",
     "copyAtDaycare": "{name}, rarity {rarity}, at the Daycare"
   },
   "farmColors": {
@@ -1847,7 +1888,10 @@
     "overCleared": "This is what goes into your Bag.",
     "nothing": "You did not dig up any whole mineral.",
     "toBag": "Go to the Bag",
-    "backToMine": "Back to the mine"
+    "backToMine": "Back to the mine",
+    "detector": "Ore detector: there is one under the marked cell",
+    "detectorShort": "Detector: ore marked",
+    "detected": "There is an ore here"
   },
   "pickaxes": {
     "wood": "Wooden pickaxe",
@@ -2035,7 +2079,8 @@
     "effect": "Effects",
     "soundStyle": "Music",
     "held-item": "Items",
-    "duplicate": "If it comes repeated"
+    "duplicate": "If it comes repeated",
+    "item": "Consumables"
   },
   "training": {
     "heading": "Training zone",
@@ -2196,6 +2241,8 @@
     "failed": "It could not be saved. Try again."
   },
   "battleBerries": {
+    "back": "{name}’s {item} is back, and it holds it.",
+    "backToBag": "{name}’s {item} is back in your Bag.",
     "many": "{name}’s {item}: {count} left, and it holds another.",
     "one": "{name}’s {item}: 1 left, and it holds another.",
     "last": "{name}’s {item}: it holds the last one.",
@@ -2391,6 +2438,10 @@
     "hpTag": "{percent}% HP",
     "turnSpent": "That took your turn: now {name} attacks.",
     "ballSpent": "−1 {ball}",
+    "gentleHit": "Gentle Hit",
+    "gentleFailed": "Gentle Hit could not be changed.",
+    "heldAtOne": "{rival} is holding on with 1 HP. What should {name} do?",
+    "ballBack": "{ball} came back!",
     "wildFainted": "{name} fainted",
     "cannotCatch": "It can no longer be caught.",
     "copyLabel": "Copy",
@@ -2415,9 +2466,7 @@
     "chainFullShort": "Chain ×{count} · +{percent}% shiny (max)",
     "chainCell": "Chain ×{count}",
     "chainCellLong": "Shiny chain ×{count}",
-    "chainValue": "+{percent}%",
-    "teamExperience": "Team experience",
-    "maxLevel": "Max level"
+    "chainValue": "+{percent}%"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -3800,16 +3849,6 @@
     "withdraws": "{trainer} withdrew {name}.",
     "beaten": "You defeated {trainer}!"
   },
-  "zoneIn": {
-    "pradera": "in the Meadow",
-    "bosque": "in the Forest",
-    "costa": "on the Coast",
-    "cueva": "in the Cave",
-    "ruinas": "in the Ruins",
-    "nieve": "in the Snowy Mountain",
-    "volcan": "in the Volcano",
-    "dragon": "on Dragon's Peak"
-  },
   "dailyGift": {
     "title": "Daily gift",
     "found": "You have a gift!",
@@ -3821,6 +3860,114 @@
     "accept": "OK",
     "failed": "It could not be opened. Try again.",
     "taken": "You have already opened today's"
+  },
+  "globalItems": {
+    "hint": "They count for the whole team without being held.",
+    "on": "On",
+    "off": "Off",
+    "failed": "The item could not be changed. Try again.",
+    "loadFailed": "Your items could not be loaded."
+  },
+  "globalItemNames": {
+    "exp-share": "Exp. Share",
+    "lucky-egg": "Lucky Egg",
+    "amulet-coin": "Amulet Coin"
+  },
+  "globalItemTexts": {
+    "exp-share": "Those that have not fought get half the experience.",
+    "lucky-egg": "The whole team earns 50% more experience.",
+    "amulet-coin": "Battle money is doubled, with friends too."
+  },
+  "candy": {
+    "name": "Rare Candy",
+    "description": "Raises the Pokémon you pick by one level.",
+    "use": "Use",
+    "title": "Use Rare Candy",
+    "have": "You have ×{count}",
+    "left": "×{count} left",
+    "where": "From where",
+    "team": "Team",
+    "box": "Box",
+    "boxN": "Box {box}",
+    "previousBox": "Previous box",
+    "nextBox": "Next box",
+    "level": "Lv. {level}",
+    "maxLevel": "Lv. 100 · Max",
+    "trading": "In a trade",
+    "farm": "On the Farm",
+    "daycare": "At the Daycare",
+    "battle": "In a battle",
+    "emptyTeam": "You have no Pokémon in your team.",
+    "emptyBox": "This box is empty.",
+    "quantity": "Number of candies",
+    "fewer": "Remove one",
+    "more": "Add one",
+    "max": "Max",
+    "willEvolve": "It will evolve into {name}.",
+    "willEvolveOne": "It will evolve.",
+    "useOne": "Use 1 candy",
+    "useMany": "Use {count} candies",
+    "levelUpTitle": "Level up!",
+    "levelUp": "{name} grew a level!",
+    "evolved": "{name} evolved into {into}!",
+    "shed": "{name} appeared in your Box.",
+    "another": "Use another",
+    "done": "Done",
+    "errorWorking": "That Pokémon is busy.",
+    "errorReserved": "That Pokémon is in a trade.",
+    "errorBattle": "That Pokémon is in a battle.",
+    "errorMaxLevel": "That Pokémon cannot go up that many levels.",
+    "errorNotEnough": "You don't have that many candies.",
+    "errorFailed": "It could not be used. Try again."
+  },
+  "savedTeams": {
+    "button": "Teams",
+    "title": "Saved teams",
+    "empty": "Free slot",
+    "name": "Team name",
+    "options": "Options of {name}",
+    "overwrite": "Save the current team over {name}",
+    "inUse": "In use",
+    "use": "Use",
+    "save": "Save",
+    "saveTeam": "Save team",
+    "rename": "Rename",
+    "remove": "Delete team",
+    "delete": "Delete",
+    "hint": "\"Use\" changes your team. The floppy disk saves the one you have.",
+    "menuHint": "Rename or delete the team \"{name}\".",
+    "overwriteAsk": "Save your current team over \"{name}\"?",
+    "removeAsk": "Delete the team \"{name}\"? Its Pokémon stay as they are.",
+    "used": "You now have the team \"{name}\".",
+    "missing": "{list}. Their places will be left free.",
+    "gone": "{name} is no longer in your Box",
+    "working": "{name} is at the Farm",
+    "daycare": "{name} is at the Daycare",
+    "reserved": "{name} is with a friend",
+    "useOne": "Use the other one",
+    "useSome": "Use the {count}",
+    "noneAvailable": "None of its Pokémon is available. Your team does not change.",
+    "failed": "That did not work. Try again.",
+    "loadFailed": "The saved teams could not be loaded."
+  },
+  "linkCable": {
+    "evolve": "Evolve",
+    "ask": "Evolve {name}?",
+    "explain": "It will evolve into {evolution} without a trade, with the Link Cable. This cannot be undone.",
+    "doneTitle": "Evolution",
+    "done": "Congratulations! Your {name} evolved into {evolution}.",
+    "close": "Done",
+    "failed": "It cannot evolve right now."
+  },
+  "zoneIn": {
+    "pradera": "in the Meadow",
+    "bosque": "in the Forest",
+    "costa": "on the Coast",
+    "cueva": "in the Cave",
+    "ruinas": "in the Ruins",
+    "nieve": "in the Snowy Mountain",
+    "volcan": "in the Volcano",
+    "dragon": "on Dragon's Peak"
   },
   "daycare": {
     "heading": "Daycare",
@@ -3882,7 +4029,21 @@
     "from": "from {name}",
     "inBox": "It is in your Pokémon Box.",
     "seeInBox": "See in the Box",
-    "done": "Done"
+    "done": "Done",
+    "mysteryEgg": "Mystery egg",
+    "mysteryAvailable": "Available",
+    "mysteryMonday": "On Monday",
+    "mysteryComplete": "Complete",
+    "mysteryOffer": "One a week, of a species you are missing.",
+    "mysteryNext": "The next one arrives on Monday.",
+    "mysteryWait": "The next one arrives on Monday at 00:00.",
+    "mysteryNone": "You are missing no species that can hatch from an egg.",
+    "mysteryTake": "Collect",
+    "mysteryFailed": "The egg could not be taken",
+    "newborns": "New hatchlings",
+    "twinsBorn": "Twins have hatched!",
+    "twinsInBox": "Both are in your Pokémon Box.",
+    "twinsNoRoom": "They are twins and you need room for two. The egg stays ready: make room in the Box and open it again."
   },
   "breeding": {
     "title": "Breeding",
@@ -3915,23 +4076,6 @@
     "ditto": "Ditto",
     "dragon": "Dragon",
     "no-eggs": "No Eggs Discovered"
-  },
-  "globalItems": {
-    "hint": "They count for the whole team without being held.",
-    "on": "On",
-    "off": "Off",
-    "failed": "The item could not be changed. Try again.",
-    "loadFailed": "Your items could not be loaded."
-  },
-  "globalItemNames": {
-    "exp-share": "Exp. Share",
-    "lucky-egg": "Lucky Egg",
-    "amulet-coin": "Amulet Coin"
-  },
-  "globalItemTexts": {
-    "exp-share": "Those that have not fought get half the experience.",
-    "lucky-egg": "The whole team earns 50% more experience.",
-    "amulet-coin": "Battle money is doubled, with friends too."
   },
   "camp": {
     "title": "Camp",

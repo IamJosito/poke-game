@@ -7,7 +7,6 @@ import kotlin.random.Random
 // frontend has the same rule in `catalog/breeding.ts`, and both are checked against
 // `catalog/breeding-cases.json`.
 
-private const val DITTO = 132
 private const val PHIONE = 489
 private const val MANAPHY = 490
 private const val NO_EGGS = "no-eggs"
@@ -52,7 +51,7 @@ fun speciesBlock(pokemonId: Int): BreedingBlock? {
  */
 fun breedingBlock(first: Parent, second: Parent): BreedingBlock? {
     val alone = listOfNotNull(speciesBlock(first.pokemonId), speciesBlock(second.pokemonId))
-    val dittos = listOf(first, second).count { it.pokemonId == DITTO }
+    val dittos = listOf(first, second).count { it.pokemonId == DaycareRules.DITTO }
     val groups = Pokedex.species(first.pokemonId).eggGroups
     return when {
         alone.isNotEmpty() -> alone.min()
@@ -70,8 +69,8 @@ private fun firstStage(id: Int): Int = Pokedex.species(id).evolution?.let { firs
 
 /** The one of the two the egg takes after: the mother, or the one that is not Ditto */
 fun eggSource(first: Parent, second: Parent): Parent = when {
-    first.pokemonId == DITTO -> second
-    second.pokemonId == DITTO -> first
+    first.pokemonId == DaycareRules.DITTO -> second
+    second.pokemonId == DaycareRules.DITTO -> first
     first.gender == "female" -> first
     else -> second
 }

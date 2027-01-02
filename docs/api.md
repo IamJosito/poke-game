@@ -67,6 +67,20 @@ type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`,
 | `GET /idle/mine`                                               | The mine                       |
 | `POST` · `DELETE /idle/mine/expedition` · `POST …/hits`        | Dig in the mine                |
 | `PUT /idle/mine/pickaxe` · `POST /idle/mine/pickaxes/{id}/buy` | Choose or buy a pickaxe        |
+| `GET /daycare`                                                 | The daycare: places and couples |
+| `POST /daycare/pairs` · `DELETE /daycare/pairs/{id}`           | Leave a couple or take it back |
+| `POST /daycare/pairs/{id}/hatch`                               | Open a ready egg               |
+
+The daycare gives `slots` (the couples that fit now), `maxSlots` and `pairs`, each with its `parents`, its `stage`
+(`breeding`, `incubating` or `ready`) and `wins` of `needed`; what will hatch is not told. Every battle won, in any mode,
+moves every couple on. Taking a couple back loses its egg and
+what it had counted: the server does not ask, so the screen confirms first when `stage` is `incubating` or `ready`, and
+not while it is `breeding`. `POST /daycare/pairs` takes `{"copyIds": [1, 2]}` and answers
+the daycare; it refuses with a `code`: `INVALID_PAIR`, `COPY_NOT_FOUND`, `NO_FREE_SLOT`, `COPY_WORKING`, `COPY_IN_TEAM`,
+`COPY_RESERVED`, or why the two cannot breed (`baby`, `cannot-breed`, `two-ditto`, `genderless`, `same-gender`,
+`no-common-group`). Hatching answers the new `copy`, `newSpecies`, `natureFrom` and `abilityFrom` (the copy of the parent,
+the second one null when the ability did not pass on), `eggMoves` (`move` and `copyId`) and the `daycare`; it refuses with
+`PAIR_NOT_FOUND`, `EGG_NOT_READY` or `BOXES_FULL`, and then the egg stays ready.
 
 ## Money, items and rewards
 

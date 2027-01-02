@@ -64,7 +64,14 @@
           @if (blocked) {
             <span class="pg-tag pg-dk">
               <app-pg-icon [name]="isLocked(copy) ? 'lock' : 'workshop'" [size]="13" />
-              {{ (isLocked(copy) ? 'friends.locked' : 'friends.working') | translate }}
+              {{
+                (isLocked(copy)
+                  ? 'friends.locked'
+                  : copy.atDaycare
+                    ? 'friends.atDaycare'
+                    : 'friends.working'
+                ) | translate
+              }}
             </span>
           } @else {
             <span

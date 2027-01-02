@@ -118,11 +118,13 @@
                   [disabled]="isBusy(copy)"
                   [attr.aria-pressed]="isSelected(copy)"
                   [attr.aria-label]="
-                    (isWorking(copy)
-                      ? 'farm.copyWorking'
-                      : copy.reserved
-                        ? 'farm.copyReserved'
-                        : 'farm.copyOption'
+                    (copy.atDaycare
+                      ? 'farm.copyAtDaycare'
+                      : isWorking(copy)
+                        ? 'farm.copyWorking'
+                        : copy.reserved
+                          ? 'farm.copyReserved'
+                          : 'farm.copyOption'
                     )
                       | translate
                         : {
@@ -147,7 +149,10 @@
                     <span aria-hidden="true" class="pg-tl text-xs">✨</span>
                   }
                   @if (isWorking(copy)) {
-                    <app-work-badge class="absolute bottom-0 right-0 h-5 w-5" />
+                    <app-work-badge
+                      class="absolute bottom-0 right-0 h-5 w-5"
+                      [daycare]="!!copy.atDaycare"
+                    />
                   } @else if (copy.reserved) {
                     <span class="pg-br"><app-pg-icon name="lock" [size]="13" /></span>
                   }

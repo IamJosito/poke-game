@@ -1,12 +1,12 @@
 import { PokemonCopy, TEAM_SIZE } from '../../models/capture.model';
 
 /** Why a Pokémon cannot be chosen to fight: the reasons the server has, to tell them before */
-export type Refusal = 'tooLow' | 'isWorking' | 'isReserved';
+export type Refusal = 'tooLow' | 'isWorking' | 'isAtDaycare' | 'isReserved';
 
 /** Those already in the team fight even while they work or wait, as in the rest of the battles */
 export function refusalOf(copy: PokemonCopy, minLevel: number | null): Refusal | null {
   if (copy.teamSlot === null && copy.working) {
-    return 'isWorking';
+    return copy.atDaycare ? 'isAtDaycare' : 'isWorking';
   }
   if (copy.teamSlot === null && copy.reserved) {
     return 'isReserved';

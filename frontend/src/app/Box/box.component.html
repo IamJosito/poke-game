@@ -22,6 +22,20 @@
       #grid
       class="relative grid gap-3 md:grid-cols-[minmax(0,1fr)_330px] md:grid-rows-[auto_1fr] md:items-start md:gap-x-4 md:gap-y-3.5"
     >
+      @let camp = authStore.isLoggedIn() && shinyShop.has('camp');
+      @if (camp) {
+        <button
+          type="button"
+          class="pg-btn pg-sec !min-h-11 md:hidden"
+          (click)="openCamp()"
+          data-testid="camp-phone"
+          data-silent
+        >
+          <app-pg-icon name="camp" [size]="16" />
+          {{ 'camp.title' | translate }}
+        </button>
+      }
+
       <!-- The team: the first ones fight first -->
       <section
         class="pg-panel h-[72px] !px-2.5 !py-1.5 md:col-start-2 md:row-start-1 md:h-auto md:!p-3.5"
@@ -447,6 +461,18 @@
               {{ 'box.sortAll' | translate }}
             </button>
             <span class="min-w-0 flex-1"></span>
+            @if (camp) {
+              <button
+                type="button"
+                class="pg-btn pg-sec pg-s !min-h-11 max-md:!hidden"
+                (click)="openCamp()"
+                data-testid="camp"
+                data-silent
+              >
+                <app-pg-icon name="camp" [size]="16" />
+                {{ 'camp.title' | translate }}
+              </button>
+            }
             <!-- The bin takes what is dropped on it -->
             <button
               type="button"
@@ -677,4 +703,8 @@
       (cancelled)="cancelRelease()"
     />
   }
+}
+
+@if (campOpen()) {
+  <app-camp-dialog (closed)="campOpen.set(false)" />
 }

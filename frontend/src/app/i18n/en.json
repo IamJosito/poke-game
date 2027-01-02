@@ -3787,5 +3787,22 @@
     "exp-share": "Those that have not fought get half the experience.",
     "lucky-egg": "The whole team earns 50% more experience.",
     "amulet-coin": "Battle money is doubled, with friends too."
+  },
+  "camp": {
+    "title": "Camp",
+    "about": "3 Pokémon in your Box get half the experience in every battle.",
+    "free": "Free place",
+    "emptyPlace": "Place {place}, empty",
+    "choose": "Choose from your Box",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "emptyTitle": "The camp is empty",
+    "emptyText": "Tap a free place and choose a Pokémon from your Box.",
+    "fullTitle": "The camp is full",
+    "fullText": "They gain experience from the next battle. Remove one to swap it.",
+    "add": "Add",
+    "done": "Done",
+    "nobody": "There is no Pokémon in your Box that can join.",
+    "failed": "The camp could not be changed. Try again."
   }
 }

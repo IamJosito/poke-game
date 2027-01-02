@@ -28,6 +28,7 @@ export const PG_ICONS = {
   pokedex: [
     { path: 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .500 9 2 2-1.500 5-2 9-2V4c-4 0-7 .500-9 2zM12 6v14' },
   ],
+  camp: [{ path: 'M3 20L12 4l9 16zM12 20l-4 0 4-8 4 8z' }],
   box: [{ path: 'M3 8l2-4h14l2 4v12H3zM3 8h18M9 12h6' }],
   card: [
     { rect: [3, 5, 18, 14, 2] },

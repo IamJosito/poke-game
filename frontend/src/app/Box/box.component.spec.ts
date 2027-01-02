@@ -8,6 +8,8 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
 import { POKEMON_LIST_URL } from '../services/pokemon.service';
+import { CAMP_URL } from '../services/camp.service';
+import { SHINY_SHOP_URL } from '../services/shiny-shop.service';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { SoundService } from '../sound/sound.service';
@@ -16,6 +18,7 @@ import { copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { storeSession } from '../testing/session';
+import { shinyShopOf } from '../testing/shiny-shop';
 import { ARROW_HOVER_MS, BoxComponent } from './box.component';
 
 describe('BoxComponent', () => {
@@ -43,7 +46,8 @@ describe('BoxComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
 
-    const load = async (copies: PokemonCopy[] = COPIES) => {
+    const load = async (copies: PokemonCopy[] = COPIES, owned: string[] = []) => {
+      http.expectOne(SHINY_SHOP_URL).flush(shinyShopOf({ owned }));
       http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
       http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
@@ -98,6 +102,21 @@ describe('BoxComponent', () => {
   }
 
   type Context = ReturnType<typeof setup>;
+
+  it('offers the Camp once the upgrade is owned, and opens it', async () => {
+    const { element, load, http, fixture } = setup();
+    await load(COPIES, ['camp']);
+    expect(snapshotHtml(element.querySelector('[data-testid="camp"]')!)).toMatchSnapshot();
+    expect(element.querySelector('[data-testid="camp-phone"]')).not.toBeNull();
+    element.querySelector<HTMLButtonElement>('[data-testid="camp"]')!.click();
+    await fixture.whenStable();
+
+    http.expectOne(CAMP_URL).flush({ slots: 3, members: [] });
+    await fixture.whenStable();
+    element.querySelector<HTMLButtonElement>('app-camp-dialog [data-close-x]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('app-camp-dialog')).toBeNull();
+  });
 
   it('locks a copy reserved for a friend: no team, no unlocking and no release', async () => {
     const { element, load, choose, http } = setup();

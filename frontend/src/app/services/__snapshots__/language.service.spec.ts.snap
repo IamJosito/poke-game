@@ -3505,6 +3505,21 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "globalItemTexts.exp-share: ",
   "globalItemTexts.lucky-egg: ",
   "globalItemTexts.amulet-coin: ",
+  "camp.title: ",
+  "camp.about: ",
+  "camp.free: ",
+  "camp.emptyPlace: {place}",
+  "camp.choose: ",
+  "camp.remove: ",
+  "camp.removeLabel: {name}",
+  "camp.emptyTitle: ",
+  "camp.emptyText: ",
+  "camp.fullTitle: ",
+  "camp.fullText: ",
+  "camp.add: ",
+  "camp.done: ",
+  "camp.nobody: ",
+  "camp.failed: ",
 ]
 `;
 

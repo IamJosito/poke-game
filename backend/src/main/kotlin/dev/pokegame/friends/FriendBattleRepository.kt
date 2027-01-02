@@ -11,6 +11,7 @@ import dev.pokegame.captures.addBattleExperience
 import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.reputation.ReputationBoost
@@ -25,6 +26,11 @@ import dev.pokegame.shinyshop.experienceUpgradesOf
 import dev.pokegame.shinyshop.fameOf
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
+import java.time.Clock
+import java.time.Instant
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Op
@@ -43,11 +49,6 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
-import kotlin.random.Random
-import java.time.Clock
-import java.time.Instant
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.toJavaDuration
 
 /**
  * What beating a friend gives, the same in both modes and without a limit. The best story battle,
@@ -147,6 +148,7 @@ data class BattleHistory(val byMode: Map<FriendBattleMode, Tally>, val latest: L
 class FriendBattleRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
+    private val random: Random = Random.Default,
     private val shiny: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /**
@@ -209,6 +211,7 @@ class FriendBattleRepository(
             val reputation = if (won) earnedReputation(
                 FriendBattleRewards.REPUTATION, boost, bonusPercent = shiny.fameOf(userId),
             ) else 0
+            if (won) advanceDaycare(userId, random)
             BattleGains(
                 money,
                 reputation,

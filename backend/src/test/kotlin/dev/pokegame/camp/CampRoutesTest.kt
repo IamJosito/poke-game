@@ -48,6 +48,7 @@ private const val SQUIRTLE = 7
 private const val RATTATA = 19
 private const val PIKACHU = 25
 private const val EEVEE = 133
+private const val DITTO = 132
 
 /** The Camp: who may be in it and what they get. The team of ash, user 1, is a Charmander. */
 class CampRoutesTest {
@@ -187,6 +188,39 @@ class CampRoutesTest {
 
         db.execute("DELETE FROM shiny_upgrades")
         assertNull(win(ash, db)["camp"])
+    }
+
+    @Test
+    fun `a parent of the daycare trains and evolves in the camp, and the egg there is does not change`() = withApi { db ->
+        val ash = ash()
+        db.own("camp")
+        val parent = boxed(ash, CHARMANDER)
+        val ditto = boxed(ash, DITTO)
+        val left = postJson("/api/daycare/pairs", """{"copyIds":[$parent,$ditto]}""", ash)
+        assertEquals(200, left.status.value, left.describe())
+        db.execute(
+            """INSERT INTO daycare_eggs (pair_id, hatchling, wins, battles_needed)
+            SELECT id, '{"pokemon":{"pokemonId":4,"shiny":false,"level":1,"nature":"bold","ability":"blaze","gender":"male","moves":["scratch"]},"natureFrom":null,"abilityFrom":null,"moves":[]}', 0, 4
+            FROM daycare_pairs""",
+        )
+        val almost = Pokedex.experienceToNext(CHARMANDER, 15, 0) - 1
+        db.execute("UPDATE pokemon_copies SET level = 15, experience = $almost WHERE id = $parent")
+        put(ash, 1, parent)
+        val egg = db.hatchling()
+
+        val told = win(ash, db, rivalLevel = 40).camp().single()
+
+        assertEquals(CHARMELEON, told.int("evolvedTo"))
+        assertEquals(egg, db.hatchling())
+    }
+
+    private fun DataSource.hatchling(): String = connection.use { connection ->
+        connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT hatchling FROM daycare_eggs").use {
+                it.next()
+                it.getString(1)
+            }
+        }
     }
 
     @Test

@@ -59,7 +59,7 @@ fun wildLimits(reputationLevel: Int): WildLimits {
 const val SHINY_CHANCE = 0.01
 
 // The weights of the wild in `shared/Wallet/berries.json` of the frontend
-private const val BERRY_SHINY_CHANCE = 0.02
+private const val BERRY_SHINY_MULTIPLIER = 2
 private const val BERRY_UNCOMMON_WEIGHT = 2
 private const val BERRY_RARE_WEIGHT = 3
 private const val BERRY_TYPE_WEIGHT = 4
@@ -67,16 +67,60 @@ private const val BERRY_TYPE_WEIGHT = 4
 /** How much likelier the species of the types of a place are */
 const val LOCAL_WEIGHT = 2
 
-/** What a place does to who shows up in it: more of its [types] and, maybe, no [legendaries] */
-data class WildPlace(val types: List<String> = emptyList(), val legendaries: Boolean = true) {
+/**
+ * What a place does to who shows up in it: more of its [types] and, maybe, no [legendaries]. [zone] is the
+ * id of the zone it is, which has its own lure.
+ */
+data class WildPlace(
+    val types: List<String> = emptyList(),
+    val legendaries: Boolean = true,
+    val zone: String? = null,
+) {
     fun weight(species: Species): Int = if (species.types.any { it in types }) LOCAL_WEIGHT else 1
+}
+
+/**
+ * What the upgrades of a trainer change: the chance of a shiny one, how much likelier the species missing
+ * from [ownedSpecies] are within their rarity, the type of the [lure] of the place and its weight, and how
+ * many times likelier a legendary one and a held item are. [species] is the one the whistle calls.
+ */
+data class WildBoosts(
+    val shinyChance: Double = SHINY_CHANCE,
+    val missingWeight: Int = 1,
+    val ownedSpecies: Set<Int> = emptySet(),
+    val lure: String? = null,
+    val lureWeight: Int = 1,
+    val legendaryMultiplier: Int = 1,
+    val itemMultiplier: Int = 1,
+    val species: Int? = null,
+)
+
+/** A type of the place and that of the lure do not add up: either one makes the species likelier */
+private fun typeWeight(species: Species, place: WildPlace, boosts: WildBoosts): Int = maxOf(
+    place.weight(species),
+    if (boosts.lure in species.types) boosts.lureWeight else 1,
+)
+
+/**
+ * The same weights with the legendary ones exactly [multiplier] times as likely, and the others keeping
+ * their proportions
+ */
+private fun likelierLegendaries(weights: Map<Rarity, Int>, multiplier: Int): Map<Rarity, Int> {
+    val total = weights.values.sum()
+    val legendary = weights[Rarity.LEGENDARY] ?: 0
+    if (multiplier == 1 || legendary == 0 || legendary == total) return weights
+    val wanted = minOf(legendary * multiplier, total)
+    return weights.mapValues { (rarity, weight) ->
+        if (rarity == Rarity.LEGENDARY) wanted * (total - legendary) else weight * (total - wanted)
+    }
 }
 
 /**
  * A wild Pokémon within the [limits] of a trainer, never one of [excluded]. The limits pick the rarity,
  * a rarity [berry] makes uncommon and rare ones likelier and a type berry favours its type inside
  * the rarity. [alwaysShiny] skips the roll. With a [level] it is of that one, whatever the cap is, and
- * knows some move. The types of the [place] also count, on top of those of the berry.
+ * knows some move. The types of the [place] also count, on top of those of the berry, and so do the
+ * [boosts] of the upgrades of the trainer; a shiny berry doubles the chance they leave.
  */
 fun generateWild(
     limits: WildLimits,
@@ -86,17 +130,19 @@ fun generateWild(
     random: Random = Random.Default,
     level: Int? = null,
     place: WildPlace = WildPlace(),
+    boosts: WildBoosts = WildBoosts(),
 ): NewPokemon {
     val tier = limits.tier
     val cap = level ?: limits.levelCap
     val byRarity = Pokedex.species
         .filter { it.id !in excluded && Pokedex.minLevel(it.id) <= cap }
+        .filter { boosts.species == null || it.id == boosts.species }
         .filter { level == null || Pokedex.movesAt(it.id, level).isNotEmpty() }
         .groupBy { rarityOf(it.id) }
         .filterKeys { place.legendaries || it != Rarity.LEGENDARY }
 
     val rarer = berry?.effect == BerryEffect.HIGHER_RARITY
-    val rarity = byRarity.keys.sorted().pick(random) {
+    val weights = byRarity.keys.sorted().associateWith {
         val multiplier = when {
             rarer && it == Rarity.UNCOMMON -> BERRY_UNCOMMON_WEIGHT
             rarer && it == Rarity.RARE -> BERRY_RARE_WEIGHT
@@ -104,13 +150,21 @@ fun generateWild(
         }
         tier.weight(it) * multiplier
     }
+    val rarityWeights = likelierLegendaries(weights, boosts.legendaryMultiplier)
+    // The whistle has already said who comes, whatever the odds of its rarity
+    val rarity = if (boosts.species != null) {
+        rarityWeights.keys.single()
+    } else {
+        rarityWeights.keys.toList().pick(random) { rarityWeights.getValue(it) }
+    }
     val species = byRarity.getValue(rarity).pick(random) { candidate: Species ->
         val favoured = berry?.effect == BerryEffect.MORE_OF_A_TYPE && berry.type in candidate.types
-        (if (favoured) BERRY_TYPE_WEIGHT else 1) * place.weight(candidate)
+        val missing = if (candidate.id in boosts.ownedSpecies) 1 else boosts.missingWeight
+        (if (favoured) BERRY_TYPE_WEIGHT else 1) * typeWeight(candidate, place, boosts) * missing
     }
 
-    val chance = if (berry?.effect == BerryEffect.MORE_SHINIES) BERRY_SHINY_CHANCE else SHINY_CHANCE
-    val shiny = alwaysShiny || random.nextDouble() < chance
+    val doubled = if (berry?.effect == BerryEffect.MORE_SHINIES) BERRY_SHINY_MULTIPLIER else 1
+    val shiny = alwaysShiny || random.nextDouble() < boosts.shinyChance * doubled
     val lowest = maxOf(MIN_WILD_LEVEL, Pokedex.minLevel(species.id))
     return newPokemon(species.id, shiny, level ?: random.nextInt(lowest, cap + 1), random)
 }

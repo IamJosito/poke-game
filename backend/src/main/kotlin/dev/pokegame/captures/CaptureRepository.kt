@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.daycare.daycareCopiesOf
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.friends.offeredCopiesOf
 import dev.pokegame.friends.giftedCopiesOf
@@ -124,6 +125,8 @@ data class PokemonCopy(
     val isProtected: Boolean = false,
     val shiny: Boolean = false,
     val working: Boolean = false,
+    /** It is working because it is at the daycare, not on the farm */
+    val atDaycare: Boolean = false,
     val reserved: Boolean = false,
     val level: Int,
     val experience: Int = 0,
@@ -205,6 +208,14 @@ sealed interface ReleaseCopyResult {
 
 /** What happened when several copies were released: either all of them or none. */
 enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING, RESERVED, LAST }
+
+/** The species the user has in their Pokédex. Runs inside the caller's transaction. */
+fun speciesOwnedBy(userId: Long): Set<Int> = PokemonCopies
+    .select(PokemonCopies.pokemonId)
+    .where { PokemonCopies.userId eq userId }
+    .withDistinct()
+    .map { it[PokemonCopies.pokemonId] }
+    .toSet()
 
 /** How many species the user has. Runs inside the caller's transaction. */
 fun speciesCountOf(userId: Long): Int = PokemonCopies
@@ -915,6 +926,7 @@ fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): I
 /** The copies of the user, or only the ones of [ids], the team first and then the Boxes. Inside a transaction only. */
 private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonCopy> {
     val working = workingCopiesOf(userId)
+    val daycare = daycareCopiesOf(userId)
     val reserved = reservedCopiesOf(userId)
     val trainer = Users.select(Users.username).where { Users.id eq userId }.singleOrNull()?.get(Users.username)
     return PokemonCopies
@@ -939,6 +951,7 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
                 isProtected = it[PokemonCopies.isProtected],
                 shiny = it[PokemonCopies.shiny],
                 working = it[PokemonCopies.id] in working,
+                atDaycare = it[PokemonCopies.id] in daycare,
                 reserved = it[PokemonCopies.id] in reserved,
                 level = it[PokemonCopies.level],
                 experience = it[PokemonCopies.experience],

@@ -45,6 +45,7 @@ import { LeaveDialogComponent } from '../leave-dialog';
 import { SpeedSelectorComponent } from '../speed-selector';
 import { TeamDialogComponent } from '../team-dialog';
 import { FriendResultComponent } from './friend-result';
+import { TeamExperienceComponent } from '../team-experience';
 import { TurnTimerComponent } from './turn-timer';
 
 /** What was told, as the director plays it */
@@ -117,6 +118,7 @@ function confettiOver() {
     BattleSayComponent,
     BattleSceneComponent,
     FriendResultComponent,
+    TeamExperienceComponent,
     GameFrameComponent,
     LeaveDialogComponent,
     NgTemplateOutlet,

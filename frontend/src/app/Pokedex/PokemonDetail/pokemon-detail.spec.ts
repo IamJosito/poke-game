@@ -52,6 +52,7 @@ describe('PokemonDetailComponent', () => {
     const load = async () => {
       flushPokemonDetail(http, 2);
       await fixture.whenStable();
+      await vi.waitFor(() => expect(element.querySelector('[data-breeding]')).not.toBeNull());
     };
     const text = () => element.textContent!.replace(/\s+/g, ' ');
     return { fixture, element, http, navigate, load, text };

@@ -56,6 +56,8 @@ data class StartBattleRequest(
     val leader: String? = null,
     val team: List<Long> = emptyList(),
     val difficulty: String? = null,
+    /** The species the whistle calls, only against the wild ones of a zone */
+    val species: Int? = null,
 )
 
 /** The levels of the Pokémon of a zone */
@@ -222,9 +224,15 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val tournament: TournamentBattleResponse? = null,
     /** Normal or hard, only of a gym or of the league */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gymDifficulty: String? = null,
+    /** The shiny chain, only against a wild one with the upgrade that keeps it */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val chain: ChainResponse? = null,
     /** The global items of the player, as they were when it started */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val globalItems: List<GlobalItem> = emptyList(),
 )
+
+/** The [length] captures in a row of one species, and the [percent] they add to the chance of a shiny one */
+@Serializable
+data class ChainResponse(val pokemonId: Int, val length: Int, val percent: Double, val full: Boolean)
 
 /** Who a battle of the tournament is against, by their [index] in it; [woman] as in `/api/tournament` */
 @Serializable
@@ -407,7 +415,7 @@ fun Route.battleRoutes(
                 }
                 BattleMode.LEAGUE -> battles.startLeague(userId, difficulty)
                 BattleMode.TOURNAMENT -> battles.startTournament(userId)
-                else -> battles.start(userId, mode, zone)
+                else -> battles.start(userId, mode, zone, request.species)
             }
             call.respondStart(result)
         }
@@ -495,6 +503,11 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
             respondCoded(HttpStatusCode.Conflict, "You need a team to battle", "NO_TEAM")
         StartResult.ZoneClosed ->
             respondCoded(HttpStatusCode.Conflict, "That zone is not open yet", "ZONE_CLOSED")
+        StartResult.NoWhistle -> respondCoded(HttpStatusCode.Conflict, "That upgrade is not yours", "NOT_OWNED")
+        StartResult.WhistleUsed ->
+            respondCoded(HttpStatusCode.Conflict, "The whistle is already used today", "WHISTLE_USED")
+        StartResult.BadSpecies ->
+            respondCoded(HttpStatusCode.BadRequest, "The whistle cannot call that species there", "BAD_SPECIES")
         StartResult.BadTeam -> respondCoded(
             HttpStatusCode.BadRequest,
             "Choose from 1 to ${BattleConfig.TEAM_SIZE} different Pokémon of yours",
@@ -507,7 +520,7 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
         StartResult.LevelTooLow ->
             respondCoded(HttpStatusCode.Conflict, "A Pokémon does not reach the level needed", "LEVEL_TOO_LOW")
         StartResult.CopyWorking ->
-            respondCoded(HttpStatusCode.Conflict, "A Pokémon is working on the farm", "COPY_WORKING")
+            respondCoded(HttpStatusCode.Conflict, "A Pokémon is on the farm or at the daycare", "COPY_WORKING")
         StartResult.CopyReserved -> respondCoded(
             HttpStatusCode.Conflict,
             "That Pokémon waits for the answer of a friend or fights one",
@@ -632,6 +645,7 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
         TournamentBattleResponse(it.round, TournamentRivalResponse(it.rival, it.name, category, it.woman))
     },
     gymDifficulty = state.rules.gymDifficulty.id.takeIf { leader != null || leagueRival != null },
+    chain = chain?.let { ChainResponse(it.pokemonId, it.length, it.percent, it.full) },
     globalItems = state.rules.globalItems?.get(SideId.PLAYER).orEmpty().sorted(),
 )
 

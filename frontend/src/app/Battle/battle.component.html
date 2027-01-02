@@ -6,6 +6,7 @@
       [heading]="heading() | translate"
       [subtitle]="subtitle()"
       [phoneSubtitle]="phoneSubtitle()"
+      [phoneHighlight]="phone && !!chainTag()"
       [scene]="scene()"
       [phone]="phone"
       [backLink]="exitLink"
@@ -14,6 +15,15 @@
       [label]="'battle.heading' | translate"
     >
       <!-- Each block has a single node, or it would not reach its place in the header -->
+      @if (!phone && chainTag(); as text) {
+        <span
+          frameEnd
+          class="pg-tag pg-gold !text-[15px] [padding:5px_14px]"
+          role="status"
+          data-chain
+          >{{ text }}</span
+        >
+      }
       @if (phone) {
         <app-speed-selector frameEnd [class.hidden]="!!caught() || crowned()" />
       } @else if (!wild) {
@@ -135,11 +145,14 @@
       } @else if (view(); as view) {
         @if (director.stats(); as stats) {
           <app-stats-card [stats]="stats" [phone]="phone" />
+        } @else if (director.teamExperience(); as rows) {
+          <app-team-experience [rows]="rows" [phone]="phone" />
         } @else if (director.result(); as result) {
           @if (!director.evolution() && result.wild) {
             <app-wild-result
               [result]="result"
               [wild]="result.wild"
+              [chain]="store.battle()?.chain ?? null"
               [exitLink]="exitLink"
               [ready]="director.menu() === 'over'"
               [phone]="phone"
@@ -182,7 +195,11 @@
             />
           }
         }
-        @if (!director.stats() && (!director.result() || director.evolution())) {
+        @if (
+          !director.stats() &&
+          !director.teamExperience() &&
+          (!director.result() || director.evolution())
+        ) {
           <app-battle-say
             [message]="director.message()"
             [hint]="director.hint()"

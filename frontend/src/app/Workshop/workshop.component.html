@@ -143,17 +143,29 @@
                 >
                   @if (result(); as result) {
                     <span class="h-[84px] w-[84px] shrink-0">
-                      <app-item-picture kind="ball" [id]="result.ball" [image]="result.image" />
+                      <app-item-picture kind="ball" [id]="result.id" [image]="result.image" />
                     </span>
                     <h2 class="m-0 w-full text-[17px] font-bold leading-[1.15] md:text-[20px]">
                       <span class="sr-only">{{
                         'workshop.result' | translate: { name: result.name, count: result.units }
                       }}</span>
-                      <span aria-hidden="true">
+                      <span
+                        aria-hidden="true"
+                        [class.max-md:text-sm]="result.once"
+                        [class.max-md:leading-[1.15]]="result.once"
+                      >
                         <span data-result-name>{{ result.name }}</span>
-                        ×<span data-result-units>{{ result.units }}</span>
+                        <!-- There is only one of the other items, so there are no units to tell -->
+                        @if (!result.once) {
+                          ×<span data-result-units>{{ result.units }}</span>
+                        }
                       </span>
                     </h2>
+                    @if (result.once && result.blocked) {
+                      <p class="pg-mut m-0 text-sm" data-owned>
+                        {{ 'workshop.owned' | translate }}
+                      </p>
+                    }
                   } @else {
                     <span class="pg-slot pg-vac h-[84px] w-[84px] shrink-0"></span>
                     <h2 class="pg-mut m-0 text-[17px] font-bold leading-[1.15]">
@@ -178,7 +190,7 @@
                     type="button"
                     class="pg-btn !min-h-[44px] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 flex-1"
                     [disabled]="empty() || busy()"
-                    [attr.aria-disabled]="!result() || result()?.tooMany ? 'true' : null"
+                    [attr.aria-disabled]="!result() || result()?.blocked ? 'true' : null"
                     [appTooltip]="limitText()"
                     (click)="craft()"
                     data-craft

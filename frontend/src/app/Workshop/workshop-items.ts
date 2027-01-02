@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../i18n/translations';
 import { BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
+import type { GlobalItemId } from '../models/global-item.model';
 import type { LanguageService } from '../services/language.service';
 import catalog from './workshop-catalog.json';
 
@@ -14,6 +15,15 @@ export type Recipe = {
 export const MATERIALS: readonly string[] = catalog.materials;
 
 export const RECIPES: readonly Recipe[] = catalog.recipes;
+
+/** What is crafted besides balls: everybody has these recipes, and there is only one of each item */
+export type ItemRecipe = {
+  item: GlobalItemId;
+  yield: number;
+  grid: readonly (string | null)[];
+};
+
+export const ITEM_RECIPES = catalog.itemRecipes as readonly ItemRecipe[];
 
 const RECIPE_PREFIX = 'recipe-';
 const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items';

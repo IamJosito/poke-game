@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`styles of the themes > gives every theme a selector of its own, Kanto the one of the default colours 1`] = `
+[
+  ":root,
+[data-theme='kanto']",
+  "[data-theme='lavender']",
+  "[data-theme='forest']",
+  "[data-theme='cerulean']",
+  "[data-theme='cinnabar']",
+  "[data-theme='league']",
+  "[data-theme='fuchsia']",
+  "[data-theme='saffron']",
+  "[data-theme='safari']",
+  "[data-theme='rocket']",
+]
+`;

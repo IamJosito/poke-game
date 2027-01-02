@@ -73,6 +73,13 @@ export function isHeldBerry(id: string): boolean {
   return id.endsWith('-berry');
 }
 
+/** They are not held: once owned, they count for the whole team while they are enabled */
+const GLOBAL_ITEMS: ReadonlySet<string> = new Set(['lucky-egg', 'amulet-coin']);
+
+export function isGlobalItem(id: string): boolean {
+  return GLOBAL_ITEMS.has(id);
+}
+
 /** The filters of the items to hold, in their order. The rare ones only show in their own and in all */
 export const HELD_ITEM_FILTERS = [
   'all',

@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.gyms.GymReward
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import kotlin.math.pow
@@ -8,7 +9,7 @@ import kotlin.math.roundToInt
 
 /**
  * The official formula for the experience a Pokémon of [level] gets for beating one of [beatenLevel]
- * whose species gives [baseExperience]. It is never shared, so s is always 1.
+ * whose species gives [baseExperience]. Nobody who fought shares it; the part of the Exp. Share is in [multipliers].
  */
 fun experienceFor(
     baseExperience: Int,
@@ -55,16 +56,18 @@ internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
 /**
  * Gives experience for the Pokémon in front of the other side, which has just fainted or been caught, to those of
  * [side] that fought it and can still fight: the one out first, then the rest in the order of the team. Each gets
- * all of it, worked out with its own level.
+ * all of it, worked out with its own level. With the Exp. Share the others get their part of it too.
  */
 internal fun BattleTurn.awardExperience(side: SideId) {
-    val active = state.team(side).active
-    val benched = state.opponentsOf(side).minus(active).sorted()
-    for (index in listOf(active) + benched) gainExperience(side, index)
+    val team = state.team(side)
+    val active = team.active
+    val fought = state.opponentsOf(side) + active
+    val benched = if (state.rules.has(side, GlobalItem.EXP_SHARE)) team.members.indices.toSet() else fought
+    for (index in listOf(active) + (benched - active).sorted()) gainExperience(side, index, index in fought)
 }
 
 /** One that fights at a lower level gets that of its own, where it goes up while the one it fights at stays */
-private fun BattleTurn.gainExperience(side: SideId, index: Int) {
+private fun BattleTurn.gainExperience(side: SideId, index: Int, fought: Boolean) {
     val team = state.team(side)
     val member = team.members[index]
     val pokemon = member.pokemon
@@ -77,7 +80,7 @@ private fun BattleTurn.gainExperience(side: SideId, index: Int) {
         Pokedex.species(beaten.pokemonId).baseExperience,
         beaten.level,
         before.level,
-        state.rules.experience.with(member),
+        state.rules.experienceOf(side, fought),
     )
     val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, before.level, before.experience, amount)
     val grown = member.at(level, experience, state.rules.levelCap).restated()
@@ -138,7 +141,9 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
 }
 
 /** That [money] with the Pay Days, and what doubles both */
-private fun BattleState.paid(money: Int) = (money + coins) * (if (prizeDoubled) 2 else 1) * (if (happyHour) 2 else 1)
+private fun BattleState.paid(money: Int) =
+    (money + coins) * (if (prizeDoubled || rules.has(SideId.PLAYER, GlobalItem.AMULET_COIN)) 2 else 1) *
+        (if (happyHour) 2 else 1)
 
 /** What beating a gym leader, or a rival of the league, pays by its own table, in the place of the formula of [rewards] */
 fun leaderRewards(state: BattleState, reward: GymReward): BattleEvent.Rewards =

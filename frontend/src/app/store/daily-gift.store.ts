@@ -16,6 +16,7 @@ import { filter, firstValueFrom, fromEvent } from 'rxjs';
 import { ClaimedGift, DailyGiftStatus } from '../models/daily-gift.model';
 import { DailyGiftService } from '../services/daily-gift.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { CandyStore } from './candy.store';
 import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
 import { WalletStore } from './wallet.store';
@@ -53,6 +54,7 @@ export const DailyGiftStore = signalStore(
     _wallet: inject(WalletStore),
     _inventory: inject(InventoryStore),
     _heldItems: inject(HeldItemStore),
+    _candies: inject(CandyStore),
     _router: inject(Router),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
@@ -122,6 +124,7 @@ export const DailyGiftStore = signalStore(
           // The berries are in the inventory, the rest with the items to hold
           void store._inventory.load();
           void store._heldItems.load();
+          void store._candies.load();
         } catch (error) {
           if (!current(token)) {
             return;

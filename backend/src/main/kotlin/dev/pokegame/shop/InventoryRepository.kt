@@ -1,5 +1,9 @@
 package dev.pokegame.shop
 
+import dev.pokegame.users.lockUser
+import dev.pokegame.prices.shopPercentOf
+import dev.pokegame.prices.percentOf
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
@@ -12,7 +16,6 @@ import dev.pokegame.items.takeObject
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
 import dev.pokegame.shinyshop.LASTING_BERRIES
-import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.shinyshop.hasShinyUpgrade
 import dev.pokegame.shinyshop.lastingBerriesOf
 import dev.pokegame.wallet.BerryConfig
@@ -274,7 +277,9 @@ internal fun setItem(userId: Long, id: String, quantity: Int) {
 class InventoryRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
-    private val shinyShop: ShinyCatalog = ShinyCatalog.load(),
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
+    /** What runs before materials are spent, with the user's row locked: the automatic harvest of the farm */
+    private val beforeSpending: (userId: Long) -> Unit = {},
 ) {
     private fun inventoryOf(userId: Long, starterBatch: List<BatchLine> = emptyList()) =
         Inventory(
@@ -307,6 +312,8 @@ class InventoryRepository(
 
     /** Throws away [quantity] of [itemId]: the inventory after it, or null when the user has fewer. */
     suspend fun discard(userId: Long, itemId: String, quantity: Int): Inventory? = query {
+        lockUser(userId)
+        beforeSpending(userId)
         Shop.discard(itemsOf(userId), itemId, quantity)?.let {
             setItem(userId, itemId, it.getValue(itemId))
             inventoryOf(userId)
@@ -319,7 +326,7 @@ class InventoryRepository(
      * none of it.
      */
     suspend fun useBerry(userId: Long, berry: String): AccountBerryUse = query {
-        val lasting = shinyShop.lastingBerriesOf(userId)
+        val lasting = catalog.lastingBerriesOf(userId)
         when (val result = Berries.use(itemsOf(userId), berry, clock.instant(), lasting ?: BerryConfig.DURATION)) {
             is UseBerryResult.Used -> {
                 setItem(userId, berry, result.items.getValue(berry))
@@ -355,7 +362,9 @@ class InventoryRepository(
         val cosmetics = cosmeticsOf(userId)
         val objects = ownedObjectsOf(userId)
         val holdings = Holdings(balance.pokedollars, items, cosmetics, objects)
-        when (val result = Shop.checkout(holdings, cart, prices, expectedTotal)) {
+        val percent = catalog.shopPercentOf(userId)
+        val discounted = { kind: ItemKind, id: String -> prices(kind, id)?.let { percentOf(it, percent) } }
+        when (val result = Shop.checkout(holdings, cart, discounted, expectedTotal)) {
             is CheckoutResult.Bought -> {
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }

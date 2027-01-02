@@ -3,6 +3,7 @@
   "ballsForAGift": 10,
   "giftBall": "premier-ball",
   "maxQuantity": 999,
+  "items": [{ "id": "rare-candy", "price": 1000 }],
   "balls": [
     { "id": "poke-ball", "price": 200 },
     { "id": "heal-ball", "price": 300 },

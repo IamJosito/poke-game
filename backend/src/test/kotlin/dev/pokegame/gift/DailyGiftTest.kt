@@ -20,30 +20,34 @@ class Rolls(vararg rolls: Int) : Random() {
 class DailyGiftTest {
     @Test
     fun `the roll decides the rarity by its odds`() {
-        val rarities = listOf(0, 69, 70, 96, 97, 99).map { drawGift(Rolls(it)).rarity }
+        val rarities = listOf(0, 59, 60, 86, 87, 89, 90, 99).map { drawGift(Rolls(it)).rarity }
 
         assertEquals(
             listOf(
-                ItemRarity.COMMON,
-                ItemRarity.COMMON,
-                ItemRarity.UNCOMMON,
-                ItemRarity.UNCOMMON,
-                ItemRarity.RARE,
-                ItemRarity.RARE,
+                GiftRarity.COMMON,
+                GiftRarity.COMMON,
+                GiftRarity.UNCOMMON,
+                GiftRarity.UNCOMMON,
+                GiftRarity.RARE,
+                GiftRarity.RARE,
+                GiftRarity.SPECIAL,
+                GiftRarity.SPECIAL,
             ),
             rarities,
         )
         assertEquals(100, GIFT_ODDS.values.sum())
+        assertEquals(listOf(60, 27, 3, 10), GiftRarity.entries.map(GIFT_ODDS::getValue))
+        assertEquals("rare-candy", drawGift(Rolls(90)).itemId)
     }
 
     @Test
     fun `any item of the rarity can come, all alike`() {
         val uncommon = GIFT_POOL.getValue(ItemRarity.UNCOMMON)
 
-        assertEquals(uncommon.last(), drawGift(Rolls(70, uncommon.size - 1)))
+        assertEquals(uncommon.last().id, drawGift(Rolls(60, uncommon.size - 1)).itemId)
         val random = Random(1)
-        val drawn = List(40_000) { drawGift(random) }.groupingBy { it.id }.eachCount()
-        assertEquals(GIFT_POOL.values.flatten().map { it.id }.toSet(), drawn.keys)
+        val drawn = List(40_000) { drawGift(random) }.groupingBy { it.itemId }.eachCount()
+        assertEquals(GIFT_POOL.values.flatten().map { it.id }.toSet() + "rare-candy", drawn.keys)
     }
 
     @Test

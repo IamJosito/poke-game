@@ -26,11 +26,23 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 /** How many copies of a Pokémon the user has after the request. */
 @Serializable
-data class CaptureResponse(val pokemonId: Int, val quantity: Int)
+data class CaptureResponse(
+    val pokemonId: Int,
+    val quantity: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val recycled: RecycledResponse? = null,
+)
+
+@Serializable
+data class RecycledMaterialResponse(val itemId: String, val quantity: Int)
+
+/** What releasing gave with the recycling: the materials, and how many Pokémon gave nothing for lack of room. */
+@Serializable
+data class RecycledResponse(val materials: List<RecycledMaterialResponse>, val lost: Int)
 
 @Serializable
 data class CaptureListResponse(val captures: List<CaptureResponse>)
@@ -79,13 +91,21 @@ data class TrainingRequest(val points: List<Int>, val moves: List<String?>, val 
 data class TrainingResponse(val copy: CopyResponse, val balance: WalletResponse)
 
 @Serializable
-data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int)
+data class CopyListResponse(
+    val copies: List<CopyResponse>,
+    val boxSize: Int,
+    val boxes: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val recycled: RecycledResponse? = null,
+)
 
 /** The most copies one request releases or moves: every slot of a hundred Boxes. */
 const val MAX_COPIES = 3000
 
 /** The longest nickname, in code points. */
 const val MAX_NICKNAME = 20
+
+private fun Recycled.toResponse() =
+    RecycledResponse(materials.map { RecycledMaterialResponse(it.key, it.value) }, lost)
 
 /** Only for logged in users, who see, add and release their own captures. */
 fun Route.captureRoutes(
@@ -260,10 +280,11 @@ fun Route.captureRoutes(
             val request = call.receive<ReleaseManyRequest>()
             val copyIds = call.requireCopyIds(request.copyIds) ?: return@post
 
-            when (captures.releaseCopies(userId, copyIds)) {
+            val (released, recycled) = captures.releaseCopies(userId, copyIds)
+            when (released) {
                 ReleaseManyResult.RELEASED -> {
                     payRelease(userId)
-                    call.respond(captures.copyList(userId))
+                    call.respond(captures.copyList(userId).copy(recycled = recycled?.toResponse()))
                 }
                 ReleaseManyResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseManyResult.PROTECTED -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
@@ -336,7 +357,9 @@ fun Route.captureRoutes(
             when (val result = captures.releaseCopy(userId, copyId)) {
                 is ReleaseCopyResult.Released -> {
                     payRelease(userId)
-                    call.respond(CaptureResponse(result.left.pokemonId, result.left.quantity))
+                    call.respond(
+                        CaptureResponse(result.left.pokemonId, result.left.quantity, result.recycled?.toResponse()),
+                    )
                 }
                 ReleaseCopyResult.NotFound -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseCopyResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))

@@ -80,10 +80,7 @@ object WorkshopCatalog {
         cross("lajet-ball", BLUE, SKY_TUMBLESTONE, GOLD, SKY_TUMBLESTONE, WHITE),
     )
 
-    /**
-     * What is crafted besides balls: everybody has these recipes, and there is only one of each item.
-     * The frontend does not show them yet.
-     */
+    /** What is crafted besides balls: everybody has these recipes, and there is only one of each item. */
     val ITEM_RECIPES: List<Recipe> = listOf(
         Recipe(
             GlobalItem.EXP_SHARE.id,

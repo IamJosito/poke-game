@@ -1,5 +1,7 @@
 package dev.pokegame.shop
 
+import dev.pokegame.candy.RARE_CANDY
+
 /**
  * What the shop sells and the Poké Balls the game gives away, in one place so it can be tuned
  * without touching the logic. Prices in pokédollars.
@@ -19,6 +21,9 @@ object ShopConfig {
         "timer-ball" to 1_000,
         "luxury-ball" to 3_000,
     )
+
+    /** The items on sale that are used up */
+    val ITEM_PRICES: Map<String, Long> = linkedMapOf(RARE_CANDY to 1_000)
 
     /** The basic ball: the one of the starter pack and of the rescue */
     const val BASIC_BALL = "poke-ball"

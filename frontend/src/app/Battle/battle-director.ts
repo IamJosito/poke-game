@@ -55,6 +55,7 @@ import type { MoveSound } from '../sound/move-sounds';
 import { Music } from '../sound/music';
 import { SoundEffect } from '../sound/sound-effects';
 import { SoundService } from '../sound/sound.service';
+import { shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
 import { BattleStore } from '../store/battle.store';
 import { AbilityBanner } from './ability-banner';
 import { shownBy } from './ability-shows';
@@ -74,6 +75,7 @@ import {
   STAT_NAMES,
   statRows,
   StatsView,
+  TeamExperienceRow,
   STATUS_STYLES,
   WildView,
 } from './battle-view';
@@ -258,6 +260,10 @@ const HURT_TEXTS = {
 /** What is said of an item along with the stat it raises */
 const RAISES: TranslationKey[] = ['battleItems.raises', 'battleItems.raisesHigh'];
 
+const MAX_LEVEL = 100;
+/** How long the panel of experience stays once its bars are full, at x1 */
+const TEAM_READ_MS = 1200;
+
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
 /**
@@ -290,6 +296,8 @@ export class BattleDirector {
   readonly free = computed(() => !this.busy() && ['main', 'moves'].includes(this.menu()));
   readonly exp = signal(0);
   readonly stats = signal<StatsView | null>(null);
+  /** The whole team, while what each one gets of a beaten rival goes up */
+  readonly teamExperience = signal<TeamExperienceRow[] | null>(null);
   readonly result = signal<ResultView | null>(null);
   readonly evolution = signal<EvolutionView | null>(null);
   /** Under the message, while it is there */
@@ -445,6 +453,7 @@ export class BattleDirector {
     this.panel.set(null);
     this.result.set(null);
     this.stats.set(null);
+    this.teamExperience.set(null);
     this.evolution.set(null);
     this.heal.set(null);
     this.hint.set('');
@@ -796,8 +805,7 @@ export class BattleDirector {
         await this.ballThrown(event);
         return 0;
       case 'experience':
-        await this.experience(event, rest, answer.battle);
-        return 0;
+        return this.gainExperience(event, rest, answer.battle);
       case 'levelUp':
         await this.levelUp(event, answer.battle);
         return 0;
@@ -2045,6 +2053,107 @@ export class BattleDirector {
     await said;
   }
 
+  /**
+   * What the team gets of a beaten rival, and the levels it goes up. With only the one out, it is its
+   * bar and no more. With others, its bar goes up first, then the panel with the whole team, and then
+   * the levels of the rest. Tells how many of the following events it also told
+   */
+  private async gainExperience(
+    first: EventOf<'experience'>,
+    rest: BattleEvent[],
+    after: Battle,
+  ): Promise<number> {
+    const gains = experienceOf(first, rest);
+    const active = this.shown()!.player.active;
+    if (gains.every(({ index }) => index === active)) {
+      await this.experience(first, rest, after);
+      return 0;
+    }
+    const own = gains.filter(({ index }) => index === active);
+    for (const event of own) {
+      await (event.type === 'experience'
+        ? this.experience(event, own, after)
+        : this.levelUp(event, after));
+    }
+    await this.showTeamExperience(gains, after);
+    for (const event of gains) {
+      if (event.type === 'levelUp' && event.index !== active) {
+        await this.levelUp(event, after);
+      }
+    }
+    return gains.length - 1;
+  }
+
+  /** The bars of all but the one out go up at once; those that go up a level fill and start again */
+  private async showTeamExperience(gains: ExperienceEvent[], after: Battle): Promise<void> {
+    const { members, active } = this.shown()!.player;
+    const rows = members.map((member, index): TeamExperienceRow => {
+      const level = member.realLevel ?? member.level;
+      const gained = gains.find((event) => event.type === 'experience' && event.index === index);
+      const max = level >= MAX_LEVEL;
+      return {
+        index,
+        name: member.nickname || this.species(member.pokemonId),
+        image: (member.shiny ? shinySpriteUrl : spriteUrl)(member.pokemonId),
+        level,
+        percent: max ? 100 : expPercent(member.experience, member.experienceToNext),
+        gain: gained?.type === 'experience' ? gained.amount : null,
+        state: member.hp <= 0 ? 'fainted' : max && !gained ? 'max' : 'ready',
+      };
+    });
+    const change = (index: number, changes: Partial<TeamExperienceRow>) => {
+      this.teamExperience.update(
+        (shown) =>
+          shown?.map((row) => (row.index === index ? { ...row, ...changes } : row)) ?? null,
+      );
+    };
+    const timeline = gsap.timeline();
+    const time = (seconds: number) => (this.calm() ? 0.01 : seconds);
+    const fill = (index: number, from: number, to: number, seconds: number, at: number) => {
+      const bar = { v: from };
+      timeline.to(
+        bar,
+        {
+          v: to,
+          duration: time(seconds),
+          ease: 'power1.in',
+          onUpdate: () => change(index, { percent: Math.round(bar.v * 10) / 10 }),
+        },
+        at,
+      );
+    };
+    for (const event of gains) {
+      if (event.type !== 'experience' || event.index === active) {
+        continue;
+      }
+      const { index, amount, experience } = event;
+      this.gained += amount;
+      const member = members[index];
+      const levelled = gains.find((next) => next.type === 'levelUp' && next.index === index);
+      const from = rows[index].percent;
+      if (levelled?.type === 'levelUp') {
+        const toNext = after.player.members[index].experienceToNext;
+        const level = levelled.level;
+        const target = level >= MAX_LEVEL ? 100 : expPercent(experience, toNext);
+        fill(index, from, 100, 0.55, 0);
+        timeline.call(() => change(index, { level, percent: 0 }), [], time(0.55));
+        fill(index, 0, target, 0.55, time(0.55) + 0.001);
+      } else {
+        const total = member.experience + member.experienceToNext;
+        fill(index, from, expPercent(experience, total - experience), 1.1, 0);
+        this.patchMember(index, { experience, experienceToNext: total - experience });
+      }
+    }
+    for (let tick = 0; tick < 6 && !this.calm(); tick++) {
+      timeline.call(() => this.play('exptick', tick * 3), [], tick * 0.18);
+    }
+    this.teamExperience.set(rows);
+    this.render();
+    await this.go(timeline);
+    await this.read(TEAM_READ_MS);
+    this.teamExperience.set(null);
+  }
+
   private async experience(
     event: EventOf<'experience'>,
     rest: BattleEvent[],
@@ -2269,11 +2378,13 @@ export class BattleDirector {
       ...(caught?.heldItem ? [this.heldByCaught(caught.heldItem, battle)] : []),
     ];
     const trainer = !!battle.trainer;
+    const boost = caught ? caught.reputationBoost : answer.reputationBoost;
     const view: ResultView = {
       outcome: caught ? 'CAUGHT' : won ? 'WON' : 'LOST',
       trainer,
       experience: this.gained,
       reputation: caught?.reputationGained ?? rewards?.reputation ?? 0,
+      ...(boost ? { boost } : {}),
       money: caught?.earned.pokedollars ?? rewards?.money ?? 0,
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
@@ -2891,6 +3002,12 @@ export class BattleDirector {
     this.check();
   }
 
+  /** Time to read something that stays still, which is not cut short when less moves */
+  private async read(ms: number): Promise<void> {
+    await new Promise<void>((resolve) => this.clock.after(ms / this.store.speed(), resolve));
+    this.check();
+  }
+
   private go(timeline: gsap.core.Timeline): Promise<void> {
     return this.hold(
       new Promise<void>((resolve) => void timeline.eventCallback('onComplete', () => resolve())),
@@ -3002,6 +3119,28 @@ export class BattleDirector {
     gsap.set(this.image(side), { clearProps: 'transform,opacity,filter,transformOrigin' });
     gsap.set(this.el(this.boxOf(side)), { clearProps: 'transform,opacity,boxShadow' });
   }
+}
+
+type ExperienceEvent = EventOf<'experience'> | EventOf<'levelUp'>;
+
+/** [first] and the events that go with it: what the rest of the team gets of the same rival */
+function experienceOf(first: EventOf<'experience'>, rest: BattleEvent[]): ExperienceEvent[] {
+  const gains: ExperienceEvent[] = [first];
+  const seen = new Set([first.index]);
+  for (const event of rest) {
+    if (event.type !== 'experience' && event.type !== 'levelUp') {
+      break;
+    }
+    // Twice the same one is what another rival gives
+    if (event.type === 'experience') {
+      if (seen.has(event.index)) {
+        break;
+      }
+      seen.add(event.index);
+    }
+    gains.push(event);
+  }
+  return gains;
 }
 
 /** Something the item of `side` does as it uses a move, or the item itself used as one */

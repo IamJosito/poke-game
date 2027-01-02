@@ -57,7 +57,10 @@
       [attr.data-money]="cell.key === 'money' ? '' : null"
       [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
     >
-      <span class="pg-mut whitespace-nowrap text-[13px]">{{ cell.label | translate }}</span>
+      <span class="pg-mut whitespace-nowrap text-[13px]"
+        >{{ cell.label | translate
+        }}<app-boost-tag [boost]="cell.key === 'reputation' ? boost() : null"
+      /></span>
       <b
         class="whitespace-nowrap tabular-nums"
         [class]="phone() ? 'text-[15px]' : 'block text-[19px]'"

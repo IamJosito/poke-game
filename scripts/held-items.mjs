@@ -136,6 +136,17 @@ const SPANISH_NAMES = {
   eviolite: "Mineral Evolutivo",
   "metal-coat": "Revestimiento Metálico",
 };
+// The items the whole team shares are not held here, unlike in the games
+const OWN_DESCRIPTIONS = {
+  "lucky-egg": {
+    es: "Huevo lleno de felicidad. Todo el equipo gana un 50 % más de experiencia. No se equipa: se activa en la Mochila.",
+    en: "An egg filled with happiness. The whole team earns 50% more experience. It is not held: turn it on in the Bag.",
+  },
+  "amulet-coin": {
+    es: "Dobla el dinero que se gana en combate, también con amigos. Vale para todo el equipo. No se equipa: se activa en la Mochila.",
+    en: "It doubles the money won in battle, with friends too. It counts for the whole team. It is not held: turn it on in the Bag.",
+  },
+};
 const MISSING_TEXT = /can.?t be used|no se puede (usar|utilizar)|no puede usarse/i;
 
 async function download(url, attempt = 1) {
@@ -264,7 +275,7 @@ const catalog = families.map(({ id, family }) => {
   return {
     id,
     name: { es: SPANISH_NAMES[id] ?? es.name, en: en.name },
-    description: { es: es.description, en: en.description },
+    description: OWN_DESCRIPTIONS[id] ?? { es: es.description, en: en.description },
     family,
     rarity: rarityOf(id, family),
     price: priceOf(id, family),

@@ -234,4 +234,59 @@ describe('DaycareComponent', () => {
     await stable();
     http.expectOne(DAYCARE_URL).flush(daycareOf());
   });
+
+  it('has no mystery egg without its upgrade', async () => {
+    const { element } = await setup({ slots: 3 });
+
+    expect(element.querySelector('[data-mystery]')).toBeNull();
+    expect(element.querySelectorAll('[data-free]')).toHaveLength(3);
+  });
+
+  it.each([
+    ['available', 0, 0, 'Available'],
+    ['incubating', 1, 4, 'Incubating'],
+    ['ready', 4, 4, 'Egg ready'],
+    ['waiting', 0, 0, 'On Monday'],
+    ['complete', 0, 0, 'Complete'],
+  ] as const)('shows the mystery egg %s', async (stage, wins, needed, tag) => {
+    const { element } = await setup({ mysteryEgg: { stage, wins, needed } });
+    const card = element.querySelector<HTMLElement>(`[data-mystery="${stage}"]`)!;
+
+    expect(card.querySelector('.pg-tag')!.textContent!.trim()).toBe(tag);
+    expect(snapshotHtml(card)).toMatchSnapshot();
+  });
+
+  it('takes the mystery egg, and tells when it cannot', async () => {
+    const available = { mysteryEgg: { stage: 'available' as const, wins: 0, needed: 0 } };
+    const { element, http, click, stable, play } = await setup(available);
+    const error = vi.spyOn(TestBed.inject(ToastService), 'error');
+
+    await click('[data-mystery-take]');
+    http
+      .expectOne(`${DAYCARE_URL}/mystery-egg`)
+      .flush({ code: 'NO_MYSTERY_EGG' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    http.expectOne(DAYCARE_URL).flush(daycareOf(available));
+    await stable();
+    expect(error).toHaveBeenCalledWith('The egg could not be taken');
+
+    await click('[data-mystery-take]');
+    http
+      .expectOne(`${DAYCARE_URL}/mystery-egg`)
+      .flush(daycareOf({ mysteryEgg: { stage: 'incubating', wins: 0, needed: 4 } }));
+    await stable();
+    expect(element.querySelector('[data-mystery="incubating"]')).not.toBeNull();
+    expect(play).toHaveBeenLastCalledWith('place');
+  });
+
+  it('opens the ready mystery egg', async () => {
+    const { element, click } = await setup({
+      mysteryEgg: { stage: 'ready', wins: 4, needed: 4 },
+    });
+
+    await click('[data-mystery-open]');
+    expect(element.querySelector('app-hatch-dialog')).not.toBeNull();
+    await click('app-hatch-dialog [data-close-x]');
+    expect(element.querySelector('app-hatch-dialog')).toBeNull();
+  });
 });

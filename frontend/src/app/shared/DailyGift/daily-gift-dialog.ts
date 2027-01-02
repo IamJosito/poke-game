@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -9,6 +10,7 @@ import {
 } from '@angular/core';
 import { heldItem } from '../../catalog/held-items';
 import { TranslationKey } from '../../i18n/translations';
+import { CANDY_IMAGE, RARE_CANDY } from '../../models/candy.model';
 import { LanguageService } from '../../services/language.service';
 import { DailyGiftStore } from '../../store/daily-gift.store';
 import { AmountPipe } from '../AmountPipe/amount.pipe';
@@ -21,7 +23,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-daily-gift-dialog',
   templateUrl: './daily-gift-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AmountPipe, BoldTextComponent, HeldItemIconComponent, TranslatePipe],
+  imports: [AmountPipe, BoldTextComponent, HeldItemIconComponent, NgOptimizedImage, TranslatePipe],
 })
 export class DailyGiftDialogComponent {
   protected readonly store = inject(DailyGiftStore);
@@ -29,8 +31,13 @@ export class DailyGiftDialogComponent {
 
   protected readonly name = computed(() => {
     const id = this.store.gift()?.itemId;
+    if (id === RARE_CANDY) {
+      return this.language.translate('candy.name');
+    }
     return id ? (heldItem(id)?.name[this.language.language()] ?? '') : '';
   });
+
+  protected readonly candy = { id: RARE_CANDY, image: CANDY_IMAGE };
 
   protected readonly rarity = computed(
     (): TranslationKey => `rarity.${this.store.gift()?.rarity ?? 'common'}`,

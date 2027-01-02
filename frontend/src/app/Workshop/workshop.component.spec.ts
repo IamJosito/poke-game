@@ -11,6 +11,7 @@ import { WORKSHOP_URL } from '../services/workshop.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { SoundService } from '../sound/sound.service';
 import { ToastService } from '../shared/Toast/toast.service';
+import { flushGlobalItems, globalItemsOf } from '../testing/global-items';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -508,5 +509,84 @@ describe('WorkshopComponent', () => {
     http.expectNone(WORKSHOP_URL);
     expect(find('[data-slot]')).toBeNull();
     expect(open).toHaveBeenCalled();
+  });
+
+  it('says how many crafts were free with the master workshop', async () => {
+    const { http, layPokeBall, click, answer, toasts } = await setup();
+    await layPokeBall(1);
+
+    await click('[data-craft]');
+    await answer();
+    http
+      .expectOne(CRAFT_URL)
+      .flush({ ballId: 'poke-ball', crafts: 1, units: 4, total: 4, free: 1 });
+    await answer();
+    http.expectOne(WORKSHOP_URL).flush(workshopOf());
+    await answer();
+
+    expect(toasts()).toEqual([[true, 'You crafted 4 × Poké Ball. Free crafts: 1']]);
+  });
+
+  describe('the Exp. Share', () => {
+    const MATERIALS = [
+      { itemId: 'diamond', quantity: 6 },
+      { itemId: 'iron', quantity: 10 },
+    ];
+
+    async function laid(owned = false) {
+      const screen = await setup({ materials: MATERIALS });
+      await flushGlobalItems(screen.http, globalItemsOf(owned ? ['exp-share'] : []));
+      const slots = ['diamond', 'diamond', 'diamond', 'iron', 'iron', 'iron', 'iron', '', 'iron'];
+      for (const [slot, id] of slots.entries()) {
+        if (id) {
+          await screen.choose(id);
+          await screen.press(slot);
+          await screen.choose(id);
+        }
+      }
+      return screen;
+    }
+
+    it('is crafted once, and asks what there is again', async () => {
+      const { http, click, find, text, answer, toasts } = await laid();
+
+      expect(text('[data-result-name]')).toBe('Exp. Share');
+      expect(find('[data-result-units]')).toBeNull();
+      expect(snapshotHtml(find('[data-result]')!)).toMatchSnapshot();
+
+      await click('[data-craft]');
+      http.expectOne(CRAFT_URL).flush({ ballId: 'exp-share', crafts: 1, units: 1, total: 1 });
+      await answer();
+      await flushWorkshop(http);
+      await flushInventory(http);
+      await flushGlobalItems(http, globalItemsOf(['exp-share']));
+
+      expect(toasts()).toEqual([[true, 'You crafted 1 × Exp. Share']]);
+    });
+
+    it('cannot be crafted again, and says so', async () => {
+      const { http, click, find, text, craftButton, heard } = await laid(true);
+
+      expect(text('[data-result] [data-owned]')).toBe('You already have it');
+      expect(craftButton().getAttribute('aria-disabled')).toBe('true');
+      expect(snapshotHtml(find('[data-result]')!)).toMatchSnapshot();
+
+      heard();
+      await click('[data-craft]');
+      http.expectNone(CRAFT_URL);
+      expect(heard()).toContain('wrong');
+    });
+
+    it('says it is already had when the server knew first', async () => {
+      const { http, click, answer, toasts } = await laid();
+
+      await click('[data-craft]');
+      http
+        .expectOne(CRAFT_URL)
+        .flush({ max: 1, total: 1 }, { status: 409, statusText: 'Conflict' });
+      await answer();
+
+      expect(toasts()).toEqual([[false, 'You already have it']]);
+    });
   });
 });

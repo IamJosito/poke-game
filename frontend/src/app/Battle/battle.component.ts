@@ -82,6 +82,7 @@ import {
 } from './ongoing-battle';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
+import { TeamExperienceComponent } from './team-experience';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
 import { TournamentResultComponent } from './tournament-result';
@@ -97,6 +98,7 @@ import {
   trainerText,
 } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
+import { TierPillComponent } from '../shared/Reputation/Tiers/tier-pill';
 
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
@@ -138,6 +140,7 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     BattleSayComponent,
     TeamDialogComponent,
     StatsCardComponent,
+    TeamExperienceComponent,
     ResultCardComponent,
     LeagueVictoryComponent,
     LeaveDialogComponent,
@@ -150,6 +153,7 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     TournamentResultComponent,
     TournamentVictoryComponent,
     WildResultComponent,
+    TierPillComponent,
   ],
 })
 export class BattleComponent implements CanLeave {

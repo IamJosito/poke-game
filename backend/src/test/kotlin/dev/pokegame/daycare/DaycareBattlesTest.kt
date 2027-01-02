@@ -53,8 +53,9 @@ class DaycareBattlesTest {
     }
 
     @Test
-    fun `a battle counts for every couple at once`() = withApi(daycareSlots = { 3 }) { database ->
+    fun `a battle counts for every couple at once`() = withApi { database ->
         val ash = breeder(database)
+        database.grant("daycare-slots")
         val ids = give(ash, CHARMANDER, DITTO, CHARMANDER, DITTO)
         win(ash, database, "story")
         leave(ash, ids[0], ids[1])

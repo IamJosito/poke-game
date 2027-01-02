@@ -35,7 +35,7 @@ class RewardTableTest {
     fun `no reward gives what is still locked`() {
         for (level in table.levels) {
             val total = level.total
-            total.items.forEach {
+            total.items.filterNot { it.id == "rare-candy" }.forEach {
                 assertTrue(table.items.getValue(it.id).from <= level.level, "${it.id} at level ${level.level}")
             }
             if (total.money > 0) assertTrue(level.level >= table.moneyFrom, "money at level ${level.level}")
@@ -50,9 +50,21 @@ class RewardTableTest {
         val last = checkNotNull(table.level(100))
         assertEquals(null, last.reward)
         assertEquals(
-            RewardPackage(pokemon = listOf(151, 150, 144, 145, 146).map { RewardPokemon(it, true, 100) }),
+            RewardPackage(
+                listOf(RewardItem("rare-candy", 3)),
+                pokemon = listOf(151, 150, 144, 145, 146).map { RewardPokemon(it, true, 100) },
+            ),
             last.total,
         )
+    }
+
+    @Test
+    fun `the levels ending in 5 give a Rare Candy and those ending in 0 three, 40 in all`() {
+        assertEquals(
+            (5..100 step 5).associateWith { if (it % 10 == 0) 3 else 1 },
+            table.levels.filter { it.candies > 0 }.associate { it.level to it.candies },
+        )
+        assertEquals(40, table.levels.sumOf { it.candies })
     }
 
     @Test

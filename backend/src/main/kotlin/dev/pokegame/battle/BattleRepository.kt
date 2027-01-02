@@ -49,15 +49,25 @@ import dev.pokegame.items.ItemGain
 import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.items.gainItem
 import dev.pokegame.prices.PriceList
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.battleBoost
 import dev.pokegame.reputation.battleStreakOf
+import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.raiseBattleStreak
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.reputation.resetBattleStreak
 import dev.pokegame.shop.Shop
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
+import dev.pokegame.tokens.TOKENS_PER_WEEKLY
+import dev.pokegame.tokens.TOURNAMENT_SOURCE
+import dev.pokegame.tokens.WeeklyMission
+import dev.pokegame.tokens.claimTokens
+import dev.pokegame.tokens.countMission
+import dev.pokegame.tokens.settleTokens
+import dev.pokegame.tokens.tokenWeek
 import dev.pokegame.tournament.PLAYER
 import dev.pokegame.tournament.Tournament
 import dev.pokegame.tournament.TournamentEnd
@@ -70,8 +80,6 @@ import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import dev.pokegame.wallet.lockWallet
-import java.time.Clock
-import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -87,6 +95,8 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Clock
+import kotlin.random.Random
 
 private object Battles : Table("battles") {
     val id = long("id").autoIncrement()
@@ -259,6 +269,8 @@ sealed interface PlayResult {
         val league: LeagueResult? = null,
         /** The same of the tournament */
         val tournament: TournamentEnd? = null,
+        /** Only when it gave reputation, but for that of a capture */
+        val boost: ReputationBoost? = null,
     ) : PlayResult
 
     data object NotFound : PlayResult
@@ -287,7 +299,16 @@ fun battleWaits(userId: Long, mode: BattleMode, difficulty: GymDifficulty): Bool
     .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) and (Battles.difficulty eq difficulty.id) }
     .any { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
 
+/** The copies of the user that are in a battle halfway, of any mode. Inside a transaction only. */
+fun copiesInBattle(userId: Long): Set<Long> = Battles.select(Battles.copyIds, Battles.state)
+    .where { Battles.userId eq userId }
+    .filter { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
+    .flatMapTo(mutableSetOf()) { row -> row[Battles.copyIds].split(',').mapNotNull(String::toLongOrNull) }
+
 /** Keeps the battle of each user and saves what it gave once it is over */
+/** The modes whose battles are against a trainer: those of the arcade and of a wild Pokémon are not */
+private val TRAINER_BATTLES = setOf(BattleMode.STORY, BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT)
+
 class BattleRepository(
     private val database: Database,
     private val zones: BattleZones,
@@ -670,6 +691,7 @@ class BattleRepository(
         var gym: LeaderWin? = null
         var league: LeagueResult? = null
         var cup: TournamentEnd? = null
+        var boost: ReputationBoost? = null
         var events = result.events
         if (ballBack) {
             events = events.map { if (it is BattleEvent.BallThrown) it.copy(returned = true) else it }
@@ -706,8 +728,39 @@ class BattleRepository(
                 val paid = BattleEvent.Rewards(cup.reputation, cup.money)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
             }
-            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random)
-            val rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
+            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random, shop)
+            // The streak counts with this win, which only the story battles add to
+            val streak = if (mode != BattleMode.STORY) {
+                battleStreakOf(userId)
+            } else if (result.state.outcome == Outcome.WON) {
+                raiseBattleStreak(userId)
+            } else {
+                resetBattleStreak(userId)
+                0
+            }
+            var rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
+            if (rewards != null) {
+                val earnedBoost = when (mode) {
+                    // A battle of the arcade counts the wins of its series
+                    BattleMode.ARCADE -> battleBoost(runWins, raised = true)
+                    else -> battleBoost(streak, raised = mode == BattleMode.STORY)
+                }
+                // The gyms, the league and the tournament pay by their tables, and the rest by the formula
+                val (points, divisor) = if (gym != null || league != null || cup != null) {
+                    rewards.reputation to 1
+                } else {
+                    reputationBase(result.state)
+                }
+                val earned = rewards.copy(reputation = earnedReputation(points, earnedBoost, divisor))
+                events = events.map { if (it is BattleEvent.Rewards) earned else it }
+                rewards = earned
+                if (earned.reputation > 0) boost = earnedBoost
+                gym = gym?.let { it.copy(win = it.win.copy(reward = it.win.reward.copy(reputation = earned.reputation))) }
+                league = league?.let { result ->
+                    val end = result.end
+                    result.copy(end = end.copy(reward = end.reward?.copy(reputation = earned.reputation)))
+                }
+            }
             if (result.state.outcome == Outcome.CAUGHT) {
                 val ranked = checkNotNull(result.state.rules.catching).ranked
                 val wild = result.state.rival.current.pokemon
@@ -718,18 +771,23 @@ class BattleRepository(
             events = events.map {
                 if (it is BattleEvent.Evolved && it in evolved) it.copy(shed = giveShed(userId, row.copyIds()[it.index], it.from)) else it
             }
+            if (result.state.outcome == Outcome.WON && mode in TRAINER_BATTLES) {
+                countMission(userId, WeeklyMission.TRAINER_WINS, clock.instant())
+            }
+            if (cup?.champion == true) {
+                val week = tokenWeek(clock.instant())
+                claimTokens(userId, TOURNAMENT_SOURCE, week, TOKENS_PER_WEEKLY, clock.instant())
+            }
+            settleTokens(userId, gyms, clock.instant())
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)
-            if (mode == BattleMode.STORY) {
-                if (result.state.outcome == Outcome.WON) raiseBattleStreak(userId) else resetBattleStreak(userId)
-            }
             // Losing or fleeing ends the series, which is then ranked
             if (mode == BattleMode.ARCADE && result.state.outcome != Outcome.WON) {
                 saveBattleRun(userId, runWins)
             }
         }
         val battle = battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins, userId)
-        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league, cup)
+        PlayResult.Played(battle, events, balance, reputation, berries, items, rare, caught, gym, league, cup, boost)
     }
 
     /** The tournament of a battle that is of one */

@@ -4,6 +4,7 @@ import { AdminResource } from '../../models/admin.model';
 import { ITEM_MAX } from '../../models/inventory.model';
 import { PickaxeId } from '../../models/mine.model';
 import { Pokemon } from '../../models/pokemon.model';
+import { CANDY_IMAGE, RARE_CANDY } from '../../models/candy.model';
 import { PriceKind } from '../../models/price.model';
 import { CardLayout, ThemeId } from '../../models/trainer.model';
 import { TrainingPriceId } from '../../models/training.model';
@@ -133,6 +134,10 @@ export function resourceView(
   const { itemId, currency, pokemonId, shiny, level } = resource;
   const key = resourceKey(resource);
   if (itemId) {
+    if (itemId === RARE_CANDY) {
+      const name = language.translate('candy.name');
+      return { key, name, sprite: CANDY_IMAGE, symbol: null, shiny: false };
+    }
     const ball = BALLS.find(({ name }) => name === itemId);
     const berry = BERRIES.some(({ id }) => id === itemId);
     const item = workshopItemName(itemId, language);

@@ -476,7 +476,6 @@ class AdminRepository(
             forgetSavedTeams(target.id)
             forgetWildUpgrades(target.id)
             forgetBattleUpgrades(target.id)
-            forgetShinyTokens(target.id)
             dropSparkleThrows(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)

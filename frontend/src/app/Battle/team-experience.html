@@ -1,0 +1,36 @@
+<div class="tx-head">
+  <h2>{{ 'battle.teamExperience' | translate }}</h2>
+</div>
+<ul>
+  @for (row of rows(); track row.index) {
+    <li class="pg-well" [class.tx-out]="row.state !== 'ready'" [attr.data-member]="row.index">
+      <div class="tx-who">
+        <img
+          [ngSrc]="row.image"
+          alt=""
+          [width]="phone() ? 32 : 40"
+          [height]="phone() ? 32 : 40"
+          class="pg-pixel"
+        />
+        <div>
+          <b>{{ row.name }}</b>
+          <span class="pg-mut">{{ 'battle.level' | translate: { level: row.level } }}</span>
+        </div>
+      </div>
+      <span class="pg-bar pg-bl" role="img" [attr.aria-label]="'battle.experience' | translate">
+        <i [style.width.%]="row.percent"></i>
+      </span>
+      <b class="tx-gain" data-gain>
+        @if (row.state === 'fainted') {
+          {{ 'battleNote.fainted' | translate }}
+        } @else if (row.gain !== null) {
+          +{{ row.gain | amount }} EXP
+        } @else if (row.state === 'max') {
+          {{ 'battle.maxLevel' | translate }}
+        } @else {
+          &nbsp;
+        }
+      </b>
+    </li>
+  }
+</ul>

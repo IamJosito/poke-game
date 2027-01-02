@@ -41,6 +41,19 @@ class WorkshopCatalogTest {
     }
 
     @Test
+    fun `the recipes of what is not a ball are the ones of the frontend`() {
+        val recipes = frontend.getValue("itemRecipes").jsonArray.map { it.jsonObject }.map { recipe ->
+            Recipe(
+                recipe.getValue("item").jsonPrimitive.content,
+                recipe.getValue("yield").jsonPrimitive.int,
+                recipe.getValue("grid").jsonArray.map { if (it == JsonNull) null else it.jsonPrimitive.content },
+            )
+        }
+
+        assertEquals(recipes, WorkshopCatalog.ITEM_RECIPES)
+    }
+
+    @Test
     fun `every ball of the game has a recipe but three`() {
         val balls = WorkshopCatalog.RECIPES.map { it.item }
 

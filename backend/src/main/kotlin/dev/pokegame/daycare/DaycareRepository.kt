@@ -4,11 +4,14 @@ import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.addHatchlings
 import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.tokens.WeeklyMission
+import dev.pokegame.tokens.countMission
+import dev.pokegame.tokens.settleSpeciesTokens
 import dev.pokegame.users.Users
+import java.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.time.Clock
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
@@ -225,6 +228,8 @@ class DaycareRepository(
             ?: return@query if (egg.twin == null) HatchResult.BoxesFull else HatchResult.NoRoomForTwins
         DaycareEggs.deleteWhere { DaycareEggs.pairId eq pairId }
         val hatched = born.zip(hatchlings) { one, hatchling -> HatchedPokemon(one.copy, one.newSpecies, hatchling) }
+        countMission(userId, WeeklyMission.EGGS, clock.instant())
+        settleSpeciesTokens(userId, clock.instant())
         HatchResult.Hatched(hatched.first(), hatched.getOrNull(1), stateOf(userId))
     }
 
@@ -241,6 +246,8 @@ class DaycareRepository(
         val born = addHatchlings(userId, listOf(mysteryHatchling(species, random)))?.single()
             ?: return@query MysteryHatchResult.BoxesFull
         emptyMysteryEgg(userId)
+        countMission(userId, WeeklyMission.EGGS, clock.instant())
+        settleSpeciesTokens(userId, clock.instant())
         MysteryHatchResult.Hatched(born, stateOf(userId))
     }
 

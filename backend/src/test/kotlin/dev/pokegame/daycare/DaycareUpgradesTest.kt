@@ -332,4 +332,28 @@ class DaycareUpgradesTest {
         assertTrue(database.strings("SELECT user_id FROM mystery_eggs").isEmpty())
         assertTrue(database.strings("SELECT pair_id FROM daycare_eggs").isEmpty())
     }
+
+    @Test
+    fun `the mystery egg and one of twins count one egg each for the mission and the Pokedex`() =
+        withApi(random = Fixed(0)) { database ->
+            val (ash, id) = couple(database)
+            database.grant("mystery-egg", "twins")
+            // With Ditto and what the mystery egg holds, one hundred species
+            give(ash, *(1..99).filter { it != CHARMANDER }.toIntArray())
+            take(ash)
+            database.holdCharmander()
+            database.wins(7, Fixed(0))
+
+            assertTrue(""""twin":""" in hatch(ash, id))
+            assertEquals(listOf("1"), database.eggsOfTheWeek())
+            assertTrue(open(ash).startsWith("200 "))
+            assertEquals(listOf("2"), database.eggsOfTheWeek())
+            assertEquals(
+                listOf("species-100"),
+                database.strings("SELECT source FROM shiny_token_claims WHERE source LIKE 'species-%'"),
+            )
+        }
 }
+
+private fun DataSource.eggsOfTheWeek() =
+    strings("SELECT progress FROM weekly_mission_progress WHERE mission = 'hatch-eggs'")

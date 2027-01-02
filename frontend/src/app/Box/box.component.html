@@ -22,6 +22,20 @@
       #grid
       class="relative grid gap-3 md:grid-cols-[minmax(0,1fr)_330px] md:grid-rows-[auto_1fr] md:items-start md:gap-x-4 md:gap-y-3.5"
     >
+      @let savedTeams = authStore.isLoggedIn() && shinyShop.has('saved-teams');
+      @if (savedTeams) {
+        <button
+          type="button"
+          class="pg-btn pg-sec !min-h-11 md:hidden"
+          (click)="openSavedTeams()"
+          data-testid="saved-teams-phone"
+          data-silent
+        >
+          <app-pg-icon name="team" [size]="18" />
+          {{ 'savedTeams.button' | translate }}
+        </button>
+      }
+
       <!-- The team: the first ones fight first -->
       <section
         class="pg-panel h-[72px] !px-2.5 !py-1.5 md:col-start-2 md:row-start-1 md:h-auto md:!p-3.5"
@@ -46,6 +60,18 @@
             <b class="pg-mut tabular-nums" data-testid="team-count"
               >{{ teamCount() }} / {{ teamSize }}</b
             >
+            @if (savedTeams) {
+              <button
+                type="button"
+                class="pg-btn pg-sec pg-s"
+                (click)="openSavedTeams()"
+                data-testid="saved-teams"
+                data-silent
+              >
+                <app-pg-icon name="team" [size]="18" />
+                {{ 'savedTeams.button' | translate }}
+              </button>
+            }
           </div>
           <ul class="m-0 grid list-none grid-cols-6 gap-2 p-0 md:grid-cols-3">
             @for (place of team(); track place.index) {
@@ -683,4 +709,8 @@
       (cancelled)="cancelRelease()"
     />
   }
+}
+
+@if (savedTeamsOpen()) {
+  <app-saved-teams (closed)="savedTeamsOpen.set(false)" />
 }

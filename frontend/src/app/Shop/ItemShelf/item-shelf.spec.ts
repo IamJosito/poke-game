@@ -50,7 +50,8 @@ describe('ItemShelfComponent', () => {
   it('sells every item with a price but the berries, what is owned at the end', async () => {
     const { shown, find, click, pressed } = await setup({ owned: ['charcoal', 'oran-berry'] });
 
-    expect(shown()).toHaveLength(172);
+    expect(shown()).toHaveLength(173);
+    expect(shown()[0]).toBe('rare-candy');
     expect(shown()).not.toContain('leftovers');
     expect(shown()).not.toContain('rocky-helmet');
     expect(shown()).not.toContain('oran-berry');
@@ -80,7 +81,7 @@ describe('ItemShelfComponent', () => {
       owned: ['lucky-egg', 'amulet-coin', 'everstone'],
     });
     await click('[data-only-not-owned]');
-    expect(shown()).toHaveLength(169);
+    expect(shown()).toHaveLength(170);
     await click('[data-filter="rewards"]');
     expect(find('[data-all-owned]')).not.toBeNull();
 
@@ -106,12 +107,30 @@ describe('ItemShelfComponent', () => {
 
     failed.set(true);
     await fixture.whenStable();
-    expect(shown()).toHaveLength(172);
+    expect(shown()).toHaveLength(173);
   });
+
+  it.each([false, true])(
+    'sells the Rare Candy by the unit, among all the objects (phone: %s)',
+    async (phone) => {
+      const { fixture, find, click, element } = await setup({ phone });
+      const units = vi.fn();
+      fixture.componentInstance.candies.subscribe(units);
+
+      expect(find('[data-item="rare-candy"] [data-price]').textContent!.trim()).toBe('₽1,000');
+      await click('[data-item="rare-candy"] [data-add]');
+      expect(units).toHaveBeenCalledWith(1);
+      TestBed.inject(CartStore).set('item', 'rare-candy', 3);
+      await fixture.whenStable();
+
+      expect(element.querySelector('[data-item="rare-candy"] app-quantity-stepper')).not.toBeNull();
+      expect(snapshotHtml(find('[data-item="rare-candy"]'))).toMatchSnapshot();
+    },
+  );
 
   it('has a summary of everything on sale, in both languages', async () => {
     const { shown } = await setup();
-    for (const id of shown()) {
+    for (const id of shown().slice(1)) {
       expect(itemSummary(id!, 'es', true)).toBeTruthy();
       expect(itemSummary(id!, 'en', true)).toBeTruthy();
     }

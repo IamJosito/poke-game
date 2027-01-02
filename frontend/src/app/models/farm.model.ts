@@ -13,6 +13,10 @@ export type Farm = {
   /** How long a tree takes to grow with these workers */
   secondsPerTree: number;
   maxWorkers: number;
+  /** How much faster the trees grow with the fertilizer of the shiny token shop */
+  fasterPercent?: number;
+  /** The ready trees are collected by themselves */
+  autoHarvest?: boolean;
 };
 
 /** Apricorns taken from a tree */

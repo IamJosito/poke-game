@@ -25,10 +25,13 @@ enum class ItemKind(
 
     /** An item to hold in battle that is not a berry */
     @SerialName("held-item") HELD_ITEM("held-item"),
+
+    /** An item of the inventory that is used up, such as the Rare Candy */
+    @SerialName("item") ITEM("item"),
     ;
 
-    /** Balls and berries are bought by the unit and kept in the inventory; the rest once */
-    val stacks get() = this == BALL || this == BERRY
+    /** Balls, berries and items are bought by the unit and kept in the inventory; the rest once */
+    val stacks get() = this == BALL || this == BERRY || this == ITEM
 }
 
 /** A line of the cart: [quantity] units of one item. What does not stack is bought once. */
@@ -110,6 +113,7 @@ object Shop {
     /** The price of one unit, or null when it is not sold */
     fun price(kind: ItemKind, id: String): Long? = when (kind) {
         ItemKind.BALL -> ShopConfig.BALL_PRICES[id]
+        ItemKind.ITEM -> ShopConfig.ITEM_PRICES[id]
         ItemKind.BERRY -> BerryConfig.berry(id)?.price ?: HeldItemCatalog.item(id)?.price?.takeIf { HeldItemCatalog.isBerry(id) }
         ItemKind.CARD_STYLE -> CosmeticCatalog.CARD_STYLE_PRICES[id]
         ItemKind.TRAINER_SPRITE -> CosmeticCatalog.TRAINER_SPRITE_PRICES[id]

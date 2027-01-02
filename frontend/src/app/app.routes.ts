@@ -214,6 +214,13 @@ export const routes: Routes = withStarter([
       import('./ShinyShop/shiny-shop.component').then((m) => m.ShinyShopComponent),
   },
   {
+    path: 'shop/tokens/earn',
+    title: 'titles.shinyEarn',
+    canActivate: [shinyShopGuard],
+    loadComponent: () =>
+      import('./ShinyShop/earn-tokens.component').then((m) => m.EarnTokensComponent),
+  },
+  {
     path: 'workshop',
     title: 'titles.workshop',
     loadComponent: () => import('./Workshop/workshop.component').then((m) => m.WorkshopComponent),

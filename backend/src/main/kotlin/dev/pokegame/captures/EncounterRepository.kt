@@ -5,8 +5,10 @@ import dev.pokegame.items.ItemGain
 import dev.pokegame.items.WildHeldItems
 import dev.pokegame.items.gainItem
 import dev.pokegame.prices.PriceList
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.captureBoost
 import dev.pokegame.reputation.capturePoints
 import dev.pokegame.reputation.raiseStoryStreak
 import dev.pokegame.reputation.reputationOf
@@ -15,6 +17,9 @@ import dev.pokegame.shinyshop.chainCapture
 import dev.pokegame.shinyshop.wildBoostsOf
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.users.catchesAlwaysShiny
+import dev.pokegame.tokens.WeeklyMission
+import dev.pokegame.tokens.countMission
+import dev.pokegame.tokens.settleSpeciesTokens
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.payCapture
@@ -90,6 +95,7 @@ data class AccountCatch(
     val reputationGained: Int,
     val reputation: ReputationState,
     val heldItem: ItemGain?,
+    val boost: ReputationBoost?,
 )
 
 /** A wild Pokémon a user has just met: whether its copy is [ranked], and the item it holds, if any */
@@ -129,6 +135,7 @@ data class KeptCatch(
     val reputation: ReputationState,
     val heldItem: ItemGain?,
     val earned: Earnings,
+    val boost: ReputationBoost?,
 )
 
 /**
@@ -150,10 +157,15 @@ fun keepCatch(
     if (counts) chainCapture(userId, pokemon.pokemonId)
     val item = heldItem?.takeIf { counts }?.let { gainItem(userId, it, prices) }
     val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
-    val gained = if (counts) capturePoints(rarityOf(pokemon.pokemonId), raiseStoryStreak(userId)) else 0
+    val boost = if (counts) captureBoost(raiseStoryStreak(userId)) else null
+    val gained = boost?.let { capturePoints(rarityOf(pokemon.pokemonId), it) } ?: 0
+    if (counts) {
+        countMission(userId, WeeklyMission.CATCHES, now)
+        settleSpeciesTokens(userId, now)
+    }
     val reputation = if (counts) awardReputation(userId, gained) else reputationOf(userId)
     val earned = if (counts) payCapture(userId, pokemon.pokemonId, pokemon.shiny, now, ball).first else Earnings.NONE
-    return KeptCatch(copy, saved.quantity, gained, reputation, item, earned)
+    return KeptCatch(copy, saved.quantity, gained, reputation, item, earned, boost)
 }
 
 /** The wild Pokémon the server generated, each caught at most once. */
@@ -197,6 +209,7 @@ class EncounterRepository(
                 kept.reputationGained,
                 kept.reputation,
                 kept.heldItem,
+                kept.boost,
             )
         }
     }

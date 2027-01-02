@@ -1,7 +1,7 @@
 package dev.pokegame.daycare
 
 import dev.pokegame.shinyshop.ShinyCatalog
-import dev.pokegame.shinyshop.shinyUpgradesOf
+import dev.pokegame.shinyshop.boughtFigure
 import kotlin.math.ceil
 import kotlin.random.Random
 
@@ -27,15 +27,11 @@ data class DaycarePerks(
 
 /** Inside a transaction only. */
 fun daycarePerksOf(userId: Long, shop: ShinyCatalog): DaycarePerks {
-    val owned = shinyUpgradesOf(userId)
-    fun figure(upgrade: String, name: String): Int? =
-        if (upgrade in owned) shop[upgrade].effect.getValue(name).toInt() else null
-
     val base = DaycarePerks()
     return DaycarePerks(
-        slots = figure("daycare-slots", "pairs") ?: base.slots,
-        hatchPercent = figure("incubator", "hatchBattlesPercent") ?: base.hatchPercent,
-        twinsPercent = figure("twins", "twinsPercent") ?: base.twinsPercent,
-        mysteryEggsPerWeek = figure("mystery-egg", "eggsPerWeek") ?: base.mysteryEggsPerWeek,
+        slots = shop.boughtFigure(userId, "daycare-slots", "pairs") ?: base.slots,
+        hatchPercent = shop.boughtFigure(userId, "incubator", "hatchBattlesPercent") ?: base.hatchPercent,
+        twinsPercent = shop.boughtFigure(userId, "twins", "twinsPercent") ?: base.twinsPercent,
+        mysteryEggsPerWeek = shop.boughtFigure(userId, "mystery-egg", "eggsPerWeek") ?: base.mysteryEggsPerWeek,
     )
 }

@@ -216,6 +216,8 @@
     "teamFull": "El equipo ya tiene 6 Pokémon: arrastra este encima de uno para cambiarlos",
     "reserved": "Espera la respuesta de un amigo o está combatiendo",
     "copyLabelReserved": "{name}, N.º {number}, hueco {slot}, reservado para un amigo",
+    "recycled": "Reciclaje: {materials}",
+    "recycleFull": "Inventario lleno: {count} sin material",
     "atDaycare": "En la Guardería",
     "copyLabelAtDaycare": "{name}, número {number}, hueco {slot}, en la Guardería",
     "releaseAtDaycare": "Recógelo de la Guardería para liberarlo",
@@ -411,7 +413,8 @@
     "common": "Común",
     "uncommon": "Poco común",
     "rare": "Raro",
-    "legendary": "Legendario"
+    "legendary": "Legendario",
+    "special": "Especial"
   },
   "detail": {
     "looks": "Aspecto en cada generación",
@@ -565,7 +568,16 @@
     "rareTake": "Recibir ₽{amount}",
     "rareGiven": "{item}: en tu Mochila.",
     "rarePaid": "Has recibido ₽{amount}.",
-    "rareChanged": "Lo que puedes elegir ha cambiado. Vuelve a mirarlo."
+    "rareChanged": "Lo que puedes elegir ha cambiado. Vuelve a mirarlo.",
+    "boostPill": "Racha de {streak} · Reputación ×{multiplier}",
+    "boostPillShort": "REP ×{multiplier}",
+    "boostLabel": "Racha de {streak}: reputación por {multiplier}",
+    "tiersTitle": "Multiplicadores de reputación",
+    "tiersText": "Cuantas más victorias o capturas seguidas, más reputación ganas.",
+    "tierRange": "Racha de {from} a {to}",
+    "tierFrom": "Racha de {from} o más",
+    "tierNow": "Ahora",
+    "tiersNote": "En las capturas y en Arcade puede llegar a ×{max}."
   },
   "quickShop": {
     "title": "Tienda rápida",
@@ -1021,6 +1033,7 @@
     "starterOk": "¡Gracias!"
   },
   "shinyShop": {
+    "howToEarn": "Cómo conseguir tokens",
     "title": "Tienda de tokens shiny",
     "subtitle": "Mejoras únicas. Se compran una vez y son para siempre.",
     "tokens": "Tokens shiny: {count}",
@@ -1050,6 +1063,35 @@
     "alreadyOwned": "Ya tienes esta mejora.",
     "notAvailable": "Esta mejora no se puede comprar ahora.",
     "failed": "No se ha podido comprar. Inténtalo de nuevo."
+  },
+  "shinyEarn": {
+    "title": "Cómo conseguir tokens",
+    "missionsTitle": "Misiones de la semana",
+    "resets": "Se reinician el lunes",
+    "catch-wild": "Captura {goal} salvajes",
+    "beat-trainers": "Gana {goal} combates contra entrenadores",
+    "hatch-eggs": "Abre {goal} huevos",
+    "plusOne": "+1 token",
+    "done": "Conseguido",
+    "progress": "{progress} de {goal}",
+    "othersTitle": "También dan tokens",
+    "shiny": "Cada shiny capturado",
+    "tournament": "Ganar el Torneo Random",
+    "medals": "Medallas en normal",
+    "hardMedals": "Medallas en difícil",
+    "champion": "Ser Campeón, en normal y en difícil",
+    "species": "Cada 100 especies en la Pokédex",
+    "reputation": "Reputación, desde el nivel 60",
+    "one": "1",
+    "perMedal": "1 por medalla",
+    "twoPerMedal": "2 por medalla",
+    "fiveEach": "5 cada uno",
+    "threeUpTo": "3, hasta 18",
+    "inTotal": "18 en total",
+    "always": "Siempre",
+    "weekly": "Cada semana",
+    "once": "Una vez",
+    "failedLoad": "No se han podido cargar las misiones."
   },
   "shinyGroups": {
     "all": "Todas",
@@ -1325,7 +1367,7 @@
     "effects": "Efectos",
     "music": "Música",
     "objects": "Objetos",
-    "objectRule": "Cada objeto se compra una sola vez y es para siempre.",
+    "objectRule": "Lo que compres va a la Mochila.",
     "notBought": "Sin comprar",
     "objectsLoading": "Cargando los objetos...",
     "captureBerries": "Para la captura",
@@ -1645,7 +1687,9 @@
     "equipped": "Equipada en combate",
     "equippedShort": "Equipada",
     "objectsFailed": "No se han podido cargar tus objetos.",
-    "noneInFilter": "No tienes objetos de esta familia."
+    "noneInFilter": "No tienes objetos de esta familia.",
+    "others": "Otros",
+    "emptyOthers": "No tienes objetos de equipo"
   },
   "materials": {
     "red-apricorn": "Bonguri rojo",
@@ -1714,7 +1758,6 @@
     "sectionBalls": "Pokéballs",
     "sectionItems": "Otros ítems",
     "sectionAll": "Todo",
-    "noOtherRecipes": "Aún no hay recetas de otros objetos. Llegarán más adelante.",
     "yield": "Da ×{count} por crafteo",
     "fill": "Colocar",
     "fillNamed": "Colocar los materiales de {name}",
@@ -1726,7 +1769,10 @@
     "noRecent": "Aún no has usado ningún material. Los últimos 3 aparecerán aquí.",
     "pickHint": "Lo que pones en la mesa no se gasta hasta fabricar. Cada toque añade una unidad.",
     "pickNamed": "Añadir {name}, quedan {count}",
-    "tabs": "Secciones del Taller"
+    "tabs": "Secciones del Taller",
+    "onlyOnce": "Solo se fabrica una vez",
+    "owned": "Ya lo tienes",
+    "craftedFree": "{message}. Crafteos gratis: {count}"
   },
   "idle": {
     "heading": "Recolección",
@@ -1785,6 +1831,7 @@
     "toBag": "Ir a la Mochila",
     "keepCollecting": "Seguir recolectando",
     "copyReserved": "{name}, rareza {rarity}, reservado para un amigo",
+    "autoHint": "Los árboles listos se recogen solos. Si no caben sus bonguris, esperan en el árbol.",
     "copyAtDaycare": "{name}, rareza {rarity}, está en la Guardería"
   },
   "farmColors": {
@@ -1835,7 +1882,10 @@
     "overCleared": "Esto es lo que te llevas a la Mochila.",
     "nothing": "No has desenterrado ningún mineral entero.",
     "toBag": "Ir a la Mochila",
-    "backToMine": "Volver a la mina"
+    "backToMine": "Volver a la mina",
+    "detector": "Detector de minerales: hay uno bajo la casilla marcada",
+    "detectorShort": "Detector: mineral marcado",
+    "detected": "Aquí hay un mineral"
   },
   "pickaxes": {
     "wood": "Pico de madera",
@@ -2023,7 +2073,8 @@
     "effect": "Efectos",
     "soundStyle": "Música",
     "held-item": "Objetos",
-    "duplicate": "Si sale repetido"
+    "duplicate": "Si sale repetido",
+    "item": "Consumibles"
   },
   "training": {
     "heading": "Zona de entrenamiento",
@@ -2394,6 +2445,8 @@
     "levelFromTo": "¡Nivel {from} → {level}!",
     "levelUpFrom": "¡{name} ha subido del nivel {from} al {level}!",
     "statsUpCapped": "en este combate sigue a nivel {level}",
+    "teamExperience": "Experiencia del equipo",
+    "maxLevel": "Nivel máximo",
     "chain": "Cadena {name} ×{count} · +{percent} % shiny",
     "chainFull": "Cadena {name} ×{count} · +{percent} % shiny (máximo)",
     "chainShort": "Cadena ×{count} · +{percent} % shiny",
@@ -3379,7 +3432,6 @@
     "upTo": "Hasta {count}",
     "upToShort": "hasta {count} Pokémon",
     "streak": "Racha contra entrenadores",
-    "streakBonus": "×{count} · +{bonus} % ₽",
     "reputation": "Reputación",
     "reputationProgress": "{level} de {needed}",
     "search": "Buscar en la hierba alta",
@@ -3387,6 +3439,10 @@
     "locked": "Bloqueada",
     "opened": "¡Zona abierta: {name}!",
     "openedLevels": "Salvajes y entrenadores de nivel {min} a {max}.",
+    "streakCount": "×{count}",
+    "streakMoney": "+{bonus} % ₽",
+    "streakReputation": "REP ×{multiplier}",
+    "tiers": "Ver los multiplicadores de reputación",
     "lure": "Señuelo",
     "lureHint": "Un tipo más sale el doble",
     "lureSet": "{type} sale el doble aquí",
@@ -3780,6 +3836,126 @@
     "withdraws": "{trainer} retira a {name}.",
     "beaten": "¡Has derrotado a {trainer}!"
   },
+  "dailyGift": {
+    "title": "Regalo diario",
+    "found": "¡Tienes un regalo!",
+    "hint": "Cada día te espera uno nuevo. Ábrelo para ver qué es.",
+    "open": "Abrir",
+    "stored": "Guardado en tu Mochila.",
+    "repeated": "Ya lo tenías: recibes {money}.",
+    "next": "El próximo regalo llega a las 00:00.",
+    "accept": "Aceptar",
+    "failed": "No se ha podido abrir. Inténtalo de nuevo.",
+    "taken": "Ya has abierto el de hoy"
+  },
+  "globalItems": {
+    "hint": "Valen para todo el equipo sin equiparlos.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "failed": "No se ha podido cambiar el objeto. Vuelve a intentarlo.",
+    "loadFailed": "No se han podido cargar tus objetos."
+  },
+  "globalItemNames": {
+    "exp-share": "Repartir Experiencia",
+    "lucky-egg": "Huevo Suerte",
+    "amulet-coin": "Moneda Amuleto"
+  },
+  "globalItemTexts": {
+    "exp-share": "Los que no han combatido ganan la mitad de experiencia.",
+    "lucky-egg": "Todo el equipo gana un 50 % más de experiencia.",
+    "amulet-coin": "El dinero del combate se dobla, también con amigos."
+  },
+  "candy": {
+    "name": "Caramelo Raro",
+    "description": "Sube un nivel al Pokémon que elijas.",
+    "use": "Usar",
+    "title": "Usar Caramelo Raro",
+    "have": "Tienes ×{count}",
+    "left": "Te quedan ×{count}",
+    "where": "De dónde",
+    "team": "Equipo",
+    "box": "Caja",
+    "boxN": "Caja {box}",
+    "previousBox": "Caja anterior",
+    "nextBox": "Caja siguiente",
+    "level": "Nv. {level}",
+    "maxLevel": "Nv. 100 · Máximo",
+    "trading": "En un intercambio",
+    "farm": "En la Granja",
+    "daycare": "En la Guardería",
+    "battle": "En un combate",
+    "emptyTeam": "No tienes ningún Pokémon en el equipo.",
+    "emptyBox": "Esta caja está vacía.",
+    "quantity": "Cantidad de caramelos",
+    "fewer": "Quitar uno",
+    "more": "Añadir uno",
+    "max": "Máx.",
+    "willEvolve": "Evolucionará a {name}.",
+    "willEvolveOne": "Evolucionará.",
+    "useOne": "Usar 1 caramelo",
+    "useMany": "Usar {count} caramelos",
+    "levelUpTitle": "¡Sube de nivel!",
+    "levelUp": "¡{name} ha subido de nivel!",
+    "evolved": "¡{name} ha evolucionado a {into}!",
+    "shed": "{name} ha aparecido en tu Caja.",
+    "another": "Usar otro",
+    "done": "Listo",
+    "errorWorking": "Ese Pokémon está ocupado.",
+    "errorReserved": "Ese Pokémon está en un intercambio.",
+    "errorBattle": "Ese Pokémon está en un combate.",
+    "errorMaxLevel": "Ese Pokémon no puede subir tantos niveles.",
+    "errorNotEnough": "No te quedan tantos caramelos.",
+    "errorFailed": "No se ha podido usar. Inténtalo de nuevo."
+  },
+  "savedTeams": {
+    "button": "Equipos",
+    "title": "Equipos guardados",
+    "empty": "Hueco libre",
+    "name": "Nombre del equipo",
+    "options": "Opciones de {name}",
+    "overwrite": "Guardar el equipo actual encima de {name}",
+    "inUse": "En uso",
+    "use": "Usar",
+    "save": "Guardar",
+    "saveTeam": "Guardar equipo",
+    "rename": "Cambiar nombre",
+    "remove": "Borrar equipo",
+    "delete": "Borrar",
+    "hint": "Con «Usar» cambias de equipo. Con el disquete guardas el que llevas.",
+    "menuHint": "Cambia el nombre o borra el equipo «{name}».",
+    "overwriteAsk": "¿Guardar el equipo que llevas en «{name}»?",
+    "removeAsk": "¿Borrar el equipo «{name}»? Sus Pokémon no se tocan.",
+    "used": "Ahora llevas el equipo «{name}».",
+    "missing": "{list}. Sus huecos quedarán libres.",
+    "gone": "{name} ya no está en tu Caja",
+    "working": "{name} está en la Granja",
+    "daycare": "{name} está en la Guardería",
+    "reserved": "{name} está con un amigo",
+    "useOne": "Usar el otro",
+    "useSome": "Usar los {count}",
+    "noneAvailable": "Ninguno de sus Pokémon está disponible. Tu equipo no cambia.",
+    "failed": "No se ha podido hacer. Inténtalo de nuevo.",
+    "loadFailed": "No se han podido cargar los equipos guardados."
+  },
+  "linkCable": {
+    "evolve": "Evolucionar",
+    "ask": "¿Evolucionar a {name}?",
+    "explain": "Evolucionará a {evolution} sin intercambio, con el Cable Unión. No se puede deshacer.",
+    "doneTitle": "Evolución",
+    "done": "¡Enhorabuena! Tu {name} ha evolucionado a {evolution}.",
+    "close": "Listo",
+    "failed": "Ahora mismo no puede evolucionar."
+  },
+  "zoneIn": {
+    "pradera": "en la Pradera",
+    "bosque": "en el Bosque",
+    "costa": "en la Costa",
+    "cueva": "en la Cueva",
+    "ruinas": "en las Ruinas",
+    "nieve": "en el Monte nevado",
+    "volcan": "en el Volcán",
+    "dragon": "en la Cima del dragón"
+  },
   "daycare": {
     "heading": "Guardería",
     "intro": "Gana combates para conseguir huevos y abrirlos.",
@@ -3887,27 +4063,5 @@
     "ditto": "Ditto",
     "dragon": "Dragón",
     "no-eggs": "Sin descubrir"
-  },
-  "zoneIn": {
-    "pradera": "en la Pradera",
-    "bosque": "en el Bosque",
-    "costa": "en la Costa",
-    "cueva": "en la Cueva",
-    "ruinas": "en las Ruinas",
-    "nieve": "en el Monte nevado",
-    "volcan": "en el Volcán",
-    "dragon": "en la Cima del dragón"
-  },
-  "dailyGift": {
-    "title": "Regalo diario",
-    "found": "¡Tienes un regalo!",
-    "hint": "Cada día te espera uno nuevo. Ábrelo para ver qué es.",
-    "open": "Abrir",
-    "stored": "Guardado en tu Mochila.",
-    "repeated": "Ya lo tenías: recibes {money}.",
-    "next": "El próximo regalo llega a las 00:00.",
-    "accept": "Aceptar",
-    "failed": "No se ha podido abrir. Inténtalo de nuevo.",
-    "taken": "Ya has abierto el de hoy"
   }
 }

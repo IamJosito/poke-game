@@ -47,170 +47,177 @@
       <!-- The berry at work counts in every section, so it is over all of them -->
       <app-active-berry class="block shrink-0 empty:hidden" />
 
-      <div
-        class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:gap-4"
-        [class]="
-          showsTeam()
-            ? 'md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_290px_262px]'
-            : 'md:grid-cols-[minmax(0,1fr)_300px]'
-        "
-      >
-        <!-- Above the list on phones, beside it from md: the same size with or without an item -->
-        <aside
-          class="pg-card pg-ghost flex h-[236px] shrink-0 flex-col justify-between gap-2 !p-3.5 md:order-last md:h-full md:items-center md:text-center"
-          [attr.aria-label]="'bag.description' | translate"
-          aria-live="polite"
-          data-detail
+      @if (section() === 'others') {
+        <app-other-items />
+      } @else {
+        <div
+          class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:gap-4"
+          [class]="
+            showsTeam()
+              ? 'md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_290px_262px]'
+              : 'md:grid-cols-[minmax(0,1fr)_300px]'
+          "
         >
-          @if (selected(); as item) {
-            @switch (item.kind) {
-              @case ('object') {
-                <ng-container *ngTemplateOutlet="object; context: { $implicit: item }" />
-              }
-              @case ('berry') {
-                <ng-container *ngTemplateOutlet="berry; context: { $implicit: item }" />
-              }
-              @default {
-                <ng-container *ngTemplateOutlet="other; context: { $implicit: item }" />
-              }
-            }
-          } @else {
-            <p class="pg-mut m-auto" data-choose>
-              {{
-                (loading() || groups().length || filteredOut()
-                  ? 'bag.chooseItem'
-                  : 'bag.chooseItemEmpty'
-                ) | translate
-              }}
-            </p>
-          }
-        </aside>
-
-        @if (phone && section() === 'objects') {
-          <div class="sticky top-0 z-[5] -mx-3 -my-1.5 bg-[var(--bg)] px-3 py-1.5">
-            <app-held-item-filters [filter]="filter()" (filterChange)="filter.set($event!)" />
-          </div>
-        }
-
-        <section
-          class="pg-panel flex min-h-0 flex-col gap-2.5 max-md:!p-3 md:h-full"
-          [attr.aria-label]="sectionKey(section()) | translate"
-        >
-          @if (!phone && section() === 'objects' && objectsShown()) {
-            <app-held-item-filters [filter]="filter()" (filterChange)="filter.set($event!)" />
-          }
-          @if (loading()) {
-            <p class="pg-mut m-auto" role="status" data-loading>{{ 'bag.loading' | translate }}</p>
-          } @else if (objectsFailed()) {
-            <div class="m-auto flex flex-col items-center gap-2.5 text-center" role="alert">
-              <p class="m-0 font-bold">{{ 'bag.objectsFailed' | translate }}</p>
-              <button type="button" class="pg-btn pg-s" (click)="heldItems.load()" data-retry>
-                {{ 'common.retry' | translate }}
-              </button>
-            </div>
-          } @else if (filteredOut()) {
-            <p class="pg-mut m-auto text-center max-md:py-10" role="status" data-filtered-out>
-              {{ 'bag.noneInFilter' | translate }}
-            </p>
-          } @else if (!groups().length) {
-            <div
-              class="flex min-h-0 flex-1 flex-col overflow-y-auto text-center max-md:min-h-[300px]"
-              data-empty
-            >
-              <!-- Auto margins keep it centred and still reachable when it does not fit -->
-              <div class="my-auto flex flex-col items-center gap-2.5">
-                <app-poke-ball class="h-14 w-14" />
-                <h2 class="m-0 text-[20px] font-bold leading-[1.15] text-white">
-                  {{ emptyKey() | translate }}
-                </h2>
-                <p class="pg-mut m-0 max-w-[260px]">{{ 'bag.emptyMessage' | translate }}</p>
-                <a
-                  routerLink="/shop"
-                  [queryParams]="section() === 'objects' ? { section: 'objects' } : null"
-                  class="pg-btn"
-                >
-                  <app-pg-icon name="shop" [size]="18" />
-                  {{ 'bag.goToShop' | translate }}
-                </a>
-              </div>
-            </div>
-          } @else {
-            <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-[3px]">
-              @for (group of groups(); track group.heading) {
-                @if (group.heading) {
-                  <h3 class="pg-over m-0">{{ group.heading | translate }}</h3>
+          <!-- Above the list on phones, beside it from md: the same size with or without an item -->
+          <aside
+            class="pg-card pg-ghost flex h-[236px] shrink-0 flex-col justify-between gap-2 !p-3.5 md:order-last md:h-full md:items-center md:text-center"
+            [attr.aria-label]="'bag.description' | translate"
+            aria-live="polite"
+            data-detail
+          >
+            @if (selected(); as item) {
+              @switch (item.kind) {
+                @case ('object') {
+                  <ng-container *ngTemplateOutlet="object; context: { $implicit: item }" />
                 }
-                <ul
-                  class="m-0 grid list-none grid-cols-3 gap-2.5 p-0"
-                  [class]="
-                    showsTeam()
-                      ? 'md:grid-cols-[repeat(auto-fill,minmax(80px,1fr))]'
-                      : 'md:grid-cols-5'
-                  "
-                >
-                  @for (item of group.items; track item.id) {
-                    <li class="min-w-0" [attr.data-item]="item.id">
-                      <button
-                        type="button"
-                        class="pg-slot h-[106px] w-full md:h-[112px]"
-                        [class.pg-sel]="isSelected(item)"
-                        [attr.aria-pressed]="isSelected(item)"
-                        (click)="select(item)"
-                      >
-                        @if (item.kind === 'object') {
-                          <app-held-item-slot [id]="item.id" [holder]="holderOf(item)" />
-                        } @else {
-                          @if (holderOf(item); as copy) {
-                            <span
-                              class="pg-tl flex h-[26px] w-[26px] items-center justify-center overflow-hidden rounded-full border-2 border-[var(--ctrl)] bg-[var(--card2)]"
-                              [title]="
-                                'heldItems.heldByName' | translate: { holder: names.pokemon(copy) }
-                              "
-                              data-holder
-                            >
-                              <app-mini-sprite
-                                [pokemonId]="copy.pokemonId"
-                                [shiny]="!!copy.shiny"
-                                [size]="20"
+                @case ('berry') {
+                  <ng-container *ngTemplateOutlet="berry; context: { $implicit: item }" />
+                }
+                @default {
+                  <ng-container *ngTemplateOutlet="other; context: { $implicit: item }" />
+                }
+              }
+            } @else {
+              <p class="pg-mut m-auto" data-choose>
+                {{
+                  (loading() || groups().length || filteredOut()
+                    ? 'bag.chooseItem'
+                    : 'bag.chooseItemEmpty'
+                  ) | translate
+                }}
+              </p>
+            }
+          </aside>
+
+          @if (phone && section() === 'objects') {
+            <div class="sticky top-0 z-[5] -mx-3 -my-1.5 bg-[var(--bg)] px-3 py-1.5">
+              <app-held-item-filters [filter]="filter()" (filterChange)="filter.set($event!)" />
+            </div>
+          }
+
+          <section
+            class="pg-panel flex min-h-0 flex-col gap-2.5 max-md:!p-3 md:h-full"
+            [attr.aria-label]="sectionKey(section()) | translate"
+          >
+            @if (!phone && section() === 'objects' && objectsShown()) {
+              <app-held-item-filters [filter]="filter()" (filterChange)="filter.set($event!)" />
+            }
+            @if (loading()) {
+              <p class="pg-mut m-auto" role="status" data-loading>
+                {{ 'bag.loading' | translate }}
+              </p>
+            } @else if (objectsFailed()) {
+              <div class="m-auto flex flex-col items-center gap-2.5 text-center" role="alert">
+                <p class="m-0 font-bold">{{ 'bag.objectsFailed' | translate }}</p>
+                <button type="button" class="pg-btn pg-s" (click)="heldItems.load()" data-retry>
+                  {{ 'common.retry' | translate }}
+                </button>
+              </div>
+            } @else if (filteredOut()) {
+              <p class="pg-mut m-auto text-center max-md:py-10" role="status" data-filtered-out>
+                {{ 'bag.noneInFilter' | translate }}
+              </p>
+            } @else if (!groups().length) {
+              <div
+                class="flex min-h-0 flex-1 flex-col overflow-y-auto text-center max-md:min-h-[300px]"
+                data-empty
+              >
+                <!-- Auto margins keep it centred and still reachable when it does not fit -->
+                <div class="my-auto flex flex-col items-center gap-2.5">
+                  <app-poke-ball class="h-14 w-14" />
+                  <h2 class="m-0 text-[20px] font-bold leading-[1.15] text-white">
+                    {{ emptyKey() | translate }}
+                  </h2>
+                  <p class="pg-mut m-0 max-w-[260px]">{{ 'bag.emptyMessage' | translate }}</p>
+                  <a
+                    routerLink="/shop"
+                    [queryParams]="section() === 'objects' ? { section: 'objects' } : null"
+                    class="pg-btn"
+                  >
+                    <app-pg-icon name="shop" [size]="18" />
+                    {{ 'bag.goToShop' | translate }}
+                  </a>
+                </div>
+              </div>
+            } @else {
+              <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-[3px]">
+                @for (group of groups(); track group.heading) {
+                  @if (group.heading) {
+                    <h3 class="pg-over m-0">{{ group.heading | translate }}</h3>
+                  }
+                  <ul
+                    class="m-0 grid list-none grid-cols-3 gap-2.5 p-0"
+                    [class]="
+                      showsTeam()
+                        ? 'md:grid-cols-[repeat(auto-fill,minmax(80px,1fr))]'
+                        : 'md:grid-cols-5'
+                    "
+                  >
+                    @for (item of group.items; track item.id) {
+                      <li class="min-w-0" [attr.data-item]="item.id">
+                        <button
+                          type="button"
+                          class="pg-slot h-[106px] w-full md:h-[112px]"
+                          [class.pg-sel]="isSelected(item)"
+                          [attr.aria-pressed]="isSelected(item)"
+                          (click)="select(item)"
+                        >
+                          @if (item.kind === 'object') {
+                            <app-held-item-slot [id]="item.id" [holder]="holderOf(item)" />
+                          } @else {
+                            @if (holderOf(item); as copy) {
+                              <span
+                                class="pg-tl flex h-[26px] w-[26px] items-center justify-center overflow-hidden rounded-full border-2 border-[var(--ctrl)] bg-[var(--card2)]"
+                                [title]="
+                                  'heldItems.heldByName'
+                                    | translate: { holder: names.pokemon(copy) }
+                                "
+                                data-holder
+                              >
+                                <app-mini-sprite
+                                  [pokemonId]="copy.pokemonId"
+                                  [shiny]="!!copy.shiny"
+                                  [size]="20"
+                                />
+                              </span>
+                            }
+                            <span class="h-[46px] w-[46px] shrink-0 md:h-[52px] md:w-[52px]">
+                              <app-item-picture
+                                [kind]="item.kind"
+                                [id]="item.id"
+                                [image]="item.image"
                               />
                             </span>
-                          }
-                          <span class="h-[46px] w-[46px] shrink-0 md:h-[52px] md:w-[52px]">
-                            <app-item-picture
-                              [kind]="item.kind"
-                              [id]="item.id"
-                              [image]="item.image"
-                            />
-                          </span>
-                          <span
-                            class="line-clamp-2 flex h-[34px] w-full items-center justify-center leading-[1.1]"
-                            data-item-name
-                            >{{ item.name }}</span
-                          >
-                          @if (item.quantity !== null) {
-                            <span class="pg-tr tabular-nums" data-item-quantity
-                              >×{{ item.quantity }}</span
+                            <span
+                              class="line-clamp-2 flex h-[34px] w-full items-center justify-center leading-[1.1]"
+                              data-item-name
+                              >{{ item.name }}</span
                             >
+                            @if (item.quantity !== null) {
+                              <span class="pg-tr tabular-nums" data-item-quantity
+                                >×{{ item.quantity }}</span
+                              >
+                            }
                           }
-                        }
-                        @if (item.inUse) {
-                          <span class="pg-tl pg-tag pg-dk !px-1.5 !text-[11px]" data-in-use>{{
-                            'bag.inUse' | translate
-                          }}</span>
-                        }
-                      </button>
-                    </li>
-                  }
-                </ul>
-              }
-            </div>
-          }
-        </section>
+                          @if (item.inUse) {
+                            <span class="pg-tl pg-tag pg-dk !px-1.5 !text-[11px]" data-in-use>{{
+                              'bag.inUse' | translate
+                            }}</span>
+                          }
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </section>
 
-        @if (showsTeam()) {
-          <app-bag-team class="max-xl:!hidden" />
-        }
-      </div>
+          @if (showsTeam()) {
+            <app-bag-team class="max-xl:!hidden" />
+          }
+        </div>
+      }
     </div>
 
     @if (dropping(); as dropping) {

@@ -52,6 +52,10 @@
       }
 
       <div frameScene class="contents">
+        <app-tier-pill
+          class="absolute left-2.5 top-2.5 z-[31] md:left-3.5 md:top-3.5"
+          [boost]="director.result()?.boost"
+        />
         @if (view(); as view) {
           <app-battle-scene
             [player]="view.player"
@@ -141,6 +145,8 @@
       } @else if (view(); as view) {
         @if (director.stats(); as stats) {
           <app-stats-card [stats]="stats" [phone]="phone" />
+        } @else if (director.teamExperience(); as rows) {
+          <app-team-experience [rows]="rows" [phone]="phone" />
         } @else if (director.result(); as result) {
           @if (!director.evolution() && result.wild) {
             <app-wild-result
@@ -167,6 +173,7 @@
             <app-tournament-result
               [match]="match"
               [reputation]="result.reputation"
+              [boost]="result.boost"
               [ready]="director.menu() === 'over'"
               [phone]="phone"
             />
@@ -188,7 +195,11 @@
             />
           }
         }
-        @if (!director.stats() && (!director.result() || director.evolution())) {
+        @if (
+          !director.stats() &&
+          !director.teamExperience() &&
+          (!director.result() || director.evolution())
+        ) {
           <app-battle-say
             [message]="director.message()"
             [hint]="director.hint()"

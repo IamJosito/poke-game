@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.captures.evolutionAt
 import dev.pokegame.gyms.GymReward
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.pokedex.MAX_LEVEL
@@ -40,17 +41,6 @@ private fun Combatant.restated(): Combatant {
         naturalStats != null -> copy(stats = fighting, hp = left, naturalStats = own)
         else -> copy(stats = own, hp = left)
     }
-}
-
-/** The ability of [ability] in [from] once it is a [to]: the same one, or else the one in its slot */
-internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
-    val after = Pokedex.species(to).abilities
-    if (after.any { it.id == ability }) return ability
-    val before = Pokedex.species(from).abilities
-    val hidden = before.any { it.id == ability && it.hidden }
-    val index = before.filter { !it.hidden }.indexOfFirst { it.id == ability }
-    val slots = after.filter { it.hidden == hidden }
-    return (slots.getOrNull(index) ?: slots.firstOrNull() ?: after.first()).id
 }
 
 /**
@@ -97,26 +87,18 @@ private fun BattleTurn.gainExperience(side: SideId, index: Int, fought: Boolean)
     }
 }
 
-/**
- * Those of [side] that went up a level and have reached the one of their evolution, one step per battle.
- * Who has several, as Tyrogue or Eevee, gets any of them: what tells them apart in the official games, like
- * the time of the day, is not in this one.
- */
+/** Those of [side] that went up a level and have reached the one of their evolution, one step per battle (see [evolutionAt]). */
 internal fun BattleTurn.evolve(side: SideId) {
     for (index in state.levelledUp(side).sorted()) {
         val team = state.team(side)
         val member = team.members[index]
-        // Without the stone it will do it the next time it goes up a level
-        if (member.heldItem == EVERSTONE) continue
         val from = member.pokemon.pokemonId
-        val options = Pokedex.evolutionsAt(from, member.progress.level)
-        if (options.isEmpty()) continue
-        val to = options.singleOrNull() ?: options.random(random)
-        val ability = evolvedAbility(member.pokemon.ability, from, to.id)
-        val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability), forms = BattleForms.of(to.id)).restated()
+        val (to, ability) =
+            evolutionAt(from, member.progress.level, member.pokemon.ability, member.heldItem, random) ?: continue
+        val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to, ability = ability), forms = BattleForms.of(to)).restated()
         val members = team.members.mapIndexed { i, other -> if (i == index) evolved else other }
         setTeam(side, team.copy(members = members))
-        emit(BattleEvent.Evolved(index, from, to.id, member.realStats, evolved.realStats, side))
+        emit(BattleEvent.Evolved(index, from, to, member.realStats, evolved.realStats, side))
     }
 }
 
@@ -131,13 +113,20 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     val levels = state.rival.members.sumOf { it.pokemon.level }
     val count = state.rival.members.size
     fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor
-    val reputation = ceil((800 * count + 15 * levels) * state.rules.opponent.reputation, 1000 * count)
+    val reputation = reputationBase(state).let { (points, divisor) -> ceil(points, divisor) }
     val money = state.rules.trainer?.let {
         val exact = (2 * it.money * count + levels) * state.rules.difficulty.money
         ceil(exact * (100 + state.rules.moneyBonus), 200 * count * 100)
     }
     if (state.rules.catching != null) return BattleEvent.Rewards(reputation, 0)
     return BattleEvent.Rewards(reputation, state.paid(money ?: 0))
+}
+
+/** The reputation of [rewards] before it is rounded up, as a fraction: it is multiplied first */
+fun reputationBase(state: BattleState): Pair<Int, Int> {
+    val levels = state.rival.members.sumOf { it.pokemon.level }
+    val count = state.rival.members.size
+    return (800 * count + 15 * levels) * state.rules.opponent.reputation to 1000 * count
 }
 
 /** That [money] with the Pay Days, and what doubles both */

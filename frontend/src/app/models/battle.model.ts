@@ -3,7 +3,7 @@ import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
 import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
 import { GymDifficulty, GymWin, LeagueBattle, LeagueEnd } from './gym.model';
 import { PokemonType } from './pokemon-detail.model';
-import { Reputation } from './reputation.model';
+import { Reputation, ReputationBoost } from './reputation.model';
 import type { TournamentBattle, TournamentEnd } from './tournament.model';
 import { Earnings, Wallet } from './wallet.model';
 
@@ -650,6 +650,8 @@ export type TurnResponse = {
   league?: LeagueEnd;
   /** Only when a battle of the tournament ends, won or lost */
   tournament?: TournamentEnd;
+  /** Only when it gave reputation, but for that of a capture */
+  reputationBoost?: ReputationBoost;
 };
 
 /** What giving up a battle leaves; `league` and `tournament`, only if it was one of theirs */
@@ -669,4 +671,5 @@ export type BattleCatch = {
   heldItem: CaughtItem | null;
   /** What the capture paid, without what was paid for the item */
   earned: Earnings;
+  reputationBoost?: ReputationBoost | null;
 };

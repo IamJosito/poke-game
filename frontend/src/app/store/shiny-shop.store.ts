@@ -11,13 +11,17 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { ShinyShop } from '../models/shiny-shop.model';
+import { ShinyShop, WeeklyMission } from '../models/shiny-shop.model';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ShinyShopService } from '../services/shiny-shop.service';
+import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
 
 export type ShinyBuyResult =
   'bought' | 'alreadyOwned' | 'notAvailable' | 'notEnoughTokens' | 'failed';
+
+/** The upgrades that change what something costs */
+const PRICE_UPGRADES = ['regular-customer', 'personal-trainer'];
 
 const REFUSALS: Record<string, ShinyBuyResult> = {
   ALREADY_OWNED: 'alreadyOwned',
@@ -25,7 +29,15 @@ const REFUSALS: Record<string, ShinyBuyResult> = {
   NOT_ENOUGH_TOKENS: 'notEnoughTokens',
 };
 
-type ShinyShopState = { shop: ShinyShop | null; failed: boolean };
+type ShinyShopState = {
+  shop: ShinyShop | null;
+  failed: boolean;
+  /** Those of this week, null until asked for */
+  missions: WeeklyMission[] | null;
+  missionsFailed: boolean;
+};
+
+const EMPTY: ShinyShopState = { shop: null, failed: false, missions: null, missionsFailed: false };
 
 /**
  * The shiny token shop and the upgrades of the account; a visitor has none. To know whether an
@@ -33,11 +45,12 @@ type ShinyShopState = { shop: ShinyShop | null; failed: boolean };
  */
 export const ShinyShopStore = signalStore(
   { providedIn: 'root' },
-  withState<ShinyShopState>({ shop: null, failed: false }),
+  withState<ShinyShopState>(EMPTY),
   withProps(() => ({
     _service: inject(ShinyShopService),
     _session: inject(SessionStorageService),
     _wallet: inject(WalletStore),
+    _prices: inject(PriceStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ shop, _wallet }) => {
@@ -70,8 +83,29 @@ export const ShinyShopStore = signalStore(
       }
     }
 
+    async function loadMissions(): Promise<void> {
+      const token = store._session.token();
+      if (!store._browser || !token) {
+        return;
+      }
+      patchState(store, { missionsFailed: false });
+      try {
+        const { missions } = await firstValueFrom(store._service.tokens());
+        if (store._session.token() === token) {
+          patchState(store, { missions });
+          // What the server has just paid is in the wallet by now
+          await store._wallet.load();
+        }
+      } catch {
+        if (store._session.token() === token) {
+          patchState(store, { missionsFailed: true });
+        }
+      }
+    }
+
     return {
       load,
+      loadMissions,
       /** Asks again only if it was already asked for, after something changed the account */
       async reload(): Promise<void> {
         if (store.shop()) {
@@ -91,6 +125,9 @@ export const ShinyShopStore = signalStore(
             patchState(store, { shop: { ...shop, owned, shinyTokens: wallet.shinyTokens } });
             store._wallet.receive({ wallet });
           }
+          if (PRICE_UPGRADES.includes(id)) {
+            void store._prices.load();
+          }
           return 'bought';
         } catch (error) {
           const code = error instanceof HttpErrorResponse ? error.error?.code : undefined;
@@ -106,7 +143,7 @@ export const ShinyShopStore = signalStore(
       // Each session has its own upgrades
       effect(() => {
         store._session.token();
-        untracked(() => patchState(store, { shop: null, failed: false }));
+        untracked(() => patchState(store, EMPTY));
       });
     },
   }),

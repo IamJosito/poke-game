@@ -1,0 +1,108 @@
+@if (!globals.loaded()) {
+  <section class="pg-panel flex min-h-[244px] flex-col items-center justify-center gap-3">
+    @if (globals.failed()) {
+      <p class="m-0 text-center font-bold" role="alert">
+        {{ 'globalItems.loadFailed' | translate }}
+      </p>
+      <button type="button" class="pg-btn pg-s" (click)="globals.load()" data-retry>
+        {{ 'common.retry' | translate }}
+      </button>
+    } @else {
+      <p class="pg-mut m-0" role="status" data-loading>{{ 'bag.loading' | translate }}</p>
+    }
+  </section>
+} @else if (!items().length && !candies.quantity()) {
+  <section
+    class="pg-panel flex min-h-[300px] flex-col items-center justify-center gap-2.5 text-center"
+    data-empty
+  >
+    <app-poke-ball class="h-14 w-14" />
+    <h2 class="m-0 text-[20px] font-bold leading-[1.15] text-white">
+      {{ 'bag.emptyOthers' | translate }}
+    </h2>
+    <p class="pg-mut m-0 max-w-[260px]">{{ 'bag.emptyMessage' | translate }}</p>
+    <a routerLink="/shop" [queryParams]="{ section: 'objects' }" class="pg-btn">
+      <app-pg-icon name="shop" [size]="18" />
+      {{ 'bag.goToShop' | translate }}
+    </a>
+  </section>
+} @else {
+  @if (items().length) {
+    <p class="pg-mut m-0 h-5 shrink-0">{{ 'globalItems.hint' | translate }}</p>
+  }
+  <ul class="m-0 flex min-h-0 list-none flex-col gap-3.5 overflow-y-auto p-[3px]">
+    @if (candies.quantity(); as quantity) {
+      <li
+        class="pg-card flex h-[132px] shrink-0 items-center gap-3.5 !px-3.5 !py-3 md:h-[104px]"
+        data-item="rare-candy"
+      >
+        <img
+          [ngSrc]="candyImage"
+          alt=""
+          width="64"
+          height="64"
+          class="h-14 w-14 shrink-0 object-contain [image-rendering:pixelated] md:h-16 md:w-16"
+        />
+        <div class="min-w-0 flex-1">
+          <h2 class="m-0 text-[18px] font-bold leading-[1.15] md:text-[20px]">
+            {{ 'candy.name' | translate }}
+            <span class="pg-tag" data-quantity>×{{ quantity }}</span>
+          </h2>
+          <p class="pg-mut m-0 text-sm leading-[1.25] md:text-base">
+            {{ 'candy.description' | translate }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="pg-btn !min-h-[44px] shrink-0"
+          (click)="using.set(true)"
+          data-use-candy
+        >
+          {{ 'candy.use' | translate }}
+        </button>
+      </li>
+    }
+    @for (item of items(); track item.id) {
+      <li
+        class="pg-card flex h-[132px] shrink-0 items-center gap-3.5 !px-3.5 !py-3 md:h-[104px]"
+        [attr.data-item]="item.id"
+      >
+        <img
+          [ngSrc]="item.image"
+          alt=""
+          width="64"
+          height="64"
+          class="h-14 w-14 shrink-0 object-contain [image-rendering:pixelated] md:h-16 md:w-16"
+        />
+        <!-- The switch goes under the text on phones and at the end of the card from md -->
+        <div class="min-w-0 flex-1 md:flex md:items-center md:gap-3.5">
+          <div class="min-w-0 md:flex-1">
+            <h2 class="m-0 text-[18px] font-bold leading-[1.15] md:text-[20px]">
+              {{ item.nameKey | translate }}
+            </h2>
+            <p class="pg-mut m-0 text-sm leading-[1.25] md:text-base">
+              {{ item.descriptionKey | translate }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="pg-sw shrink-0"
+            role="switch"
+            [attr.aria-checked]="item.enabled"
+            [attr.aria-label]="item.nameKey | translate"
+            (click)="flip(item.id, item.enabled)"
+          >
+            <i></i>
+            <span class="w-[86px] text-left">{{
+              (item.enabled ? 'globalItems.on' : 'globalItems.off') | translate
+            }}</span>
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+}
+
+@if (using()) {
+  <app-candy-dialog (closed)="using.set(false)" />
+}

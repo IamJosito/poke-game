@@ -1,0 +1,81 @@
+<app-screen [heading]="'shinyEarn.title' | translate" backLink="/shop/tokens" tone="shiny">
+  <span
+    screenTitle
+    class="pg-tag pg-vi shrink-0 !px-3 !py-[5px] !text-lg tabular-nums max-md:!text-base"
+  >
+    <app-sparkle />
+    <span class="sr-only">{{ 'shinyShop.tokens' | translate: { count: store.tokens() } }}</span>
+    <span aria-hidden="true" data-tokens>{{ store.tokens() | amount }}</span>
+  </span>
+
+  <div class="h-full overflow-y-auto px-3 py-3 text-[15px] leading-[1.3] md:px-6 md:pb-5">
+    <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+      <section class="flex min-w-0 flex-col gap-3 p-[3px]">
+        <div class="flex items-center justify-between gap-2.5">
+          <h2 class="m-0 text-xl font-bold leading-[1.15]">
+            {{ 'shinyEarn.missionsTitle' | translate }}
+          </h2>
+          <span class="pg-tag pg-dk">{{ 'shinyEarn.resets' | translate }}</span>
+        </div>
+        @if (store.missions(); as missions) {
+          @for (mission of missions; track mission.id) {
+            <div class="pg-card h-24 !px-3.5 !py-3 md:h-[84px]" [attr.data-mission]="mission.id">
+              <div class="flex items-center justify-between gap-2.5">
+                <b>{{ key(mission.id) | translate: { goal: mission.goal } }}</b>
+                @if (mission.progress >= mission.goal) {
+                  <span class="pg-tag pg-gr" data-done>{{ 'shinyEarn.done' | translate }}</span>
+                } @else {
+                  <span class="pg-tag pg-vi">{{ 'shinyEarn.plusOne' | translate }}</span>
+                }
+              </div>
+              <div class="mt-2 flex items-center gap-2.5">
+                <span
+                  class="pg-bar"
+                  [class.pg-gr]="mission.progress >= mission.goal"
+                  role="img"
+                  [attr.aria-label]="
+                    'shinyEarn.progress'
+                      | translate: { progress: mission.progress, goal: mission.goal }
+                  "
+                >
+                  <i [style.width.%]="width(mission.progress, mission.goal)"></i>
+                </span>
+                <b class="shrink-0 whitespace-nowrap text-[13px] tabular-nums">
+                  {{ mission.progress }} / {{ mission.goal }}
+                </b>
+              </div>
+            </div>
+          }
+        } @else if (store.missionsFailed()) {
+          <div class="flex flex-col items-center gap-3 p-6 text-center" role="alert" data-failed>
+            <p class="m-0 font-bold">{{ 'shinyEarn.failedLoad' | translate }}</p>
+            <button type="button" class="pg-btn pg-lt" (click)="store.loadMissions()" data-retry>
+              {{ 'shinyShop.retry' | translate }}
+            </button>
+          </div>
+        }
+      </section>
+
+      <section class="flex min-w-0 flex-col gap-3 p-[3px]">
+        <div class="flex min-h-[23px] items-center">
+          <h2 class="m-0 text-xl font-bold leading-[1.15]">
+            {{ 'shinyEarn.othersTitle' | translate }}
+          </h2>
+        </div>
+        <div class="pg-card">
+          @for (source of sources; track source.what) {
+            <div class="pg-kv" [attr.data-source]="source.what">
+              <span>{{ key(source.what) | translate }}</span>
+              <b>
+                {{ key(source.amount) | translate }}
+                <span class="block text-[13px] font-medium !text-[var(--ink2)]">
+                  {{ key(source.often) | translate }}
+                </span>
+              </b>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</app-screen>

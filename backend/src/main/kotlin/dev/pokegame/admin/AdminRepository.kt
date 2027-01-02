@@ -19,6 +19,7 @@ import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
 import dev.pokegame.shinyshop.forgetShinyUpgrades
 import dev.pokegame.shinyshop.forgetWildUpgrades
+import dev.pokegame.tokens.forgetShinyTokens
 import dev.pokegame.starter.forgetStarter
 import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.database.InstantColumnType
@@ -466,6 +467,7 @@ class AdminRepository(
             forgetShinyUpgrades(target.id)
             forgetSavedTeams(target.id)
             forgetWildUpgrades(target.id)
+            forgetShinyTokens(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

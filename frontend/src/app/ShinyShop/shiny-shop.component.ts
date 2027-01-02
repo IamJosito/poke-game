@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SHINY_GROUPS, ShinyGroup, ShinyUpgrade } from '../models/shiny-shop.model';
 import { LanguageService } from '../services/language.service';
 import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
@@ -23,7 +24,14 @@ type Open = {
   selector: 'app-shiny-shop',
   templateUrl: './shiny-shop.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ScreenComponent, TranslatePipe, AmountPipe, SparkleComponent, UpgradeDialogComponent],
+  imports: [
+    RouterLink,
+    ScreenComponent,
+    TranslatePipe,
+    AmountPipe,
+    SparkleComponent,
+    UpgradeDialogComponent,
+  ],
 })
 export class ShinyShopComponent {
   protected readonly store = inject(ShinyShopStore);

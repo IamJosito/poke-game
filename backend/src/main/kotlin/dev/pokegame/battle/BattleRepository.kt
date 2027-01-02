@@ -56,6 +56,13 @@ import dev.pokegame.reputation.resetBattleStreak
 import dev.pokegame.shop.Shop
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
+import dev.pokegame.tokens.TOKENS_PER_WEEKLY
+import dev.pokegame.tokens.TOURNAMENT_SOURCE
+import dev.pokegame.tokens.WeeklyMission
+import dev.pokegame.tokens.claimTokens
+import dev.pokegame.tokens.countMission
+import dev.pokegame.tokens.settleTokens
+import dev.pokegame.tokens.tokenWeek
 import dev.pokegame.tournament.PLAYER
 import dev.pokegame.tournament.Tournament
 import dev.pokegame.tournament.TournamentEnd
@@ -292,6 +299,9 @@ fun copiesInBattle(userId: Long): Set<Long> = Battles.select(Battles.copyIds, Ba
     .flatMapTo(mutableSetOf()) { row -> row[Battles.copyIds].split(',').mapNotNull(String::toLongOrNull) }
 
 /** Keeps the battle of each user and saves what it gave once it is over */
+/** The modes whose battles are against a trainer: those of the arcade and of a wild Pokémon are not */
+private val TRAINER_BATTLES = setOf(BattleMode.STORY, BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT)
+
 class BattleRepository(
     private val database: Database,
     private val zones: BattleZones,
@@ -748,6 +758,14 @@ class BattleRepository(
             events = events.map {
                 if (it is BattleEvent.Evolved && it in evolved) it.copy(shed = giveShed(userId, row.copyIds()[it.index], it.from)) else it
             }
+            if (result.state.outcome == Outcome.WON && mode in TRAINER_BATTLES) {
+                countMission(userId, WeeklyMission.TRAINER_WINS, clock.instant())
+            }
+            if (cup?.champion == true) {
+                val week = tokenWeek(clock.instant())
+                claimTokens(userId, TOURNAMENT_SOURCE, week, TOKENS_PER_WEEKLY, clock.instant())
+            }
+            settleTokens(userId, gyms, clock.instant())
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)
             // Losing or fleeing ends the series, which is then ranked

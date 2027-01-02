@@ -17,6 +17,9 @@ import dev.pokegame.shinyshop.chainCapture
 import dev.pokegame.shinyshop.wildBoostsOf
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.users.catchesAlwaysShiny
+import dev.pokegame.tokens.WeeklyMission
+import dev.pokegame.tokens.countMission
+import dev.pokegame.tokens.settleSpeciesTokens
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.payCapture
@@ -156,6 +159,10 @@ fun keepCatch(
     val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
     val boost = if (counts) captureBoost(raiseStoryStreak(userId)) else null
     val gained = boost?.let { capturePoints(rarityOf(pokemon.pokemonId), it) } ?: 0
+    if (counts) {
+        countMission(userId, WeeklyMission.CATCHES, now)
+        settleSpeciesTokens(userId, now)
+    }
     val reputation = if (counts) awardReputation(userId, gained) else reputationOf(userId)
     val earned = if (counts) payCapture(userId, pokemon.pokemonId, pokemon.shiny, now, ball).first else Earnings.NONE
     return KeptCatch(copy, saved.quantity, gained, reputation, item, earned, boost)

@@ -101,6 +101,9 @@ import dev.pokegame.tournament.TournamentRepository
 import dev.pokegame.tournament.tournamentRoutes
 import dev.pokegame.users.UserRepository
 import dev.pokegame.users.trainerRoutes
+import dev.pokegame.tokens.ShinyTokenRepository
+import dev.pokegame.tokens.settleTokens
+import dev.pokegame.tokens.shinyTokenRoutes
 import dev.pokegame.wallet.WalletRepository
 import dev.pokegame.wallet.walletRoutes
 import dev.pokegame.workshop.WorkshopRepository
@@ -187,7 +190,9 @@ fun Application.configureApi(
     tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
     val sessions = SessionRepository(database, noticeHub, liveSessions)
     val users = UserRepository(database)
-    val wallets = WalletRepository(database)
+    val gyms = GymLeagues.load()
+    val settle = { userId: Long -> settleTokens(userId, gyms, clock.instant()) }
+    val wallets = WalletRepository(database, settle)
     val farms = FarmRepository(database, clock, harvest, shinyCatalog)
     val mines = MineRepository(database, clock, random, shinyCatalog)
     val inventories = InventoryRepository(database, clock, shinyCatalog, farms::collectByItself)
@@ -195,7 +200,6 @@ fun Application.configureApi(
     val admins = AdminRepository(database, clock, noticeHub)
     val prices = PriceRepository(database, clock, noticeHub, shinyCatalog)
     val zones = BattleZones.load()
-    val gyms = GymLeagues.load()
     val tournament = Tournament.load()
     val battles = BattleRepository(database, zones, gyms, tournament, random, clock, shinyCatalog)
     val registration = Registration(
@@ -216,7 +220,7 @@ fun Application.configureApi(
         candyRoutes(CandyRepository(database, random), sessions)
         dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(farms, sessions)
-        daycareRoutes(DaycareRepository(database, random, daycareSlots), sessions)
+        daycareRoutes(DaycareRepository(database, random, daycareSlots, clock), sessions)
         mineRoutes(mines, sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
         reputationRoutes(
@@ -234,7 +238,8 @@ fun Application.configureApi(
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions)
-        val shinyShop = ShinyShopRepository(database, clock) { userId, upgradeId, grant ->
+        shinyTokenRoutes(ShinyTokenRepository(database, gyms, clock), sessions)
+        val shinyShop = ShinyShopRepository(database, clock, settle) { userId, upgradeId, grant ->
             farms.aroundPurchase(userId, upgradeId) { mines.aroundPurchase(userId, upgradeId, grant) }
         }
         shinyShopRoutes(shinyShop, shinyCatalog, sessions)

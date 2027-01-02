@@ -6,6 +6,7 @@ import dev.pokegame.captures.addBattleExperience
 import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.reputation.ReputationState
@@ -15,6 +16,7 @@ import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import java.time.Clock
 import java.time.Instant
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 import kotlinx.coroutines.Dispatchers
@@ -118,7 +120,11 @@ data class BattleHistory(val byMode: Map<FriendBattleMode, Tally>, val latest: L
  * What the battles between friends leave: the copies held while they fight, what the end gives and
  * the history. [clock] dates them.
  */
-class FriendBattleRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+class FriendBattleRepository(
+    private val database: Database,
+    private val clock: Clock = Clock.systemUTC(),
+    private val random: Random = Random.Default,
+) {
     /**
      * Holds the team of both for the battle of [room], and answers them as they are now. From here
      * on, and until the battle ends, they cannot be sent, released nor trained.
@@ -169,6 +175,7 @@ class FriendBattleRepository(private val database: Database, private val clock: 
             val won = userId == battle.winnerId
             val money = if (won) FriendBattleRewards.MONEY * (if (battle.doubled) 2 else 1) else 0
             val reputation = if (won) FriendBattleRewards.REPUTATION else 0
+            if (won) advanceDaycare(userId, random)
             BattleGains(
                 money,
                 reputation,

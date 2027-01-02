@@ -257,13 +257,32 @@
                 } @else if (mode === 'wild') {
                   <p class="pg-mut m-0 text-[14px]">{{ 'zones.wildHint' | translate }}</p>
                 } @else {
-                  <div class="flex h-full items-center justify-between gap-2.5" data-streak>
-                    <span class="pg-mut">{{ 'zones.streak' | translate }}</span>
-                    <span class="pg-tag pg-gold">{{
-                      'zones.streakBonus'
-                        | translate
-                          : { count: store.list()!.streak, bonus: store.list()!.streakBonus }
-                    }}</span>
+                  <div class="flex h-full items-center gap-2.5" data-streak>
+                    <span class="min-w-0 flex-1 leading-tight">
+                      <span class="pg-mut block whitespace-nowrap text-[13px]">{{
+                        'zones.streak' | translate
+                      }}</span>
+                      <b class="block tabular-nums">{{
+                        'zones.streakCount' | translate: { count: store.list()!.streak }
+                      }}</b>
+                    </span>
+                    <span class="shrink-0 text-right leading-tight tabular-nums">
+                      <b class="block">{{
+                        'zones.streakMoney' | translate: { bonus: store.list()!.streakBonus }
+                      }}</b>
+                      <b class="block">{{
+                        'zones.streakReputation' | translate: { multiplier: multiplier() }
+                      }}</b>
+                    </span>
+                    <button
+                      type="button"
+                      class="pg-icb shrink-0 max-md:!h-11 max-md:!w-11 md:!h-[34px] md:!w-[34px]"
+                      [attr.aria-label]="'zones.tiers' | translate"
+                      (click)="table.set(true)"
+                      data-tiers-button
+                    >
+                      <b class="text-[17px]" aria-hidden="true">i</b>
+                    </button>
                   </div>
                 }
               </div>
@@ -327,6 +346,15 @@
     </div>
   }
 </div>
+
+@if (table() && store.list(); as list) {
+  <app-tiers-dialog
+    [tiers]="list.reputationTiers"
+    [streak]="list.streak"
+    [max]="list.maxReputationMultiplier"
+    (closed)="table.set(false)"
+  />
+}
 
 @if (zone(); as zone) {
   @if (dialog() === 'lure') {

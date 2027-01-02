@@ -104,6 +104,24 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
 
+### Reputation multiplier
+
+The reputation earned is multiplied by a streak: ×1.5 from 0, ×2 from 3, ×2.5 from 6, ×3 from 10 and ×4 from 20. It is
+multiplied at the end and rounded up once, and what is answered is what is saved.
+
+- Trainers of the zones use the battles won in a row against them, counting the one just won. Gym leaders, the league,
+  the Torneo Random, friends and wild Pokémon that are knocked out use that streak without adding to it or ending it.
+- A battle against a friend that the rival gives up, or does not come back to, is not multiplied.
+- Captures use their own streak and the Arcade that of the game (an Arcade battle, the wins of its series). There the
+  greater of the tier and of their own multiplier applies, never one times the other, up to ×5.
+- What gives reputation answers `reputationBoost: {"multiplier": 20, "streak": 3, "tierUp": true}`, `multiplier` in
+  tenths and `tierUp` only for the win or capture that reaches a tier: in the turn that ends a battle (inside `caught`
+  for a capture), in the `gains` of a friend battle, in `POST /arcade/captures` and in
+  `PUT /captures/encounter/{id}`. It is not there when nothing was multiplied.
+- `GET /battles/zones` adds `reputationMultiplier` (that of the current streak), `reputationTiers`
+  (`[{"from": 0, "multiplier": 15}, …]`) and `maxReputationMultiplier`.
+- The reputation of the rewards in `GET /gyms` and `GET /tournament` is what a win would give now, already multiplied.
+
 ### Global items
 
 Exp. Share (`exp-share`), Lucky Egg (`lucky-egg`) and Amulet Coin (`amulet-coin`) are not held by a Pokémon: once owned

@@ -98,6 +98,7 @@ import {
   trainerText,
 } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
+import { TierPillComponent } from '../shared/Reputation/Tiers/tier-pill';
 
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
@@ -152,6 +153,7 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     TournamentResultComponent,
     TournamentVictoryComponent,
     WildResultComponent,
+    TierPillComponent,
   ],
 })
 export class BattleComponent implements CanLeave {

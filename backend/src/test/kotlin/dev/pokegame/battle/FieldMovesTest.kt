@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.battle.BattleEvent.BarrierChanged
 import dev.pokegame.battle.BattleEvent.Critical
 import dev.pokegame.battle.BattleEvent.Damage
@@ -402,8 +403,9 @@ class FieldMovesTest : DuelTest() {
 
     @Test
     fun `Happy Hour doubles the money once for a battle, also that of the coins and on top of an Amulet Coin`() {
-        fun won(times: Int, coins: Int = 0, item: String? = null, rules: BattleRules = TRAINER): Int {
-            var state = teams(listOf(plain(charizard, "happy-hour", "tackle").copy(heldItem = item)), listOf(plain(RATTATA, "splash")), rules)
+        fun won(times: Int, coins: Int = 0, coin: Boolean = false, rules: BattleRules = TRAINER): Int {
+            val fought = if (coin) rules.withGlobalItems(setOf(GlobalItem.AMULET_COIN)) else rules
+            var state = teams(listOf(plain(charizard, "happy-hour", "tackle")), listOf(plain(RATTATA, "splash")), fought)
                 .copy(coins = coins)
             repeat(times) { state = state.play("happy-hour").also { turn -> assertTrue(Message(MessageKey.HAPPY_HOUR, me) in turn.events) }.state }
             return state.withRival { it.copy(hp = 1) }.play("tackle").all<BattleEvent.Rewards>().single().money
@@ -412,7 +414,7 @@ class FieldMovesTest : DuelTest() {
         assertEquals(usual * 2, won(1))
         assertEquals(usual * 2, won(2))
         assertEquals((usual + 100) * 2, won(1, coins = 100))
-        assertEquals(usual * 4, won(1, item = "amulet-coin"))
+        assertEquals(usual * 4, won(1, coin = true))
         val wild = BattleRules(OpponentKind.WILD)
         assertEquals(0, won(1, rules = wild))
         assertEquals(200, won(1, coins = 100, rules = wild))

@@ -1,5 +1,8 @@
 package dev.pokegame.workshop
 
+import dev.pokegame.items.GlobalItem
+import dev.pokegame.items.giveObject
+import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.BallEffects
 import dev.pokegame.shop.cosmeticsOf
@@ -58,12 +61,12 @@ fun unlockedRecipesOf(userId: Long): List<String> {
         .where { UnlockedRecipes.userId eq userId }
         .map { it[UnlockedRecipes.ballId] }
         .toSet() + WorkshopCatalog.STARTING_RECIPE
-    return WorkshopCatalog.RECIPES.map { it.ball }.filter { it in unlocked }
+    return WorkshopCatalog.RECIPES.map { it.item }.filter { it in unlocked }
 }
 
 /** Unlocks every recipe for the user, without giving any item. Inside a transaction only. */
 fun unlockAllRecipes(userId: Long) {
-    val locked = WorkshopCatalog.RECIPES.map { it.ball } - WorkshopCatalog.STARTING_RECIPE
+    val locked = WorkshopCatalog.RECIPES.map { it.item } - WorkshopCatalog.STARTING_RECIPE
     UnlockedRecipes.batchInsert(locked, ignore = true, shouldReturnGeneratedValues = false) {
         this[UnlockedRecipes.userId] = userId
         this[UnlockedRecipes.ballId] = it
@@ -150,9 +153,10 @@ class WorkshopRepository(private val database: Database) {
 
     /** Spends the materials and adds the balls, or nothing. */
     suspend fun craft(userId: Long, grid: List<GridSlot?>): CraftResult = query(userId) {
-        val result = Workshop.craft(itemsOf(userId), unlockedRecipesOf(userId), grid)
+        val result = Workshop.craft(itemsOf(userId), unlockedRecipesOf(userId), grid, ownedObjectsOf(userId))
         if (result is CraftResult.Crafted) {
             result.items.forEach { (id, quantity) -> setItem(userId, id, quantity) }
+            if (GlobalItem.of(result.item) != null) giveObject(userId, result.item)
         }
         result
     }

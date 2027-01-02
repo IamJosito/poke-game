@@ -53,6 +53,8 @@ data class CopyResponse(
     @SerialName("protected") val isProtected: Boolean,
     val shiny: Boolean,
     val working: Boolean,
+    /** Working because it is at the daycare */
+    val atDaycare: Boolean,
     /** In a trade or a gift a friend has not answered */
     val reserved: Boolean,
     val level: Int,
@@ -87,6 +89,7 @@ fun PokemonCopy.toResponse() = CopyResponse(
     isProtected,
     shiny,
     working,
+    atDaycare,
     reserved,
     level,
     experience,

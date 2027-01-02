@@ -1,7 +1,7 @@
 package dev.pokegame.candy
 
 import dev.pokegame.battle.EVERSTONE
-import dev.pokegame.battle.battlingCopiesOf
+import dev.pokegame.battle.copiesInBattle
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.copiesOfUser
 import dev.pokegame.captures.copiesWithIds
@@ -63,7 +63,7 @@ class CandyRepository(private val database: Database, private val random: Random
                     CandyEvolution(copy.id, level, from, id)
                 }
             }
-        CandyState(candiesOf(userId), battlingCopiesOf(userId) + fightingCopiesOf(userId), evolutions)
+        CandyState(candiesOf(userId), copiesInBattle(userId) + fightingCopiesOf(userId), evolutions)
     }
 
     /**
@@ -75,7 +75,7 @@ class CandyRepository(private val database: Database, private val random: Random
         Users.select(Users.id).where { Users.id eq userId }.forUpdate().single()
         val copy = copiesWithIds(userId, listOf(copyId)).singleOrNull() ?: return@query UseCandyResult.NotFound
         val owned = candiesOf(userId)
-        val why = refusal(copy, quantity, owned, battlingCopiesOf(userId) + fightingCopiesOf(userId))
+        val why = refusal(copy, quantity, owned, copiesInBattle(userId) + fightingCopiesOf(userId))
         if (why != null) return@query UseCandyResult.Refused(why)
 
         val left = owned - quantity

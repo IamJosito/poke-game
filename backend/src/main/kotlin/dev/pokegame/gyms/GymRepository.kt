@@ -7,7 +7,9 @@ import dev.pokegame.battle.battleWaits
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.copiesWithIds
 import dev.pokegame.database.InstantColumnType
-import java.time.Instant
+import dev.pokegame.reputation.ReputationBoost
+import dev.pokegame.reputation.battleBoost
+import dev.pokegame.reputation.battleStreakOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
@@ -17,6 +19,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import java.time.Instant
 
 private object GymWins : Table("gym_wins") {
     val userId = long("user_id")
@@ -86,7 +89,8 @@ fun winGym(userId: Long, difficulty: GymDifficulty, gyms: Gyms, leader: GymLeade
 data class RunStanding(val run: LeagueRun, val team: List<PokemonCopy>, val battle: Boolean, val blocked: TeamProblem?)
 
 /** The leaders a user has beaten, how many [times] the Champion and the [run] they are in, if any */
-data class GymStanding(val beaten: Set<String>, val times: Int, val run: RunStanding?)
+/** [boost] is what would multiply the reputation of a win now */
+data class GymStanding(val beaten: Set<String>, val times: Int, val run: RunStanding?, val boost: ReputationBoost)
 
 /** How far each user is in the gyms and the league. */
 class GymRepository(private val database: Database, private val gyms: GymLeagues) {
@@ -99,7 +103,12 @@ class GymRepository(private val database: Database, private val gyms: GymLeagues
                 val blocked = if (battle) null else teamProblem(run.copyIds, owned)
                 RunStanding(run, owned.sortedBy { run.copyIds.indexOf(it.id) }, battle, blocked)
             }
-            GymStanding(beatenLeaders(userId, difficulty), timesChampion(userId, difficulty), run)
+            GymStanding(
+                beatenLeaders(userId, difficulty),
+                timesChampion(userId, difficulty),
+                run,
+                battleBoost(battleStreakOf(userId)),
+            )
         }
     }
 }

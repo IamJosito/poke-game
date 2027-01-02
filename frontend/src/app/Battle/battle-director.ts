@@ -2368,11 +2368,13 @@ export class BattleDirector {
       ...(caught?.heldItem ? [this.heldByCaught(caught.heldItem, battle)] : []),
     ];
     const trainer = !!battle.trainer;
+    const boost = caught ? caught.reputationBoost : answer.reputationBoost;
     const view: ResultView = {
       outcome: caught ? 'CAUGHT' : won ? 'WON' : 'LOST',
       trainer,
       experience: this.gained,
       reputation: caught?.reputationGained ?? rewards?.reputation ?? 0,
+      ...(boost ? { boost } : {}),
       money: caught?.earned.pokedollars ?? rewards?.money ?? 0,
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,

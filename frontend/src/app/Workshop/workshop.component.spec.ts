@@ -510,6 +510,23 @@ describe('WorkshopComponent', () => {
     expect(find('[data-slot]')).toBeNull();
     expect(open).toHaveBeenCalled();
   });
+
+  it('says how many crafts were free with the master workshop', async () => {
+    const { http, layPokeBall, click, answer, toasts } = await setup();
+    await layPokeBall(1);
+
+    await click('[data-craft]');
+    await answer();
+    http
+      .expectOne(CRAFT_URL)
+      .flush({ ballId: 'poke-ball', crafts: 1, units: 4, total: 4, free: 1 });
+    await answer();
+    http.expectOne(WORKSHOP_URL).flush(workshopOf());
+    await answer();
+
+    expect(toasts()).toEqual([[true, 'You crafted 4 × Poké Ball. Free crafts: 1']]);
+  });
+
   describe('the Exp. Share', () => {
     const MATERIALS = [
       { itemId: 'diamond', quantity: 6 },

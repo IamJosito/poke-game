@@ -44,3 +44,9 @@ export function isOver(board: Board): boolean {
     board.minerals.every((mineral) => isUnearthed(board, mineral))
   );
 }
+
+/** The cell the ore detector points at, while it is still closed */
+export function detectedCell(board: Board): number | null {
+  const cell = board.detected;
+  return cell != null && board.hardness[cell] > 0 ? cell : null;
+}

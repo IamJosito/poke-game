@@ -9,6 +9,15 @@ export type Reputation = {
   next: number;
 };
 
+/** From a streak of `from` on, what the reputation earned is multiplied by, in tenths */
+export type ReputationTier = { from: number; multiplier: number };
+
+/**
+ * What the server multiplied the reputation just earned by, in tenths, and the streak it comes from.
+ * `tierUp` says that this win or capture is the one that reached its tier
+ */
+export type ReputationBoost = { multiplier: number; streak: number; tierUp: boolean };
+
 /** What a capture adds to an answer of the server: the points won and the reputation after them */
 export type ReputationReward = {
   reputationGained?: number;

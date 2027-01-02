@@ -69,7 +69,7 @@ class HardGymRoutesTest {
         assertEquals(listOf(true) + List(7) { false }, open.list("tiers").map { it.string("open").toBoolean() })
         assertEquals(
             """{"id":"brock","type":"rock","region":"kanto","minLevel":50,"maxLevel":50,"requiredLevel":1,"teamSize":6,""" +
-                """"beaten":false,"firstReward":{"money":3000,"reputation":60,"item":{"id":"shed-shell","money":null}},""" +
+                """"beaten":false,"firstReward":{"money":3000,"reputation":90,"item":{"id":"shed-shell","money":null}},""" +
                 """"repeatReward":{"money":80,"reputation":0,"item":null}}""",
             open.list("tiers").first().list("leaders")[2].toString(),
         )
@@ -130,7 +130,7 @@ class HardGymRoutesTest {
         val won = answers.single { it.status == HttpStatusCode.OK }.jsonObject()
         assertEquals(3, answers.count { it.status == HttpStatusCode.Conflict })
         assertEquals(
-            """{"firstWin":true,"medal":1,"opened":2,"reward":{"money":3000,"reputation":60,""" +
+            """{"firstWin":true,"medal":1,"opened":2,"reward":{"money":3000,"reputation":90,""" +
                 """"item":{"id":"shed-shell","money":null}},"allMedals":false,"difficulty":"hard"}""",
             won["gym"].toString(),
         )
@@ -203,7 +203,7 @@ class HardGymRoutesTest {
         database.almostWon("league")
         val end = turn(ash, last).jsonObject()["league"]!!.jsonObject
 
-        assertEquals("""{"money":35000,"reputation":450,"item":{"id":"choice-specs","money":null}}""", end["reward"].toString())
+        assertEquals("""{"money":35000,"reputation":675,"item":{"id":"choice-specs","money":null}}""", end["reward"].toString())
         assertEquals(before + paid + 35_000, money(database))
         // As it is out of the battle
         assertEquals(listOf(62, 20, 55), end["hallOfFame"]!!.jsonObject.list("team").map { it.int("level") })

@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`BreedingCardComponent > tells the groups, who it breeds with and what hatches 1`] = `"<section data-breeding="" class="pg-card min-w-0 md:col-start-2"><h3 class="m-0 mb-1 text-[17px] font-bold leading-[1.15]"> Breeding </h3><dl class="m-0"><div class="pg-kv"><span>Egg groups</span><b>Monster · Dragon</b></div><div class="pg-kv"><span>Breeds with</span><b>The other sex of its group, or Ditto</b></div><div class="pg-kv"><span>Hatches</span><b>Charmander, after 4 battles</b></div><!--container--></dl><!--container--><!--container--></section><!--container-->"`;

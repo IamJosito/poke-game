@@ -72,10 +72,13 @@
       [style.padding]="
         phone() ? (lines ? '2px 9px' : '4px 9px') : lines || caught ? '3px 5px' : '10px 6px'
       "
-      [style.grid-column]="cell.key === 'money' ? 'span 2' : null"
+      [style.grid-column]="cell.key === 'money' && !chainCell() ? 'span 2' : null"
       [attr.data-cell]="cell.key"
     >
-      <span class="pg-mut whitespace-nowrap text-[13px]">{{ cell.label | translate }}</span>
+      <span class="pg-mut whitespace-nowrap text-[13px]"
+        >{{ cell.label | translate
+        }}<app-boost-tag [boost]="cell.key === 'reputation' ? result().boost : null"
+      /></span>
       <b
         class="whitespace-nowrap tabular-nums"
         [class]="
@@ -87,6 +90,25 @@
                 ? 'block text-[17px]'
                 : 'block text-[19px]'
         "
+        >{{ cell.value }}</b
+      >
+    </div>
+  }
+  @if (chainCell(); as cell) {
+    <div
+      class="pg-well pg-sel"
+      [class]="
+        phone()
+          ? 'col-span-2 flex items-center justify-between gap-1.5'
+          : 'text-center leading-tight'
+      "
+      [style.padding]="phone() ? (lines ? '2px 9px' : '4px 9px') : '3px 4px'"
+      data-cell="chain"
+    >
+      <span class="pg-mut whitespace-nowrap text-[13px]">{{ cell.label }}</span>
+      <b
+        class="whitespace-nowrap tabular-nums"
+        [class]="phone() ? 'text-[15px]' : 'block ' + (lines ? 'text-[15px]' : 'text-[17px]')"
         >{{ cell.value }}</b
       >
     </div>

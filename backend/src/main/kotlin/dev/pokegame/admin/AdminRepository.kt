@@ -1,6 +1,7 @@
 package dev.pokegame.admin
 
 import dev.pokegame.battle.dropBattle
+import dev.pokegame.captures.forgetSavedTeams
 import dev.pokegame.captures.AddedCopies
 import dev.pokegame.captures.NewCopies
 import dev.pokegame.captures.PokemonDetails
@@ -17,6 +18,7 @@ import dev.pokegame.gyms.dropLeagueRun
 import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
 import dev.pokegame.shinyshop.forgetShinyUpgrades
+import dev.pokegame.shinyshop.forgetWildUpgrades
 import dev.pokegame.starter.forgetStarter
 import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.database.InstantColumnType
@@ -448,7 +450,7 @@ class AdminRepository(
 
     /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
-     * the cosmetics bought and worn, the upgrades of the shiny shop, the unlocked recipes, the mine and the money, and
+     * the cosmetics bought and worn, the upgrades of the shiny shop and what they remember, the unlocked recipes, the mine and the money, and
      * turns "always shiny" off. The starter is asked for again. The trades and gifts waiting are cancelled, those of friends too. The Arcade ranking, the first capture bonuses already paid, the effects seen, the language and the
      * starter pack stay.
      */
@@ -462,6 +464,8 @@ class AdminRepository(
             releaseAllCopies(target.id)
             forgetStarter(target.id)
             forgetShinyUpgrades(target.id)
+            forgetSavedTeams(target.id)
+            forgetWildUpgrades(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

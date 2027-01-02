@@ -11,9 +11,10 @@ import { TranslationKey } from '../../../i18n/translations';
 import { Board, PickaxeId } from '../../../models/mine.model';
 import { PickaxeIconComponent } from '../../../shared/PickaxeIcon/pickaxe-icon';
 import { NO_MOTION } from '../../../shared/reduced-motion';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../../sound/sound.service';
-import { dig as digBoard, isUnearthed } from '../board';
+import { detectedCell, dig as digBoard, isUnearthed } from '../board';
 import { mineralArt } from '../mineral-art';
 import { RockCrackComponent } from './rock-crack';
 
@@ -46,7 +47,7 @@ const RUBBLE = [
   templateUrl: './dig-board.html',
   styleUrl: './dig-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PickaxeIconComponent, RockCrackComponent],
+  imports: [PgIconComponent, TranslatePipe, PickaxeIconComponent, RockCrackComponent],
   host: { class: 'absolute inset-0 flex items-center justify-center [container-type:size]' },
 })
 export class DigBoardComponent {
@@ -88,6 +89,20 @@ export class DigBoardComponent {
         column: (index % columns) + 1,
       };
     });
+  });
+
+  /** Where the ore detector points, over its cell */
+  protected readonly detected = computed(() => {
+    const board = this.board();
+    const cell = detectedCell(board);
+    return cell === null
+      ? null
+      : {
+          left: ((cell % board.columns) / board.columns) * 100,
+          top: (Math.floor(cell / board.columns) / board.rows) * 100,
+          width: 100 / board.columns,
+          height: 100 / board.rows,
+        };
   });
 
   protected readonly minerals = computed(() => {

@@ -17,6 +17,7 @@ import { Earnings } from '../models/wallet.model';
 import { ArcadeService } from '../services/arcade.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
+import { ReputationBoost } from '../models/reputation.model';
 import { REWARDS } from '../shared/Wallet/rewards';
 import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
@@ -38,6 +39,8 @@ type ArcadeState = {
   /** Best streak of the account in the minigame being played; null when it is not known */
   personalBest: number | null;
   newRecord: boolean;
+  /** What multiplied the reputation of the last capture of the game */
+  boost: ReputationBoost | null;
   /** How the game that just ended went, until the next one starts or the player leaves */
   summary: GameSummary | null;
 };
@@ -48,6 +51,7 @@ const newGame = {
   personalBest: null,
   newRecord: false,
   summary: null,
+  boost: null,
 };
 
 const initialState: ArcadeState = {
@@ -151,7 +155,8 @@ export const ArcadeStore = signalStore(
           store._reputation.receive(answer.reputation);
           if (store._games.current === current) {
             const { nextReward, personalBest, newRecord } = answer;
-            patchState(store, { nextReward, personalBest, newRecord });
+            const boost = answer.reputationBoost ?? null;
+            patchState(store, { nextReward, personalBest, newRecord, boost });
           }
           return answer.earned;
         } catch {

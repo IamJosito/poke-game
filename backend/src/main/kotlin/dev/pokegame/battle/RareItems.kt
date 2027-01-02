@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.pokedex.Pokedex
 import kotlinx.serialization.Serializable
 
@@ -17,11 +18,12 @@ private const val SLUDGE_PART = 8
 private const val POLICY_STAGES = 2
 private const val EGG_EXPERIENCE = 1.5
 
+/** What those that have not fought get with the Exp. Share */
+private const val UNFOUGHT_SHARE = 0.5
+
 private const val LIFE_ORB = "life-orb"
 private const val ROCKY_HELMET = "rocky-helmet"
 private const val BLACK_SLUDGE = "black-sludge"
-private const val AMULET_COIN = "amulet-coin"
-private const val LUCKY_EGG = "lucky-egg"
 internal const val FOCUS_SASH = "focus-sash"
 internal const val ASSAULT_VEST = "assault-vest"
 internal const val HEAVY_DUTY_BOOTS = "heavy-duty-boots"
@@ -98,9 +100,9 @@ internal val RARE_ITEMS: Map<String, ItemRules> = mapOf(
     ),
 )
 
-/** Those that count for what a battle gives, and are read by their id there */
+/** Those that only count out of the moves: the global ones, which nobody can be given to hold, and the Everstone */
 internal val REWARD_ITEMS: Map<String, ItemRules> =
-    listOf(LUCKY_EGG, AMULET_COIN, EVERSTONE).associateWith { ItemRules() }
+    listOf(GlobalItem.LUCKY_EGG.id, GlobalItem.AMULET_COIN.id, EVERSTONE).associateWith { ItemRules() }
 
 private fun BattleTurn.digest(side: SideId) = heal(side, maxOf(active(side).stats.hp / LEFTOVERS_PART, 1))
 
@@ -125,11 +127,35 @@ internal fun BattleTurn.dent(side: SideId, move: String) {
     hurt(side.other, maxOf(attacker.stats.hp / HELMET_PART, 1), DamageSource.ITEM)
 }
 
-/** The money of the battle, if it gives any by itself, is doubled as soon as the one with an Amulet Coin has been out, whatever comes later */
-internal fun BattleTurn.countCoin() {
-    if (!state.rules.versus && active(SideId.PLAYER).heldItem == AMULET_COIN) state = state.copy(prizeDoubled = true)
-}
+/** What [member] of [side] gets with the Lucky Egg of its side, and with the Exp. Share when it has not [fought] */
+internal fun BattleRules.experienceOf(side: SideId, fought: Boolean): ExperienceMultipliers = experience.copy(
+    luckyEgg = if (has(side, GlobalItem.LUCKY_EGG)) experience.luckyEgg * EGG_EXPERIENCE else experience.luckyEgg,
+    share = if (fought) experience.share else UNFOUGHT_SHARE,
+)
 
-/** What [holder] gets with its Lucky Egg, if it has one */
-internal fun ExperienceMultipliers.with(holder: Combatant): ExperienceMultipliers =
-    if (holder.heldItem == LUCKY_EGG) copy(luckyEgg = luckyEgg * EGG_EXPERIENCE) else this
+/**
+ * The battles saved when the Lucky Egg and the Amulet Coin were held: what each team took into it counts for the
+ * whole team, and nobody holds it any more. The one of a wild Pokémon stays on it.
+ */
+internal fun BattleState.withGlobalItems(): BattleState {
+    if (rules.globalItems != null) return this
+    val sides = if (rules.versus) SideId.entries else listOf(SideId.PLAYER)
+    val had = sides.associateWith { side -> team(side).members.mapNotNull { GlobalItem.of(it.pokemon.heldItem) }.toSet() }
+    fun Team.without() = copy(
+        members = members.map {
+            if (GlobalItem.of(it.pokemon.heldItem) == null) {
+                it
+            } else {
+                it.copy(
+                    pokemon = it.pokemon.copy(heldItem = null),
+                    heldItem = it.heldItem.takeIf { held -> GlobalItem.of(held) == null },
+                )
+            }
+        },
+    )
+    return copy(
+        player = player.without(),
+        rival = if (rules.versus) rival.without() else rival,
+        rules = rules.withGlobalItems(had.getValue(SideId.PLAYER), had[SideId.RIVAL].orEmpty()),
+    )
+}

@@ -566,6 +566,20 @@ describe('BagComponent', () => {
     );
   });
 
+  it('leaves the global items out of the ones to equip', async () => {
+    const { click, find } = await setup(
+      {},
+      true,
+      {},
+      { copies: HOLDERS, items: { ...ITEMS, 'lucky-egg': 1, 'amulet-coin': 1 } },
+    );
+    await click('[data-section="objects"]');
+
+    expect(find('[data-item="leftovers"]')).not.toBeNull();
+    expect(find('[data-item="lucky-egg"]')).toBeNull();
+    expect(find('[data-item="amulet-coin"]')).toBeNull();
+  });
+
   it('takes an item off its Pokémon', async () => {
     const { http, click, pick, find, answer, toasts } = await setup(
       {},

@@ -715,7 +715,7 @@ class BattleRepository(
                 val paid = BattleEvent.Rewards(cup.reputation, cup.money)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
             }
-            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random)
+            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random, shop)
             // The streak counts with this win, which only the story battles add to
             val streak = if (mode != BattleMode.STORY) {
                 battleStreakOf(userId)

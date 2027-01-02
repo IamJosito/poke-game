@@ -1,6 +1,6 @@
 package dev.pokegame.daycare
 
-/** The figures of the daycare, which the upgrades to come will change */
+/** The figures of the daycare, which the upgrades of the shiny token shop change: see [DaycarePerks] */
 object DaycareRules {
     /** The couples every user can leave, and the most an upgrade may take them to */
     const val BASE_SLOTS = 1
@@ -17,6 +17,9 @@ object DaycareRules {
     val SHINY_CHANCES = listOf(1, 2, 4)
 
     const val MAX_EGG_MOVES = 4
+
+    /** The species that never breeds with itself, and with which every other one shows what it lays */
+    const val DITTO = 132
 
     /** Who holds it passes on its nature */
     const val NATURE_ITEM = "everstone"

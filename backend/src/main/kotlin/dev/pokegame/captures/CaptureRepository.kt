@@ -854,22 +854,34 @@ fun addCopy(
 data class Born(val copy: PokemonCopy, val newSpecies: Boolean)
 
 /**
- * Adds what hatched from an egg of the daycare in the first free slot of the Boxes, or answers null
- * when they are full. It is no capture, so it pays nothing and counts for no ranking. Inside a
- * transaction that holds the user's row only.
+ * Adds what hatched from an egg in the first free slots of the Boxes, all of it or, when it does not
+ * fit, nothing, answering null. It is no capture, so it pays nothing and counts for no ranking. Each is
+ * new when the user had none of its species before the egg. Inside a transaction that holds the user's
+ * row only.
  */
-fun addHatchling(userId: Long, pokemon: NewPokemon): Born? {
+fun addHatchlings(userId: Long, pokemon: List<NewPokemon>): List<Born>? {
     val trainer = lock(userId)
-    val position = freePositions(userId).firstOrNull() ?: return null
-    val newSpecies = quantityOf(userId, pokemon.pokemonId) == 0
-    val copyId = PokemonCopies.insert {
-        it.fill(userId, pokemon, position)
-        it[countsForRanking] = false
-        it[originalTrainer] = trainer
-        it[fromDaycare] = true
-    }[PokemonCopies.id]
-    return Born(copiesOf(userId, listOf(copyId)).single(), newSpecies)
+    val free = freePositions(userId)
+    if (free.size < pokemon.size) return null
+    val newSpecies = pokemon.map { quantityOf(userId, it.pokemonId) == 0 }
+    val ids = pokemon.map { one ->
+        PokemonCopies.insert {
+            it.fill(userId, one, free.removeFirst())
+            it[countsForRanking] = false
+            it[originalTrainer] = trainer
+            it[fromDaycare] = true
+        }[PokemonCopies.id]
+    }
+    val copies = copiesOf(userId, ids).associateBy { it.id }
+    return ids.mapIndexed { index, id -> Born(copies.getValue(id), newSpecies[index]) }
 }
+
+/** The species the user has a copy of: those of their Pokédex. Inside a transaction only. */
+fun ownedSpeciesOf(userId: Long): Set<Int> = PokemonCopies
+    .select(PokemonCopies.pokemonId)
+    .where { PokemonCopies.userId eq userId }
+    .withDistinct()
+    .mapTo(mutableSetOf()) { it[PokemonCopies.pokemonId] }
 
 /**
  * Gives the starter the user chose: in the team if there is a place, or else in the first free slot of

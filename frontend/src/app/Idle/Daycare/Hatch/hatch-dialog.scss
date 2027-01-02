@@ -7,6 +7,15 @@
   margin: -190px 0 0 -190px;
 }
 
+// Behind the two of an egg of twins
+.hatch-rays-twins {
+  top: 80px;
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  opacity: 0.6;
+}
+
 // The egg rocks while it waits, and harder as it opens; the hatchling pops out
 :root[data-motion='all'] .hatch-egg {
   animation: rock 1.6s ease-in-out infinite;

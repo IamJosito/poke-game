@@ -78,6 +78,7 @@ type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`,
 | `GET /daycare`                                                 | The daycare: places and couples |
 | `POST /daycare/pairs` · `DELETE /daycare/pairs/{id}`           | Leave a couple or take it back  |
 | `POST /daycare/pairs/{id}/hatch`                               | Open a ready egg                |
+| `POST /daycare/mystery-egg` · `…/mystery-egg/hatch`            | Take the weekly egg, open it    |
 
 The daycare gives `slots` (the couples that fit now), `maxSlots` and `pairs`, each with its `parents`, its `stage`
 (`breeding`, `incubating` or `ready`) and `wins` of `needed`; what will hatch is not told. Every battle won, in any mode,
@@ -89,6 +90,17 @@ the daycare; it refuses with a `code`: `INVALID_PAIR`, `COPY_NOT_FOUND`, `NO_FRE
 `no-common-group`). Hatching answers the new `copy`, `newSpecies`, `natureFrom` and `abilityFrom` (the copy of the parent,
 the second one null when the ability did not pass on), `eggMoves` (`move` and `copyId`) and the `daycare`; it refuses with
 `PAIR_NOT_FOUND`, `EGG_NOT_READY` or `BOXES_FULL`, and then the egg stays ready.
+
+Four upgrades of the shiny token shop change the daycare. `daycare-slots` raises `slots` to three. `incubator` halves,
+rounding up, the `needed` battles of every egg being hatched, also one already on its way. With `twins`, one in five eggs
+left by a couple brings two: hatching then answers the second one in `twin` (the same fields as the first) and refuses
+with `NO_ROOM_FOR_TWINS`, keeping the egg, until the Boxes have room for both.
+
+With `mystery-egg` the daycare also gives `mysteryEgg`: `stage` (`available`, `incubating`, `ready`, `waiting` for the
+next Monday at 00:00 in Spain, or `complete` when no species is missing), `wins` and `needed`. `POST /daycare/mystery-egg`
+takes one, of a species the player is missing that is not told, and refuses with `NOT_OWNED`, `NO_MYSTERY_EGG` or
+`NOTHING_MISSING`. Its `/hatch` answers as the one of a couple, with `natureFrom` and `abilityFrom` null, and refuses with
+`EGG_NOT_READY` or `BOXES_FULL`.
 
 ## Money, items and rewards
 

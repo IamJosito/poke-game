@@ -4016,7 +4016,21 @@
     "from": "de {name}",
     "inBox": "Está en tu Caja Pokémon.",
     "seeInBox": "Ver en la Caja",
-    "done": "Listo"
+    "done": "Listo",
+    "mysteryEgg": "Huevo misterioso",
+    "mysteryAvailable": "Disponible",
+    "mysteryMonday": "El lunes",
+    "mysteryComplete": "Completa",
+    "mysteryOffer": "Uno a la semana, de una especie que te falta.",
+    "mysteryNext": "El siguiente llega el lunes.",
+    "mysteryWait": "El siguiente llega el lunes a las 00:00.",
+    "mysteryNone": "No te falta ninguna especie que pueda salir de un huevo.",
+    "mysteryTake": "Recoger",
+    "mysteryFailed": "No se ha podido recoger el huevo",
+    "newborns": "Nuevas crías",
+    "twinsBorn": "¡Han nacido gemelos!",
+    "twinsInBox": "Las dos están en tu Caja Pokémon.",
+    "twinsNoRoom": "Son gemelos y necesitas sitio para dos. El huevo sigue listo: haz sitio en la Caja y vuelve a abrirlo."
   },
   "breeding": {
     "title": "Crianza",

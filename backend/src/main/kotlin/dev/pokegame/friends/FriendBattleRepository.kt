@@ -10,6 +10,7 @@ import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.reputation.ReputationBoost
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.battleBoost
@@ -130,6 +131,7 @@ class FriendBattleRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
+    private val shop: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /**
      * Holds the team of both for the battle of [room], and answers them as they are now. From here
@@ -184,7 +186,7 @@ class FriendBattleRepository(
             // or two could do it over and over
             val boost = if (won && !battle.forfeit) battleBoost(battleStreakOf(userId)) else null
             val reputation = if (won) earnedReputation(FriendBattleRewards.REPUTATION, boost) else 0
-            if (won) advanceDaycare(userId, random)
+            if (won) advanceDaycare(userId, random, shop)
             BattleGains(
                 money,
                 reputation,

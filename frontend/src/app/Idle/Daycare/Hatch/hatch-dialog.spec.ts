@@ -17,6 +17,7 @@ import { storeSession } from '../../../testing/session';
 import { HatchDialogComponent } from './hatch-dialog';
 
 const HATCH_URL = `${DAYCARE_URL}/pairs/10/hatch`;
+const MYSTERY_URL = `${DAYCARE_URL}/mystery-egg/hatch`;
 
 function hatchOf(changes: Partial<Hatch> = {}, shiny = false): Hatch {
   return {
@@ -44,7 +45,7 @@ describe('HatchDialogComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup() {
+  async function setup(mystery = false) {
     storeSession();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -52,7 +53,7 @@ describe('HatchDialogComponent', () => {
     TestBed.inject(LanguageService).use('en');
     const play = vi.spyOn(TestBed.inject(SoundService), 'play').mockImplementation(() => undefined);
     const fixture = TestBed.createComponent(HatchDialogComponent);
-    fixture.componentRef.setInput('pair', pairOf('ready'));
+    fixture.componentRef.setInput('pair', mystery ? null : pairOf('ready'));
     const closed = vi.fn();
     fixture.componentInstance.closed.subscribe(closed);
     const element = fixture.nativeElement as HTMLElement;
@@ -72,7 +73,7 @@ describe('HatchDialogComponent', () => {
     };
     const open = async (answer: (url: string) => void) => {
       await click('[data-confirm]');
-      answer(HATCH_URL);
+      answer(mystery ? MYSTERY_URL : HATCH_URL);
       await settle();
       // A refusal asks for the daycare again
       http.match(DAYCARE_URL).forEach((request) => request.flush(daycareOf()));
@@ -173,5 +174,45 @@ describe('HatchDialogComponent', () => {
     await click('[data-done]');
     expect(element.querySelector('[data-born]')).not.toBeNull();
     expect(closed).toHaveBeenCalled();
+  });
+
+  it('presents what the mystery egg had, from no parent', async () => {
+    const { element, born } = await setup(true);
+
+    await born(hatchOf({ natureFrom: null, abilityFrom: null, eggMoves: [] }));
+
+    expect(element.querySelectorAll('[data-trait]')).toHaveLength(2);
+    expect(element.textContent).not.toContain('from ');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('presents twins side by side', async () => {
+    const { element, born, play } = await setup();
+    const twin = hatchOf({}, true);
+    twin.copy = { ...twin.copy, id: 11, nature: 'adamant' };
+
+    await born(hatchOf({ newSpecies: false, twin }));
+
+    expect(element.querySelector('h2')!.textContent!.trim()).toBe('New hatchlings');
+    expect(element.textContent).toContain('Twins have hatched!');
+    expect(element.querySelectorAll('[data-twin]')).toHaveLength(2);
+    expect(element.querySelectorAll('[data-shiny]')).toHaveLength(1);
+    expect(element.querySelector('[data-new]')).not.toBeNull();
+    expect(play).toHaveBeenLastCalledWith('shiny');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('keeps an egg of twins ready without room for the two', async () => {
+    const { element, http, open } = await setup();
+
+    await open((url) =>
+      http
+        .expectOne(url)
+        .flush({ code: 'NO_ROOM_FOR_TWINS' }, { status: 409, statusText: 'Conflict' }),
+    );
+
+    expect(element.querySelector('[data-problem="twins"]')!.textContent).toContain('room for two');
+    expect(element.querySelector('[data-problem] a')).not.toBeNull();
+    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 });

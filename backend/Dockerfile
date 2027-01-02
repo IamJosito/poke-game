@@ -2,7 +2,7 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 # Downloads Gradle, the plugins, the compiler and the libraries in a layer that is reused until
 # the build files change. The placeholder source is what makes Gradle fetch the compiler.
-COPY gradlew build.gradle.kts settings.gradle.kts ./
+COPY gradlew build.gradle.kts settings.gradle.kts gradle.properties ./
 COPY gradle gradle
 RUN mkdir -p src/main/kotlin \
     && echo "fun main() = Unit" > src/main/kotlin/Placeholder.kt \

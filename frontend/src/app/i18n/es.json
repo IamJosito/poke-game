@@ -3773,6 +3773,16 @@
     "withdraws": "{trainer} retira a {name}.",
     "beaten": "¡Has derrotado a {trainer}!"
   },
+  "zoneIn": {
+    "pradera": "en la Pradera",
+    "bosque": "en el Bosque",
+    "costa": "en la Costa",
+    "cueva": "en la Cueva",
+    "ruinas": "en las Ruinas",
+    "nieve": "en el Monte nevado",
+    "volcan": "en el Volcán",
+    "dragon": "en la Cima del dragón"
+  },
   "dailyGift": {
     "title": "Regalo diario",
     "found": "¡Tienes un regalo!",

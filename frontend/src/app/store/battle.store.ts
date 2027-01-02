@@ -1,3 +1,5 @@
+import { LanguageService } from '../services/language.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, PLATFORM_ID } from '@angular/core';
@@ -119,6 +121,8 @@ export const BattleStore = signalStore(
   withProps(() => ({
     _service: inject(BattleService),
     _wallet: inject(WalletStore),
+    _toasts: inject(ToastService),
+    _language: inject(LanguageService),
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
     _gyms: inject(GymStore),
@@ -280,7 +284,10 @@ export const BattleStore = signalStore(
         } catch {
           return null;
         }
-        const { berries, league, tournament } = left;
+        const { berries, league, tournament, streakProtected } = left;
+        if (streakProtected) {
+          store._toasts.success(store._language.translate('battle.streakProtected'));
+        }
         if (league) {
           store._gyms.leagueEnded(league);
         }

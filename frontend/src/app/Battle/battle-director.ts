@@ -1,3 +1,4 @@
+import { CampGrowth } from '../models/camp.model';
 import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
@@ -2313,12 +2314,19 @@ export class BattleDirector {
       this.settle(answer);
     }
     const result = this.result();
+    // Those of the Camp are only told when they go up or evolve
+    const camp = (answer.camp ?? []).filter((one) => one.level > one.fromLevel);
     for (const evolution of evolutions) {
       await this.bring(this.evolutionImages(evolution));
       this.result.set(null);
       await this.evolve(evolution, battle.player.members[evolution.index]);
     }
-    if (evolutions.length) {
+    for (const one of camp) {
+      this.result.set(null);
+      await this.tellCamp(one);
+    }
+    const evolved = evolutions.length > 0 || camp.some((one) => one.evolvedTo !== undefined);
+    if (evolved) {
       // The new stats are read before the battle shows how it ended
       await this.wait(1800);
       this.stats.set(null);
@@ -2329,7 +2337,7 @@ export class BattleDirector {
     this.shown.set(battle);
     this.menu.set('over');
     this.busy.set(false);
-    if (!evolutions.length) {
+    if (!evolutions.length && !camp.length) {
       this.message.set(this.text(`battleOver.${outcome}`));
     }
   }
@@ -2384,6 +2392,7 @@ export class BattleDirector {
         ? { rare: { ...answer.rare.progress, wins: answer.rare.progress.wins - 1 } }
         : {}),
       ...(lines.length ? { berries: lines } : {}),
+      ...(answer.streakProtected ? { streakProtected: true } : {}),
       ...(battle.mode === 'wild' && (won || caught) ? { wild: this.wildView(battle, caught) } : {}),
       ...(battle.leader ? { gym: gymView(battle, answer.gym) } : {}),
       ...(battle.league && answer.league
@@ -2592,7 +2601,30 @@ export class BattleDirector {
     return [from, to, battleSprite(event.to, { shiny, back: true })];
   }
 
-  /** The silhouettes take turns ever faster, and the new species is revealed. It cannot be stopped */
+  /** What one of the Camp got: its level and, if it evolved, the same scene as one of the team */
+  private async tellCamp(one: CampGrowth): Promise<void> {
+    const { shiny, nickname, pokemonId, evolvedTo, shed, level } = one;
+    const name = (nickname || this.species(pokemonId)).toLocaleUpperCase();
+    this.play('levelup');
+    await this.say('battle.levelUp', { name, level });
+    await this.wait(1200);
+    if (evolvedTo === undefined) {
+      return;
+    }
+    const sprites = {
+      from: battleSprite(pokemonId, { shiny }),
+      to: battleSprite(evolvedTo, { shiny }),
+    };
+    await this.bring([sprites.from, sprites.to]);
+    await this.morph({
+      ...sprites,
+      done: false,
+      fromName: name,
+      toName: this.species(evolvedTo).toLocaleUpperCase(),
+    });
+    await this.tellEvolved(name, evolvedTo, shed);
+  }
+
   private async evolve(event: EventOf<'evolution'>, final: BattleMember): Promise<void> {
     const member = this.shown()!.player.members[event.index];
     const view: EvolutionView = {
@@ -2601,6 +2633,30 @@ export class BattleDirector {
       fromName: (member.nickname || this.species(event.from)).toLocaleUpperCase(),
       toName: this.species(event.to).toLocaleUpperCase(),
     };
+    await this.morph(view, () => {
+      // In hard its new stats are those of its real level, not of the one it fights at
+      const maxHp = final.realLevel === undefined ? event.after.hp : final.maxHp;
+      this.patchMember(event.index, { pokemonId: event.to, maxHp });
+    });
+    await this.tellEvolved(view.fromName, event.to, event.shed);
+    await this.showStats({
+      kind: 'evolution',
+      title: this.text('battle.nowIs', { name: view.fromName, evolution: view.toName }),
+      subtitle: this.text('battle.statsNew'),
+      rows: statRows(event.before, event.after),
+    });
+    gsap.to(this.el('rays'), { opacity: 0, duration: 0.6 });
+  }
+
+  private async tellEvolved(name: string, to: number, shed: number | undefined): Promise<void> {
+    await this.say('battle.evolved', { name, evolution: this.species(to).toLocaleUpperCase() });
+    if (shed) {
+      await this.say('battle.shed', { name: this.species(shed).toLocaleUpperCase() });
+    }
+  }
+
+  /** The silhouettes take turns ever faster, and the new species is revealed. It cannot be stopped */
+  private async morph(view: EvolutionView, revealed: () => void = () => undefined): Promise<void> {
     this.stats.set(null);
     this.evolution.set(view);
     this.message.set('');
@@ -2645,9 +2701,7 @@ export class BattleDirector {
     this.stopMusic();
     this.feedback.flash(this.el('overlay'), '#ffffff', 1, 0.6);
     this.evolution.set({ ...view, done: true });
-    // In hard its new stats are those of its real level, not of the one it fights at
-    const maxHp = final.realLevel === undefined ? event.after.hp : final.maxHp;
-    this.patchMember(event.index, { pokemonId: event.to, maxHp });
+    revealed();
     this.render();
     const colors = ['#ff7a1a', '#ffd84a', '#ffffff'];
     await this.go(
@@ -2675,17 +2729,6 @@ export class BattleDirector {
         )
         .call(() => this.play('stamp'), [], 0.62),
     );
-    await this.say('battle.evolved', { name: view.fromName, evolution: view.toName });
-    if (event.shed) {
-      await this.say('battle.shed', { name: this.species(event.shed).toLocaleUpperCase() });
-    }
-    await this.showStats({
-      kind: 'evolution',
-      title: this.text('battle.nowIs', { name: view.fromName, evolution: view.toName }),
-      subtitle: this.text('battle.statsNew'),
-      rows: statRows(event.before, event.after),
-    });
-    gsap.to(rays, { opacity: 0, duration: 0.6 });
   }
 
   private async showStats(stats: StatsView): Promise<void> {

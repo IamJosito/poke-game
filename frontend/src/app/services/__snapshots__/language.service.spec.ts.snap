@@ -2081,6 +2081,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "battlePanel.ability: ",
   "battlePanel.altered: ",
   "battlePanel.unchanged: ",
+  "battle.streakProtected: ",
   "battle.itemOf: {name}",
   "battle.heldItem: {item}",
   "battle.abilityBanner: {ability},{name}",

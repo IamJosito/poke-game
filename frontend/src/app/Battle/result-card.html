@@ -34,6 +34,11 @@
       {{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}
     </h2>
     <p class="pg-mut m-0 text-[13px]">{{ text() }}</p>
+    @if (view.streakProtected) {
+      <p class="pg-mut m-0 text-[13px]" data-streak-protected>
+        {{ 'battle.streakProtected' | translate }}
+      </p>
+    }
   </div>
 </div>
 <div

@@ -2233,6 +2233,7 @@
     "unchanged": "Con su habilidad y sus stats de siempre."
   },
   "battle": {
+    "streakProtected": "Racha protegida: tu racha se queda como estaba.",
     "itemOf": "Objeto de {name}",
     "heldItem": "Objeto: {item}",
     "abilityBanner": "Habilidad {ability} de {name}",

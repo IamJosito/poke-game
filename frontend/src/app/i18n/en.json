@@ -2233,6 +2233,7 @@
     "unchanged": "With its usual Ability and stats."
   },
   "battle": {
+    "streakProtected": "Protected streak: your streak stays as it was.",
     "itemOf": "{name}’s item",
     "heldItem": "Item: {item}",
     "abilityBanner": "{name}’s {ability} ability",

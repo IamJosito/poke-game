@@ -1,3 +1,4 @@
+import { CampGrowth } from './camp.model';
 import type { ThrowQuality } from '../Minigames/CircleCatch/capture-rules';
 import type { ZoneDifficulty, ZoneId } from './battle-zone.model';
 import { CaughtItem, PokemonCopy, StatValues } from './capture.model';
@@ -647,6 +648,10 @@ export type TurnResponse = {
   tournament?: TournamentEnd;
   /** Only when it gave reputation, but for that of a capture */
   reputationBoost?: ReputationBoost;
+  /** What those of the Camp got, once it is over */
+  camp?: CampGrowth[];
+  /** It was lost against a trainer, and the Protected streak has kept the streak */
+  streakProtected?: boolean;
 };
 
 /** What giving up a battle leaves; `league` and `tournament`, only if it was one of theirs */
@@ -654,6 +659,8 @@ export type AbandonedBattle = {
   berries: EatenBerry[];
   league?: LeagueEnd;
   tournament?: TournamentEnd;
+  /** It was against a trainer, and the Protected streak has kept the streak */
+  streakProtected?: boolean;
 };
 
 /** The wild Pokémon caught; without `copy` it was not kept, as the Boxes were full */

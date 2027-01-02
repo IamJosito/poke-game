@@ -6,6 +6,9 @@ import dev.pokegame.captures.addBattleExperience
 import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.daycare.advanceDaycare
+import dev.pokegame.items.GlobalItem
+import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.reputationOf
@@ -13,6 +16,7 @@ import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import java.time.Clock
 import java.time.Instant
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +92,8 @@ data class EndedBattle(
     /** Whether the loser gave it up or did not come back */
     val forfeit: Boolean,
     val progress: Map<Long, List<CopyProgress>>,
+    /** The winner fought with an Amulet Coin, so they get twice the money */
+    val doubled: Boolean = false,
 )
 
 data class Tally(val wins: Int, val losses: Int)
@@ -114,7 +120,11 @@ data class BattleHistory(val byMode: Map<FriendBattleMode, Tally>, val latest: L
  * What the battles between friends leave: the copies held while they fight, what the end gives and
  * the history. [clock] dates them.
  */
-class FriendBattleRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+class FriendBattleRepository(
+    private val database: Database,
+    private val clock: Clock = Clock.systemUTC(),
+    private val random: Random = Random.Default,
+) {
     /**
      * Holds the team of both for the battle of [room], and answers them as they are now. From here
      * on, and until the battle ends, they cannot be sent, released nor trained.
@@ -131,6 +141,11 @@ class FriendBattleRepository(private val database: Database, private val clock: 
             this[FriendBattleCopies.heldUntil] = until
         }
         teams
+    }
+
+    /** The global items each of the two takes into the battle that starts now */
+    suspend fun globalItems(userId: Long, otherId: Long): Map<Long, Set<GlobalItem>> = query {
+        listOf(userId, otherId).associateWith { enabledGlobalItems(it) }
     }
 
     /** The battle goes on, so its copies are still held. */
@@ -158,8 +173,9 @@ class FriendBattleRepository(private val database: Database, private val clock: 
         release(battle.room)
         mapOf(battle.winnerId to battle.loserId, battle.loserId to battle.winnerId).mapValues { (userId, friendId) ->
             val won = userId == battle.winnerId
-            val money = if (won) FriendBattleRewards.MONEY else 0
+            val money = if (won) FriendBattleRewards.MONEY * (if (battle.doubled) 2 else 1) else 0
             val reputation = if (won) FriendBattleRewards.REPUTATION else 0
+            if (won) advanceDaycare(userId, random)
             BattleGains(
                 money,
                 reputation,

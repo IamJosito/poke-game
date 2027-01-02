@@ -90,6 +90,17 @@ describe('ResourcePickerComponent', () => {
     expect(added).toHaveBeenCalledWith([expect.objectContaining({ itemId: 'sitrus-berry' })]);
   });
 
+  it('gives a global item to an account, but never to a Pokémon to hold', async () => {
+    const held = await setup({ holding: true });
+    await held.search('egg');
+    expect(held.tiles()).not.toContain('item:lucky-egg');
+
+    TestBed.resetTestingModule();
+    const given = await setup();
+    await given.search('egg');
+    expect(given.tiles()).toContain('item:lucky-egg');
+  });
+
   it('gives one of each item to hold, but not what the account or the batch has', async () => {
     const { element, find, click, tiles, added } = await setup({
       owned: new Set(['leftovers']),

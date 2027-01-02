@@ -20,6 +20,7 @@ import dev.pokegame.captures.restoreBerry
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.spendBerry
 import dev.pokegame.captures.teamCopies
+import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.GymLeagues
@@ -40,6 +41,7 @@ import dev.pokegame.gyms.teamProblem
 import dev.pokegame.gyms.winGym
 import dev.pokegame.gyms.winLeague
 import dev.pokegame.items.ItemGain
+import dev.pokegame.items.enabledGlobalItems
 import dev.pokegame.items.gainItem
 import dev.pokegame.prices.PriceList
 import dev.pokegame.reputation.ReputationState
@@ -339,7 +341,8 @@ class BattleRepository(
             mode == BattleMode.WILD -> wildRival(team, random) { level -> meetWild(userId, now, random, level, shop = shop) }
             else -> rivalFor(mode, team, reputationOf(userId).level, streak, random)
         }
-        val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
+        val rules = rival.rules.withGlobalItems(enabledGlobalItems(userId))
+        val (state, events) = BattleEngine.start(team, rival.team, rules, random)
         val id = replace(before, userId, mode, copies.map { it.id }, state, runWins)
         StartResult.Started(battle(id, mode, 1, state, streak, runWins, userId).copy(events = events))
     }
@@ -514,7 +517,8 @@ class BattleRepository(
         rival: Rival,
         before: ResultRow?,
     ): StartResult.Started {
-        val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
+        val rules = rival.rules.withGlobalItems(enabledGlobalItems(userId))
+        val (state, events) = BattleEngine.start(team, rival.team, rules, random)
         val id = replace(before, userId, mode, copyIds, state)
         return StartResult.Started(battle(id, mode, 1, state, 0, 0).copy(events = events))
     }
@@ -689,6 +693,7 @@ class BattleRepository(
                 val paid = BattleEvent.Rewards(cup.reputation, cup.money)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }
             }
+            if (result.state.outcome == Outcome.WON || result.state.outcome == Outcome.CAUGHT) advanceDaycare(userId, random)
             val rewards = events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             if (result.state.outcome == Outcome.CAUGHT) {
                 val ranked = checkNotNull(result.state.rules.catching).ranked
@@ -837,7 +842,7 @@ class BattleRepository(
         if (mode == BattleMode.STORY) battleStreakOf(userId) else 0
 
     private fun ResultRow.state(): BattleState =
-        Json.decodeFromString<BattleState>(this[Battles.state]).withBerries()
+        Json.decodeFromString<BattleState>(this[Battles.state]).withBerries().withGlobalItems()
 
     /** One battle change at a time for each user */
     private fun lock(userId: Long) {

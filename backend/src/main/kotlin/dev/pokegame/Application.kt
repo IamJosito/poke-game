@@ -31,6 +31,9 @@ import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
 import dev.pokegame.effects.SeenEffectRepository
 import dev.pokegame.effects.effectRoutes
+import dev.pokegame.daycare.DaycareRepository
+import dev.pokegame.daycare.daycareRoutes
+import dev.pokegame.daycare.daycareSlotsOf
 import dev.pokegame.email.CodeMailer
 import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
@@ -55,6 +58,8 @@ import dev.pokegame.friends.liveOriginsOf
 import dev.pokegame.friends.liveRoutes
 import dev.pokegame.friends.offerRoutes
 import dev.pokegame.friends.tellFriendsOfPresence
+import dev.pokegame.gift.DailyGiftRepository
+import dev.pokegame.gift.dailyGiftRoutes
 import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.GymRepository
 import dev.pokegame.gyms.gymRoutes
@@ -65,6 +70,7 @@ import dev.pokegame.idle.farmRoutes
 import dev.pokegame.idle.MineRepository
 import dev.pokegame.idle.mineRoutes
 import dev.pokegame.items.HeldItemRepository
+import dev.pokegame.items.globalItemRoutes
 import dev.pokegame.items.heldItemRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
@@ -148,6 +154,7 @@ fun Application.configureApi(
     random: Random = Random.Default,
     liveOrigins: Set<String> = LOCAL_ORIGINS,
     liveTimes: LiveTimes = LiveTimes(),
+    daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
 ) {
     val database = Database.connect(dataSource)
@@ -168,7 +175,7 @@ fun Application.configureApi(
     val friendTeams = FriendTeamRepository(database)
     lateinit var liveBattles: LiveBattles
     val liveTrades = LiveTrades(friends, offers, noticeHub, this, liveTimes) { liveBattles.isFighting(it) }
-    val friendBattles = FriendBattleRepository(database, clock)
+    val friendBattles = FriendBattleRepository(database, clock, random)
     liveBattles = LiveBattles(friends, friendTeams, friendBattles, liveTrades, noticeHub, this, clock, random)
     val liveSessions = LiveSessions()
     tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
@@ -195,7 +202,9 @@ fun Application.configureApi(
         captureRoutes(CaptureRepository(database), sessions, wallets, prices)
         encounterRoutes(EncounterRepository(database, clock, random, shinyCatalog), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
+        dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
+        daycareRoutes(DaycareRepository(database, random, daycareSlots), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
         reputationRoutes(
@@ -215,6 +224,7 @@ fun Application.configureApi(
         walletRoutes(wallets, sessions)
         shinyShopRoutes(ShinyShopRepository(database, clock), shinyCatalog, sessions)
         heldItemRoutes(heldItems, sessions)
+        globalItemRoutes(heldItems, sessions)
         shopRoutes(inventories, sessions, prices, clock)
         priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)

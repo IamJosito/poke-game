@@ -38,6 +38,18 @@ class ItemGainTest {
     }
 
     @Test
+    fun `a global item won, from a leader or a wild Pokemon, is enabled, and a repeated one pays as ever`() = withApi { source ->
+        registerAndGetToken("ash")
+        transaction(Database.connect(source)) {
+            assertEquals(ItemGain("lucky-egg", null), gainItem(1, "lucky-egg", prices))
+            assertEquals(ItemGain("amulet-coin", null), gainItem(1, "amulet-coin", prices))
+            assertEquals(setOf(GlobalItem.LUCKY_EGG, GlobalItem.AMULET_COIN), enabledGlobalItems(1))
+
+            assertEquals(ItemGain("lucky-egg", 5_000), gainItem(1, "lucky-egg", prices))
+        }
+    }
+
+    @Test
     fun `the berries pile up and never pay`() = withApi { source ->
         registerAndGetToken("ash")
         transaction(Database.connect(source)) {

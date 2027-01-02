@@ -66,14 +66,30 @@ type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`,
 | `GET /idle/mine`                                               | The mine                       |
 | `POST` · `DELETE /idle/mine/expedition` · `POST …/hits`        | Dig in the mine                |
 | `PUT /idle/mine/pickaxe` · `POST /idle/mine/pickaxes/{id}/buy` | Choose or buy a pickaxe        |
+| `GET /daycare`                                                 | The daycare: places and couples |
+| `POST /daycare/pairs` · `DELETE /daycare/pairs/{id}`           | Leave a couple or take it back |
+| `POST /daycare/pairs/{id}/hatch`                               | Open a ready egg               |
+
+The daycare gives `slots` (the couples that fit now), `maxSlots` and `pairs`, each with its `parents`, its `stage`
+(`breeding`, `incubating` or `ready`) and `wins` of `needed`; what will hatch is not told. Every battle won, in any mode,
+moves every couple on. Taking a couple back loses its egg and
+what it had counted: the server does not ask, so the screen confirms first when `stage` is `incubating` or `ready`, and
+not while it is `breeding`. `POST /daycare/pairs` takes `{"copyIds": [1, 2]}` and answers
+the daycare; it refuses with a `code`: `INVALID_PAIR`, `COPY_NOT_FOUND`, `NO_FREE_SLOT`, `COPY_WORKING`, `COPY_IN_TEAM`,
+`COPY_RESERVED`, or why the two cannot breed (`baby`, `cannot-breed`, `two-ditto`, `genderless`, `same-gender`,
+`no-common-group`). Hatching answers the new `copy`, `newSpecies`, `natureFrom` and `abilityFrom` (the copy of the parent,
+the second one null when the ability did not pass on), `eggMoves` (`move` and `copyId`) and the `daycare`; it refuses with
+`PAIR_NOT_FOUND`, `EGG_NOT_READY` or `BOXES_FULL`, and then the egg stays ready.
 
 ## Money, items and rewards
 
 | Endpoint                                                       | Description                               |
 | -------------------------------------------------------------- | ----------------------------------------- |
 | `GET /wallet` · `/prices`                                      | The player's money and the shop's prices  |
+| `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
+| `GET /global-items` · `PUT /global-items/{id}`                 | The team-wide items, on or off            |
 | `POST /inventory/throws` · `/berries` · `/rescue` · `/discard` | Use or throw away an item                 |
 | `GET /shiny-shop`                                              | Every upgrade, those owned and the tokens |
 | `POST /shiny-shop/{id}/buy`                                    | Buy an upgrade with shiny tokens          |
@@ -87,6 +103,19 @@ type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`,
 `GET /shiny-shop` answers `upgrades` (`id`, `group`, `price`, `available`), `owned` and `shinyTokens`. Buying
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
+
+### Global items
+
+Exp. Share (`exp-share`), Lucky Egg (`lucky-egg`) and Amulet Coin (`amulet-coin`) are not held by a Pokémon: once owned
+they count for the whole team while they are enabled, which they are from the start.
+
+- `GET /global-items` answers `{"items":[{"id":"exp-share","owned":false,"enabled":false}, …]}` with the three of them.
+- `PUT /global-items/{id}` with `{"enabled":false}` answers the same; `404` for any other id and `409` without the item.
+- `GET /held-items` still lists Lucky Egg and Amulet Coin when owned, and `PUT /captures/copies/{id}/held-item` refuses
+  them as it does an unknown item.
+- `POST /workshop/craft` also crafts Exp. Share, once: its `ballId` is `exp-share`, and a second one is a `409`.
+- A battle keeps those enabled when it started, in `globalItems` (in the `view` of a battle between friends).
+  The experience of the whole team comes as `experience` events, the one out first.
 
 ## Friends
 

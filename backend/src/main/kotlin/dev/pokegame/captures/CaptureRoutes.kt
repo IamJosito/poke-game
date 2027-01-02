@@ -2,6 +2,7 @@ package dev.pokegame.captures
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
@@ -172,7 +173,7 @@ fun Route.captureRoutes(
             val userId = call.requireUserId(sessions) ?: return@put
             val copyId = call.requireCopyId() ?: return@put
             val itemId = call.receive<HeldItemRequest>().itemId
-            if (itemId != null && HeldItemCatalog.item(itemId) == null) {
+            if (itemId != null && (HeldItemCatalog.item(itemId) == null || GlobalItem.of(itemId) != null)) {
                 call.respond(
                     HttpStatusCode.BadRequest,
                     CodedErrorResponse("There is no such item to hold", "UNKNOWN_ITEM"),

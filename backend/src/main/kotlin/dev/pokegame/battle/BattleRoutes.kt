@@ -15,6 +15,7 @@ import dev.pokegame.gyms.LEAGUE_BATTLES
 import dev.pokegame.gyms.LeagueRivalResponse
 import dev.pokegame.gyms.gymDifficulty
 import dev.pokegame.gyms.toResponse
+import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.ItemGain
 import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
@@ -224,6 +225,8 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val gymDifficulty: String? = null,
     /** The shiny chain, only against a wild one with the upgrade that keeps it */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val chain: ChainResponse? = null,
+    /** The global items of the player, as they were when it started */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val globalItems: List<GlobalItem> = emptyList(),
 )
 
 /** The [length] captures in a row of one species, and the [percent] they add to the chance of a shiny one */
@@ -636,6 +639,7 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     },
     gymDifficulty = state.rules.gymDifficulty.id.takeIf { leader != null || leagueRival != null },
     chain = chain?.let { ChainResponse(it.pokemonId, it.length, it.percent, it.full) },
+    globalItems = state.rules.globalItems?.get(SideId.PLAYER).orEmpty().sorted(),
 )
 
 /** The Pokémon lent for the tournament, as they start each battle */

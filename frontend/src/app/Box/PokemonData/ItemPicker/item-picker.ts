@@ -12,6 +12,7 @@ import {
   heldItem,
   HeldItem,
   HeldItemFilter,
+  isGlobalItem,
   isHeldBerry,
 } from '../../../catalog/held-items';
 import { TranslationKey } from '../../../i18n/translations';
@@ -70,7 +71,7 @@ export class ItemPickerComponent {
     const owned = [...this.store.owned().values()].flatMap(({ id, quantity }): Choice[] => {
       const item = heldItem(id);
       const { problem } = this.store.plan(this.copy(), id);
-      return item
+      return item && !isGlobalItem(id)
         ? [
             {
               item,

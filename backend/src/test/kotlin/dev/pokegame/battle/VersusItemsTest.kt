@@ -12,7 +12,6 @@ import dev.pokegame.captures.NewPokemon
 import dev.pokegame.pokedex.Pokedex
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -218,13 +217,12 @@ class VersusItemsTest : DuelTest() {
 
             val trained = begin(
                 side,
-                listOf(pokemon(charizard, 30, "slash").holding("lucky-egg")),
+                listOf(pokemon(charizard, 30, "slash")),
                 listOf(plain(GEODUDE, "splash"), plain(GEODUDE, "splash")),
                 experience = true,
             ).state.with(side.other) { it.copy(hp = 1) }.play(side, "slash")
             assertTrue(trained.state.viewFor(side).player.members.single().experience > 0)
             assertEquals(0, trained.state.viewFor(side.other).rival.members.single().experience)
-            assertFalse("lucky-egg" in trained.toldTo(side.other))
         }
     }
 
@@ -348,24 +346,17 @@ class VersusItemsTest : DuelTest() {
     }
 
     @Test
-    fun `Lucky Egg and Everstone count for either side, and Amulet Coin for none`() {
+    fun `Everstone counts for either side`() {
         val almost = Pokedex.experienceToNext(CHARMANDER, 15, 0) - 1
         val growing = pokemon(CHARMANDER, 15, "scratch", experience = almost)
         for (side in SideId.entries) {
             fun win(own: NewPokemon) = begin(side, listOf(own), listOf(plain(MAGIKARP, "splash")), experience = true)
                 .state.with(side.other) { it.copy(hp = 1) }.play(side, "scratch")
             val usual = win(growing)
-            val lucky = win(growing.holding("lucky-egg"))
             val still = win(growing.holding("everstone"))
-            val coin = win(growing.holding("amulet-coin"))
 
-            val gained = usual.all<Experience>().single().amount
-            assertTrue(abs(lucky.all<Experience>().single().amount - gained * 1.5) <= 1, "$gained")
             assertEquals(listOf(side), usual.all<Evolved>().map { it.side })
             assertTrue(still.all<Evolved>().isEmpty())
-            assertFalse(coin.state.prizeDoubled)
-            assertEquals(usual.events, coin.events)
-            assertTrue(coin.all<Rewards>().isEmpty())
         }
     }
 

@@ -10,6 +10,9 @@ import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.capturePoints
 import dev.pokegame.reputation.raiseStoryStreak
 import dev.pokegame.reputation.reputationOf
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.chainCapture
+import dev.pokegame.shinyshop.wildBoostsOf
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.users.catchesAlwaysShiny
 import dev.pokegame.wallet.Earnings
@@ -93,8 +96,9 @@ data class AccountCatch(
 data class WildMeeting(val pokemon: NewPokemon, val ranked: Boolean, val heldItem: String?)
 
 /**
- * A new wild Pokémon for that user, by their reputation and with the berry they have working at [now],
- * of that [level] or of any they can meet, as they are in that [place]. Inside a transaction only.
+ * A new wild Pokémon for that user, by their reputation, with the berry they have working at [now] and
+ * the upgrades of [shop] they own, of that [level] or of any they can meet, as they are in that [place].
+ * [species] is the one the whistle calls. Inside a transaction only.
  */
 fun meetWild(
     userId: Long,
@@ -102,13 +106,16 @@ fun meetWild(
     random: Random,
     level: Int? = null,
     place: WildPlace = WildPlace(),
+    shop: ShinyCatalog,
+    species: Int? = null,
 ): WildMeeting {
     // An admin with "always shiny" on gets a shiny copy that counts for no ranking
     val forced = catchesAlwaysShiny(userId)
     val berry = activeBerryOf(userId, now)?.berry
     val limits = wildLimits(reputationOf(userId).level)
-    val wild = generateWild(limits, berry, uniqueOwnedBy(userId), forced, random, level, place)
-    return WildMeeting(wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random))
+    val boosts = shop.wildBoostsOf(userId, place.zone).copy(species = species)
+    val wild = generateWild(limits, berry, uniqueOwnedBy(userId), forced, random, level, place, boosts)
+    return WildMeeting(wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random, boosts.itemMultiplier))
 }
 
 /**
@@ -140,6 +147,7 @@ fun keepCatch(
 ): KeptCatch {
     val saved = addCopy(userId, pokemon, countsForRanking = ranked)
     val counts = saved.added || saved.full
+    if (counts) chainCapture(userId, pokemon.pokemonId)
     val item = heldItem?.takeIf { counts }?.let { gainItem(userId, it, prices) }
     val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
     val gained = if (counts) capturePoints(rarityOf(pokemon.pokemonId), raiseStoryStreak(userId)) else 0
@@ -153,10 +161,11 @@ class EncounterRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
+    private val shop: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /** A new wild Pokémon for that user, with the berry they have working. */
     suspend fun meet(userId: Long): Encounter = query {
-        val met = meetWild(userId, clock.instant(), random)
+        val met = meetWild(userId, clock.instant(), random, shop = shop)
         // What it holds is not told until it is caught
         add(userId, null, met.pokemon, met.ranked, met.heldItem)
     }

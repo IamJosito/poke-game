@@ -34,6 +34,7 @@ import dev.pokegame.battle.BattleEvent.TerrainChanged
 import dev.pokegame.battle.BattleEvent.Transformed
 import dev.pokegame.battle.BattleEvent.Unmasked
 import dev.pokegame.battle.BattleEvent.WeatherChanged
+import dev.pokegame.items.GlobalItem
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -74,6 +75,8 @@ data class VersusView(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val terrain: TerrainState? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rooms: Map<Room, Int> = emptyMap(),
+    /** The global items of the player in this battle */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val globalItems: List<GlobalItem> = emptyList(),
 )
 
 fun BattleState.viewFor(side: SideId): VersusView {
@@ -88,6 +91,7 @@ fun BattleState.viewFor(side: SideId): VersusView {
         own.weather?.seen(),
         own.terrain?.seen(),
         own.rooms,
+        own.rules.globalItems?.get(SideId.PLAYER).orEmpty().sorted(),
     )
 }
 
@@ -116,8 +120,10 @@ internal fun BattleState.mirrored(): BattleState = copy(
     player = rival.mirrored(),
     rival = player.mirrored(),
     outcome = outcome?.mirrored(),
+    rules = rules.copy(globalItems = rules.globalItems?.mapKeys { it.key.other }),
     levelledUp = rivalLevelledUp,
     rivalLevelledUp = levelledUp,
+    faced = faced.map { Matchup(it.rival, it.player) }.toSet(),
     replacing = replacing.map { it.other }.toSet(),
     futures = futures.mapKeys { it.key.other },
     faintTurns = faintTurns.mapKeys { it.key.other },

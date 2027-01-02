@@ -3,6 +3,7 @@ import { guestOnlyGuard } from './Auth/guest-only.guard';
 import { adminGuard } from './Admin/admin.guard';
 import { visitorCaptureGuard } from './Minigames/visitor-capture.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
+import { shinyShopGuard } from './ShinyShop/shiny-shop.guard';
 import { reputationGuard } from './shared/Reputation/reputation.guard';
 import { starterPageGuard, withStarter } from './Starter/starter.guard';
 
@@ -204,6 +205,13 @@ export const routes: Routes = withStarter([
     path: 'shop',
     title: 'titles.shop',
     loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),
+  },
+  {
+    path: 'shop/tokens',
+    title: 'titles.shinyShop',
+    canActivate: [shinyShopGuard],
+    loadComponent: () =>
+      import('./ShinyShop/shiny-shop.component').then((m) => m.ShinyShopComponent),
   },
   {
     path: 'workshop',

@@ -58,6 +58,8 @@ import dev.pokegame.friends.liveOriginsOf
 import dev.pokegame.friends.liveRoutes
 import dev.pokegame.friends.offerRoutes
 import dev.pokegame.friends.tellFriendsOfPresence
+import dev.pokegame.gift.DailyGiftRepository
+import dev.pokegame.gift.dailyGiftRoutes
 import dev.pokegame.gyms.GymLeagues
 import dev.pokegame.gyms.GymRepository
 import dev.pokegame.gyms.gymRoutes
@@ -68,6 +70,7 @@ import dev.pokegame.idle.farmRoutes
 import dev.pokegame.idle.MineRepository
 import dev.pokegame.idle.mineRoutes
 import dev.pokegame.items.HeldItemRepository
+import dev.pokegame.items.globalItemRoutes
 import dev.pokegame.items.heldItemRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
@@ -79,6 +82,9 @@ import dev.pokegame.reputation.ReputationRewardRepository
 import dev.pokegame.reputation.RewardTable
 import dev.pokegame.reputation.reputationRoutes
 import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.ShinyShopRepository
+import dev.pokegame.shinyshop.shinyShopRoutes
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
 import dev.pokegame.keepalive.keepAlive
@@ -135,7 +141,7 @@ fun Application.module() {
  * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
  * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches and [random]
  * picks the wild Pokémon and decides what happens in battles. [liveOrigins] are the pages that can open
- * a live trade or battle, which waits as [liveTimes] says.
+ * a live trade or battle, which waits as [liveTimes] says. [shinyCatalog] is what the shiny token shop sells.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -149,6 +155,7 @@ fun Application.configureApi(
     liveOrigins: Set<String> = LOCAL_ORIGINS,
     liveTimes: LiveTimes = LiveTimes(),
     daycareSlots: (Long) -> Int = ::daycareSlotsOf,
+    shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -182,7 +189,7 @@ fun Application.configureApi(
     val zones = BattleZones.load()
     val gyms = GymLeagues.load()
     val tournament = Tournament.load()
-    val battles = BattleRepository(database, zones, gyms, tournament, random, clock)
+    val battles = BattleRepository(database, zones, gyms, tournament, random, clock, shinyCatalog)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -193,8 +200,9 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets, prices)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
+        encounterRoutes(EncounterRepository(database, clock, random, shinyCatalog), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
+        dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         daycareRoutes(DaycareRepository(database, random, daycareSlots), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
@@ -207,14 +215,16 @@ fun Application.configureApi(
             prices,
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
-        zoneRoutes(ZoneRepository(database, zones), zones, sessions)
+        zoneRoutes(ZoneRepository(database, zones, shinyCatalog, clock), zones, sessions)
         gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
         tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions)
+        shinyShopRoutes(ShinyShopRepository(database, clock), shinyCatalog, sessions)
         heldItemRoutes(heldItems, sessions)
+        globalItemRoutes(heldItems, sessions)
         shopRoutes(inventories, sessions, prices, clock)
         priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)

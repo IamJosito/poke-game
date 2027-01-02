@@ -285,6 +285,12 @@ fun battleWaits(userId: Long, mode: BattleMode, difficulty: GymDifficulty): Bool
     .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) and (Battles.difficulty eq difficulty.id) }
     .any { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
 
+/** The copies of the user that are in a battle halfway, of any mode. Inside a transaction only. */
+fun copiesInBattle(userId: Long): Set<Long> = Battles.select(Battles.copyIds, Battles.state)
+    .where { Battles.userId eq userId }
+    .filter { Json.decodeFromString<BattleState>(it[Battles.state]).phase != Phase.ENDED }
+    .flatMapTo(mutableSetOf()) { row -> row[Battles.copyIds].split(',').mapNotNull(String::toLongOrNull) }
+
 /** Keeps the battle of each user and saves what it gave once it is over */
 class BattleRepository(
     private val database: Database,

@@ -471,43 +471,8 @@ class CaptureRepository(
      * one of them does not fit.
      */
     suspend fun setTeam(userId: Long, copyIds: List<Long>, to: BoxPosition?): TeamResult = query {
-        lock(userId)
-        val byId = copiesOf(userId).associateBy { it.id }
-        val team = copyIds.map { byId[it] ?: return@query TeamResult.NOT_FOUND }
-        val joining = team.filter { it.teamSlot == null }
-        if (joining.any { it.working }) {
-            return@query TeamResult.WORKING
-        }
-        if (joining.any { it.reserved }) {
-            return@query TeamResult.RESERVED
-        }
-        val held = team.mapNotNull { it.heldItem }
-        if (held.toSet().size != held.size) {
-            return@query TeamResult.ITEM_REPEATED
-        }
-
-        val leaving = byId.values.filter { it.teamSlot != null && it.id !in copyIds }
-        // The slots of the ones joining count as free
-        val free = freePositions(userId, leftBehind = joining.map { it.id }.toSet())
-        val targets = if (to == null) {
-            val left = joining.map { positionOf(it.boxNumber!!, it.boxSlot!!) }.take(leaving.size)
-            free.removeAll(left.toSet())
-            left + free.take(leaving.size - left.size)
-        } else {
-            val inBox = free.filter { it / BOX_SIZE + 1 == to.box }
-            val wanted = positionOf(to.box, to.slot)
-            (inBox.filter { it == wanted } + inBox.filter { it != wanted }).take(leaving.size)
-        }
-        if (targets.size < leaving.size) {
-            return@query TeamResult.NO_ROOM
-        }
-
-        // The ones joining go first, as they may free the slots of the ones leaving
-        copyIds.forEachIndexed { index, id -> joinTeam(id, index) }
-        leaving.zip(targets).forEach { (copy, position) ->
-            place(copy.id, position / BOX_SIZE + 1, position % BOX_SIZE)
-        }
-        TeamResult.CHANGED
+        lockCopies(userId)
+        changeTeam(userId, copyIds, to)
     }
 
     /**
@@ -617,24 +582,67 @@ class CaptureRepository(
     private fun at(userId: Long, box: Int, slot: Int) =
         (PokemonCopies.userId eq userId) and (PokemonCopies.boxNumber eq box) and (PokemonCopies.boxSlot eq slot)
 
-    private fun place(copyId: Long, box: Int, slot: Int) {
-        PokemonCopies.update({ PokemonCopies.id eq copyId }) {
-            it[boxNumber] = box
-            it[boxSlot] = slot
-            it[teamSlot] = null
-        }
-    }
-
-    private fun joinTeam(copyId: Long, slot: Int) {
-        PokemonCopies.update({ PokemonCopies.id eq copyId }) {
-            it[boxNumber] = null
-            it[boxSlot] = null
-            it[teamSlot] = slot
-        }
-    }
-
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {
         transaction(database) { block() }
+    }
+}
+
+/**
+ * What [CaptureRepository.setTeam] does, for whoever changes the team inside a transaction of their own, which has to
+ * hold the user ([lockCopies]).
+ */
+internal fun changeTeam(userId: Long, copyIds: List<Long>, to: BoxPosition?): TeamResult {
+    val byId = copiesOf(userId).associateBy { it.id }
+    val team = copyIds.map { byId[it] ?: return TeamResult.NOT_FOUND }
+    val joining = team.filter { it.teamSlot == null }
+    if (joining.any { it.working }) {
+        return TeamResult.WORKING
+    }
+    if (joining.any { it.reserved }) {
+        return TeamResult.RESERVED
+    }
+    val held = team.mapNotNull { it.heldItem }
+    if (held.toSet().size != held.size) {
+        return TeamResult.ITEM_REPEATED
+    }
+
+    val leaving = byId.values.filter { it.teamSlot != null && it.id !in copyIds }
+    // The slots of the ones joining count as free
+    val free = freePositions(userId, leftBehind = joining.map { it.id }.toSet())
+    val targets = if (to == null) {
+        val left = joining.map { positionOf(it.boxNumber!!, it.boxSlot!!) }.take(leaving.size)
+        free.removeAll(left.toSet())
+        left + free.take(leaving.size - left.size)
+    } else {
+        val inBox = free.filter { it / BOX_SIZE + 1 == to.box }
+        val wanted = positionOf(to.box, to.slot)
+        (inBox.filter { it == wanted } + inBox.filter { it != wanted }).take(leaving.size)
+    }
+    if (targets.size < leaving.size) {
+        return TeamResult.NO_ROOM
+    }
+
+    // The ones joining go first, as they may free the slots of the ones leaving
+    copyIds.forEachIndexed { index, id -> joinTeam(id, index) }
+    leaving.zip(targets).forEach { (copy, position) ->
+        place(copy.id, position / BOX_SIZE + 1, position % BOX_SIZE)
+    }
+    return TeamResult.CHANGED
+}
+
+private fun place(copyId: Long, box: Int, slot: Int) {
+    PokemonCopies.update({ PokemonCopies.id eq copyId }) {
+        it[boxNumber] = box
+        it[boxSlot] = slot
+        it[teamSlot] = null
+    }
+}
+
+private fun joinTeam(copyId: Long, slot: Int) {
+    PokemonCopies.update({ PokemonCopies.id eq copyId }) {
+        it[boxNumber] = null
+        it[boxSlot] = null
+        it[teamSlot] = slot
     }
 }
 
@@ -782,6 +790,11 @@ fun uniqueOwnedBy(userId: Long): Set<Int> = PokemonCopies
     .where { (PokemonCopies.userId eq userId) and (PokemonCopies.pokemonId inList UNIQUE_POKEMON) }
     .map { it[PokemonCopies.pokemonId] }
     .toSet()
+
+/** Holds the user until the transaction ends, so two changes of their Pokémon never cross. Inside a transaction only. */
+internal fun lockCopies(userId: Long) {
+    lock(userId)
+}
 
 /** Locks the user until the transaction ends and answers their name. */
 private fun lock(userId: Long): String =

@@ -32,6 +32,8 @@ import { setTeam, TeamDrop } from '../services/guest-team';
 import { TeamService } from '../services/team.service';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
+import { ShinyShopStore } from '../store/shiny-shop.store';
+import { SavedTeamsComponent } from './SavedTeams/saved-teams';
 import { PokemonStore } from '../store/pokemon.store';
 import { menuPlace } from './menu-place';
 import { menuIconUrl, shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
@@ -90,6 +92,7 @@ export const ARROW_HOVER_MS = 700;
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,
     LeavingItemsComponent,
+    SavedTeamsComponent,
     WorkBadgeComponent,
   ],
   host: {
@@ -103,6 +106,9 @@ export class BoxComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
   protected readonly authStore = inject(AuthStore);
+  protected readonly shinyShop = inject(ShinyShopStore);
+  /** The dialog of the saved teams, which the shiny token shop unlocks */
+  protected readonly savedTeamsOpen = signal(false);
   private readonly sound = inject(SoundService);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
@@ -267,6 +273,9 @@ export class BoxComponent {
 
   constructor() {
     this.captureStore.loadCopies();
+    if (!this.shinyShop.shop()) {
+      void this.shinyShop.load();
+    }
     void loadSpeciesTypes().then((loaded) => this.speciesTypes.set(loaded));
     // The options of a copy get the focus as they open, so the keyboard can reach them
     effect(() => this.firstOption()?.nativeElement.focus());
@@ -356,6 +365,12 @@ export class BoxComponent {
     void this.captureStore.releaseCopies(copies).then((recycled) => this.tellRecycled(recycled));
     this.selecting.set(false);
     this.selectedIds.set(new Set());
+  }
+
+  protected openSavedTeams(): void {
+    this.sound.play('open');
+    this.menu.set(null);
+    this.savedTeamsOpen.set(true);
   }
 
   protected hover(copy: PokemonCopy | null): void {

@@ -254,6 +254,10 @@ class MigrationTest {
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null
+                saved_teams.user_id bigint not null
+                saved_teams.slot integer not null
+                saved_teams.name character varying not null
+                saved_teams.members text not null
                 seen_effects.user_id bigint not null
                 seen_effects.effect character varying not null
                 seen_zones.user_id bigint not null

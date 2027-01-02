@@ -47,3 +47,8 @@ class FixedRandom(var value: Int = 0) : Random() {
 
     override fun nextInt(from: Int, until: Int) = from + value % (until - from)
 }
+
+/** Gives the account that upgrade of the shiny token shop, as if it had been bought. */
+fun DataSource.unlock(upgrade: String, userId: Long = 1) = execute(
+    "INSERT INTO shiny_upgrades (user_id, upgrade_id, bought_at) VALUES ($userId, '$upgrade', NOW())",
+)

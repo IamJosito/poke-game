@@ -26,6 +26,10 @@ import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
 import dev.pokegame.captures.EncounterRepository
 import dev.pokegame.captures.encounterRoutes
+import dev.pokegame.captures.LinkCableRepository
+import dev.pokegame.captures.linkCableRoutes
+import dev.pokegame.captures.SavedTeamRepository
+import dev.pokegame.captures.savedTeamRoutes
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
@@ -203,6 +207,8 @@ fun Application.configureApi(
         healthRoutes(database)
         val captures = CaptureRepository(database, shinyCatalog, random, farms::collectByItself)
         captureRoutes(captures, sessions, wallets, prices)
+        savedTeamRoutes(SavedTeamRepository(database), shinyCatalog, sessions)
+        linkCableRoutes(LinkCableRepository(database), sessions)
         encounterRoutes(EncounterRepository(database, clock, random, shinyCatalog), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
         dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)

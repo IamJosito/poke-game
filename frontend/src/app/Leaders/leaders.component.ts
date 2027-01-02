@@ -28,6 +28,7 @@ import { AllMedalsComponent } from './all-medals';
 import { HardClosedComponent } from './hard-closed';
 import { LeagueCardComponent } from './league-card';
 import { LeaderCardComponent } from './leader-card';
+import { WeeklyCardComponent } from './weekly-card';
 
 /** What the tag of a medal says, and its colour */
 const STATES = {
@@ -71,6 +72,7 @@ function labelOf({ beaten, minLevel, maxLevel }: GymLeader, open: boolean): Tran
     RouterLink,
     ScreenComponent,
     TranslatePipe,
+    WeeklyCardComponent,
   ],
 })
 export class LeadersComponent {

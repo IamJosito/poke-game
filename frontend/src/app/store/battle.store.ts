@@ -38,7 +38,8 @@ import { WalletStore } from './wallet.store';
 /**
  * `noTeam`: nobody to fight with; `zoneClosed` and `noZone`: the zone asked for is not open yet, or
  * there is none like that; `medalClosed`, `hardClosed`, `noLeader` and `badTeam`: the same of a gym leader, and the
- * Pokémon chosen cannot fight them; `noRun`: the player is not in the league or the tournament, or its team cannot go on; `noBall`: none of the ball to throw; `gone`: this battle is over for the
+ * Pokémon chosen cannot fight them; `noRun`: the player is not in the league or the tournament, or its team cannot go on; `noBall`: none of the ball to throw; `noChallenge`: there is no weekly
+ * challenge to fight, not bought or already won; `gone`: this battle is over for the
  * server; `failed`: retry
  */
 export type BattleError =
@@ -53,6 +54,7 @@ export type BattleError =
   | 'badTeam'
   | 'noRun'
   | 'noBall'
+  | 'noChallenge'
   | 'gone'
   | 'failed';
 
@@ -112,6 +114,8 @@ const CODES: Partial<Record<string, BattleError>> = {
   NO_TOURNAMENT: 'noRun',
   COPY_GONE: 'noRun',
   NO_BALL: 'noBall',
+  CHALLENGE_LOCKED: 'noChallenge',
+  CHALLENGE_WON: 'noChallenge',
 };
 
 function errorOf(failure: unknown): BattleError {
@@ -253,6 +257,15 @@ export const BattleStore = signalStore(
         patchState(store, { battle });
         return battle;
       },
+      /** The weekly challenge, with the last team chosen against a leader */
+      async startWeekly(): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() =>
+          firstValueFrom(store._service.startWeekly(store._gyms.team())),
+        );
+        patchState(store, { battle });
+        return battle;
+      },
       /** The next battle of the league, or the one of it that was left halfway */
       async startLeague(difficulty: GymDifficulty = 'normal'): Promise<Battle | null> {
         patchState(store, { battle: null });
@@ -368,7 +381,11 @@ export const BattleStore = signalStore(
             battle: answer.battle,
             ...(answer.rare ? { rare: answer.rare } : {}),
           });
-          if (answer.gym) {
+          if (answer.gym && battle.mode === 'weekly') {
+            // Neither a medal nor a win over that leader. The battle may be one of last week, so only
+            // the server knows whether the challenge of this one is won
+            void store._gyms.load();
+          } else if (answer.gym) {
             store._gyms.won(battle.leader!, answer.gym);
           }
           if (answer.league) {

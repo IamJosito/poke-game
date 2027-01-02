@@ -112,6 +112,8 @@ export const GymStore = signalStore(
     hardMedals: computed(() => gyms()?.hard.medals ?? NO_MEDALS),
     /** The hard mode can be played: with the 8 medals of normal */
     hardOpen: computed(() => !!gyms()?.hard.open),
+    /** The weekly challenge, null without its upgrade */
+    weekly: computed(() => gyms()?.weekly ?? null),
   })),
   withMethods((store) => {
     /** What the server has just said of the league, over an answer that left before */

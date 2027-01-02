@@ -58,6 +58,11 @@ the Link Cable answers 409 `CANNOT_EVOLVE` or `BUSY`.
 | `POST` · `DELETE /gyms/league`                    | Enter or leave the Elite Four             |
 | `GET` · `POST` · `DELETE /tournament`             | See, start or leave the random tournament |
 
+With the weekly challenge upgrade of the shiny token shop, `GET /gyms` also answers `weekly`: a gym leader of an
+open badge with a new team of their type, drawn once a week (Monday 00:00 in Spain) at the level of the best Pokémon of
+the account. It is fought with `POST /battles` and `{"mode": "weekly", "team": [...]}` (409 `CHALLENGE_LOCKED` or
+`CHALLENGE_WON`); winning it gives one shiny token, once a week, and what repeating that leader gives.
+
 The upgrades of the shiny shop for the wild Pokémon are applied by the server. With the lure, `GET /battles/zones`
 also answers `lures` (the type of each zone that has one) and, with the old whistle, `whistlesLeft` (it is blown once a
 day, which changes at midnight in Spain). `PUT /battles/zones/{id}/lure` takes `type`; `POST /battles` takes

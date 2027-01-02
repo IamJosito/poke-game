@@ -40,7 +40,7 @@ export type RoomId =
 /** The captures in a row of one species, and the percentage they add to the chance of a shiny one */
 export type ShinyChain = { pokemonId: number; length: number; percent: number; full: boolean };
 
-export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament';
+export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament' | 'weekly';
 /** The one against a friend is played apart, over the live connection */
 export type PlayedMode = BattleMode | 'friend';
 export type SideId = 'PLAYER' | 'RIVAL';

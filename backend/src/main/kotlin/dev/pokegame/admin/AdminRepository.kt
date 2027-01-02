@@ -12,6 +12,7 @@ import dev.pokegame.captures.quantityOf
 import dev.pokegame.captures.addCopies
 import dev.pokegame.captures.releaseAllCopies
 import dev.pokegame.captures.removeCopies
+import dev.pokegame.challenge.forgetWeeklyChallenge
 import dev.pokegame.daycare.clearDaycare
 import dev.pokegame.friends.cancelOffersOf
 import dev.pokegame.gyms.dropLeagueRun
@@ -20,6 +21,7 @@ import dev.pokegame.idle.resetMine
 import dev.pokegame.reputation.forgetStreakShields
 import dev.pokegame.shinyshop.forgetBattleUpgrades
 import dev.pokegame.shinyshop.forgetShinyUpgrades
+import dev.pokegame.tokens.forgetShinyTokens
 import dev.pokegame.shinyshop.forgetWildUpgrades
 import dev.pokegame.tokens.forgetShinyTokens
 import dev.pokegame.starter.forgetStarter
@@ -454,7 +456,7 @@ class AdminRepository(
 
     /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
-     * the cosmetics bought and worn, the upgrades of the shiny shop and what they remember, the unlocked recipes, the mine and the money, and
+     * the cosmetics bought and worn, the upgrades of the shiny shop and what they remember, its weekly challenge, the unlocked recipes, the mine and the money, and
      * turns "always shiny" off. The starter is asked for again. The trades and gifts waiting are cancelled, those of friends too. The Arcade ranking, the first capture bonuses already paid, the effects seen, the language and the
      * starter pack stay.
      */
@@ -468,11 +470,12 @@ class AdminRepository(
             releaseAllCopies(target.id)
             forgetStarter(target.id)
             forgetShinyUpgrades(target.id)
+            forgetShinyTokens(target.id)
+            forgetWeeklyChallenge(target.id)
             forgetStreakShields(target.id)
             forgetSavedTeams(target.id)
             forgetWildUpgrades(target.id)
             forgetBattleUpgrades(target.id)
-            forgetShinyTokens(target.id)
             dropSparkleThrows(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)

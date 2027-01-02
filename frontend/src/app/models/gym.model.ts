@@ -113,8 +113,26 @@ export type HallOfFame = {
 /** The medals won, every leader and what comes after them */
 export type GymLeague = { medals: number[]; tiers: GymTier[]; league: League };
 
+/** The leader of this week with a team of their own, told only with its upgrade of the shiny shop */
+export type WeeklyChallenge = {
+  leader: string;
+  type: PokemonType;
+  region: string;
+  minLevel: number;
+  maxLevel: number;
+  teamSize: number;
+  /** Its token of this week is won: the next one comes on Monday */
+  won: boolean;
+  /** What winning pays, apart from the token */
+  reward: GymReward;
+};
+
 /** `GET /api/gyms`, by difficulty. While `hard` is not `open`, neither is any of its medals */
-export type Gyms = { normal: GymLeague; hard: GymLeague & { open: boolean } };
+export type Gyms = {
+  normal: GymLeague;
+  hard: GymLeague & { open: boolean };
+  weekly?: WeeklyChallenge;
+};
 
 /** What beating a leader gave, with the turn that ends the battle */
 export type GymWin = {

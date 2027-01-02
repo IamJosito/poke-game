@@ -18,6 +18,8 @@ export class LeaderNumbersComponent {
   readonly leader = input.required<GymLeader>();
   /** In the hard league: there is no level to reach, but one nobody goes over */
   readonly hard = input(false);
+  /** No level is asked for, as in the weekly challenge */
+  readonly anyLevel = input(false);
 
   protected readonly cap = HARD_LEVEL;
 }
@@ -38,6 +40,7 @@ export class LeaderFactsComponent {
   /** Told under the name; without it the scene is a bit lower, as where the team is chosen */
   readonly medal = input<number | null>(null);
   readonly hard = input(false);
+  readonly anyLevel = input(false);
 
   protected readonly face = computed(() => findGymLeader(this.leader().id)!);
   protected readonly name = computed(() => this.face().name[this.language.language()]);

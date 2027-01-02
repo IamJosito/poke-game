@@ -32,6 +32,8 @@ import dev.pokegame.captures.restoreBerry
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.spendBerry
 import dev.pokegame.captures.teamCopies
+import dev.pokegame.challenge.WEEKLY_CHALLENGE
+import dev.pokegame.challenge.weeklyChallengeOf
 import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
@@ -134,6 +136,9 @@ enum class BattleMode(val id: String) {
 
     /** One of the four of the tournament, with Pokémon that are lent. It waits apart as well */
     TOURNAMENT("tournament"),
+
+    /** The weekly challenge: a gym leader with another team. It waits apart too */
+    WEEKLY("weekly"),
     ;
 
     companion object {
@@ -226,6 +231,12 @@ sealed interface StartResult {
 
     /** The user is in no tournament */
     data object NoTournament : StartResult
+
+    /** The user has not bought the upgrade of the weekly challenge */
+    data object ChallengeLocked : StartResult
+
+    /** The challenge of this week is already won */
+    data object ChallengeWon : StartResult
 }
 
 private fun TeamProblem.toResult(): StartResult = when (this) {
@@ -320,7 +331,8 @@ fun copiesInBattle(userId: Long): Set<Long> = Battles.select(Battles.copyIds, Ba
 
 /** Keeps the battle of each user and saves what it gave once it is over */
 /** The modes whose battles are against a trainer: those of the arcade and of a wild Pokémon are not */
-private val TRAINER_BATTLES = setOf(BattleMode.STORY, BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT)
+private val TRAINER_BATTLES =
+    setOf(BattleMode.STORY, BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT, BattleMode.WEEKLY)
 
 class BattleRepository(
     private val database: Database,
@@ -424,6 +436,25 @@ class BattleRepository(
             replaceBerries(userId, before.copyIds(), before.state())
         }
         fight(userId, BattleMode.GYM, copyIds, leaderRival(leader, random, difficulty), before)
+    }
+
+    /**
+     * Starts the weekly challenge with those copies, as [startGym] does with a leader, in the place of the one there
+     * was. Any level will do.
+     */
+    suspend fun startWeekly(userId: Long, copyIds: List<Long>): StartResult = query {
+        lock(userId)
+        val challenge = weeklyChallengeOf(userId, gyms[GymDifficulty.NORMAL], clock.instant(), random)
+            ?: return@query StartResult.ChallengeLocked
+        val refused = refusal(userId, copyIds, level = 1) { StartResult.ChallengeWon.takeIf { challenge.won } }
+        if (refused != null) {
+            return@query refused
+        }
+        val before = battleOf(userId, BattleMode.WEEKLY)
+        if (before != null && before.state().phase != Phase.ENDED) {
+            replaceBerries(userId, before.copyIds(), before.state())
+        }
+        fight(userId, BattleMode.WEEKLY, copyIds, challengeRival(challenge), before)
     }
 
     /**
@@ -575,7 +606,8 @@ class BattleRepository(
         difficulty: GymDifficulty = GymDifficulty.NORMAL,
     ): ResultRow? = Battles.selectAll()
         .where {
-            val apart = listOf(BattleMode.GYM.id, BattleMode.LEAGUE.id, BattleMode.TOURNAMENT.id)
+            val apart =
+                listOf(BattleMode.GYM.id, BattleMode.LEAGUE.id, BattleMode.TOURNAMENT.id, BattleMode.WEEKLY.id)
             (Battles.userId eq userId) and (Battles.difficulty eq difficulty.id) and
                 (if (mode.id in apart) Battles.mode eq mode.id else Battles.mode notInList apart)
         }
@@ -726,7 +758,16 @@ class BattleRepository(
             }
             val difficulty = result.state.rules.gymDifficulty
             val leader = result.state.rules.leader?.let(gyms[difficulty]::leader)
-            if (leader != null && result.state.outcome == Outcome.WON) {
+            val week = result.state.rules.weekly
+            if (leader != null && week != null && result.state.outcome == Outcome.WON) {
+                // Neither a medal nor a win over that leader: it pays as beating them again, and the token of its week
+                claimTokens(userId, WEEKLY_CHALLENGE, week, TOKENS_PER_WEEKLY, clock.instant())
+                val reward = gyms[difficulty].reward(leader, firstWin = false)
+                val paid = leaderRewards(result.state, reward)
+                events = events.map { if (it is BattleEvent.Rewards) paid else it }
+                gym = LeaderWin(GymWin(false, medal = null, opened = null, reward, allMedals = false), paid.money, null)
+            }
+            if (leader != null && week == null && result.state.outcome == Outcome.WON) {
                 val win = winGym(userId, difficulty, gyms[difficulty], leader, clock.instant())
                 val paid = leaderRewards(result.state, win.reward)
                 events = events.map { if (it is BattleEvent.Rewards) paid else it }

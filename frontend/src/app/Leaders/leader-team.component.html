@@ -2,7 +2,7 @@
   @if (rival(); as rival) {
     <p screenSubtitle class="pg-mut m-0 text-[13px] md:hidden" data-against>
       {{
-        (cap() ? 'teamPicker.againstHard' : 'teamPicker.against')
+        (weekly ? 'weekly.against' : cap() ? 'teamPicker.againstHard' : 'teamPicker.against')
           | translate: { name: name(), level: cap() ?? rival.requiredLevel }
       }}
     </p>
@@ -21,16 +21,22 @@
       </section>
     } @else if (rival(); as rival) {
       <app-team-picker
-        [minLevel]="cap() ? null : rival.requiredLevel"
+        [minLevel]="cap() || weekly ? null : rival.requiredLevel"
         [cap]="cap()"
         [last]="last()"
         [rule]="
-          (!cap() ? 'teamPicker.rule' : phone() ? 'teamPicker.capRulePhone' : 'teamPicker.capRule')
-            | translate: { name: name(), level: cap() ?? rival.requiredLevel }
+          (weekly
+            ? 'weekly.rule'
+            : !cap()
+              ? 'teamPicker.rule'
+              : phone()
+                ? 'teamPicker.capRulePhone'
+                : 'teamPicker.capRule'
+          ) | translate: { name: name(), level: cap() ?? rival.requiredLevel }
         "
         (fight)="fight($event)"
       >
-        <app-leader-facts [leader]="rival" [hard]="!!cap()" />
+        <app-leader-facts [leader]="rival" [hard]="!!cap()" [anyLevel]="weekly" />
       </app-team-picker>
     } @else if (store.failed()) {
       <app-empty-state

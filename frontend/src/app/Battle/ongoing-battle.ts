@@ -37,7 +37,7 @@ export function leagueGained(battle: Battle): number {
 }
 
 /** Those an address can ask for, besides the story */
-const MODES = ['arcade', 'wild', 'gym', 'league', 'tournament'] as const;
+const MODES = ['arcade', 'wild', 'gym', 'league', 'tournament', 'weekly'] as const;
 
 export function modeOf(asked: string | null): BattleMode {
   return MODES.find((mode) => mode === asked) ?? 'story';
@@ -48,7 +48,7 @@ export function modeOf(asked: string | null): BattleMode {
  * hard league. The Arcade and the tournament have none
  */
 export function placeOf(mode: BattleMode, asked: { get(name: string): string | null }): Asked {
-  if (mode === 'arcade' || mode === 'tournament') {
+  if (mode === 'arcade' || mode === 'tournament' || mode === 'weekly') {
     return {};
   }
   if (mode !== 'gym' && mode !== 'league') {

@@ -403,7 +403,7 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val streakProtected: Boolean = false,
 )
 
-private const val NO_MODE = "mode must be story, arcade, wild, gym, league or tournament"
+private const val NO_MODE = "mode must be story, arcade, wild, gym, league, tournament or weekly"
 
 /** The modes that can be played in a zone */
 private val ZONE_MODES = setOf(BattleMode.STORY, BattleMode.WILD)
@@ -435,6 +435,7 @@ fun Route.battleRoutes(
                 }
                 BattleMode.LEAGUE -> battles.startLeague(userId, difficulty)
                 BattleMode.TOURNAMENT -> battles.startTournament(userId)
+                BattleMode.WEEKLY -> battles.startWeekly(userId, request.team)
                 else -> battles.start(userId, mode, zone, request.species)
             }
             call.respondStart(result)
@@ -574,6 +575,10 @@ internal suspend fun ApplicationCall.respondRefused(result: StartResult) {
         StartResult.TournamentRunning ->
             respondCoded(HttpStatusCode.Conflict, "You are already in a tournament", "TOURNAMENT_RUNNING")
         StartResult.NoTournament -> respondNoTournament()
+        StartResult.ChallengeLocked ->
+            respondCoded(HttpStatusCode.Conflict, "Buy the weekly challenge first", "CHALLENGE_LOCKED")
+        StartResult.ChallengeWon ->
+            respondCoded(HttpStatusCode.Conflict, "This week's challenge is already won", "CHALLENGE_WON")
     }
 }
 

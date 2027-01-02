@@ -2495,6 +2495,7 @@
     "TORMENTED": "{name} no puede usar {move} dos veces seguidas por Tormento."
   },
   "battleErrors": {
+    "noChallenge": "No hay desafío semanal que combatir: ya lo has ganado o no lo tienes.",
     "zoneClosed": "Esta zona todavía está cerrada. Se abre al subir tu reputación.",
     "noZone": "Esta zona no existe.",
     "gone": "Este combate ya ha terminado.",
@@ -3860,6 +3861,20 @@
     "accept": "Aceptar",
     "failed": "No se ha podido abrir. Inténtalo de nuevo.",
     "taken": "Ya has abierto el de hoy"
+  },
+  "weekly": {
+    "title": "Desafío semanal",
+    "prize": "1 token shiny",
+    "prizeShort": "1 token",
+    "text": "{name} estrena equipo esta semana. Gánale para llevarte 1 token.",
+    "textShort": "{name}, con equipo nuevo.",
+    "fight": "Retar",
+    "wonTag": "Ganado esta semana",
+    "wonText": "El próximo desafío llega el lunes.",
+    "won": "Ganado",
+    "beaten": "Has ganado el desafío de esta semana.",
+    "against": "Contra {name} · desafío semanal",
+    "rule": "Vale cualquier nivel. Puedes ir con menos de 6."
   },
   "globalItems": {
     "hint": "Valen para todo el equipo sin equiparlos.",

@@ -18,8 +18,10 @@
     <span>{{ 'gyms.levelsRow' | translate }}</span>
     <b>{{ 'gyms.range' | translate: { min: leader().minLevel, max: leader().maxLevel } }}</b>
   </div>
-  <div class="pg-kv">
-    <span>{{ 'gyms.minimum' | translate }}</span>
-    <b>{{ leader().requiredLevel }}</b>
-  </div>
+  @if (!anyLevel()) {
+    <div class="pg-kv">
+      <span>{{ 'gyms.minimum' | translate }}</span>
+      <b>{{ leader().requiredLevel }}</b>
+    </div>
+  }
 }

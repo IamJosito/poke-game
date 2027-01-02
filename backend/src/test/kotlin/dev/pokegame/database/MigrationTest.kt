@@ -331,6 +331,10 @@ class MigrationTest {
                 wallets.user_id bigint not null
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null
+                weekly_challenges.user_id bigint not null
+                weekly_challenges.week character varying not null
+                weekly_challenges.leader character varying not null
+                weekly_challenges.team text not null
                 weekly_mission_progress.user_id bigint not null
                 weekly_mission_progress.mission character varying not null
                 weekly_mission_progress.week character varying not null

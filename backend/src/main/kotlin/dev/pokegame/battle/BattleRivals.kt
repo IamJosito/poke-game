@@ -6,6 +6,7 @@ import dev.pokegame.captures.WildPlace
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.captures.pick
 import dev.pokegame.captures.randomGender
+import dev.pokegame.challenge.WeeklyChallenge
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.Gyms
@@ -97,7 +98,7 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
         }
 
         BattleMode.WILD -> error("It is met, not made up")
-        BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT -> error("They have their own team")
+        BattleMode.GYM, BattleMode.LEAGUE, BattleMode.TOURNAMENT, BattleMode.WEEKLY -> error("They have their own team")
     }
 }
 
@@ -175,6 +176,18 @@ fun leaderRival(leader: GymLeader, random: Random, difficulty: GymDifficulty = G
         TrainerCategory.GYM_LEADER,
         leader = leader.id,
         gymDifficulty = difficulty,
+    ),
+)
+
+/** The leader of the weekly challenge, who plays as in their gym with the team drawn for that week */
+fun challengeRival(challenge: WeeklyChallenge): Rival = Rival(
+    challenge.team,
+    BattleRules(
+        OpponentKind.LEADER,
+        Difficulty.BOSS,
+        TrainerCategory.GYM_LEADER,
+        leader = challenge.leader.id,
+        weekly = challenge.week,
     ),
 )
 

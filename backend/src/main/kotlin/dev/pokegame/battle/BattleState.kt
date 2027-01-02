@@ -527,6 +527,8 @@ data class BattleRules(
     val moneyBonus: Int = 0,
     /** The id of the gym leader it is fought against, if any; it changes nothing by itself either */
     val leader: String? = null,
+    /** The week of the weekly challenge it is, against that [leader] with another team; null when it is not one */
+    val weekly: String? = null,
     /** Which of the five battles of the league it is, if any; nor does it */
     val league: LeagueMatch? = null,
     /** Which battle of the tournament it is, if any. The Pokémon of the player are lent, so nothing of them is saved */

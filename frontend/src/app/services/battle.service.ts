@@ -54,6 +54,14 @@ export class BattleService {
   }
 
   /**
+   * The weekly challenge with those copies. 409 `CHALLENGE_LOCKED` without its upgrade and
+   * `CHALLENGE_WON` once this week's is won; for the team, as against a leader
+   */
+  startWeekly(team: readonly number[]): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, { mode: 'weekly', team });
+  }
+
+  /**
    * The next battle of the league, with the team it was entered with, or the one there is halfway as it
    * is. 409 `NO_RUN` out of the league, and `COPY_GONE`, `COPY_WORKING`, `COPY_RESERVED` and
    * `ITEM_REPEATED` for the team

@@ -28,6 +28,7 @@ import dev.pokegame.candy.CandyRepository
 import dev.pokegame.candy.candyRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
+import dev.pokegame.challenge.WeeklyChallengeRepository
 import dev.pokegame.captures.EncounterRepository
 import dev.pokegame.captures.encounterRoutes
 import dev.pokegame.captures.LinkCableRepository
@@ -235,7 +236,8 @@ fun Application.configureApi(
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
         zoneRoutes(ZoneRepository(database, zones, shinyCatalog, clock), zones, sessions)
-        gymRoutes(GymRepository(database, gyms, shinyCatalog), battles, gyms, sessions)
+        val challenges = WeeklyChallengeRepository(database, gyms, random, clock)
+        gymRoutes(GymRepository(database, gyms, shinyCatalog), battles, challenges, gyms, sessions)
         tournamentRoutes(TournamentRepository(database, gyms, tournament, shinyCatalog), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))

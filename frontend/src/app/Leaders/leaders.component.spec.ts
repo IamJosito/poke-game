@@ -13,6 +13,7 @@ import {
   hardGymsOf,
   LEADERS_BY_MEDAL,
   runOf,
+  weeklyOf,
 } from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
@@ -93,6 +94,23 @@ describe('LeadersComponent', () => {
     expect(find('[data-hard]')!.getAttribute('aria-label')).toBe('Hard, locked');
     expect(snapshotHtml(find('[data-tier="1"]')!)).toMatchSnapshot();
     expect(snapshotHtml(find('[data-leader-card]')!)).toMatchSnapshot();
+  });
+
+  it('shows the weekly challenge over the leaders, only when there is one', async () => {
+    const { find } = await setup({ gyms: { ...gymsOf('brock'), weekly: weeklyOf() } });
+    expect(find('app-weekly-card')!.textContent).toContain('Weekly challenge');
+  });
+
+  it('has no weekly challenge without its upgrade', async () => {
+    const { find } = await setup();
+    expect(find('app-weekly-card')).toBeNull();
+  });
+
+  it('keeps the weekly challenge to the normal league', async () => {
+    const gyms = { ...hardGymsOf(), weekly: weeklyOf() };
+    const { find } = await setup({ gyms, hard: true });
+    expect(find('[data-leader-card]')).not.toBeNull();
+    expect(find('app-weekly-card')).toBeNull();
   });
 
   it('offers to repeat a leader already beaten', async () => {

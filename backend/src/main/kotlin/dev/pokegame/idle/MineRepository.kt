@@ -1,10 +1,16 @@
 package dev.pokegame.idle
 
+import java.time.Duration
+import dev.pokegame.shinyshop.hasShinyUpgrade
+import dev.pokegame.shinyshop.boughtFigure
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.prices.shopPercentOf
+import dev.pokegame.prices.percentOf
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.prices.PriceList
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
-import dev.pokegame.users.Users
+import dev.pokegame.users.lockUser
 import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addCapped
@@ -15,7 +21,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -59,6 +64,9 @@ data class MineState(
     val equipped: Int,
     val discovered: Set<String>,
     val expedition: Board?,
+    val rules: MineRules = MineRules(),
+    /** What the user pays of the price of a pickaxe, in percent */
+    val shopPercent: Int = 100,
 )
 
 /** How an expedition ended and what was added to the inventory from it. */
@@ -97,14 +105,21 @@ fun resetMine(userId: Long) {
     MineDiscoveries.deleteWhere { MineDiscoveries.userId eq userId }
 }
 
+private const val LANTERN = "miner-lantern"
+private const val DETECTOR = "ore-detector"
+private const val HELMET = "miner-helmet"
+private const val ENERGY_DRINK = "energy-drink"
+
 /**
  * The mine of each user. The user's row is locked while it changes. [clock] refills the energy and
- * [random] makes the boards and the units of each mineral.
+ * [random] makes the boards and the units of each mineral. The upgrades of the shiny token shop have
+ * their figures in [catalog].
  */
 class MineRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
+    private val catalog: ShinyCatalog = ShinyCatalog.load(),
 ) {
     private data class Row(val energy: Energy, val level: Int, val equipped: Int)
 
@@ -119,7 +134,9 @@ class MineRepository(
             else -> {
                 // A full bar starts counting the next refill from now, which is what it says
                 save(userId, row.copy(energy = row.energy.copy(amount = row.energy.amount - Mine.COST)))
-                setBoard(userId, Mine.board(Mine.PICKAXES[row.equipped], layout, random))
+                val rules = rulesOf(userId)
+                val board = Mine.board(Mine.PICKAXES[row.equipped], layout, random, rules.spareClicks)
+                setBoard(userId, if (rules.detector) board.detect(random) else board)
                 StartResult.Started(stateOf(userId, now))
             }
         }
@@ -171,7 +188,7 @@ class MineRepository(
         if (level > row.level + 1) {
             return@query BuyResult.OutOfOrder
         }
-        val price = prices.pickaxe(pickaxe)
+        val price = percentOf(prices.pickaxe(pickaxe), catalog.shopPercentOf(userId))
         if (expectedPrice != null && expectedPrice != price) {
             return@query BuyResult.PriceChanged
         }
@@ -223,6 +240,41 @@ class MineRepository(
         return ExpeditionResult(reason, collected.sortedBy { Mine.MATERIALS.indexOf(it.itemId) })
     }
 
+    /**
+     * Around a purchase of the shiny token shop: the energy already counted stays as it is, so the lantern and the
+     * drink only change what refills from now, and the detector also points in the open expedition. Inside a
+     * transaction that holds the user's row.
+     */
+    fun aroundPurchase(userId: Long, upgradeId: String, grant: () -> Unit) {
+        when (upgradeId) {
+            LANTERN, ENERGY_DRINK -> {
+                val now = clock.instant().truncatedTo(ChronoUnit.MILLIS)
+                val before = rulesOf(userId)
+                val row = rowOf(userId, now)
+                grant()
+                val after = rulesOf(userId)
+                // What the next refill had waited stays as the same part of the new wait
+                val waited = Duration.between(row.energy.since, now)
+                    .multipliedBy(after.regenPeriod.seconds)
+                    .dividedBy(before.regenPeriod.seconds)
+                save(userId, row.copy(energy = row.energy.copy(since = now.minus(waited))))
+            }
+            DETECTOR -> {
+                grant()
+                boardOf(userId)?.let { setBoard(userId, it.detect(random)) }
+            }
+            else -> grant()
+        }
+    }
+
+    private fun rulesOf(userId: Long) = MineRules(
+        catalog.boughtFigure(userId, LANTERN, "maxEnergy") ?: Mine.MAX_ENERGY,
+        catalog.boughtFigure(userId, ENERGY_DRINK, "rechargeMinutes")?.let { Duration.ofMinutes(it.toLong()) }
+            ?: Mine.REGEN_PERIOD,
+        catalog.boughtFigure(userId, HELMET, "hits") ?: Mine.SPARE_CLICKS,
+        hasShinyUpgrade(userId, DETECTOR),
+    )
+
     private fun rowOf(userId: Long, now: Instant): Row {
         Mines.insertIgnore {
             it[Mines.userId] = userId
@@ -234,7 +286,7 @@ class MineRepository(
         val row = Mines.select(Mines.energy, Mines.energyAt, Mines.pickaxeLevel, Mines.equipped)
             .where { Mines.userId eq userId }
             .single()
-        val energy = Mine.recharge(Energy(row[Mines.energy], row[Mines.energyAt]), now)
+        val energy = Mine.recharge(Energy(row[Mines.energy], row[Mines.energyAt]), now, rulesOf(userId))
         return Row(energy, row[Mines.pickaxeLevel], row[Mines.equipped])
     }
 
@@ -266,23 +318,24 @@ class MineRepository(
             .select(MineDiscoveries.itemId)
             .where { MineDiscoveries.userId eq userId }
             .mapTo(mutableSetOf()) { it[MineDiscoveries.itemId] }
+        val rules = rulesOf(userId)
+        // Once the cell it points at is open there is nothing left to tell
+        val board = boardOf(userId)?.let { it.copy(detected = it.detected?.takeIf { cell -> it.hardness[cell] > 0 }) }
         return MineState(
             row.energy.amount,
-            Mine.secondsToNext(row.energy, now),
+            Mine.secondsToNext(row.energy, now, rules),
             row.level,
             row.equipped,
             discovered,
-            boardOf(userId),
+            board,
+            rules,
+            catalog.shopPercentOf(userId),
         )
     }
 
     private suspend fun <T> query(userId: Long, block: (Instant) -> T): T = withContext(Dispatchers.IO) {
         transaction(database) {
-            // As the farm does: FOR UPDATE would deadlock with the shop, which locks the wallet first
-            Users.select(Users.id)
-                .where { Users.id eq userId }
-                .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate())
-                .toList()
+            lockUser(userId)
             block(clock.instant().truncatedTo(ChronoUnit.MILLIS))
         }
     }

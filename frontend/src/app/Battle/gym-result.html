@@ -51,9 +51,10 @@
       [attr.data-money]="cell.key === 'money' ? '' : null"
       [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
     >
-      <span class="pg-mut whitespace-nowrap text-[13px]">{{
-        cell.label | translate: { number: cell.number ?? 0 }
-      }}</span>
+      <span class="pg-mut whitespace-nowrap text-[13px]"
+        >{{ cell.label | translate: { number: cell.number ?? 0 }
+        }}<app-boost-tag [boost]="cell.key === 'reputation' ? result().boost : null"
+      /></span>
       <!-- The name of an item is long: it takes two lines rather than be cut -->
       <b
         class="tabular-nums"

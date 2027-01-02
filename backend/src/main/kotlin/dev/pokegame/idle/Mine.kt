@@ -1,5 +1,6 @@
 package dev.pokegame.idle
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import java.time.Duration
 import java.time.Instant
@@ -24,6 +25,8 @@ data class Board(
     val minerals: List<Mineral>,
     val clicks: Int,
     val maxClicks: Int,
+    /** The cell the ore detector points at: it has a mineral under it; without the detector, none */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val detected: Int? = null,
 ) {
     val collapsed get() = clicks >= maxClicks
 
@@ -43,6 +46,10 @@ data class Board(
             .map { (column, row) -> row * columns + column }
     }
 
+    /** The board with the detector pointing at one of the cells that still hide a mineral. */
+    fun detect(random: Random): Board =
+        copy(detected = minerals.flatMap(::cellsOf).filter { hardness[it] > 0 }.randomOrNull(random))
+
     /** One hit on [cell], which takes a layer from its cross. */
     fun dig(cell: Int): Board {
         val next = hardness.toMutableList()
@@ -53,6 +60,14 @@ data class Board(
 
 /** How the energy of a mine is at a time: it refills [Mine.REGEN] at a time since [since]. */
 data class Energy(val amount: Int, val since: Instant)
+
+/** What the upgrades of the shiny token shop change of the mine of a user; by default, nothing. */
+data class MineRules(
+    val maxEnergy: Int = Mine.MAX_ENERGY,
+    val regenPeriod: Duration = Mine.REGEN_PERIOD,
+    val spareClicks: Int = Mine.SPARE_CLICKS,
+    val detector: Boolean = false,
+)
 
 /** The shape of the board: wide for big screens, narrow for phones. */
 enum class BoardLayout(val columns: Int, val rows: Int) {
@@ -109,19 +124,19 @@ object Mine {
     }
 
     /** The energy at [now]: whole periods since [energy] add up, never past the maximum. */
-    fun recharge(energy: Energy, now: Instant): Energy {
-        val periods = Duration.between(energy.since, now).toMillis() / REGEN_PERIOD.toMillis()
-        val amount = (energy.amount + periods.coerceAtMost(MAX_ENERGY.toLong()).toInt() * REGEN)
-        return if (amount >= MAX_ENERGY) {
-            Energy(MAX_ENERGY, now)
+    fun recharge(energy: Energy, now: Instant, rules: MineRules = MineRules()): Energy {
+        val periods = Duration.between(energy.since, now).toMillis() / rules.regenPeriod.toMillis()
+        val amount = (energy.amount + periods.coerceAtMost(rules.maxEnergy.toLong()).toInt() * REGEN)
+        return if (amount >= rules.maxEnergy) {
+            Energy(rules.maxEnergy, now)
         } else {
-            Energy(amount, energy.since.plus(REGEN_PERIOD.multipliedBy(periods)))
+            Energy(amount, energy.since.plus(rules.regenPeriod.multipliedBy(periods)))
         }
     }
 
     /** Seconds until the next refill of a recharged [energy], rounded up; 0 when it is full. */
-    fun secondsToNext(energy: Energy, now: Instant): Int =
-        if (energy.amount >= MAX_ENERGY) 0 else Farm.secondsLeft(energy.since.plus(REGEN_PERIOD), now)
+    fun secondsToNext(energy: Energy, now: Instant, rules: MineRules = MineRules()): Int =
+        if (energy.amount >= rules.maxEnergy) 0 else Farm.secondsLeft(energy.since.plus(rules.regenPeriod), now)
 
     fun units(random: Random): Int = weighted(UNIT_WEIGHTS, random)
 
@@ -134,7 +149,7 @@ object Mine {
     }
 
     /** A new board with from 1 to 5 minerals drawn with the odds of [pickaxe]. */
-    fun board(pickaxe: Pickaxe, layout: BoardLayout, random: Random): Board {
+    fun board(pickaxe: Pickaxe, layout: BoardLayout, random: Random, spareClicks: Int = SPARE_CLICKS): Board {
         val odds = MATERIALS.zip(pickaxe.odds).toMap()
         val items = List(MINERALS_PER_EXPEDITION.random(random)) { weighted(odds, random) }
         // A try that leaves one without room is rare, and the next one places them elsewhere
@@ -147,7 +162,7 @@ object Mine {
             0,
             0,
         )
-        return board.copy(maxClicks = fewestClicks(board, random) + SPARE_CLICKS)
+        return board.copy(maxClicks = fewestClicks(board, random) + spareClicks)
     }
 
     /** The minerals somewhere without overlapping, or null when this try left one without room. */

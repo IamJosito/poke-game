@@ -7,8 +7,14 @@ import dev.pokegame.captures.giveShed
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.daycare.advanceDaycare
+import dev.pokegame.items.GlobalItem
+import dev.pokegame.items.enabledGlobalItems
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.battleBoost
+import dev.pokegame.reputation.battleStreakOf
+import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
@@ -90,6 +96,8 @@ data class EndedBattle(
     /** Whether the loser gave it up or did not come back */
     val forfeit: Boolean,
     val progress: Map<Long, List<CopyProgress>>,
+    /** The winner fought with an Amulet Coin, so they get twice the money */
+    val doubled: Boolean = false,
 )
 
 data class Tally(val wins: Int, val losses: Int)
@@ -102,6 +110,8 @@ data class BattleGains(
     val standing: ReputationState,
     val copies: List<CopyGrowth>,
     val against: Tally,
+    /** Only of who won a battle that was fought to the end */
+    val boost: ReputationBoost?,
 )
 
 /** A battle that was fought. [forfeit] says that the loser did not go on to the end. */
@@ -139,6 +149,11 @@ class FriendBattleRepository(
         teams
     }
 
+    /** The global items each of the two takes into the battle that starts now */
+    suspend fun globalItems(userId: Long, otherId: Long): Map<Long, Set<GlobalItem>> = query {
+        listOf(userId, otherId).associateWith { enabledGlobalItems(it) }
+    }
+
     /** The battle goes on, so its copies are still held. */
     suspend fun keepHolding(room: String): Unit = query {
         FriendBattleCopies.update({ FriendBattleCopies.room eq room }) { it[heldUntil] = holdEnd() }
@@ -164,8 +179,11 @@ class FriendBattleRepository(
         release(battle.room)
         mapOf(battle.winnerId to battle.loserId, battle.loserId to battle.winnerId).mapValues { (userId, friendId) ->
             val won = userId == battle.winnerId
-            val money = if (won) FriendBattleRewards.MONEY else 0
-            val reputation = if (won) FriendBattleRewards.REPUTATION else 0
+            val money = if (won) FriendBattleRewards.MONEY * (if (battle.doubled) 2 else 1) else 0
+            // With the streak against trainers, which it neither adds to nor ends; one given up is not multiplied,
+            // or two could do it over and over
+            val boost = if (won && !battle.forfeit) battleBoost(battleStreakOf(userId)) else null
+            val reputation = if (won) earnedReputation(FriendBattleRewards.REPUTATION, boost) else 0
             if (won) advanceDaycare(userId, random)
             BattleGains(
                 money,
@@ -178,6 +196,7 @@ class FriendBattleRepository(
                     }
                 },
                 historyOf(userId, friendId).total,
+                boost,
             )
         }
     }

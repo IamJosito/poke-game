@@ -1,5 +1,6 @@
 package dev.pokegame.shinyshop
 
+import dev.pokegame.users.lockUser
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.Money
@@ -41,6 +42,12 @@ fun shinyUpgradesOf(userId: Long): Set<String> = ShinyUpgrades
     .map { it[ShinyUpgrades.upgradeId] }
     .toSet()
 
+/**
+ * The [figure] of that upgrade when the user has bought it, and null when not. Inside a transaction only.
+ */
+fun ShinyCatalog.boughtFigure(userId: Long, upgradeId: String, figure: String): Int? =
+    if (hasShinyUpgrade(userId, upgradeId)) get(upgradeId).effect.getValue(figure).toInt() else null
+
 /** Takes every upgrade away, for the reset of an account. Inside a transaction only. */
 fun forgetShinyUpgrades(userId: Long) {
     ShinyUpgrades.deleteWhere { ShinyUpgrades.userId eq userId }
@@ -57,10 +64,15 @@ sealed interface BuyOutcome {
     data object NotEnoughTokens : BuyOutcome
 }
 
+/**
+ * [onPurchase] runs around each purchase, in its transaction, for what has to be worked out with the rules of before:
+ * it calls [grant] once.
+ */
 class ShinyShopRepository(
     private val database: Database,
     private val clock: Clock,
     private val settle: (Long) -> Unit = {},
+    private val onPurchase: (userId: Long, upgradeId: String, grant: () -> Unit) -> Unit = { _, _, grant -> grant() },
 ) {
     /** What the user has bought and their balance. */
     suspend fun account(userId: Long): Pair<Set<String>, Money> = query {
@@ -74,16 +86,20 @@ class ShinyShopRepository(
      */
     suspend fun buy(userId: Long, upgrade: ShinyUpgrade): BuyOutcome = query {
         if (!upgrade.available) return@query BuyOutcome.NotAvailable
+        // The user before the wallet, as the farm and the mine lock them
+        lockUser(userId)
         val money = lockWallet(userId)
         when {
             hasShinyUpgrade(userId, upgrade.id) -> BuyOutcome.AlreadyOwned
             money.shinyTokens < upgrade.price -> BuyOutcome.NotEnoughTokens
             else -> {
-                changeWallet(userId, Currency.SHINY_TOKENS, upgrade.price.toLong(), give = false)
-                ShinyUpgrades.insert {
-                    it[ShinyUpgrades.userId] = userId
-                    it[upgradeId] = upgrade.id
-                    it[boughtAt] = clock.instant()
+                onPurchase(userId, upgrade.id) {
+                    changeWallet(userId, Currency.SHINY_TOKENS, upgrade.price.toLong(), give = false)
+                    ShinyUpgrades.insert {
+                        it[ShinyUpgrades.userId] = userId
+                        it[upgradeId] = upgrade.id
+                        it[boughtAt] = clock.instant()
+                    }
                 }
                 BuyOutcome.Bought(shinyUpgradesOf(userId), walletOf(userId))
             }

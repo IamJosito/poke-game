@@ -165,9 +165,10 @@ class WildBattleRoutesTest {
         val caught = answer["caught"] as JsonObject
         val copy = caught["copy"] as JsonObject
         assertEquals(1, caught.int("quantity"))
-        // 10 of a common one, by 1.1 as the first of the streak
-        assertEquals(11, caught.int("reputationGained"))
-        assertEquals(11, (answer["reputation"] as JsonObject).int("points"))
+        // 10 of a common one, by 1.5 as the first of the streak
+        assertEquals(15, caught.int("reputationGained"))
+        assertEquals("""{"multiplier":15,"streak":1,"tierUp":false}""", caught["reputationBoost"].toString())
+        assertEquals(15, (answer["reputation"] as JsonObject).int("points"))
         assertEquals("""{"id":"leftovers","money":null}""", caught["heldItem"].toString())
         assertEquals(
             """{"pokedollars":800,"shinyTokens":1,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0,"effectBonus":0}""",
@@ -191,7 +192,7 @@ class WildBattleRoutesTest {
         withApi { database ->
             val (ash, first) = ready(database, balls = 9, ball = "master-ball")
             // Neither the Amulet Coin, nor the coins and the Happy Hour of its moves, nor the streak count
-            database.run("UPDATE pokemon_copies SET held_item = 'amulet-coin'")
+            database.run("INSERT INTO held_items (user_id, item_id) SELECT id, 'amulet-coin' FROM users")
             database.run("INSERT INTO reputation (user_id, battle_streak) SELECT id, 9 FROM users ON CONFLICT (user_id) DO UPDATE SET battle_streak = 9")
             suspend fun caught(battle: JsonObject): JsonObject {
                 database.rig { state ->
@@ -230,7 +231,7 @@ class WildBattleRoutesTest {
         val full = turn(ash, first, ball("master-ball", "normal")).jsonObject()["caught"] as JsonObject
 
         assertEquals(JsonNull, full["copy"])
-        assertEquals(11, full.int("reputationGained"))
+        assertEquals(15, full.int("reputationGained"))
         assertEquals(800L, (full["earned"] as JsonObject).long("pokedollars"))
         assertEquals(800L to 0, wallet(ash))
 
@@ -242,6 +243,26 @@ class WildBattleRoutesTest {
             owned.toString(),
         )
         assertEquals(800L to 0, wallet(ash))
+    }
+
+    @Test
+    fun `knocking it out is multiplied by the streak against trainers, which it leaves as it was`() = withApi { database ->
+        val (ash, battle) = ready(database, balls = 1)
+        database.rig { state -> state.withRival { it.copy(hp = 1) } }
+        database.run("DELETE FROM reputation")
+        database.run("INSERT INTO reputation (user_id, level, battle_streak) SELECT id, 1, 6 FROM users")
+
+        val won = turn(ash, battle, """{"type":"move","move":"swift"}""").jsonObject()
+
+        assertEquals("""{"multiplier":25,"streak":6,"tierUp":false}""", won["reputationBoost"].toString())
+        val rewards = won.events().single { it.string("type") == "rewards" }
+        assertEquals(rewards.int("reputation"), (won["reputation"] as JsonObject).int("points"))
+        val streak = database.connection.use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT battle_streak FROM reputation").use { it.next(); it.getInt(1) }
+            }
+        }
+        assertEquals(6, streak)
     }
 
     @Test

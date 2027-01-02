@@ -82,6 +82,7 @@ import {
 } from './ongoing-battle';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
+import { TeamExperienceComponent } from './team-experience';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
 import { TournamentResultComponent } from './tournament-result';
@@ -97,6 +98,7 @@ import {
   trainerText,
 } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
+import { TierPillComponent } from '../shared/Reputation/Tiers/tier-pill';
 
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
@@ -138,6 +140,7 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     BattleSayComponent,
     TeamDialogComponent,
     StatsCardComponent,
+    TeamExperienceComponent,
     ResultCardComponent,
     LeagueVictoryComponent,
     LeaveDialogComponent,
@@ -150,6 +153,7 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     TournamentResultComponent,
     TournamentVictoryComponent,
     WildResultComponent,
+    TierPillComponent,
   ],
 })
 export class BattleComponent implements CanLeave {
@@ -177,6 +181,9 @@ export class BattleComponent implements CanLeave {
   private readonly mode: BattleMode = modeOf(this.query.get('mode'));
   /** The zone or the leader of the address, which the server may refuse */
   private readonly asked = placeOf(this.mode, this.query);
+  /** The species the whistle calls, which only the first battle of the page is against */
+  private whistled =
+    this.mode === 'wild' ? Number(this.query.get('species')) || undefined : undefined;
   /** Of a gym or of the league: which of the two it is */
   private readonly difficulty: GymDifficulty = this.asked.difficulty ?? 'normal';
   protected readonly leagueQuery = difficultyQuery(this.difficulty);
@@ -411,7 +418,36 @@ export class BattleComponent implements CanLeave {
   });
 
   /** The same on a phone, in fewer words */
-  protected readonly phoneSubtitle = computed(() => this.ofLeague(this.phoneVersus()));
+  /** The chain of a wild battle, told until the wild one is caught */
+  private readonly chain = computed(() => {
+    const battle = this.director.shown();
+    return this.wild && !this.caught() ? (battle?.chain ?? null) : null;
+  });
+  protected readonly chainTag = computed(() => {
+    const chain = this.chain();
+    if (!chain) {
+      return null;
+    }
+    const percent = new Intl.NumberFormat(this.language.language()).format(chain.percent);
+    const { full } = chain;
+    return this.language.translate(
+      this.phone
+        ? full
+          ? 'battle.chainFullShort'
+          : 'battle.chainShort'
+        : full
+          ? 'battle.chainFull'
+          : 'battle.chain',
+      {
+        name: this.director.names.get(chain.pokemonId) ?? `#${chain.pokemonId}`,
+        count: chain.length,
+        percent,
+      },
+    );
+  });
+  protected readonly phoneSubtitle = computed(
+    () => (this.phone && this.chainTag()) || this.ofLeague(this.phoneVersus()),
+  );
   private readonly phoneVersus = computed(() => {
     const battle = this.director.shown();
     if (this.champion()) {
@@ -511,7 +547,8 @@ export class BattleComponent implements CanLeave {
   }
 
   protected async start(): Promise<void> {
-    const ongoing = this.ongoing();
+    // The whistle starts a battle of its own, whatever was being played
+    const ongoing = this.whistled ? null : this.ongoing();
     // A battle left halfway is finished without a starter, but no other one starts
     if (!ongoing && this.starter.pending()) {
       void this.router.navigateByUrl(STARTER_PAGE);
@@ -534,7 +571,7 @@ export class BattleComponent implements CanLeave {
         void this.router.navigateByUrl(withDifficulty(this.teamLink, this.difficulty), {
           replaceUrl: true,
         });
-      } else if (this.store.error() === 'noRun') {
+      } else if (this.store.error() === 'noRun' || this.store.error() === 'noWhistle') {
         // Its page tells what stops the next battle, or leads to where it can be entered
         void this.router.navigateByUrl(this.exitUrl, { replaceUrl: true });
       }
@@ -584,9 +621,21 @@ export class BattleComponent implements CanLeave {
     if (this.tournament) {
       return this.store.startTournament();
     }
-    return this.gym
-      ? this.store.startGym(this.asked.leader ?? '', this.difficulty)
-      : this.store.start(this.mode, this.zone());
+    if (this.gym) {
+      return this.store.startGym(this.asked.leader ?? '', this.difficulty);
+    }
+    const species = this.whistled;
+    if (!species) {
+      return this.store.start(this.mode, this.zone());
+    }
+    this.whistled = undefined;
+    // Out of the address, so loading the page again goes on with the battle and blows no whistle
+    this.location.replaceState(
+      this.router
+        .createUrlTree(['/battle'], { queryParams: { mode: this.mode, zone: this.zone() } })
+        .toString(),
+    );
+    return this.store.start(this.mode, this.zone(), species);
   }
 
   /** Asked before going anywhere else: a battle that is not over is only left by choice */

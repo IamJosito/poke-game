@@ -28,7 +28,7 @@ import { AddWorkersComponent } from './AddWorkers/add-workers';
 import { BonguriSpriteComponent } from './BonguriTree/bonguri-sprite';
 import { BonguriTreeComponent } from './BonguriTree/bonguri-tree';
 import { CollectedDialogComponent } from './CollectedDialog/collected-dialog';
-import { BASE_MINUTES, countdown, MINUTES_SAVED, roundMinutes } from './farm-rules';
+import { BASE_MINUTES, countdown, faster, MINUTES_SAVED, roundMinutes } from './farm-rules';
 import { pageRect } from '../../shared/page-zoom';
 
 /** An apricorn on its way from its tree to the bag, in pixels of the window */
@@ -87,7 +87,7 @@ export class FarmComponent {
   private readonly bag = viewChild<ElementRef<HTMLElement>>('bag');
 
   protected readonly countdown = countdown;
-  protected readonly baseMinutes = BASE_MINUTES;
+  protected readonly baseMinutes = computed(() => faster(BASE_MINUTES, this.farm.fasterPercent()));
 
   /** While the server answers */
   protected readonly busy = signal(false);
@@ -101,7 +101,9 @@ export class FarmComponent {
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   protected readonly minutes = computed(() => roundMinutes(this.farm.secondsPerTree() / 60));
-  protected readonly savedMinutes = computed(() => roundMinutes(BASE_MINUTES - this.minutes()));
+  protected readonly savedMinutes = computed(() =>
+    roundMinutes(this.baseMinutes() - this.minutes()),
+  );
 
   protected readonly workers = computed(() => {
     const names = new Map(
@@ -111,7 +113,7 @@ export class FarmComponent {
       ...worker,
       name: names.get(worker.pokemonId) ?? `#${worker.pokemonId}`,
       image: worker.shiny ? shinySpriteUrl(worker.pokemonId) : spriteUrl(worker.pokemonId),
-      minutes: MINUTES_SAVED[worker.rarity],
+      minutes: faster(MINUTES_SAVED[worker.rarity], this.farm.fasterPercent()),
     }));
   });
   protected readonly workingIds = computed(() => this.farm.workers().map(({ copyId }) => copyId));

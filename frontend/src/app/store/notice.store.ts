@@ -113,6 +113,8 @@ export const NoticeStore = signalStore(
     function reloadAll(): void {
       void store._wallet.load();
       void store._shinyShop.reload();
+      // A reset takes the upgrades that lower prices away
+      void store._prices.load();
       void store._inventory.load();
       void store._heldItems.load();
       void store._auth.refresh();

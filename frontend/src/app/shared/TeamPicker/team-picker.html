@@ -103,10 +103,10 @@
                 (click)="toggle(one.copy, one.refusal)"
                 [attr.data-copy]="one.copy.id"
               >
-                @if (one.refusal === 'isWorking' || one.refusal === 'isReserved') {
+                @if (one.refusal && one.refusal !== 'tooLow') {
                   <span class="mark" [attr.data-mark]="one.refusal">
                     <app-pg-icon
-                      [name]="one.refusal === 'isWorking' ? 'workshop' : 'lock'"
+                      [name]="one.refusal === 'isReserved' ? 'lock' : 'workshop'"
                       [size]="12"
                     />
                   </span>
@@ -130,6 +130,8 @@
                 >
                   @if (!phone() && one.refusal === 'isWorking') {
                     {{ 'teamPicker.working' | translate }}
+                  } @else if (!phone() && one.refusal === 'isAtDaycare') {
+                    {{ 'teamPicker.atDaycare' | translate }}
                   } @else if (!phone() && one.refusal === 'isReserved') {
                     {{ 'teamPicker.reserved' | translate }}
                   } @else {

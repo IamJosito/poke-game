@@ -30,6 +30,15 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `POST /captures/copies/{id}/training`                                            | Train it                                     |
 | `DELETE /captures/copies/{id}`                                                   | Release it                                   |
 | `PUT /captures/team`                                                             | Choose the team                              |
+| `GET /captures/saved-teams`                                                      | The saved teams, with their upgrade          |
+| `PUT` · `PATCH` · `DELETE /captures/saved-teams/{slot}`                          | Save, rename or delete one                   |
+| `POST /captures/saved-teams/{slot}/use`                                          | Make it the team                             |
+| `GET` · `POST /captures/copies/{id}/link-evolution`                              | Evolve without a trade (Link Cable)          |
+
+The saved teams and the Link Cable are upgrades of the shiny token shop: without them they answer 403 `NOT_OWNED`
+(asking what a copy can evolve into answers an empty list). Using a saved team leaves out the Pokémon that are gone
+or busy and answers 409 `NONE_AVAILABLE`, `BOXES_FULL` or `ITEM_REPEATED` without changing anything. Evolving with
+the Link Cable answers 409 `CANNOT_EVOLVE` or `BUSY`.
 
 ## Battles
 
@@ -41,9 +50,18 @@ The details of each request are in the `*Routes.kt` files of `backend/src/main/k
 | `DELETE /battles/{id}`                            | Leave it                                  |
 | `GET /battles/rare` · `POST /battles/rare/choice` | Choose a rare item won in battle          |
 | `GET /battles/zones` · `POST /battles/zones/seen` | The battle zones and which are open       |
+| `PUT /battles/zones/{id}/lure`                    | Put a lure in a zone                      |
+| `GET /battles/zones/{id}/whistle`                 | The species the whistle can call there    |
 | `GET /gyms`                                       | Gym leaders, badges and rewards           |
 | `POST` · `DELETE /gyms/league`                    | Enter or leave the Elite Four             |
 | `GET` · `POST` · `DELETE /tournament`             | See, start or leave the random tournament |
+
+The upgrades of the shiny shop for the wild Pokémon are applied by the server. With the lure, `GET /battles/zones`
+also answers `lures` (the type of each zone that has one) and, with the old whistle, `whistlesLeft` (it is blown once a
+day, which changes at midnight in Spain). `PUT /battles/zones/{id}/lure` takes `type`; `POST /battles` takes
+`species`, with `mode: "wild"` and a `zone`, to blow the whistle. Without the upgrade they answer 409 `NOT_OWNED`; a
+type the zone cannot take is `BAD_TYPE`, a species it cannot call `BAD_SPECIES`, and a second use in a day
+`WHISTLE_USED`. With the shiny chain, a wild battle answers `chain` (`pokemonId`, `length`, `percent`, `full`).
 
 ## Arcade and gathering
 
@@ -78,8 +96,10 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 | -------------------------------------------------------------- | ----------------------------------------- |
 | `GET /wallet` · `/prices`                                      | The player's money and the shop's prices  |
 | `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
+| `GET /candies` · `POST /candies/use`                           | The Rare Candies, and using them          |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
+| `GET /global-items` · `PUT /global-items/{id}`                 | The team-wide items, on or off            |
 | `POST /inventory/throws` · `/berries` · `/rescue` · `/discard` | Use or throw away an item                 |
 | `GET /shiny-shop`                                              | Every upgrade, those owned and the tokens |
 | `POST /shiny-shop/{id}/buy`                                    | Buy an upgrade with shiny tokens          |
@@ -104,6 +124,66 @@ Besides catching shinies and the reputation, shiny tokens come from these, which
 
 `GET /shiny-tokens` answers `missions` (`id`: `catch-wild`, `beat-trainers` or `hatch-eggs`; `progress`, `goal` and
 `tokens`).
+
+The upgrades bought change these answers (their extra fields are only there with the upgrade):
+
+- **Farm:** `maxWorkers` grows, and `fasterPercent` and `autoHarvest` are told. With the automatic harvest the ready
+  trees are collected whenever the farm, the Workshop or the bag are read or spent; there are no background jobs.
+- **Mine:** `maxEnergy`, `refillSeconds` and the margin of hits of a new expedition change, and `expedition.detected`
+  is a cell with a mineral under it.
+- **Workshop:** `POST /workshop/craft` answers `free`, the crafts that spent nothing.
+- **Releasing** (`DELETE /captures/copies/{id}`, `POST /captures/copies/release`) answers `recycled`: `materials`
+  given and how many were `lost` for lack of room.
+- **Prices:** `GET /prices` with a session answers `shopPercent` and `trainingPercent`, what the account pays of each
+  price. Each unit is rounded once, halves up; the shop, the pickaxes and the training charge the same.
+
+### Reputation multiplier
+
+The reputation earned is multiplied by a streak: ×1.5 from 0, ×2 from 3, ×2.5 from 6, ×3 from 10 and ×4 from 20. It is
+multiplied at the end and rounded up once, and what is answered is what is saved.
+
+- Trainers of the zones use the battles won in a row against them, counting the one just won. Gym leaders, the league,
+  the Torneo Random, friends and wild Pokémon that are knocked out use that streak without adding to it or ending it.
+- A battle against a friend that the rival gives up, or does not come back to, is not multiplied.
+- Captures use their own streak and the Arcade that of the game (an Arcade battle, the wins of its series). There the
+  greater of the tier and of their own multiplier applies, never one times the other, up to ×5.
+- What gives reputation answers `reputationBoost: {"multiplier": 20, "streak": 3, "tierUp": true}`, `multiplier` in
+  tenths and `tierUp` only for the win or capture that reaches a tier: in the turn that ends a battle (inside `caught`
+  for a capture), in the `gains` of a friend battle, in `POST /arcade/captures` and in
+  `PUT /captures/encounter/{id}`. It is not there when nothing was multiplied.
+- `GET /battles/zones` adds `reputationMultiplier` (that of the current streak), `reputationTiers`
+  (`[{"from": 0, "multiplier": 15}, …]`) and `maxReputationMultiplier`.
+- The reputation of the rewards in `GET /gyms` and `GET /tournament` is what a win would give now, already multiplied.
+
+### Global items
+
+Exp. Share (`exp-share`), Lucky Egg (`lucky-egg`) and Amulet Coin (`amulet-coin`) are not held by a Pokémon: once owned
+they count for the whole team while they are enabled, which they are from the start.
+
+- `GET /global-items` answers `{"items":[{"id":"exp-share","owned":false,"enabled":false}, …]}` with the three of them.
+- `PUT /global-items/{id}` with `{"enabled":false}` answers the same; `404` for any other id and `409` without the item.
+- `GET /held-items` still lists Lucky Egg and Amulet Coin when owned, and `PUT /captures/copies/{id}/held-item` refuses
+  them as it does an unknown item.
+- `POST /workshop/craft` also crafts Exp. Share, once: its `ballId` is `exp-share`, and a second one is a `409`.
+- A battle keeps those enabled when it started, in `globalItems` (in the `view` of a battle between friends).
+  The experience of the whole team comes as `experience` events, the one out first.
+
+### Rare Candy
+
+The Rare Candy (`rare-candy`) raises a Pokémon one level. It is bought for 1,000 pokédollars (a cart line of kind
+`item`, also in the admin prices), and given by the levels of reputation ending in 5 (1) and in 0 (3), each new medal
+(2) and one daily gift in ten (`rarity` `special`).
+
+- `GET /candies` answers
+  `{"quantity":8,"battling":[12],"evolutions":[{"copyId":3,"level":16,"from":4,"pokemonId":5}]}`: `battling` are the
+  copies in a battle, which take none, and `evolutions` what is still ahead of each copy, the whole chain.
+- `POST /candies/use` with `{"copyId":3,"quantity":2}` answers the `pokemonId` it ends as, the `quantity` left and the
+  `steps` of the way up, one for each evolution and one more for the levels after the last: `fromLevel`, `level`, `from`,
+  `into` (null when it does not evolve), `shed` and the stats `before` and `after`. The new level starts with no
+  experience. It evolves at most once at each level, as if the candies were given one by one, unless it holds an
+  Everstone.
+- `404` for a copy that is not the player's, `400` for a quantity out of 1 to 99 and `409` with a `code`:
+  `COPY_WORKING`, `COPY_RESERVED`, `COPY_IN_BATTLE`, `MAX_LEVEL`, `LEVEL_LIMIT` or `NOT_ENOUGH_CANDIES`.
 
 ## Friends
 

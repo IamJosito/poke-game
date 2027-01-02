@@ -118,7 +118,10 @@
             }
 
             @if (section() === 'objects') {
-              <app-item-shelf (pressed)="press('held-item', $event)" />
+              <app-item-shelf
+                (pressed)="press('held-item', $event)"
+                (candies)="setQuantity('item', 'rare-candy', $event)"
+              />
             } @else if (section() === 'pickaxes') {
               <app-pickaxe-shelf />
             } @else if (section() === 'effects') {
@@ -426,7 +429,12 @@
                   class="pg-pixel object-contain"
                 />
               }
-              <span class="min-w-0 flex-1 truncate" data-line-name [title]="line.name">
+              <span
+                class="min-w-0 flex-1 truncate"
+                data-line-name
+                [class.!whitespace-normal]="line.kind === 'item'"
+                [title]="line.name"
+              >
                 {{ line.name }}
                 @if (stacks(line.kind)) {
                   <span class="pg-mut tabular-nums">×{{ line.quantity }}</span>

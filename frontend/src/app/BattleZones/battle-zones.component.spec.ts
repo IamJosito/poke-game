@@ -1,14 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { BattleZones } from '../models/battle-zone.model';
 import { ZONES_URL } from '../services/battle-zone.service';
 import { LanguageService } from '../services/language.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { AuthStore } from '../store/auth.store';
 import { battleZones } from '../testing/battle-zones';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
+import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { BattleZonesComponent, ZoneMode } from './battle-zones.component';
 
@@ -73,13 +75,40 @@ describe('BattleZonesComponent', () => {
     const { click, find, text } = await setup('trainers');
 
     expect(text('[data-trainers]')).toBe('Youngster, Bug Catcher, Black Belt and Expert');
-    expect(text('[data-streak]')).toBe('Streak against trainers×2 · +10% ₽');
+    expect(text('[data-streak]')).toBe('Streak against trainers×2+10% ₽REP ×1.5i');
     expect(find('[data-go]')!.getAttribute('href')).toBe('/battle?mode=story&zone=costa');
     expect(snapshotHtml(find('[data-zone-card]')!)).toMatchSnapshot();
 
     await click('[data-zone="pradera"]');
     expect(text('[data-trainers]')).toBe('Youngster, Bug Catcher and Hiker');
     expect(find('[data-go]')!.getAttribute('href')).toBe('/battle?mode=story&zone=pradera');
+  });
+
+  it('opens the table of the reputation multipliers, with the tier of now marked', async () => {
+    const { click, element, find, stable } = await setup('trainers', {
+      ...battleZones(22),
+      streak: 7,
+      reputationMultiplier: 25,
+    });
+    expect(find('app-tiers-dialog')).toBeNull();
+
+    await click('[data-tiers-button]');
+    const rows = [...element.querySelectorAll('[data-tiers] li')].map((row) =>
+      row.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toEqual([
+      'Streak of 0 to 2×1.5',
+      'Streak of 3 to 5×2',
+      'Streak of 6 to 9Now×2.5',
+      'Streak of 10 to 19×3',
+      'Streak of 20 or more×4',
+    ]);
+    expect(find('[data-tiers] [aria-current]')!.textContent).toContain('×2.5');
+    expect(snapshotHtml(find('[data-tiers]')!)).toMatchSnapshot();
+
+    await click('[data-tiers] [data-close-x]');
+    await stable();
+    expect(find('app-tiers-dialog')).toBeNull();
   });
 
   it('writes the names of the trainers in Spanish', async () => {
@@ -168,5 +197,145 @@ describe('BattleZonesComponent', () => {
 
     expect(request.cancelled).toBe(true);
     http.expectNone(SEEN_URL);
+  });
+
+  describe('with the upgrades of the shiny shop', () => {
+    const bought = (changes: Partial<BattleZones> = {}): BattleZones => ({
+      ...battleZones(22),
+      lures: {},
+      whistlesLeft: 1,
+      ...changes,
+    });
+    const card = (find: (selector: string) => HTMLElement | null) => find('[data-zone-card]')!;
+
+    /** Opens the whistle, with the names of the species it shows */
+    async function blow(species: number[] | null) {
+      const page = await setup('wild', bought());
+      // The names are asked for as the dialog opens, and until they come nothing is stable
+      page.find('[data-whistle-use]')!.click();
+      TestBed.tick();
+      page.http
+        .expectOne(POKEMON_LIST_URL)
+        .flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur', 'charmander'));
+      const request = page.http.expectOne(`${ZONES_URL}/costa/whistle`);
+      if (species) {
+        request.flush({ species });
+      } else {
+        request.flush(null, { status: 500, statusText: 'Server Error' });
+      }
+      await page.stable();
+      return page;
+    }
+
+    it('shows nothing new without them', async () => {
+      const { find } = await setup('wild');
+
+      expect(find('[data-lure]')).toBeNull();
+      expect(find('[data-whistle]')).toBeNull();
+    });
+
+    it('shows nothing of them to those who fight trainers', async () => {
+      const { find } = await setup('trainers', bought());
+
+      expect(find('[data-lure]')).toBeNull();
+      expect(find('[data-whistle]')).toBeNull();
+    });
+
+    it('offers the lure and the whistle in the card of the zone', async () => {
+      const { find, text } = await setup('wild', bought());
+
+      expect(text('[data-lure]')).toMatch(
+        /Lure ?One more type appears twice as often ?Choose type/,
+      );
+      expect(text('[data-whistle]')).toMatch(/Old whistle ?Choose a species, once a day ?Use/);
+      expect(find('[data-lure-type]')).toBeNull();
+      expect(snapshotHtml(card(find))).toMatchSnapshot();
+    });
+
+    it('shows the lure that is set and the whistle already used', async () => {
+      const { find, text } = await setup(
+        'wild',
+        bought({ lures: { costa: 'dragon' }, whistlesLeft: 0 }),
+      );
+
+      expect(text('[data-lure]')).toMatch(/Lure ?Dragon appears twice as often here ?Change/);
+      expect(text('[data-whistle]')).toMatch(/Old whistle ?Come back tomorrow ?Used/);
+      expect((find('[data-whistle-use]') as HTMLButtonElement).disabled).toBe(true);
+      expect(find('[data-lure-type]')!.textContent).toContain('Dragon');
+      expect(snapshotHtml(card(find))).toMatchSnapshot();
+    });
+
+    it('puts a lure of another type in the zone', async () => {
+      const { find, click, http, stable, text } = await setup('wild', bought());
+
+      await click('[data-lure-choose]');
+      const dialog = () => find('[data-lure-dialog]');
+      expect((find('[data-put]') as HTMLButtonElement).disabled).toBe(true);
+      // The zone already favours them
+      expect((find('[data-type="water"]') as HTMLButtonElement).disabled).toBe(true);
+      await click('[data-type="dragon"]');
+      expect(snapshotHtml(dialog()!)).toMatchSnapshot();
+
+      await click('[data-put]');
+      const request = http.expectOne({ url: `${ZONES_URL}/costa/lure`, method: 'PUT' });
+      expect(request.request.body).toEqual({ type: 'dragon' });
+      request.flush(null);
+      await stable();
+
+      expect(dialog()).toBeNull();
+      expect(text('[data-lure]')).toContain('Dragon appears twice as often here');
+    });
+
+    it('says that the lure could not be set, and can be closed', async () => {
+      const { find, click, http, stable } = await setup('wild', bought());
+
+      await click('[data-lure-choose]');
+      await click('[data-type="fire"]');
+      await click('[data-put]');
+      http
+        .expectOne(`${ZONES_URL}/costa/lure`)
+        .flush(null, { status: 500, statusText: 'Server Error' });
+      await stable();
+
+      expect(find('[data-lure-dialog] [role="alert"]')).not.toBeNull();
+      await click('[data-lure-dialog] [data-cancel]');
+      expect(find('[data-lure-dialog]')).toBeNull();
+    });
+
+    it('calls a species of the Pokédex with the whistle, and goes to the battle', async () => {
+      const { find, click, fixture } = await blow([1, 4]);
+      const go = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      expect(find('[data-species="2"]')).toBeNull();
+      expect(find('[data-go][disabled]') as HTMLButtonElement | null).not.toBeNull();
+
+      await click('[data-species="4"]');
+      expect(snapshotHtml(find('[data-whistle-dialog]')!)).toMatchSnapshot();
+
+      const search = find('[data-search]') as HTMLInputElement;
+      search.value = 'bulba';
+      search.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(find('[data-species="4"]')).toBeNull();
+      search.value = '4';
+      search.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      await click('[data-whistle-dialog] [data-go]');
+      expect(go).toHaveBeenCalledWith(['/battle'], {
+        queryParams: { mode: 'wild', zone: 'costa', species: 4 },
+      });
+      expect(find('[data-whistle-dialog]')).toBeNull();
+    });
+
+    it('asks again for the species when they do not come', async () => {
+      const { find, click, http, stable } = await blow(null);
+
+      await click('[data-retry]');
+      http.expectOne(`${ZONES_URL}/costa/whistle`).flush({ species: [] });
+      await stable();
+
+      expect(find('[data-no-match]')!.textContent).toContain('No species matches');
+    });
   });
 });

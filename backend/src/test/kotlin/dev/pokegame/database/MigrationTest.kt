@@ -1,5 +1,6 @@
 package dev.pokegame.database
 
+import dev.pokegame.gyms.Gyms
 import dev.pokegame.support.startMigratedPostgres
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
@@ -168,6 +169,7 @@ class MigrationTest {
                 hall_of_fame.entered_at timestamp with time zone not null
                 held_items.user_id bigint not null
                 held_items.item_id character varying not null
+                held_items.enabled boolean not null
                 imported_copies.uid character varying not null
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
@@ -253,6 +255,10 @@ class MigrationTest {
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null
+                saved_teams.user_id bigint not null
+                saved_teams.slot integer not null
+                saved_teams.name character varying not null
+                saved_teams.members text not null
                 seen_effects.user_id bigint not null
                 seen_effects.effect character varying not null
                 seen_zones.user_id bigint not null
@@ -267,6 +273,9 @@ class MigrationTest {
                 set_icons.path character varying not null
                 set_icons.content_type character varying not null
                 set_icons.bytes bytea not null
+                shiny_chains.user_id bigint not null
+                shiny_chains.pokemon_id integer not null
+                shiny_chains.length integer not null
                 shiny_token_claims.user_id bigint not null
                 shiny_token_claims.source character varying not null
                 shiny_token_claims.period character varying not null
@@ -314,6 +323,12 @@ class MigrationTest {
                 weekly_mission_progress.mission character varying not null
                 weekly_mission_progress.week character varying not null
                 weekly_mission_progress.progress integer not null
+                whistle_uses.user_id bigint not null
+                whistle_uses.used_on date not null
+                whistle_uses.uses integer not null
+                wild_lures.user_id bigint not null
+                wild_lures.zone character varying not null
+                wild_lures.type character varying not null
             """.trimIndent(), postgres.postgresDatabase.describeSchema())
         }
     }
@@ -536,6 +551,90 @@ class MigrationTest {
     }
 
     /** Those tests look at users, which the migration that deletes every account would remove. */
+    @Test
+    fun `the global items stop being held, and nobody loses one`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("59").load().migrate()
+            val lines = """[{"pokemonId":25,"shiny":false,"level":5,"heldItem":"lucky-egg","quantity":1},""" +
+                """{"pokemonId":25,"shiny":false,"level":5,"quantity":2},{"itemId":"poke-ball","quantity":10},""" +
+                """{"pokemonId":1,"shiny":false,"level":5,"heldItem":"leftovers","quantity":1}]"""
+            database.execute(
+                "INSERT INTO users (username, password_hash, email_hash) VALUES ('ash', 'x', 'a'), ('brock', 'x', 'b')",
+                // One that already has its row and one that only holds it
+                "INSERT INTO held_items (user_id, item_id) VALUES (1, 'lucky-egg'), (1, 'leftovers')",
+                "INSERT INTO pokemon_copies (user_id, pokemon_id, team_slot, level, nature, ability, moves, held_item) VALUES " +
+                    "(1, 25, 0, 5, 'hardy', 'static', 'growl', 'lucky-egg'), (1, 1, 1, 5, 'hardy', 'overgrow', 'growl', 'leftovers'), " +
+                    "(2, 25, 0, 5, 'hardy', 'static', 'growl', 'amulet-coin'), (2, 1, 1, 5, 'hardy', 'overgrow', 'growl', NULL)",
+                "INSERT INTO friend_teams (user_id) VALUES (1)",
+                "INSERT INTO friend_team_pokemon (team_id, position, pokemon_id, shiny, nature, ability, moves, " +
+                    "hp_points, attack_points, defense_points, special_attack_points, special_defense_points, speed_points, held_item) " +
+                    "VALUES (1, 0, 25, FALSE, 'hardy', 'static', 'growl', 0, 0, 0, 0, 0, 0, 'amulet-coin')",
+                "INSERT INTO batch_sets (name, icon, resources) VALUES ('Prize', 'x', '$lines')",
+                "UPDATE starting_batch SET resources = " +
+                    """'[{"pokemonId":4,"shiny":false,"level":5,"heldItem":"amulet-coin","quantity":1},{"itemId":"amulet-coin","quantity":1}]'""",
+            )
+
+            migrate(database)
+
+            assertEquals(
+                listOf("1|leftovers|true", "1|lucky-egg|true", "2|amulet-coin|true"),
+                database.queryRows("SELECT user_id || '|' || item_id || '|' || enabled FROM held_items ORDER BY user_id, item_id"),
+            )
+            assertEquals(
+                listOf("null", "leftovers", "null", "null"),
+                database.queryRows("SELECT COALESCE(held_item, 'null') FROM pokemon_copies ORDER BY id"),
+            )
+            assertEquals(
+                listOf("null"),
+                database.queryRows("SELECT COALESCE(held_item, 'null') FROM friend_team_pokemon"),
+            )
+            // Two lines that only differed by the egg are one, and the egg is given on its own
+            assertEquals(
+                listOf(
+                    """[{"level": 5, "shiny": false, "quantity": 3, "pokemonId": 25}, {"itemId": "poke-ball", "quantity": 10}, """ +
+                        """{"level": 5, "shiny": false, "heldItem": "leftovers", "quantity": 1, "pokemonId": 1}, """ +
+                        """{"itemId": "lucky-egg", "quantity": 1}]""",
+                ),
+                database.queryRows("SELECT resources FROM batch_sets"),
+            )
+            assertEquals(
+                listOf("""[{"level": 5, "shiny": false, "quantity": 1, "pokemonId": 4}, {"itemId": "amulet-coin", "quantity": 1}]"""),
+                database.queryRows("SELECT resources FROM starting_batch"),
+            )
+        }
+    }
+
+    @Test
+    fun `who claimed levels or won medals before the Rare Candy gets them, once`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("63").load().migrate()
+            database.execute(
+                "INSERT INTO users (username, password_hash, email_hash) VALUES ('ash', 'x', 'a'), ('brock', 'x', 'b'), ('gary', 'x', 'c')",
+                // 1 for the level 5 and for the 15, 3 for the 10
+                "INSERT INTO reputation_reward_claims VALUES (1, 4, now()), (1, 5, now()), (1, 10, now()), (1, 15, now())",
+                // Two leaders of one medal give it once; the same medal of the hard league is another one
+                "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) VALUES (1, 'normal', 'brock', now()), " +
+                    "(1, 'normal', 'falkner', now()), (1, 'normal', 'misty', now()), (1, 'hard', 'brock', now())",
+                "INSERT INTO reputation_reward_claims VALUES (3, 4, now())",
+            )
+            // Every leader of the game gives its medal
+            val leaders = Gyms.load().leaders
+            database.execute(
+                "INSERT INTO gym_wins (user_id, difficulty, leader, won_at) SELECT 2, 'normal', unnest(ARRAY[" +
+                    leaders.joinToString { "'${it.id}'" } + "]), now()",
+            )
+
+            migrate(database)
+
+            assertEquals(
+                listOf("1|rare-candy|11", "2|rare-candy|16"),
+                database.queryRows("SELECT user_id || '|' || item_id || '|' || quantity FROM inventory_items ORDER BY user_id"),
+            )
+        }
+    }
+
     private fun migrateBeforeAccountsWereDeleted(database: DataSource) {
         Flyway.configure().dataSource(database).target("20").load().migrate()
     }

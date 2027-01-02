@@ -35,6 +35,8 @@ export class GameFrameComponent {
   /** Under the title on a phone, where there is little room */
   readonly phoneSubtitle = input<string | null>(null);
   readonly phone = input(false);
+  /** The text under the title of a phone is news, and stands out */
+  readonly phoneHighlight = input(false);
   /** Where the round «Back» button of a phone goes */
   readonly backLink = input('/');
   /** What the address of `backLink` asks for */

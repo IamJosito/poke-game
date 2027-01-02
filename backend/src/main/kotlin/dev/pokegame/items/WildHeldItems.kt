@@ -20,12 +20,15 @@ object WildHeldItems {
         Json.decodeFromString<List<WildSpecies>>(resource.readText()).associate { it.pokemonId to it.items }
     }
 
-    /** The item a wild one of that species holds, if any: a single roll, so it is never more than one. */
-    fun roll(pokemonId: Int, random: Random): String? {
+    /**
+     * The item a wild one of that species holds, if any: a single roll, so it is never more than one.
+     * Every chance counts [multiplier] times; past 100 it always holds one, in the same proportions.
+     */
+    fun roll(pokemonId: Int, random: Random, multiplier: Int = 1): String? {
         val items = BY_SPECIES[pokemonId] ?: return null
-        var left = random.nextInt(100)
+        var left = random.nextInt(maxOf(100, items.sumOf { it.chance } * multiplier))
         return items.firstOrNull {
-            left -= it.chance
+            left -= it.chance * multiplier
             left < 0
         }?.id
     }

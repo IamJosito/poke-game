@@ -56,6 +56,13 @@ class ZoneRoutesTest {
         assertEquals(22, zones.int("reputationLevel"))
         assertEquals(2, zones.int("streak"))
         assertEquals(10, zones.int("streakBonus"))
+        assertEquals(15, zones.int("reputationMultiplier"))
+        assertEquals(50, zones.int("maxReputationMultiplier"))
+        assertEquals(
+            """[{"from":0,"multiplier":15},{"from":3,"multiplier":20},{"from":6,"multiplier":25},""" +
+                """{"from":10,"multiplier":30},{"from":20,"multiplier":40}]""",
+            zones["reputationTiers"].toString(),
+        )
         assertEquals(listOf("pradera", "bosque", "costa"), zones.idsWith("open"))
     }
 

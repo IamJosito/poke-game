@@ -62,9 +62,51 @@
     z-index: 5;
     pointer-events: none;
   }
+
+  // Fixed distances inside the 18px margins of the card and over the corner of the scene: no
+  // height or width of the card brings a star over what it tells
+  .star--scene {
+    top: -11px;
+    left: -11px;
+  }
+
+  .star--right {
+    top: 120px;
+    right: 2px;
+  }
+
+  .star--corner {
+    right: 1px;
+    bottom: 1px;
+  }
+
+  .star--left {
+    bottom: 64px;
+    left: 2px;
+  }
+}
+
+// A faint sheen that goes over the card once and then leaves it alone for a long while
+.iri::after {
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  animation: iri-sheen 12s ease-in-out infinite;
+}
+
+// A pass of 1.2s, and the rest of the cycle off the card
+@keyframes iri-sheen {
+  10%,
+  100% {
+    transform: translateX(330%);
+  }
 }
 
 // With less motion the sheen stays off the card instead of crossing it
 :host-context([data-motion='reduced']) .iri::after {
   animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iri::after {
+    animation: none;
+  }
 }

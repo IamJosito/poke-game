@@ -28,11 +28,14 @@ import { CardDesign } from './card-design';
 })
 export class ClassicCardComponent extends CardDesign {
   readonly iridescent = input(false);
-  /** Where each star of the iridescent card is, in percent of it, its size and its colour */
-  protected readonly sparkles = [
-    { left: 30, top: 17, size: 18, color: '#7ef2ff' },
-    { left: 58, top: 34, size: 12, color: '#ff9fd8' },
-    { left: 93, top: 60, size: 22, color: '#b79bff' },
-    { left: 8, top: 88, size: 14, color: '#ffe27a' },
+  /**
+   * The stars of the iridescent card, with their size and colour. The stylesheet pins each one, by
+   * its name, to a corner or a margin where nothing is ever written or drawn.
+   */
+  protected readonly sceneStar = { at: 'scene', size: 16, color: '#7ef2ff' };
+  protected readonly cardStars = [
+    { at: 'right', size: 12, color: '#ff9fd8' },
+    { at: 'corner', size: 16, color: '#b79bff' },
+    { at: 'left', size: 14, color: '#ffe27a' },
   ];
 }

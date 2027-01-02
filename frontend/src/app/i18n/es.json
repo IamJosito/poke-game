@@ -846,6 +846,23 @@
     "generalGuests": "Sin cuenta ahora solo puedes capturar Pokémon, y no se conservan al iniciar sesión o registrarte.",
     "generalLast": "Ya no puedes liberar ni regalar tu último Pokémon."
   },
+  "release180": {
+    "date": "2 de enero de 2027",
+    "tokensTitle": "Tienda de tokens shiny",
+    "tokensShop": "Nueva tienda de tokens shiny: 37 mejoras permanentes que se compran con tokens shiny.",
+    "tokensEarn": "Los tokens se ganan con medallas, el título de Campeón, cada 100 especies de la Pokédex, misiones semanales, el Torneo Random y el Desafío semanal.",
+    "daycareTitle": "Guardería",
+    "daycareBreed": "Dos Pokémon en la Guardería crían un huevo. Tras unos combates, sale un Pokémon de nivel 1.",
+    "teamTitle": "Objetos de equipo",
+    "teamItems": "Repartir Experiencia, Huevo Suerte y Moneda Amuleto valen para todo el equipo: actívalos en la Mochila.",
+    "teamExp": "Todos los Pokémon que han peleado contra el rival vencido reciben experiencia.",
+    "teamStreak": "La reputación se multiplica según tu racha, hasta ×4.",
+    "generalTitle": "Y además",
+    "generalGift": "Regalo diario gratis cada día, con un objeto al azar.",
+    "generalCandy": "Caramelo Raro sube un nivel a un Pokémon.",
+    "generalTeams": "Equipos guardados (hasta 5) y Cable Unión para las evoluciones por intercambio.",
+    "generalUpgrades": "Granja, Mina y Taller mejorados, Campamento con Pokémon de las cajas, y los estilos Iridiscente y Destello."
+  },
   "release161": {
     "date": "26 de diciembre de 2026",
     "fixesTitle": "Correcciones",

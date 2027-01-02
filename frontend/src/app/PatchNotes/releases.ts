@@ -9,6 +9,33 @@ export type Release = {
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.8.0',
+    dateKey: 'release180.date',
+    sections: [
+      {
+        titleKey: 'release180.tokensTitle',
+        itemKeys: ['release180.tokensShop', 'release180.tokensEarn'],
+      },
+      {
+        titleKey: 'release180.daycareTitle',
+        itemKeys: ['release180.daycareBreed'],
+      },
+      {
+        titleKey: 'release180.teamTitle',
+        itemKeys: ['release180.teamItems', 'release180.teamExp', 'release180.teamStreak'],
+      },
+      {
+        titleKey: 'release180.generalTitle',
+        itemKeys: [
+          'release180.generalGift',
+          'release180.generalCandy',
+          'release180.generalTeams',
+          'release180.generalUpgrades',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.7.0',
     dateKey: 'release170.date',
     sections: [

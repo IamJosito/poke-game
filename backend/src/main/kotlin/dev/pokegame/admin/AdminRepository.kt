@@ -23,7 +23,6 @@ import dev.pokegame.shinyshop.forgetBattleUpgrades
 import dev.pokegame.shinyshop.forgetShinyUpgrades
 import dev.pokegame.tokens.forgetShinyTokens
 import dev.pokegame.shinyshop.forgetWildUpgrades
-import dev.pokegame.tokens.forgetShinyTokens
 import dev.pokegame.starter.forgetStarter
 import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.database.InstantColumnType

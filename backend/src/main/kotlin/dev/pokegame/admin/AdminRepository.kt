@@ -11,6 +11,7 @@ import dev.pokegame.captures.quantityOf
 import dev.pokegame.captures.addCopies
 import dev.pokegame.captures.releaseAllCopies
 import dev.pokegame.captures.removeCopies
+import dev.pokegame.challenge.forgetWeeklyChallenge
 import dev.pokegame.daycare.clearDaycare
 import dev.pokegame.friends.cancelOffersOf
 import dev.pokegame.gyms.dropLeagueRun
@@ -449,7 +450,7 @@ class AdminRepository(
 
     /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
-     * the cosmetics bought and worn, the upgrades of the shiny shop, the unlocked recipes, the mine and the money, and
+     * the cosmetics bought and worn, the upgrades of the shiny shop, its weekly challenge, the unlocked recipes, the mine and the money, and
      * turns "always shiny" off. The starter is asked for again. The trades and gifts waiting are cancelled, those of friends too. The Arcade ranking, the first capture bonuses already paid, the effects seen, the language and the
      * starter pack stay.
      */
@@ -464,6 +465,7 @@ class AdminRepository(
             forgetStarter(target.id)
             forgetShinyUpgrades(target.id)
             forgetShinyTokens(target.id)
+            forgetWeeklyChallenge(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

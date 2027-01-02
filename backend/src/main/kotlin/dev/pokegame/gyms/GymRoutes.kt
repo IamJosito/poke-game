@@ -7,6 +7,8 @@ import dev.pokegame.battle.respondNoRun
 import dev.pokegame.battle.respondRefused
 import dev.pokegame.battle.toResponse
 import dev.pokegame.captures.CopyResponse
+import dev.pokegame.challenge.ChallengeResponse
+import dev.pokegame.challenge.WeeklyChallengeRepository
 import dev.pokegame.captures.toResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
@@ -136,7 +138,13 @@ private fun League.rewards(firstWin: Boolean): LeagueRewardResponse {
 }
 
 @Serializable
-data class GymsResponse(val normal: LeagueResponse, val hard: LeagueResponse)
+data class GymsResponse(
+    val normal: LeagueResponse,
+    val hard: LeagueResponse,
+    /** Only with its upgrade of the shiny shop */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weekly: ChallengeResponse? = null,
+)
 
 /** How the user is in these gyms; [open] is null for those that always are */
 private fun Gyms.standing(user: GymStanding, open: Boolean? = null): LeagueResponse {
@@ -185,13 +193,19 @@ internal suspend fun ApplicationCall.gymDifficulty(id: String?): GymDifficulty? 
 }
 
 /** The gym leaders and the league for an account, in both difficulties; visitors do not fight. */
-fun Route.gymRoutes(repository: GymRepository, battles: BattleRepository, gyms: GymLeagues, sessions: SessionRepository) {
+fun Route.gymRoutes(
+    repository: GymRepository,
+    battles: BattleRepository,
+    challenges: WeeklyChallengeRepository,
+    gyms: GymLeagues,
+    sessions: SessionRepository,
+) {
     get("/api/gyms") {
         val userId = call.requireUserId(sessions) ?: return@get
         val normal = gyms[GymDifficulty.NORMAL].standing(repository.standing(userId, GymDifficulty.NORMAL))
         val hard = gyms[GymDifficulty.HARD]
             .standing(repository.standing(userId, GymDifficulty.HARD), open = normal.medals.size == MEDALS)
-        call.respond(GymsResponse(normal, hard))
+        call.respond(GymsResponse(normal, hard, challenges.current(userId)))
     }
 
     route("/api/gyms/league") {

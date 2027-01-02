@@ -100,6 +100,9 @@ export class GymResultComponent {
     if (!win) {
       return text(leaderText(leader, 'lostTo'), { name: this.name() });
     }
+    if (this.gym()!.weekly) {
+      return text('weekly.beaten');
+    }
     if (!win.firstWin) {
       return text('gyms.beatenAgain', { name: this.name() });
     }

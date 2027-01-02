@@ -1,5 +1,6 @@
 package dev.pokegame
 
+import dev.pokegame.challenge.WeeklyChallengeRepository
 import dev.pokegame.admin.AdminAccess
 import dev.pokegame.admin.AdminRepository
 import dev.pokegame.admin.BatchSetRepository
@@ -219,7 +220,8 @@ fun Application.configureApi(
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
         zoneRoutes(ZoneRepository(database, zones), zones, sessions)
-        gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
+        val challenges = WeeklyChallengeRepository(database, gyms, random, clock)
+        gymRoutes(GymRepository(database, gyms), battles, challenges, gyms, sessions)
         tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))

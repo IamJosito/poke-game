@@ -7,10 +7,11 @@ import {
   LeagueEnd,
   LeagueRival,
   LeagueRun,
+  WeeklyChallenge,
 } from '../models/gym.model';
 import { GYM_LEADERS } from '../Trainer/catalog/rivals';
 import { copyOf } from './captures';
-import { convertToParamMap, Params } from '@angular/router';
+import { convertToParamMap, Data, Params } from '@angular/router';
 import { of } from 'rxjs';
 
 /** The lowest level of the leaders of each medal */
@@ -18,6 +19,21 @@ const LEVELS = [11, 17, 22, 28, 33, 38, 42, 46];
 
 export function rewardOf(changes: Partial<GymReward> = {}): GymReward {
   return { money: 1000, reputation: 40, item: { id: 'rock-gem', money: null }, ...changes };
+}
+
+/** This week's challenge, against Misty */
+export function weeklyOf(changes: Partial<WeeklyChallenge> = {}): WeeklyChallenge {
+  return {
+    leader: 'misty',
+    type: 'water',
+    region: 'Kanto',
+    minLevel: 18,
+    maxLevel: 21,
+    teamSize: 6,
+    won: false,
+    reward: rewardOf({ money: 22, reputation: 0, item: null }),
+    ...changes,
+  };
 }
 
 /** A league with those leaders beaten, whose teams start at `levels`, by medal, and ask for `required` */
@@ -142,10 +158,10 @@ export function hardGymsOf(beaten: string[] = [], run: LeagueRun | null = null):
 }
 
 /** An `ActivatedRoute` of that address, which does not change */
-export function routeOf(query: Params = {}, params: Params = {}) {
+export function routeOf(query: Params = {}, params: Params = {}, data: Data = {}) {
   const queryParamMap = convertToParamMap(query);
   const paramMap = convertToParamMap(params);
-  return { snapshot: { queryParamMap, paramMap }, queryParamMap: of(queryParamMap) };
+  return { snapshot: { queryParamMap, paramMap, data }, queryParamMap: of(queryParamMap) };
 }
 
 export function leagueWinOf(changes: Partial<LeagueEnd> = {}): LeagueEnd {

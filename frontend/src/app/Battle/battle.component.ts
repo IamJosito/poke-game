@@ -68,6 +68,7 @@ import { likelyAbilities, likelyMoves, speciesOf } from './battle-view';
 import { LeagueVictoryComponent } from './league-victory';
 import { GymMedalComponent } from './gym-medal';
 import { GymResultComponent } from './gym-result';
+import { WEEKLY_TEAM_PATH } from '../Leaders/weekly-card';
 import { HpBoxComponent } from './hp-box';
 import { LeaveDialogComponent } from './leave-dialog';
 import {
@@ -181,13 +182,18 @@ export class BattleComponent implements CanLeave {
   private readonly difficulty: GymDifficulty = this.asked.difficulty ?? 'normal';
   protected readonly leagueQuery = difficultyQuery(this.difficulty);
   /** Where the team against that leader is chosen */
-  protected readonly teamLink = `/leaders/${this.asked.leader ?? ''}/team`;
+  protected readonly teamLink =
+    this.query.get('mode') === 'weekly'
+      ? WEEKLY_TEAM_PATH
+      : `/leaders/${this.asked.leader ?? ''}/team`;
   /** Where it is fought; until the battle is here, where it was asked for */
   protected readonly zone = signal(this.asked.zone ?? null);
   /** Against a wild Pokémon that can be caught */
   protected readonly wild = this.mode === 'wild';
+  /** The weekly challenge, against a gym leader with another team */
+  private readonly weekly = this.mode === 'weekly';
   /** Against a gym leader */
-  protected readonly gym = this.mode === 'gym';
+  protected readonly gym = this.mode === 'gym' || this.weekly;
   /** One of the five of the Elite Four and the Champion, which waits when it is left */
   protected readonly league = this.mode === 'league';
   /** One of the tournament, with Pokémon that are lent, which waits as well */
@@ -230,7 +236,8 @@ export class BattleComponent implements CanLeave {
       error === 'noZone' ||
       error === 'medalClosed' ||
       error === 'hardClosed' ||
-      error === 'noLeader'
+      error === 'noLeader' ||
+      error === 'noChallenge'
       ? `battleErrors.${error}`
       : null;
   });
@@ -583,6 +590,9 @@ export class BattleComponent implements CanLeave {
     }
     if (this.tournament) {
       return this.store.startTournament();
+    }
+    if (this.weekly) {
+      return this.store.startWeekly();
     }
     return this.gym
       ? this.store.startGym(this.asked.leader ?? '', this.difficulty)

@@ -15,6 +15,12 @@
     } @else if (closed()) {
       <app-hard-closed [phone]="phone()" />
     } @else if (chosen(); as chosen) {
+      <!-- Only of the normal league -->
+      @if (!hard()) {
+        @if (store.weekly(); as weekly) {
+          <app-weekly-card [challenge]="weekly" [phone]="phone()" />
+        }
+      }
       <div
         class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[minmax(0,1fr)] md:gap-4"
       >

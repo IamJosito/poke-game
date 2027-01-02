@@ -966,6 +966,9 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
 /** The copies of the user among [ids]. Inside a transaction only. */
 fun copiesWithIds(userId: Long, ids: Collection<Long>): List<PokemonCopy> = copiesOf(userId, ids)
 
+/** The levels of the [limit] Pokémon of the user with the highest ones, of the team or of the Boxes. Inside a transaction only. */
+fun topLevelsOf(userId: Long, limit: Int): List<Int> = copiesOf(userId).map { it.level }.sortedDescending().take(limit)
+
 /** The team of the user, in its order. Inside a transaction only. */
 fun teamCopies(userId: Long): List<PokemonCopy> = copiesOf(userId).filter { it.teamSlot != null }
 

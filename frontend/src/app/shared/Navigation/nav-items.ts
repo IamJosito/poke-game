@@ -99,7 +99,7 @@ function menuPageOf(url: string): string {
     const mode = /[?&]mode=([^&#]*)/.exec(url)?.[1];
     return mode === 'arcade'
       ? '/arcade'
-      : mode === 'gym' || mode === 'league'
+      : mode === 'gym' || mode === 'league' || mode === 'weekly'
         ? LEADERS_ITEM.path
         : '/battles';
   }

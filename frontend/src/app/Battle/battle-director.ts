@@ -3005,8 +3005,9 @@ function musicOf({ friend, leader, league, trainer }: Battle): Music {
   return friend ? 'friend' : leader || league ? 'leader' : trainer ? 'trainer' : 'wild';
 }
 
-function gymView({ leader, medal, rival }: Battle, win?: GymWin): GymView {
+function gymView({ mode, leader, medal, rival }: Battle, win?: GymWin): GymView {
   return {
+    ...(mode === 'weekly' ? { weekly: true } : {}),
     leader: leader!,
     medal: medal!,
     win: win ?? null,

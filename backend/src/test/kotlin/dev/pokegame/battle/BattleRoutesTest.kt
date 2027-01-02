@@ -61,7 +61,7 @@ class BattleRoutesTest {
         assertEquals("""401 {"error":"login required"}""", postJson("/api/battles", """{"mode":"story"}""").describe())
         assertEquals("""401 {"error":"login required"}""", postJson("/api/battles/1/turn", "{}").describe())
         assertEquals("""409 {"error":"You need a team to battle","code":"NO_TEAM"}""", start(ash, "story").describe())
-        assertEquals("""400 {"error":"mode must be story, arcade, wild, gym, league or tournament"}""", start(ash, "tower").describe())
+        assertEquals("""400 {"error":"mode must be story, arcade, wild, gym, league, tournament or weekly"}""", start(ash, "tower").describe())
     }
 
     @Test
@@ -526,7 +526,7 @@ class BattleRoutesTest {
         database.run("UPDATE pokemon_copies SET ability = 'run-away'")
 
         assertEquals("""401 {"error":"login required"}""", client.get("/api/battles/current?mode=story").describe())
-        assertEquals("""400 {"error":"mode must be story, arcade, wild, gym, league or tournament"}""", current(ash, "tower").describe())
+        assertEquals("""400 {"error":"mode must be story, arcade, wild, gym, league, tournament or weekly"}""", current(ash, "tower").describe())
         assertEquals(notFound, current(ash, "arcade").describe())
 
         val battle = start(ash, "arcade").jsonObject()

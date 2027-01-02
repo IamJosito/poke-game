@@ -2445,6 +2445,7 @@
     "TORMENTED": "{name} can’t use {move} twice in a row because of the torment."
   },
   "battleErrors": {
+    "noChallenge": "There is no weekly challenge to fight: it is already won or you don't have it.",
     "zoneClosed": "This zone is still closed. It opens as your reputation grows.",
     "noZone": "There is no such zone.",
     "gone": "This battle is already over.",
@@ -3783,5 +3784,19 @@
     "accept": "OK",
     "failed": "It could not be opened. Try again.",
     "taken": "You have already opened today's"
+  },
+  "weekly": {
+    "title": "Weekly challenge",
+    "prize": "1 shiny token",
+    "prizeShort": "1 token",
+    "text": "{name} has a new team this week. Beat them to get 1 token.",
+    "textShort": "{name}, with a new team.",
+    "fight": "Challenge",
+    "wonTag": "Won this week",
+    "wonText": "The next challenge arrives on Monday.",
+    "won": "Won",
+    "beaten": "You won this week's challenge.",
+    "against": "Against {name} · weekly challenge",
+    "rule": "Any level will do. You can take fewer than 6."
   }
 }

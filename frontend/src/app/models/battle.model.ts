@@ -36,7 +36,7 @@ export type RoomId =
   | 'water-sport'
   | 'fairy-lock';
 
-export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament';
+export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament' | 'weekly';
 /** The one against a friend is played apart, over the live connection */
 export type PlayedMode = BattleMode | 'friend';
 export type SideId = 'PLAYER' | 'RIVAL';

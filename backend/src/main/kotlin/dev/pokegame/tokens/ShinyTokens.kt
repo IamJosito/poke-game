@@ -97,6 +97,12 @@ private fun claimedOnce(userId: Long): Set<String> = Claims
     .map { it[Claims.sourceId] }
     .toSet()
 
+/** Whether [source] has already paid in that [period]. Inside a transaction only. */
+fun hasClaimed(userId: Long, source: String, period: String): Boolean = Claims
+    .select(Claims.sourceId)
+    .where { (Claims.userId eq userId) and (Claims.sourceId eq source) and (Claims.period eq period) }
+    .any()
+
 /** Gives what the species of the Pokédex have earned and not paid yet. Inside a transaction only. */
 fun settleSpeciesTokens(userId: Long, now: Instant) {
     val claimed = claimedOnce(userId)

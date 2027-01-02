@@ -14,7 +14,7 @@
     {"id": "protected-streak", "group": "battle", "price": 5, "effect": {"lossesForgivenPerDay": 1}, "available": false},
     {"id": "golden-streak", "group": "battle", "price": 10, "effect": {"maxBonusPercent": 100}, "available": false},
     {"id": "eternal-berries", "group": "battle", "price": 10, "effect": {}, "available": false},
-    {"id": "weekly-challenge", "group": "battle", "price": 10, "effect": {"tokensPerWeek": 1}, "available": false},
+    {"id": "weekly-challenge", "group": "battle", "price": 10, "effect": {"tokensPerWeek": 1}, "available": true},
     {"id": "personal-trainer", "group": "pokemon", "price": 10, "effect": {"pricePercent": 50}, "available": false},
     {"id": "link-cable", "group": "pokemon", "price": 10, "effect": {}, "available": false},
     {"id": "camp", "group": "pokemon", "price": 10, "effect": {"slots": 3, "experiencePercent": 50}, "available": false},

@@ -184,6 +184,8 @@ export type GymView = {
   medal: number;
   /** What it gave; null when it was lost */
   win: GymWin | null;
+  /** It was the weekly challenge, which is not fought again once it is won */
+  weekly?: boolean;
   /** How many of the Pokémon of the leader fainted, out of `all` */
   beaten: number;
   all: number;

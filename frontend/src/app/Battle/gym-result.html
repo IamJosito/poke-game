@@ -126,7 +126,7 @@
       >{{ 'gyms.seeLeaders' | translate }}</a
     >
   }
-  @if (ending() !== 'lost' && ending() !== 'next') {
+  @if (ending() !== 'lost' && ending() !== 'next' && !gym()?.weekly) {
     <a
       class="pg-btn pg-lt"
       [class.text-[15px]]="phone()"

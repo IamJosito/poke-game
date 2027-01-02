@@ -31,6 +31,8 @@ const BATTLE = battleOf({
   streak: 0,
 });
 
+const WEEKLY_BATTLE: Battle = { ...BATTLE, mode: 'weekly' };
+
 /** With one that goes over level 50, so it fights at it, and one that does not */
 const HARD_BATTLE: Battle = {
   ...BATTLE,
@@ -113,7 +115,13 @@ describe('BattleComponent against a gym leader', () => {
     fixture.detectChanges();
   }
 
-  async function open({ phone = false, resumed = false, refused = '', hard = false } = {}) {
+  async function open({
+    phone = false,
+    resumed = false,
+    refused = '',
+    hard = false,
+    weekly = false,
+  } = {}) {
     storeSession(ASH_SESSION);
     if (resumed) {
       sessionStorage.setItem(
@@ -131,11 +139,11 @@ describe('BattleComponent against a gym leader', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              queryParamMap: convertToParamMap({
-                mode: 'gym',
-                leader: 'brock',
-                ...(hard ? { difficulty: 'hard' } : {}),
-              }),
+              queryParamMap: convertToParamMap(
+                weekly
+                  ? { mode: 'weekly' }
+                  : { mode: 'gym', leader: 'brock', ...(hard ? { difficulty: 'hard' } : {}) },
+              ),
             },
           },
         },
@@ -162,7 +170,7 @@ describe('BattleComponent against a gym leader', () => {
       const status = refused === 'NO_LEADER' || refused === 'BAD_TEAM' ? 400 : 409;
       start.flush({ error: 'no', code: refused }, { status, statusText: 'No' });
     } else {
-      start.flush(hard ? HARD_BATTLE : BATTLE);
+      start.flush(hard ? HARD_BATTLE : weekly ? WEEKLY_BATTLE : BATTLE);
     }
     const director = fixture.debugElement.injector.get(BattleDirector);
     const find = <T extends HTMLElement>(selector: string) => element.querySelector<T>(selector);
@@ -311,6 +319,49 @@ describe('BattleComponent against a gym leader', () => {
     expect(text('[data-zone-closed]')).toContain(told);
     expect(text('[data-zones]')).toBe('See leaders');
     expect(find('[data-zones]')!.getAttribute('href')).toBe('/leaders');
+  });
+
+  describe('of the weekly challenge', () => {
+    const reward = rewardOf({ money: 22, reputation: 0, item: null });
+
+    it('starts it with the last team chosen', async () => {
+      const { start } = await open({ weekly: true });
+      expect(start.request.body).toEqual({ mode: 'weekly', team: [5, 3] });
+    });
+
+    it('wins it without a medal, with no way to fight it again', async () => {
+      const { find, text, end, element } = await fighting({ weekly: true });
+      const gyms = TestBed.inject(GymStore);
+      const won = vi.spyOn(gyms, 'won');
+      await end(
+        wonWith(gymWinOf({ firstWin: false, medal: null, opened: null, reward }), {
+          battle: over('WON', WEEKLY_BATTLE),
+        }),
+      );
+
+      expect(won).not.toHaveBeenCalled();
+      expect(find('[data-medal]')).toBeNull();
+      expect(text('[data-result-text]')).toBe("You won this week's challenge.");
+      expect(find('[data-repeat]')).toBeNull();
+      expect(find('[data-leaders]')!.getAttribute('href')).toBe('/leaders');
+      expect(snapshotHtml(element.querySelector('app-gym-result')!)).toMatchSnapshot();
+    });
+
+    it('leads to choose the team when it cannot go', async () => {
+      const { fixture, navigate } = await open({ weekly: true, refused: 'BAD_TEAM' });
+      await until(fixture, () => navigate.mock.calls.length > 0);
+      expect(navigate).toHaveBeenCalledWith('/leaders/challenge/team', { replaceUrl: true });
+    });
+
+    it.each(['CHALLENGE_LOCKED', 'CHALLENGE_WON'])('does not start: %s', async (refused) => {
+      const { fixture, find, text } = await open({ weekly: true, refused });
+      await until(fixture, () => {
+        fixture.detectChanges();
+        return !!find('[data-zone-closed]');
+      });
+      expect(text('[data-zone-closed]')).toContain('There is no weekly challenge to fight');
+      expect(find('[data-zones]')!.getAttribute('href')).toBe('/leaders');
+    });
   });
 
   describe('in hard', () => {

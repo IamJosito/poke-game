@@ -352,8 +352,9 @@ export const BattleStore = signalStore(
             ...(answer.rare ? { rare: answer.rare } : {}),
           });
           if (answer.gym && battle.mode === 'weekly') {
-            // Neither a medal nor a win over that leader
-            store._gyms.weeklyWon();
+            // Neither a medal nor a win over that leader. The battle may be one of last week, so only
+            // the server knows whether the challenge of this one is won
+            void store._gyms.load();
           } else if (answer.gym) {
             store._gyms.won(battle.leader!, answer.gym);
           }

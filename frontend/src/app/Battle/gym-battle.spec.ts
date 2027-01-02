@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { Battle, BattleMember, BattleOutcome, TurnResponse } from '../models/battle.model';
 import { GymWin } from '../models/gym.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
+import { GYMS_URL } from '../services/gym.service';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
@@ -12,7 +13,7 @@ import { SoundService } from '../sound/sound.service';
 import { GymStore } from '../store/gym.store';
 import { battleOf, memberOf, statsOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
-import { gymWinOf, rewardOf } from '../testing/gyms';
+import { gymsOf, gymWinOf, rewardOf, weeklyOf } from '../testing/gyms';
 import { snapshotHtml } from '../testing/html';
 import { fakeImages } from '../testing/image';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -330,7 +331,7 @@ describe('BattleComponent against a gym leader', () => {
     });
 
     it('wins it without a medal, with no way to fight it again', async () => {
-      const { find, text, end, element } = await fighting({ weekly: true });
+      const { fixture, find, text, end, element, http } = await fighting({ weekly: true });
       const gyms = TestBed.inject(GymStore);
       const won = vi.spyOn(gyms, 'won');
       await end(
@@ -340,6 +341,9 @@ describe('BattleComponent against a gym leader', () => {
       );
 
       expect(won).not.toHaveBeenCalled();
+      // The server tells whether this week's is the one won
+      http.expectOne(GYMS_URL).flush({ ...gymsOf(), weekly: weeklyOf() });
+      await until(fixture, () => gyms.weekly()?.won === false);
       expect(find('[data-medal]')).toBeNull();
       expect(text('[data-result-text]')).toBe("You won this week's challenge.");
       expect(find('[data-repeat]')).toBeNull();

@@ -208,14 +208,6 @@ export const GymStore = signalStore(
           });
         }
       },
-      /** The weekly challenge has just been won */
-      weeklyWon(): void {
-        const gyms = store.gyms();
-        store._request.last++;
-        if (gyms?.weekly) {
-          patchState(store, { gyms: { ...gyms, weekly: { ...gyms.weekly, won: true } } });
-        }
-      },
       /**
        * Enters the league with those copies. The answer is null once it is done, or the code of why it
        * could not be: «» when the server could not be asked

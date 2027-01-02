@@ -111,6 +111,30 @@ class FriendBattleRewardsTest {
     }
 
     @Test
+    fun `each one trains their own Camp and has their own Fame`() = battles {
+        teams(
+            listOf(member(1, 0, MEWTWO, 90, "pressure", "swift")),
+            listOf(member(2, 0, CHARMANDER, 15, "blaze", "ember")),
+        )
+        sql("INSERT INTO shiny_upgrades (user_id, upgrade_id, bought_at) VALUES (1, 'camp', now()), (1, 'fame', now())")
+        sql(
+            "INSERT INTO pokemon_copies (user_id, pokemon_id, box_number, box_slot, camp_place, level, nature, " +
+                "ability, moves) VALUES (1, $CATERPIE, 1, 0, 1, 5, 'hardy', 'shield-dust', 'tackle')",
+        )
+
+        val (won, lost) = play()
+
+        val prize = won.getValue("gains").jsonObject
+        // 60 by 1.5 of no streak is 60 as it is, and a quarter more
+        assertEquals(75, prize.int("reputation"))
+        val camper = prize.getValue("camp").jsonArray.single().jsonObject
+        assertEquals(5, camper.int("fromLevel"))
+        assertTrue(camper.int("gained") > 0)
+        assertEquals(camper.int("level"), copies(ash).single { it.int("pokemonId") != MEWTWO }.int("level"))
+        assertEquals(null, lost.getValue("gains").jsonObject["camp"])
+    }
+
+    @Test
     fun `the winner is paid, and both keep their experience but only the winner evolves`() = battles {
         // Charmander beats Caterpie, which is enough for the level of its evolution, and then Mewtwo beats it
         teams(

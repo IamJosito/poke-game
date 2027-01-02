@@ -80,6 +80,9 @@ class ShinyShopRepository(
         shinyUpgradesOf(userId) to walletOf(userId)
     }
 
+    /** Whether the user has bought that upgrade, for a route outside any transaction */
+    suspend fun owns(userId: Long, upgradeId: String): Boolean = query { hasShinyUpgrade(userId, upgradeId) }
+
     /**
      * Charges the tokens and saves the upgrade in one transaction. The wallet stays locked until it ends, so two
      * requests at once cannot both pay.

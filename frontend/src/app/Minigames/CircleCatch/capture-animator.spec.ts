@@ -5,6 +5,8 @@ import { BALLS, DEFAULT_BALL } from './balls/ball-catalog';
 import { BURSTS, CaptureAnimator, SMALLEST_RING, Stage } from './capture-animator';
 import { frameByFrame } from '../../testing/frame-by-frame';
 import { CONFETTI, VIBRATE } from '../../shared/Feedback/effects-tokens';
+import { throwAnimation } from './balls/ball-catalog';
+import { SPARKLE_EFFECT } from '../../Shop/effect-catalog';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { PLATFORM_ID } from '@angular/core';
 
@@ -353,5 +355,49 @@ describe('CaptureAnimator', () => {
     // Slower than over the page, or they would leave the canvas at once
     expect(options.startVelocity).toBe(BURSTS.fountain({ x: 0, y: 0 })[0].startVelocity! / 2);
     expect(confetti.clear).toHaveBeenCalledWith(canvas);
+  });
+
+  it(
+    'plays the Sparkle with its trail, its burst and its ring, and clears them',
+    async () => {
+      const { animator, confetti, stage } = setup();
+      setGameSpeed(20);
+      const animation = throwAnimation(DEFAULT_BALL, SPARKLE_EFFECT.ball);
+      // As on screen, where the overlay is inside the scene
+      stage.scene.append(stage.overlay);
+      const inserted = vi.spyOn(stage.scene, 'insertBefore');
+
+      await animator.fly(stage, animation, { x: 0, y: 0 }, { x: 10, y: -200 });
+      await animator.impact(stage, animation, 'normal');
+      await animator.absorb(stage, animation, { x: 10, y: -200 });
+
+      // Once each: GSAP puts an element back where it was after measuring it, as jsdom lays nothing out
+      const drawn = [...new Set(inserted.mock.calls.map(([node]) => node as HTMLElement))].map(
+        (node) => node.dataset?.['sparkle'],
+      );
+      expect(drawn.filter((kind) => kind === 'glow')).toHaveLength(5);
+      expect(drawn.filter((kind) => kind === 'burst')).toHaveLength(1);
+      expect(drawn.filter((kind) => kind === 'ring')).toHaveLength(1);
+      // Its own sparkles take the place of the sparks
+      expect(confetti.fire).not.toHaveBeenCalled();
+      expect(stage.ball.style.filter).toContain('drop-shadow');
+
+      animator.reset(stage);
+      expect(document.querySelectorAll('[data-sparkle]')).toHaveLength(0);
+      expect(stage.ball.style.filter).toBe('');
+    },
+    SLOW_TEST,
+  );
+
+  it('draws none of the Sparkle without motion', async () => {
+    const { animator, stage } = setup(true);
+    const animation = throwAnimation(DEFAULT_BALL, SPARKLE_EFFECT.ball);
+
+    await animator.fly(stage, animation, { x: 0, y: 0 }, { x: 10, y: -200 });
+    await animator.impact(stage, animation, 'excellent');
+    await animator.absorb(stage, animation, { x: 10, y: -200 });
+
+    expect(document.querySelectorAll('[data-sparkle]')).toHaveLength(0);
+    expect(stage.ball.style.filter).toBe('');
   });
 });

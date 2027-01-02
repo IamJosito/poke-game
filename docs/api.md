@@ -128,6 +128,10 @@ takes one, of a species the player is missing that is not told, and refuses with
 answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
 or `NOT_ENOUGH_TOKENS`.
 
+Two upgrades only change how things look. `iridescent-style` lets `PATCH /trainer` take `theme: "iridescent"` and
+`cardStyle: "iridescent"` (403 without it), and `sparkle-throw` lets `PUT /workshop/throws` take the effect
+`sparkle-throw` (409 without it), which pays no bonus. Neither is sold in the shop.
+
 Besides catching shinies and the reputation, shiny tokens come from these, which the server pays by itself:
 
 - Once: each medal (1, or 2 in hard), being Champion (5 in each difficulty) and every 100 species in the Pokédex (3,

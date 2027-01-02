@@ -37,6 +37,7 @@ import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.changeWallet
 import dev.pokegame.wallet.emptyWallet
+import dev.pokegame.workshop.dropSparkleThrows
 import dev.pokegame.workshop.lockAllRecipes
 import dev.pokegame.workshop.unlockAllRecipes
 import kotlinx.coroutines.Dispatchers
@@ -470,6 +471,7 @@ class AdminRepository(
             forgetWildUpgrades(target.id)
             forgetBattleUpgrades(target.id)
             forgetShinyTokens(target.id)
+            dropSparkleThrows(target.id)
             dropBattle(target.id)
             dropLeagueRun(target.id)
             dropTournamentRun(target.id)

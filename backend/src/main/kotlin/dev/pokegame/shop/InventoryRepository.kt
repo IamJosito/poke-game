@@ -13,6 +13,7 @@ import dev.pokegame.items.clearObjects
 import dev.pokegame.items.giveObject
 import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.items.takeObject
+import dev.pokegame.shinyshop.ShinyCosmetics
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
 import dev.pokegame.shinyshop.LASTING_BERRIES
@@ -22,11 +23,14 @@ import dev.pokegame.wallet.BerryConfig
 import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addCapped
-import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import kotlin.math.abs
 import dev.pokegame.wallet.addToWallet
 import dev.pokegame.wallet.changeWallet
 import dev.pokegame.wallet.lockWallet
+import java.sql.Timestamp
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ColumnType
@@ -36,15 +40,12 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchInsert
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
-import java.sql.Timestamp
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
 
 private object InventoryItems : Table("inventory_items") {
     val userId = long("user_id")
@@ -235,16 +236,21 @@ fun clearHoldings(userId: Long) {
     ActiveBerries.deleteWhere { ActiveBerries.userId eq userId }
     val worn = Users.select(Users.trainerSprite, Users.cardStyle, Users.theme, Users.soundStyle)
         .where { Users.id eq userId }.single()
+    // The looks of the shiny shop go too: the upgrades that give them are taken away with the rest
+    val paidCard = worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES ||
+        worn[Users.cardStyle] == ShinyCosmetics.IRIDESCENT_CARD
+    val paidTheme = worn[Users.theme] in CosmeticCatalog.THEME_PRICES ||
+        worn[Users.theme] == ShinyCosmetics.IRIDESCENT_THEME
     val wearsPaid = worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES ||
-        worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES ||
-        worn[Users.theme] in CosmeticCatalog.THEME_PRICES ||
+        paidCard ||
+        paidTheme ||
         worn[Users.soundStyle] in CosmeticCatalog.SOUND_STYLE_PRICES
     // An UPDATE without columns fails, so nothing is written when only free ones are worn
     if (!wearsPaid) return
     Users.update({ Users.id eq userId }) {
         if (worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES) it[trainerSprite] = null
-        if (worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES) it[cardStyle] = null
-        if (worn[Users.theme] in CosmeticCatalog.THEME_PRICES) it[theme] = null
+        if (paidCard) it[cardStyle] = null
+        if (paidTheme) it[theme] = null
         if (worn[Users.soundStyle] in CosmeticCatalog.SOUND_STYLE_PRICES) it[soundStyle] = null
     }
 }

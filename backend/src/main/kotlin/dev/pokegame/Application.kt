@@ -207,6 +207,9 @@ fun Application.configureApi(
         LoginLimiter(clock),
         clock,
     )
+    val shinyShop = ShinyShopRepository(database, clock, settle) { userId, upgradeId, grant ->
+        farms.aroundPurchase(userId, upgradeId) { mines.aroundPurchase(userId, upgradeId, grant) }
+    }
     routing {
         healthRoutes(database)
         val captures = CaptureRepository(database, shinyCatalog, random, farms::collectByItself)
@@ -234,12 +237,9 @@ fun Application.configureApi(
         tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
-        trainerRoutes(users, sessions, inventories)
+        trainerRoutes(users, sessions, inventories, shinyShop)
         walletRoutes(wallets, sessions)
         shinyTokenRoutes(ShinyTokenRepository(database, gyms, clock), sessions)
-        val shinyShop = ShinyShopRepository(database, clock, settle) { userId, upgradeId, grant ->
-            farms.aroundPurchase(userId, upgradeId) { mines.aroundPurchase(userId, upgradeId, grant) }
-        }
         shinyShopRoutes(shinyShop, shinyCatalog, sessions)
         heldItemRoutes(heldItems, sessions)
         globalItemRoutes(heldItems, sessions)

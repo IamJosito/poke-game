@@ -1,4 +1,5 @@
 {
+  "shiny": { "id": "iridescent", "price": 0, "name": { "en": "Iridescent", "es": "Iridiscente" } },
   "themes": [
     {
       "id": "kanto",

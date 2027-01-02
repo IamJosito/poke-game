@@ -1032,6 +1032,12 @@
     "starterMessage": "¡Bienvenido! Esto es lo que recibes para empezar:",
     "starterOk": "¡Gracias!"
   },
+  "shinyStyle": {
+    "locked": "Se consigue en la Tienda de tokens shiny",
+    "toShop": "Tienda de tokens",
+    "sparkleLocked": "Destello se consigue en la Tienda de tokens shiny",
+    "sparkleDetail": "Estela de destellos, estallido iridiscente al tocar al Pokémon y un aro de luz donde cae."
+  },
   "shinyShop": {
     "howToEarn": "Cómo conseguir tokens",
     "title": "Tienda de tokens shiny",

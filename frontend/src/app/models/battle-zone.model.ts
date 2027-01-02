@@ -37,4 +37,8 @@ export type BattleZones = {
   /** The percentage of extra money the streak gives now */
   streakBonus: number;
   zones: BattleZone[];
+  /** The type of the lure of each zone that has one; only with the «lure» upgrade */
+  lures?: Partial<Record<ZoneId, PokemonType>>;
+  /** The uses of the whistle left today; only with the «old whistle» upgrade */
+  whistlesLeft?: number;
 };

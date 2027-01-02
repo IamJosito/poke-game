@@ -209,6 +209,14 @@ sealed interface ReleaseCopyResult {
 /** What happened when several copies were released: either all of them or none. */
 enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING, RESERVED, LAST }
 
+/** The species the user has in their Pokédex. Runs inside the caller's transaction. */
+fun speciesOwnedBy(userId: Long): Set<Int> = PokemonCopies
+    .select(PokemonCopies.pokemonId)
+    .where { PokemonCopies.userId eq userId }
+    .withDistinct()
+    .map { it[PokemonCopies.pokemonId] }
+    .toSet()
+
 /** How many species the user has. Runs inside the caller's transaction. */
 fun speciesCountOf(userId: Long): Int = PokemonCopies
     .select(PokemonCopies.pokemonId)

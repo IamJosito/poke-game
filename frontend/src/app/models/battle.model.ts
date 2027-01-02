@@ -36,6 +36,9 @@ export type RoomId =
   | 'water-sport'
   | 'fairy-lock';
 
+/** The captures in a row of one species, and the percentage they add to the chance of a shiny one */
+export type ShinyChain = { pokemonId: number; length: number; percent: number; full: boolean };
+
 export type BattleMode = 'story' | 'arcade' | 'wild' | 'gym' | 'league' | 'tournament';
 /** The one against a friend is played apart, over the live connection */
 export type PlayedMode = BattleMode | 'friend';
@@ -225,6 +228,8 @@ export type Battle = {
   streak: number;
   /** Arcade battles won in a row in the series; 0 in the story */
   runWins: number;
+  /** The shiny chain; only against a wild one, with the «shiny chain» upgrade */
+  chain?: ShinyChain;
   /** Where it is fought; null, or not there, out of the zones */
   zone?: ZoneId | null;
   /** The levels of the Pokémon of the zone */

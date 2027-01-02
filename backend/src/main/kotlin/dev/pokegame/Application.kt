@@ -198,7 +198,7 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets, prices)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
+        encounterRoutes(EncounterRepository(database, clock, random, shinyCatalog), sessions, prices)
         starterRoutes(StarterRepository(database, random), sessions)
         dailyGiftRoutes(DailyGiftRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
@@ -213,7 +213,7 @@ fun Application.configureApi(
             prices,
         )
         battleRoutes(battles, zones, gyms, sessions, prices)
-        zoneRoutes(ZoneRepository(database, zones), zones, sessions)
+        zoneRoutes(ZoneRepository(database, zones, shinyCatalog, clock), zones, sessions)
         gymRoutes(GymRepository(database, gyms), battles, gyms, sessions)
         tournamentRoutes(TournamentRepository(database, gyms, tournament), battles, tournament, sessions)
         authRoutes(users, emails, sessions, registration)

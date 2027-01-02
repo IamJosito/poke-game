@@ -23,7 +23,9 @@
   font-display: swap;
   src: url(/assets/fonts/barlow-semi-condensed-latin-800-normal.woff2) format('woff2');
 }
-:root {
+/* Kanto, the default theme, is named too so that its previews keep its colours under another one */
+:root,
+[data-theme='kanto'] {
   --rep-fill: #ad5a00;
   --pen-ink: #1f4f9e;
   --bg: #242f4a;

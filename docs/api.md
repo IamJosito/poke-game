@@ -77,15 +77,22 @@ the second one null when the ability did not pass on), `eggMoves` (`move` and `c
 | Endpoint                                                       | Description                               |
 | -------------------------------------------------------------- | ----------------------------------------- |
 | `GET /wallet` · `/prices`                                      | The player's money and the shop's prices  |
+| `GET /daily-gift` · `POST /daily-gift/claim`                   | The free item of each day, in Spain time  |
 | `POST /shop/checkout` · `GET /shop/effects`                    | Buy a cart, and the throw effects on sale |
 | `GET /inventory` · `/held-items`                               | What the player has                       |
 | `POST /inventory/throws` · `/berries` · `/rescue` · `/discard` | Use or throw away an item                 |
+| `GET /shiny-shop`                                              | Every upgrade, those owned and the tokens |
+| `POST /shiny-shop/{id}/buy`                                    | Buy an upgrade with shiny tokens          |
 | `GET /workshop` · `POST /workshop/craft`                       | The workshop and its recipes              |
 | `POST /workshop/recipes/{id}/unlock`                           | Unlock a recipe                           |
 | `GET` · `PUT /workshop/throws`                                 | The throw effect of each Poké Ball        |
 | `GET` · `POST /effects`                                        | The throw effects already seen            |
 | `GET /reputation` · `/reputation/rewards`                      | The level and its rewards                 |
 | `POST /reputation/rewards/{level}/claim` · `/choice`           | Claim a reward                            |
+
+`GET /shiny-shop` answers `upgrades` (`id`, `group`, `price`, `available`), `owned` and `shinyTokens`. Buying
+answers `owned` and `wallet`, 404 when there is no such upgrade, and 409 with the code `ALREADY_OWNED`, `NOT_AVAILABLE`
+or `NOT_ENOUGH_TOKENS`.
 
 ## Friends
 

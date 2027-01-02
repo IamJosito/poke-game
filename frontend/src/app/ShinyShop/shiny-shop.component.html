@@ -1,0 +1,97 @@
+<app-screen [heading]="'shinyShop.title' | translate" backLink="/shop" tone="shiny">
+  <p screenSubtitle class="pg-mut m-0 max-md:text-sm">{{ 'shinyShop.subtitle' | translate }}</p>
+  <span
+    screenTitle
+    class="pg-tag pg-vi shrink-0 !px-3 !py-[5px] !text-lg tabular-nums max-md:!text-base"
+  >
+    <app-sparkle />
+    <span class="sr-only">{{ 'shinyShop.tokens' | translate: { count: store.tokens() } }}</span>
+    <span aria-hidden="true" data-tokens>{{ store.tokens() | amount }}</span>
+  </span>
+
+  <div class="flex h-full min-h-0 flex-col gap-3 px-3 pt-3 md:px-6 md:pb-5">
+    <div class="pg-chips shrink-0" role="group" [attr.aria-label]="'shinyShop.filter' | translate">
+      @for (option of filters; track option) {
+        <button
+          type="button"
+          class="pg-chip"
+          [attr.aria-pressed]="filter() === option"
+          (click)="filter.set(option)"
+          [attr.data-group]="option"
+        >
+          {{ groupKey(option) | translate }}
+        </button>
+      }
+    </div>
+
+    @if (store.shop()) {
+      <ul
+        class="m-0 grid min-h-0 flex-1 list-none grid-cols-1 content-start gap-3 overflow-y-auto p-[3px] md:grid-cols-2 lg:grid-cols-3"
+      >
+        @for (card of cards(); track card.id) {
+          <li
+            class="pg-card flex h-[184px] flex-col justify-between gap-1.5 !p-3 md:h-[172px]"
+            [attr.data-upgrade]="card.id"
+          >
+            <div class="flex items-center gap-2.5">
+              <img [src]="card.icon" alt="" width="44" height="44" class="pg-pixel shrink-0" />
+              <h2 class="m-0 min-w-0 flex-1 text-[17px] font-bold leading-[1.15]">
+                {{ card.texts.name }}
+              </h2>
+            </div>
+            <div class="text-sm leading-[1.25]">
+              @if (card.texts.today; as today) {
+                <p class="pg-mut m-0">{{ 'shinyShop.today' | translate: { value: today } }}</p>
+              }
+              <p class="m-0 mt-0.5 font-bold">{{ card.texts.with }}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2.5">
+              <span class="pg-mut text-sm">
+                @if (!card.owned && card.missing) {
+                  {{ 'shinyShop.missing' | translate: { count: card.missing } }}
+                }
+              </span>
+              @if (card.owned) {
+                <span class="pg-tag pg-gr min-h-9 !px-3.5" data-owned>
+                  {{ 'shinyShop.owned' | translate }}
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  class="pg-btn pg-s min-h-11 min-w-[76px] md:min-h-9"
+                  [disabled]="!card.available || card.missing > 0"
+                  [attr.aria-label]="
+                    'shinyShop.buyNamed' | translate: { name: card.texts.name, price: card.price }
+                  "
+                  (click)="ask(card.id)"
+                  data-buy
+                >
+                  <app-sparkle />{{ card.price | amount }}
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else if (store.failed()) {
+      <div class="flex flex-col items-center gap-3 p-6 text-center" role="alert" data-failed>
+        <p class="m-0 font-bold">{{ 'shinyShop.failedLoad' | translate }}</p>
+        <button type="button" class="pg-btn pg-lt" (click)="store.load()" data-retry>
+          {{ 'shinyShop.retry' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+</app-screen>
+
+@if (openUpgrade(); as upgrade) {
+  <app-upgrade-dialog
+    [upgrade]="upgrade"
+    [tokens]="store.tokens()"
+    [bought]="open()!.bought"
+    [buying]="buying()"
+    [refusal]="open()!.refusal"
+    (confirmed)="buy()"
+    (closed)="close()"
+  />
+}

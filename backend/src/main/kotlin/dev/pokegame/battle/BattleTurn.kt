@@ -146,15 +146,27 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         return true
     }
 
+    /** Notes down that the two in front have fought each other, unless one of them cannot fight */
+    fun faceOff() {
+        if (state.player.current.fainted || state.rival.current.fainted) return
+        state = state.copy(faced = state.faced + Matchup(state.player.active, state.rival.active))
+    }
+
     fun switchTo(side: SideId, index: Int, told: MessageKey? = null) {
+        // Also the two that were out, which a battle saved before this was kept does not have
+        faceOff()
         swap(side, index)
+        faceOff()
         told?.let { message(it, side) }
         sentOut(side)
     }
 
     /** Both sides at once, so their entry abilities wait for the two to be out and go by speed */
     fun switchBoth(choices: Map<SideId, Int>) {
+        faceOff()
         bySpeed().forEach { swap(it, choices.getValue(it)) }
+        // Only once both are out, as the one of a side never meets the one the other is taking back
+        faceOff()
         bySpeed().forEach {
             grantWish(it)
             grantMoon(it)

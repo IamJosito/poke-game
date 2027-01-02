@@ -1,5 +1,6 @@
 package dev.pokegame.support
 
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.admin.IconDownloader
 import dev.pokegame.admin.IconUnavailableException
 import dev.pokegame.captures.addRewardCopies
@@ -49,6 +50,7 @@ fun withApi(
     liveTimes: LiveTimes = LiveTimes(),
     random: Random = Random.Default,
     daycareSlots: (Long) -> Int = ::daycareSlotsOf,
+    shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -68,6 +70,7 @@ fun withApi(
                         random,
                         liveTimes = liveTimes,
                         daycareSlots = daycareSlots,
+                        shinyCatalog = shinyCatalog,
                     )
                 }
                 block(dataSource)

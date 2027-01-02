@@ -168,6 +168,7 @@ describe('App', () => {
   });
 
   it('plays the tune of each section', () => {
+    expect(['/shop/tokens', '/shop?section=card'].map(musicFor)).toEqual(['shiny', 'shop']);
     expect(['/shop', '/workshop', '/arcade', '/training'].map(musicFor)).toEqual([
       'shop',
       'workshop',

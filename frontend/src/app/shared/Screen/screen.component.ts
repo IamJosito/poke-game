@@ -87,6 +87,8 @@ export class ScreenComponent {
   readonly immersive = input(false);
   /** Off where the page already invites a visitor to log in */
   readonly guestNotice = input(true);
+  /** The darker air of the shiny token shop */
+  readonly tone = input<'shiny' | null>(null);
 
   protected readonly tabs = TABS;
   protected readonly moreOpen = signal(false);

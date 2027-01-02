@@ -75,6 +75,18 @@ class MigrationTest {
                 battles.state text not null
                 battles.run_wins integer not null
                 battles.difficulty character varying not null
+                daily_gifts.user_id bigint not null
+                daily_gifts.day date not null
+                daycare_eggs.pair_id bigint not null
+                daycare_eggs.hatchling text not null
+                daycare_eggs.wins integer not null
+                daycare_eggs.battles_needed integer not null
+                daycare_pairs.id bigint not null
+                daycare_pairs.user_id bigint not null
+                daycare_pairs.slot integer not null
+                daycare_pairs.first_copy_id bigint not null
+                daycare_pairs.second_copy_id bigint not null
+                daycare_pairs.wins integer not null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
@@ -225,6 +237,7 @@ class MigrationTest {
                 pokemon_copies.from_friend boolean not null
                 pokemon_copies.held_item character varying null
                 pokemon_copies.legendary boolean not null
+                pokemon_copies.from_daycare boolean not null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null
@@ -255,6 +268,9 @@ class MigrationTest {
                 set_icons.path character varying not null
                 set_icons.content_type character varying not null
                 set_icons.bytes bytea not null
+                shiny_upgrades.user_id bigint not null
+                shiny_upgrades.upgrade_id character varying not null
+                shiny_upgrades.bought_at timestamp with time zone not null
                 starter_choices.user_id bigint not null
                 starter_choices.pokemon_id integer not null
                 starter_choices.chosen_at timestamp with time zone not null

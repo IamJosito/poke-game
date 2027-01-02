@@ -18,6 +18,8 @@ import { NoticesComponent } from './shared/Notices/notices';
 const SECTION_MUSIC: Record<string, Music> = {
   pokedex: 'pokedex',
   shop: 'shop',
+  // The shiny token shop, darker than the shop it is in
+  'shop/tokens': 'shiny',
   workshop: 'workshop',
   arcade: 'arcade',
   // Without an account Pokémon are caught with the throws, from the tall grass on

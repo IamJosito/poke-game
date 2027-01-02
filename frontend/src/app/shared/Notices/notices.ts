@@ -5,6 +5,7 @@ import { SoundService } from '../../sound/sound.service';
 import { FriendBattleStore } from '../../store/friend-battle.store';
 import { LiveTradeStore } from '../../store/live-trade.store';
 import { NoticeStore } from '../../store/notice.store';
+import { DailyGiftComponent } from '../DailyGift/daily-gift';
 import { AcceptChallengeComponent } from '../Friends/Challenges/accept-challenge';
 import { ChallengeNoticeComponent } from './ChallengeNotice/challenge-notice';
 import { AnswerNotice, FriendAnswerComponent } from './FriendAnswer/friend-answer';
@@ -71,6 +72,8 @@ const MAX_ANSWERS = 3;
         }
       </div>
     }
+    <!-- After what an admin did, and never over a battle or a trade -->
+    <app-daily-gift [busy]="!!store.showing() || battles.inside() || live.inside()" />
     <!-- Over the page, which waits under it as it was -->
     <!-- One at a time: a trade accepted while the end of a battle is on screen waits for it -->
     @defer (when live.inside(); prefetch on idle) {
@@ -96,6 +99,7 @@ const MAX_ANSWERS = 3;
   imports: [
     AcceptChallengeComponent,
     ChallengeNoticeComponent,
+    DailyGiftComponent,
     FriendBattleComponent,
     FriendAnswerComponent,
     GiftNoticeComponent,

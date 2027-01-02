@@ -3516,14 +3516,6 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "dailyGift.accept: ",
   "dailyGift.failed: ",
   "dailyGift.taken: ",
-  "zoneIn.pradera: ",
-  "zoneIn.bosque: ",
-  "zoneIn.costa: ",
-  "zoneIn.cueva: ",
-  "zoneIn.ruinas: ",
-  "zoneIn.nieve: ",
-  "zoneIn.volcan: ",
-  "zoneIn.dragon: ",
 ]
 `;
 

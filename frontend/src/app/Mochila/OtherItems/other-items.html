@@ -11,7 +11,7 @@
       <p class="pg-mut m-0" role="status" data-loading>{{ 'bag.loading' | translate }}</p>
     }
   </section>
-} @else if (!items().length) {
+} @else if (!items().length && !candies.quantity()) {
   <section
     class="pg-panel flex min-h-[300px] flex-col items-center justify-center gap-2.5 text-center"
     data-empty
@@ -27,8 +27,41 @@
     </a>
   </section>
 } @else {
-  <p class="pg-mut m-0 h-5 shrink-0">{{ 'globalItems.hint' | translate }}</p>
+  @if (items().length) {
+    <p class="pg-mut m-0 h-5 shrink-0">{{ 'globalItems.hint' | translate }}</p>
+  }
   <ul class="m-0 flex min-h-0 list-none flex-col gap-3.5 overflow-y-auto p-[3px]">
+    @if (candies.quantity(); as quantity) {
+      <li
+        class="pg-card flex h-[132px] shrink-0 items-center gap-3.5 !px-3.5 !py-3 md:h-[104px]"
+        data-item="rare-candy"
+      >
+        <img
+          [ngSrc]="candyImage"
+          alt=""
+          width="64"
+          height="64"
+          class="h-14 w-14 shrink-0 object-contain [image-rendering:pixelated] md:h-16 md:w-16"
+        />
+        <div class="min-w-0 flex-1">
+          <h2 class="m-0 text-[18px] font-bold leading-[1.15] md:text-[20px]">
+            {{ 'candy.name' | translate }}
+            <span class="pg-tag" data-quantity>×{{ quantity }}</span>
+          </h2>
+          <p class="pg-mut m-0 text-sm leading-[1.25] md:text-base">
+            {{ 'candy.description' | translate }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="pg-btn !min-h-[44px] shrink-0"
+          (click)="using.set(true)"
+          data-use-candy
+        >
+          {{ 'candy.use' | translate }}
+        </button>
+      </li>
+    }
     @for (item of items(); track item.id) {
       <li
         class="pg-card flex h-[132px] shrink-0 items-center gap-3.5 !px-3.5 !py-3 md:h-[104px]"
@@ -68,4 +101,8 @@
       </li>
     }
   </ul>
+}
+
+@if (using()) {
+  <app-candy-dialog (closed)="using.set(false)" />
 }

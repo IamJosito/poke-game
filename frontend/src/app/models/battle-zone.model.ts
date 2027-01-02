@@ -1,5 +1,6 @@
 import type en from '../i18n/en.json';
 import { PokemonType } from './pokemon-detail.model';
+import { ReputationTier } from './reputation.model';
 
 /** The names of the zones in the texts, which are also the ones of their scenes */
 export type ZoneId = keyof (typeof en)['zoneNames'];
@@ -36,6 +37,11 @@ export type BattleZones = {
   streak: number;
   /** The percentage of extra money the streak gives now */
   streakBonus: number;
+  /** What the reputation is multiplied by with that streak, in tenths */
+  reputationMultiplier: number;
+  reputationTiers: ReputationTier[];
+  /** How far the multiplier of the captures and of the Arcade goes, past its tiers */
+  maxReputationMultiplier: number;
   zones: BattleZone[];
   /** The type of the lure of each zone that has one; only with the «lure» upgrade */
   lures?: Partial<Record<ZoneId, PokemonType>>;

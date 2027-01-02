@@ -22,6 +22,8 @@ export type Inventory = {
   starterBatch?: AdminResource[];
   /** The berry working, `null` when there is none */
   activeBerry?: ActiveBerry | null;
+  /** All the berries working, the one with most time left first; only with «lasting berries» */
+  activeBerries?: ActiveBerry[];
 };
 
 export const EMPTY_INVENTORY: Inventory = {
@@ -40,14 +42,16 @@ export type ItemKind =
   | 'soundStyle'
   | 'effect'
   /** An item to hold that is not a berry */
-  | 'held-item';
+  | 'held-item'
+  /** An item of the inventory that is used up, such as the Rare Candy */
+  | 'item';
 
 /** What is bought only once and then kept with the inventory; the items to hold are apart */
-export type CosmeticKind = Exclude<ItemKind, 'ball' | 'berry' | 'held-item'>;
+export type CosmeticKind = Exclude<ItemKind, 'ball' | 'berry' | 'held-item' | 'item'>;
 
-/** Balls and berries are bought by the unit; everything else only once */
-export function stacks(kind: ItemKind): kind is 'ball' | 'berry' {
-  return kind === 'ball' || kind === 'berry';
+/** Balls, berries and items are bought by the unit; everything else only once */
+export function stacks(kind: ItemKind): kind is 'ball' | 'berry' | 'item' {
+  return kind === 'ball' || kind === 'berry' || kind === 'item';
 }
 
 /** One line of the cart, as the server takes it: it works out the prices on its own */

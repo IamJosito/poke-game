@@ -26,4 +26,13 @@ export class DaycareService {
   hatch(pairId: number): Observable<Hatch> {
     return this.http.post<Hatch>(`${DAYCARE_URL}/pairs/${pairId}/hatch`, {});
   }
+
+  /** The one of the week, which the server draws */
+  takeMysteryEgg(): Observable<Daycare> {
+    return this.http.post<Daycare>(`${DAYCARE_URL}/mystery-egg`, {});
+  }
+
+  hatchMysteryEgg(): Observable<Hatch> {
+    return this.http.post<Hatch>(`${DAYCARE_URL}/mystery-egg/hatch`, {});
+  }
 }

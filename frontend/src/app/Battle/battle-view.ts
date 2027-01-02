@@ -1,3 +1,4 @@
+import { ReputationBoost } from '../models/reputation.model';
 import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
@@ -202,6 +203,8 @@ export type ResultView = {
   trainer: boolean;
   experience: number;
   reputation: number;
+  /** What multiplied it, if it gave any */
+  boost?: ReputationBoost;
   money: number;
   streak: number;
   /** Wins in a row of the Arcade series; only there */
@@ -216,6 +219,8 @@ export type ResultView = {
   league?: LeagueView;
   /** Only in the tournament */
   tournament?: TournamentView;
+  /** The Protected streak has kept the streak of a loss */
+  streakProtected?: boolean;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };

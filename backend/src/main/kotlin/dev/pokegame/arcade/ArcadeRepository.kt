@@ -1,9 +1,13 @@
 package dev.pokegame.arcade
 
+import dev.pokegame.shinyshop.ShinyCatalog
+import dev.pokegame.shinyshop.fameOf
 import dev.pokegame.workshop.effectBonusOf
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.arcadePoints
 import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.captureBoost
 import dev.pokegame.reputation.resetStoryStreak
 import dev.pokegame.users.Users
 import dev.pokegame.users.catchesAlwaysShiny
@@ -109,6 +113,7 @@ data class ArcadeResult(
     val reputationGained: Int,
     val reputation: ReputationState,
     val game: GameProgress,
+    val boost: ReputationBoost,
 )
 
 /** The start of a game, with the streak back at zero. */
@@ -135,7 +140,10 @@ data class RankedTrainer(
     val bestStreak: Int,
 )
 
-class ArcadeRepository(private val database: Database) {
+class ArcadeRepository(
+    private val database: Database,
+    private val shiny: ShinyCatalog = ShinyCatalog.load(),
+) {
     /** Starts a game of [game]: the streak and the pay start again, also if one was left halfway. */
     suspend fun startGame(userId: Long, game: ArcadeGame): ArcadeStart = query {
         ArcadeScores.insertIgnore { it[ArcadeScores.userId] = userId }
@@ -184,10 +192,11 @@ class ArcadeRepository(private val database: Database) {
             newRecord = true
         }
         // The points count with the arcade streak after this capture
-        val gained = arcadePoints(rarity, score.streak)
+        val boost = captureBoost(score.streak, raised = counts)
+        val gained = arcadePoints(rarity, boost, shiny.fameOf(userId))
         val reputation = awardReputation(userId, gained)
         val progress = GameProgress(nextReward(nth), best, newRecord)
-        ArcadeResult(score, earned, addToWallet(userId, earned.total), gained, reputation, progress)
+        ArcadeResult(score, earned, addToWallet(userId, earned.total), gained, reputation, progress, boost)
     }
 
     /**

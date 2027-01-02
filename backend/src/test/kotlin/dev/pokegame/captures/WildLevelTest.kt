@@ -12,7 +12,7 @@ class WildLevelTest {
         val limits = wildLimits(1)
         val random = Random(1)
         for (level in listOf(2, 5, 30, 100)) {
-            val wild = List(200) { generateWild(limits, null, random = random, level = level) }
+            val wild = List(200) { generateWild(limits, emptyList(), random = random, level = level) }
             assertEquals(setOf(level), wild.map { it.level }.toSet())
             assertTrue(wild.all { it.moves.isNotEmpty() && Pokedex.minLevel(it.pokemonId) <= level })
         }

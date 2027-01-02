@@ -38,7 +38,7 @@
   <p class="pg-mut m-auto py-10" role="status" data-loading>
     {{ 'shop.objectsLoading' | translate }}
   </p>
-} @else if (!items().length) {
+} @else if (!items().length && !candy()) {
   <div
     class="flex min-h-[240px] flex-col items-center justify-center gap-2 text-center"
     data-all-owned
@@ -56,6 +56,54 @@
     [attr.aria-label]="'shop.objects' | translate"
     data-items
   >
+    @if (candy(); as candy) {
+      <li
+        class="pg-card flex min-w-0 flex-col justify-between"
+        [class]="
+          phone
+            ? 'h-[136px] !pb-1.5 !pl-2.5 !pr-2 !pt-2'
+            : 'h-[232px] items-center gap-1 !px-2 !py-2.5 text-center'
+        "
+        [class.pg-sel]="candy.inCart > 0"
+        [attr.data-item]="candy.id"
+      >
+        <div class="flex items-center gap-2" [class.flex-col]="!phone">
+          <img
+            [ngSrc]="candy.image"
+            alt=""
+            width="52"
+            height="52"
+            class="pg-pixel h-10 w-10 object-contain md:h-[52px] md:w-[52px]"
+          />
+          <h3 class="m-0 text-base font-bold leading-[1.1]">{{ 'candy.name' | translate }}</h3>
+        </div>
+        <b class="text-base tabular-nums" data-price>₽{{ candy.price | amount }}</b>
+        @if (candy.max <= 0) {
+          <button type="button" class="pg-btn pg-s pg-full !min-h-[40px]" disabled data-at-max>
+            {{ 'shop.atMax' | translate }}
+          </button>
+        } @else if (candy.inCart > 0) {
+          <app-quantity-stepper
+            class="h-10 self-center"
+            [value]="candy.inCart"
+            [max]="candy.max"
+            [name]="'candy.name' | translate"
+            (changed)="candies.emit($event)"
+          />
+        } @else {
+          <button
+            type="button"
+            class="pg-btn pg-s pg-full pg-lt !min-h-[40px]"
+            [attr.aria-label]="'shop.addNamed' | translate: { name: ('candy.name' | translate) }"
+            (click)="candies.emit(1)"
+            data-add
+          >
+            <app-pg-icon name="plus" [size]="18" />
+            {{ 'shop.add' | translate }}
+          </button>
+        }
+      </li>
+    }
     @for (item of items(); track item.id) {
       <!-- What is out of sight is not laid out: there are more than a hundred -->
       @if (phone) {

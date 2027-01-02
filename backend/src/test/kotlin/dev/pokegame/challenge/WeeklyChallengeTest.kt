@@ -150,6 +150,41 @@ class WeeklyChallengeTest {
         }
 
     @Test
+    fun `it pays as repeating the leader does with a streak and Fame, and the streak neither grows nor breaks`() =
+        withApi { database ->
+            val (ash, copy) = trainer(database)
+            database.run("INSERT INTO reputation (user_id, level, battle_streak) SELECT id, 1, 7 FROM users")
+            database.run("INSERT INTO shiny_upgrades (user_id, upgrade_id, bought_at) SELECT id, 'fame', now() FROM users")
+
+            val lost = battle(ash, copy)
+            database.almostLost(lost.long("id"))
+            turn(ash, lost)
+            assertEquals(listOf("7"), database.strings("SELECT battle_streak FROM reputation"))
+
+            val battle = battle(ash, copy)
+            database.almostWon(battle.long("id"))
+            val won = turn(ash, battle)
+
+            val reward = (won["gym"] as JsonObject)["reward"] as JsonObject
+            assertEquals(0, reward.int("reputation"))
+            assertEquals(listOf("7 0"), database.strings("SELECT battle_streak || ' ' || points FROM reputation"))
+        }
+
+    @Test
+    fun `the global items count in it, as against a leader`() = withApi { database ->
+        val (ash, copy) = trainer(database)
+        database.run("INSERT INTO held_items (user_id, item_id) SELECT id, 'amulet-coin' FROM users")
+        val leader = gyms.leader(challenge(ash).string("leader"))!!
+        val battle = battle(ash, copy)
+        database.almostWon(battle.long("id"))
+
+        val won = turn(ash, battle)
+
+        val reward = (won["gym"] as JsonObject)["reward"] as JsonObject
+        assertEquals(gyms.reward(leader, firstWin = false).money * 2, reward.int("money"))
+    }
+
+    @Test
     fun `a battle started before Monday pays that week, and leaves the new one to be won`() {
         val clock = TestClock(Instant.parse("2027-01-10T22:50:00Z"))
         withApi(clock) { database ->
@@ -255,6 +290,7 @@ class WeeklyChallengeTest {
             combatant(pokemon(species, 50, move)).let {
                 Team(listOf(it.copy(hp = hp ?: it.hp, stats = it.stats.copy(speed = speed))))
             }
+        // What the battle took from the account when it started stays
         val state = saved.copy(
             player = side(PIKACHU, playerHp, if (rivalHp != null) 999 else 1, "swift"),
             rival = side(RATTATA, rivalHp, if (rivalHp != null) 1 else 999, if (rivalHp != null) "splash" else "swift"),

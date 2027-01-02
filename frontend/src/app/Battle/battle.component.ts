@@ -99,6 +99,7 @@ import {
   trainerText,
 } from './trainer-presentation';
 import { WildResultComponent } from './wild-result';
+import { TierPillComponent } from '../shared/Reputation/Tiers/tier-pill';
 
 /** Where the speed is among the base stats of the catalog */
 const SPEED = TRAINING_STATS.indexOf('speed');
@@ -153,6 +154,7 @@ const SPEED = TRAINING_STATS.indexOf('speed');
     TournamentResultComponent,
     TournamentVictoryComponent,
     WildResultComponent,
+    TierPillComponent,
   ],
 })
 export class BattleComponent implements CanLeave {
@@ -450,6 +452,23 @@ export class BattleComponent implements CanLeave {
       },
     );
   });
+  /** The switch of «gentle hit», against a wild one still standing, with the upgrade */
+  protected readonly gentle = computed(() => {
+    const on = this.store.gentleHit();
+    const over = !this.director.shown() || this.director.shown()!.phase === 'ENDED';
+    return this.wild && on !== null && !over && !this.caught() ? { on } : null;
+  });
+
+  protected async flipGentle(): Promise<void> {
+    const saving = this.store.setGentleHit(!this.store.gentleHit());
+    // The question says whether the wild one is held at 1 HP
+    this.director.askAgain();
+    if (!(await saving)) {
+      this.director.askAgain();
+      this.toasts.error(this.language.translate('battle.gentleFailed'));
+    }
+  }
+
   protected readonly phoneSubtitle = computed(
     () => (this.phone && this.chainTag()) || this.ofLeague(this.phoneVersus()),
   );

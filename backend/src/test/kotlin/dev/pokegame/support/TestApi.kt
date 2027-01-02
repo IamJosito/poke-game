@@ -8,7 +8,6 @@ import dev.pokegame.captures.newPokemon
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
-import dev.pokegame.daycare.daycareSlotsOf
 import dev.pokegame.friends.LiveTimes
 import dev.pokegame.idle.Farm
 import io.ktor.client.request.bearerAuth
@@ -49,7 +48,6 @@ fun withApi(
     icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
     liveTimes: LiveTimes = LiveTimes(),
     random: Random = Random.Default,
-    daycareSlots: (Long) -> Int = ::daycareSlotsOf,
     shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
@@ -69,7 +67,6 @@ fun withApi(
                         icons,
                         random,
                         liveTimes = liveTimes,
-                        daycareSlots = daycareSlots,
                         shinyCatalog = shinyCatalog,
                     )
                 }

@@ -51,7 +51,14 @@ export const DaycareStore = signalStore(
   withComputed(({ daycare }) => ({
     loaded: computed(() => daycare() !== null),
     pairs: computed(() => daycare()?.pairs ?? []),
-    eggReady: computed(() => !!daycare()?.pairs.some(({ stage }) => stage === 'ready')),
+    mysteryEgg: computed(() => daycare()?.mysteryEgg ?? null),
+    eggReady: computed(() => {
+      const state = daycare();
+      return (
+        state?.mysteryEgg?.stage === 'ready' ||
+        !!state?.pairs.some(({ stage }) => stage === 'ready')
+      );
+    }),
   })),
   withMethods((store) => {
     function keep(daycare: Daycare, session: string): void {
@@ -95,8 +102,32 @@ export const DaycareStore = signalStore(
       return refusal;
     }
 
+    /** Opens the egg of a couple or, with none, the mystery one */
+    async function hatch(pairId: number | null): Promise<HatchOutcome> {
+      const session = store._session.token();
+      if (!session) {
+        return { code: null };
+      }
+      try {
+        const born = await store._queue.run(() =>
+          firstValueFrom(
+            pairId === null ? store._service.hatchMysteryEgg() : store._service.hatch(pairId),
+          ),
+        );
+        keep(born.daycare, session);
+        // A new Pokémon in the Boxes, which may be new to the Pokédex too
+        store._captures.reload();
+        store._captures.reloadCopies();
+        return born;
+      } catch (error) {
+        await load();
+        return refusalOf(error);
+      }
+    }
+
     return {
       load,
+      hatch,
       /** A screen needs it: it is asked for now, and again each time */
       show(): void {
         if (store.requested()) {
@@ -111,18 +142,17 @@ export const DaycareStore = signalStore(
       takeBack(pairId: number): Promise<DaycareRefusal | null> {
         return change(() => store._service.takeBack(pairId));
       },
-      async hatch(pairId: number): Promise<HatchOutcome> {
+      /** Nothing changes in the Boxes: the egg is only opened later */
+      async takeMysteryEgg(): Promise<DaycareRefusal | null> {
         const session = store._session.token();
         if (!session) {
           return { code: null };
         }
         try {
-          const hatch = await store._queue.run(() => firstValueFrom(store._service.hatch(pairId)));
-          keep(hatch.daycare, session);
-          // A new Pokémon in the Boxes, which may be new to the Pokédex too
-          store._captures.reload();
-          store._captures.reloadCopies();
-          return hatch;
+          await store._queue.run(async () => {
+            keep(await firstValueFrom(store._service.takeMysteryEgg()), session);
+          });
+          return null;
         } catch (error) {
           await load();
           return refusalOf(error);

@@ -45,25 +45,25 @@ class ReputationRoutesTest {
 
         val caught = client.post("/api/arcade/captures") { bearerAuth(ash) }.jsonObject()
 
-        // 3 points: one passes level 12 and two are left inside level 13
-        assertEquals("""{"level":13,"points":2,"next":220}""", caught["reputation"].toString())
+        // 4 points: one passes level 12 and three are left inside level 13
+        assertEquals("""{"level":13,"points":3,"next":220}""", caught["reputation"].toString())
     }
 
     @Test
     fun `an arcade capture gives a quarter of the points of its species`() = withApi {
         val ash = registerAndGetToken("ash")
 
-        // Mewtwo is legendary: ceil(100 * 1.1) = 110, a quarter rounded up is 28
+        // Mewtwo is legendary: a quarter of 100 by 1.5, the multiplier without a streak, rounded up
         val legendary = postJson("/api/arcade/captures", """{"pokemonId":150}""", ash).jsonObject()
-        // Without a body it is paid as a common one: ceil(10 * 1.2) = 12, a quarter is 3
+        // Without a body it is paid as a common one: ceil(10 / 4 * 1.5) = 4
         val common = client.post("/api/arcade/captures") { bearerAuth(ash) }.jsonObject()
 
-        assertEquals(28, legendary.int("reputationGained"))
-        assertEquals(3, common.int("reputationGained"))
+        assertEquals(38, legendary.int("reputationGained"))
+        assertEquals(4, common.int("reputationGained"))
         val reputation = common["reputation"] as JsonObject
         assertEquals(1, reputation.int("level"))
-        assertEquals(31, reputation.int("points"))
-        assertEquals(31, (client.get("/api/reputation") { bearerAuth(ash) }.jsonObject()).int("points"))
+        assertEquals(42, reputation.int("points"))
+        assertEquals(42, (client.get("/api/reputation") { bearerAuth(ash) }.jsonObject()).int("points"))
     }
 
     @Test
@@ -122,7 +122,7 @@ class ReputationRoutesTest {
     /** The points the capture should give: the rarity of what was met and the streak after it. */
     private fun expected(caught: JsonObject, streak: Int): Int {
         val pokemonId = caught.int("pokemonIdMet")
-        return capturePoints(rarityOf(pokemonId), streak)
+        return capturePoints(rarityOf(pokemonId), captureBoost(streak))
     }
 
     /** Meets and catches a wild Pokémon, adding the species met to the answer. */

@@ -2,7 +2,7 @@ package dev.pokegame.challenge
 
 import dev.pokegame.battle.BattleConfig
 import dev.pokegame.captures.NewPokemon
-import dev.pokegame.captures.topLevelsOf
+import dev.pokegame.captures.copiesOfUser
 import dev.pokegame.gyms.GymDifficulty
 import dev.pokegame.gyms.GymLeader
 import dev.pokegame.gyms.GymLeagues
@@ -74,7 +74,7 @@ fun weeklyChallengeOf(userId: Long, gyms: Gyms, now: Instant, random: Random): W
 
 /** The average of the best Pokémon of the user, as many as fit in a team, so that it cannot be lowered by choosing */
 private fun levelOf(userId: Long): Int {
-    val levels = topLevelsOf(userId, BattleConfig.TEAM_SIZE)
+    val levels = copiesOfUser(userId).map { it.level }.sortedDescending().take(BattleConfig.TEAM_SIZE)
     return if (levels.isEmpty()) 1 else (levels.sum() + levels.size / 2) / levels.size
 }
 

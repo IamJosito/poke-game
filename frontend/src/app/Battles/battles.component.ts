@@ -20,6 +20,7 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
+import { InventoryStore } from '../store/inventory.store';
 import { GymStore } from '../store/gym.store';
 import { BattleZoneStore } from '../store/battle-zone.store';
 import { rivalSpriteUrl } from '../Trainer/catalog/rivals';
@@ -66,6 +67,7 @@ const WILD_POKEMON = 418;
 export class BattlesComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly battles = inject(BattleStore);
+  protected readonly inventoryStore = inject(InventoryStore);
   private readonly zones = inject(BattleZoneStore);
   private readonly inventory = inject(BallInventoryService);
   private readonly language = inject(LanguageService);

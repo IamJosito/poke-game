@@ -1,3 +1,5 @@
+import { PRICES_URL } from '../services/price.service';
+import { InventoryStore } from './inventory.store';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -81,5 +83,33 @@ describe('ShinyShopStore', () => {
     expect(store.has('fame')).toBe(false);
     await store.load();
     expect(store.shop()).toBeNull();
+  });
+
+  it('asks for the prices again after buying what lowers them', async () => {
+    const { store, http, load } = setup();
+    await load();
+    const buying = store.buy('regular-customer');
+    http
+      .expectOne(`${SHINY_SHOP_URL}/regular-customer/buy`)
+      .flush({ owned: ['regular-customer'], wallet: { pokedollars: 0, shinyTokens: 0 } });
+    await buying;
+
+    http.expectOne(PRICES_URL).flush({ prices: [], shopPercent: 90 });
+  });
+
+  it('asks for the inventory again after buying what changes how berries work', async () => {
+    const { store, http, load } = setup();
+    await load();
+    const inventory = TestBed.inject(InventoryStore);
+    const reload = vi.spyOn(inventory, 'load');
+
+    const buying = store.buy('lasting-berries');
+    http.expectOne(`${SHINY_SHOP_URL}/lasting-berries/buy`).flush({
+      owned: ['lasting-berries'],
+      wallet: { pokedollars: 0, shinyTokens: 2 },
+    });
+    await buying;
+
+    expect(reload).toHaveBeenCalled();
   });
 });

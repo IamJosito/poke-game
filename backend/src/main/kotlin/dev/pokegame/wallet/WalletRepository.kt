@@ -1,7 +1,7 @@
 package dev.pokegame.wallet
 
 import dev.pokegame.workshop.effectBonusOf
-import dev.pokegame.shop.activeBerryOf
+import dev.pokegame.shop.activeBerriesOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
@@ -121,7 +121,7 @@ fun payCapture(
         it[FirstCaptureBonuses.userId] = userId
         it[FirstCaptureBonuses.pokemonId] = pokemonId
     }.insertedCount > 0
-    val berry = activeBerryOf(userId, now)?.berry
+    val berry = activeBerriesOf(userId, now).map { it.berry }.firstOrNull { it.effect == BerryEffect.MORE_MONEY }
     val base = Rewards.storyCapture(pokemonId, shiny, first, berry)
     val earnings = base.withEffectBonus(effectBonusOf(userId, ball, base.total.pokedollars))
     return earnings to addToWallet(userId, earnings.total)

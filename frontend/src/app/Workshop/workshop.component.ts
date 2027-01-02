@@ -341,11 +341,15 @@ export class WorkshopComponent {
     if (outcome.status === 'crafted') {
       this.placed.set(spendTable(table, outcome.crafted.crafts));
       this.playCraft(outcome.crafted.crafts);
+      const message = this.languageService.translate('workshop.crafted', {
+        count: outcome.crafted.units,
+        name: result.name,
+      });
+      const { free } = outcome.crafted;
       this.toasts.success(
-        this.languageService.translate('workshop.crafted', {
-          count: outcome.crafted.units,
-          name: result.name,
-        }),
+        free
+          ? this.languageService.translate('workshop.craftedFree', { message, count: free })
+          : message,
       );
     } else if (outcome.status === 'itemLimit') {
       this.sound.play('wrong');

@@ -26,6 +26,8 @@ import {
 } from '../Tournament/rounds';
 import { TournamentView } from './battle-view';
 import { rivalOf } from './trainer-presentation';
+import { BoostTagComponent } from '../shared/Reputation/Tiers/boost-tag';
+import { ReputationBoost } from '../models/reputation.model';
 
 type Cell = { key: string; label: TranslationKey; value: string };
 
@@ -41,6 +43,7 @@ type Cell = { key: string; label: TranslationKey; value: string };
     PgIconComponent,
     RouterLink,
     TranslatePipe,
+    BoostTagComponent,
   ],
   host: { class: 'pg-out', role: 'status', 'data-bt': 'card' },
 })
@@ -53,6 +56,8 @@ export class TournamentResultComponent {
 
   readonly match = input.required<TournamentView>();
   /** The reputation won, which only the last round gives */
+  /** What multiplied it */
+  readonly boost = input<ReputationBoost>();
   readonly reputation = input(0);
   /** The buttons wait, dimmed, until everything has been told */
   readonly ready = input(false);

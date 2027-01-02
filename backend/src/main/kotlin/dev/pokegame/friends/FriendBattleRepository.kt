@@ -1,5 +1,10 @@
 package dev.pokegame.friends
 
+import dev.pokegame.camp.trainCamp
+import dev.pokegame.camp.CampGrowth
+import dev.pokegame.battle.SideId
+import dev.pokegame.battle.BattleState
+import dev.pokegame.battle.ExperienceUpgrades
 import dev.pokegame.captures.CopyGrowth
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.addBattleExperience
@@ -9,9 +14,16 @@ import dev.pokegame.database.InstantColumnType
 import dev.pokegame.daycare.advanceDaycare
 import dev.pokegame.items.GlobalItem
 import dev.pokegame.items.enabledGlobalItems
+import dev.pokegame.reputation.ReputationBoost
+import dev.pokegame.shinyshop.ShinyCatalog
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.battleBoost
+import dev.pokegame.reputation.battleStreakOf
+import dev.pokegame.reputation.earnedReputation
 import dev.pokegame.reputation.reputationOf
+import dev.pokegame.shinyshop.experienceUpgradesOf
+import dev.pokegame.shinyshop.fameOf
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import java.time.Clock
@@ -94,6 +106,15 @@ data class EndedBattle(
     val progress: Map<Long, List<CopyProgress>>,
     /** The winner fought with an Amulet Coin, so they get twice the money */
     val doubled: Boolean = false,
+    /** What the Camp of each one is trained with; null when nothing of it is to be given */
+    val camp: CampBattle? = null,
+)
+
+/** The battle as it ended, and the side and the copies that fought it of each user */
+data class CampBattle(
+    val last: BattleState,
+    val sides: Map<Long, Pair<SideId, List<Long>>>,
+    val random: Random,
 )
 
 data class Tally(val wins: Int, val losses: Int)
@@ -106,6 +127,10 @@ data class BattleGains(
     val standing: ReputationState,
     val copies: List<CopyGrowth>,
     val against: Tally,
+    /** Only of who won a battle that was fought to the end */
+    val boost: ReputationBoost?,
+    /** What those of the Camp got */
+    val camp: List<CampGrowth> = emptyList(),
 )
 
 /** A battle that was fought. [forfeit] says that the loser did not go on to the end. */
@@ -124,6 +149,7 @@ class FriendBattleRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
+    private val shop: ShinyCatalog = ShinyCatalog.load(),
 ) {
     /**
      * Holds the team of both for the battle of [room], and answers them as they are now. From here
@@ -146,6 +172,11 @@ class FriendBattleRepository(
     /** The global items each of the two takes into the battle that starts now */
     suspend fun globalItems(userId: Long, otherId: Long): Map<Long, Set<GlobalItem>> = query {
         listOf(userId, otherId).associateWith { enabledGlobalItems(it) }
+    }
+
+    /** What the upgrades of each of the two change in the experience of the battle that starts now */
+    suspend fun experienceUpgrades(userId: Long, otherId: Long): Map<Long, ExperienceUpgrades> = query {
+        listOf(userId, otherId).associateWith { shop.experienceUpgradesOf(it) }
     }
 
     /** The battle goes on, so its copies are still held. */
@@ -174,8 +205,13 @@ class FriendBattleRepository(
         mapOf(battle.winnerId to battle.loserId, battle.loserId to battle.winnerId).mapValues { (userId, friendId) ->
             val won = userId == battle.winnerId
             val money = if (won) FriendBattleRewards.MONEY * (if (battle.doubled) 2 else 1) else 0
-            val reputation = if (won) FriendBattleRewards.REPUTATION else 0
-            if (won) advanceDaycare(userId, random)
+            // With the streak against trainers, which it neither adds to nor ends; one given up is not multiplied,
+            // or two could do it over and over
+            val boost = if (won && !battle.forfeit) battleBoost(battleStreakOf(userId)) else null
+            val reputation = if (won) earnedReputation(
+                FriendBattleRewards.REPUTATION, boost, bonusPercent = shop.fameOf(userId),
+            ) else 0
+            if (won) advanceDaycare(userId, random, shop)
             BattleGains(
                 money,
                 reputation,
@@ -187,6 +223,11 @@ class FriendBattleRepository(
                     }
                 },
                 historyOf(userId, friendId).total,
+                boost,
+                battle.camp?.let {
+                    val (side, fighting) = it.sides.getValue(userId)
+                    shop.trainCamp(userId, it.last, side, fighting, !won, it.random, clock.instant())
+                }.orEmpty(),
             )
         }
     }

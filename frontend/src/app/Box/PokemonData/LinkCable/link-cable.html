@@ -1,0 +1,109 @@
+@if (targets().length) {
+  <button
+    type="button"
+    class="pg-btn pg-full pg-lg !min-h-12 shrink-0"
+    (click)="ask()"
+    data-testid="link-evolve"
+    data-silent
+  >
+    <app-pg-icon name="up" [size]="20" />
+    {{ 'linkCable.evolve' | translate }}
+  </button>
+}
+
+@let current = step();
+@if (current.kind !== 'closed') {
+  @let done = current.kind === 'done';
+  @let title = (done ? 'linkCable.doneTitle' : 'linkCable.evolve') | translate;
+  <!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+  <dialog
+    #dialog
+    class="pg-dlg fixed inset-0 z-50 h-[440px] max-h-[calc(var(--svh)-1rem)] w-[min(520px,calc(var(--vw)-1rem))] overflow-hidden text-center max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!h-[480px] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+    [attr.aria-label]="title"
+    (cancel)="close($event)"
+  >
+    <header class="shrink-0 text-left">
+      <h2 class="m-0 min-w-0 flex-1 text-[20px] font-bold">{{ title }}</h2>
+      <button
+        type="button"
+        class="pg-icb max-md:!h-11 max-md:!w-11"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+        data-silent
+      >
+        <app-pg-icon name="close" [size]="20" />
+      </button>
+    </header>
+    <div class="min-h-0 flex-1 items-center justify-center">
+      @if (current.kind === 'done') {
+        <div
+          class="relative flex h-[220px] w-full shrink-0 items-center justify-center overflow-hidden"
+        >
+          <span class="pg-rays" style="inset: -80px calc(50% - 190px)" aria-hidden="true"></span>
+          <img
+            [ngSrc]="sprite(current.into, current.shiny)"
+            [alt]="speciesName(current.into)"
+            width="96"
+            height="96"
+            class="pg-pixel relative h-[180px] w-[180px] object-contain"
+          />
+        </div>
+        <h2 class="m-0 text-[22px] font-bold" role="status">
+          {{
+            'linkCable.done'
+              | translate: { name: current.name, evolution: speciesName(current.into) }
+          }}
+        </h2>
+      } @else {
+        <div class="flex items-center justify-center gap-6">
+          <img
+            [ngSrc]="from()"
+            [alt]="name()"
+            width="96"
+            height="96"
+            class="pg-pixel h-[110px] w-[110px] object-contain"
+          />
+          <b class="text-[28px]" aria-hidden="true">→</b>
+          @for (target of targets(); track target.id) {
+            <img
+              [ngSrc]="target.url"
+              [alt]="target.name"
+              width="96"
+              height="96"
+              class="pg-pixel h-[120px] w-[120px] min-w-0 object-contain"
+              data-target
+            />
+          }
+        </div>
+        <h2 class="m-0 text-[20px] font-bold">
+          {{ 'linkCable.ask' | translate: { name: name() } }}
+        </h2>
+        <p class="pg-mut m-0">
+          {{ 'linkCable.explain' | translate: { evolution: targetNames() } }}
+        </p>
+      }
+    </div>
+    <footer class="shrink-0 max-md:[&>button]:min-h-11 max-md:[&>button]:flex-1">
+      @if (current.kind === 'done') {
+        <button type="button" class="pg-btn" (click)="close()" data-done data-silent>
+          {{ 'linkCable.close' | translate }}
+        </button>
+      } @else {
+        <button type="button" class="pg-btn pg-lt" (click)="close()" data-cancel data-silent>
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="pg-btn"
+          [disabled]="busy()"
+          (click)="evolve()"
+          data-confirm
+          data-silent
+        >
+          {{ 'linkCable.evolve' | translate }}
+        </button>
+      }
+    </footer>
+  </dialog>
+}

@@ -4,6 +4,7 @@ import dev.pokegame.ErrorResponse
 import dev.pokegame.items.ItemGain
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.prices.PriceRepository
+import dev.pokegame.reputation.ReputationBoost
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -69,6 +70,7 @@ data class CatchResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val wallet: WalletResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationGained: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputation: ReputationResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationBoost: ReputationBoost? = null,
 )
 
 /** Meeting and catching wild Pokémon in the story mode, with or without an account. */
@@ -111,6 +113,7 @@ fun Route.encounterRoutes(
                             wallet = caught.balance.toResponse(),
                             reputationGained = caught.reputationGained,
                             reputation = caught.reputation.toResponse(),
+                            reputationBoost = caught.boost,
                         ),
                     )
                 }

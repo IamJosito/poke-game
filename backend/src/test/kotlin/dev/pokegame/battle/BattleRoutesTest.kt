@@ -193,11 +193,11 @@ class BattleRoutesTest {
         assertEquals("WON", after.string("outcome"))
         assertEquals(2, after.int("version"))
         assertEquals(1, after.int("streak"))
-        // ceil((8 + 0.15 * 40) * 1.5) reputation and ceil(12 + 0.5 * 40) money (a bug catcher)
-        assertEquals(21, rewards.int("reputation"))
+        // ceil((8 + 0.15 * 40) * 1.5 * 1.5) reputation and ceil(12 + 0.5 * 40) money (a bug catcher)
+        assertEquals(32, rewards.int("reputation"))
         assertEquals(32, rewards.int("money"))
         assertEquals(32L, (result["wallet"] as JsonObject).long("pokedollars"))
-        assertEquals(21, (result["reputation"] as JsonObject).int("points"))
+        assertEquals(32, (result["reputation"] as JsonObject).int("points"))
         assertEquals(32L, client.get("/api/wallet") { bearerAuth(ash) }.jsonObject().long("pokedollars"))
 
         val saved = copies(ash).single()
@@ -208,6 +208,27 @@ class BattleRoutesTest {
 
         // The next one keeps the streak
         assertEquals(1, start(ash, "story").jsonObject().int("streak"))
+    }
+
+    @Test
+    fun `a win against a trainer counts in the streak that multiplies it, and tells the tier it reaches`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET level = 15, moves = 'swift'")
+        database.run("INSERT INTO reputation (user_id, level, battle_streak) SELECT id, 1, 2 FROM users")
+        val battle = start(ash, "story").jsonObject()
+        database.rig { state ->
+            val rival = combatant(pokemon(RATTATA, 40, "tackle")).copy(hp = 1)
+            state.withPlayer { it.copy(stats = it.stats.copy(speed = 999)) }.copy(rival = Team(listOf(rival)))
+        }
+
+        val result = turn(ash, battle, """{"type":"move","move":"swift"}""").jsonObject()
+
+        assertEquals("""{"multiplier":20,"streak":3,"tierUp":true}""", result["reputationBoost"].toString())
+        // 21 by 2
+        val rewards = (result["events"] as JsonArray).map { it as JsonObject }.single { it.string("type") == "rewards" }
+        assertEquals(42, rewards.int("reputation"))
+        assertEquals(42, client.get("/api/reputation") { bearerAuth(ash) }.jsonObject().int("points"))
     }
 
     /** The last turn of a battle that the Nincada of the team wins, about to become a Ninjask at level 20 */
@@ -377,7 +398,10 @@ class BattleRoutesTest {
                 val rival = combatant(pokemon(RATTATA, 5, "tackle")).copy(hp = 1)
                 state.withPlayer { it.copy(stats = it.stats.copy(speed = 999)) }.copy(rival = Team(listOf(rival)))
             }
-            val after = turn(ash, battle, won).jsonObject()["battle"] as JsonObject
+            val answer = turn(ash, battle, won).jsonObject()
+            // The wins of the series are the streak of the Arcade
+            assertEquals("""{"multiplier":15,"streak":${round + 1},"tierUp":false}""", answer["reputationBoost"].toString())
+            val after = answer["battle"] as JsonObject
             assertEquals("WON", after.string("outcome"))
             assertEquals(round + 1, after.int("runWins"))
             assertEquals(0, after.int("streak"))

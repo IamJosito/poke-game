@@ -83,7 +83,7 @@ class TrainerRoutesTest {
             empty style -> 400 {"error":"cardStyle is not valid"}
             too long style -> 400 {"error":"cardStyle is not valid"}
             unknown language -> 400 {"error":"language must be one of en, es"}
-            unknown theme -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket"}
+            unknown theme -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket, iridescent"}
             theme not bought -> 403 {"error":"Buy it in the shop first"}
             unknown sound style -> 400 {"error":"soundStyle must be one of aventura, calma, neon"}
             sound style not bought -> 403 {"error":"Buy it in the shop first"}

@@ -18,3 +18,53 @@
   background: url(/assets/ui/dia.png) 12% 70% / cover;
   image-rendering: pixelated;
 }
+
+// The iridescent card of the shiny token shop: a pastel card whatever the theme of the app
+.iri {
+  --ink: #14103a;
+  --ink2: #3d3777;
+  position: relative;
+  border: 3px solid #fff !important;
+  box-shadow:
+    0 0 0 3px #5b4bb5,
+    0 0 24px rgba(143, 214, 255, 0.55) !important;
+  background: linear-gradient(
+    135deg,
+    #c8f4ff 0%,
+    #dcd6ff 22%,
+    #ffd6ee 44%,
+    #fff0c2 62%,
+    #cdfbe4 80%,
+    #c9e4ff 100%
+  ) !important;
+  color: #14103a;
+
+  .head {
+    background: linear-gradient(100deg, #3b2a8c, #5c3596 40%, #1d6a86 75%, #17705e);
+  }
+
+  .pg-mut,
+  .pg-kv span:first-child {
+    color: #3d3777;
+  }
+
+  .pg-kv {
+    border-color: rgba(60, 40, 140, 0.25);
+  }
+
+  .pg-well {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35));
+    border-color: #fff;
+  }
+
+  .star {
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+  }
+}
+
+// With less motion the sheen stays off the card instead of crossing it
+:host-context([data-motion='reduced']) .iri::after {
+  animation: none;
+}

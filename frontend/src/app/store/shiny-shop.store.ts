@@ -14,10 +14,15 @@ import { firstValueFrom } from 'rxjs';
 import { ShinyShop, WeeklyMission } from '../models/shiny-shop.model';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ShinyShopService } from '../services/shiny-shop.service';
+import { PriceStore } from './price.store';
+import { InventoryStore } from './inventory.store';
 import { WalletStore } from './wallet.store';
 
 export type ShinyBuyResult =
   'bought' | 'alreadyOwned' | 'notAvailable' | 'notEnoughTokens' | 'failed';
+
+/** The upgrades that change what something costs */
+const PRICE_UPGRADES = ['regular-customer', 'personal-trainer'];
 
 const REFUSALS: Record<string, ShinyBuyResult> = {
   ALREADY_OWNED: 'alreadyOwned',
@@ -46,6 +51,8 @@ export const ShinyShopStore = signalStore(
     _service: inject(ShinyShopService),
     _session: inject(SessionStorageService),
     _wallet: inject(WalletStore),
+    _prices: inject(PriceStore),
+    _inventory: inject(InventoryStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ shop, _wallet }) => {
@@ -119,6 +126,13 @@ export const ShinyShopStore = signalStore(
           if (store._session.token() === token && shop) {
             patchState(store, { shop: { ...shop, owned, shinyTokens: wallet.shinyTokens } });
             store._wallet.receive({ wallet });
+            // The berries working are told in another way from now on
+            if (id === 'lasting-berries') {
+              void store._inventory.load();
+            }
+          }
+          if (PRICE_UPGRADES.includes(id)) {
+            void store._prices.load();
           }
           return 'bought';
         } catch (error) {

@@ -3,6 +3,8 @@ package dev.pokegame.users
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
+import dev.pokegame.shinyshop.ShinyCosmetics
+import dev.pokegame.shinyshop.ShinyShopRepository
 import dev.pokegame.shop.CosmeticCatalog
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.ItemKind
@@ -28,6 +30,9 @@ class TrainerRequest(
 // The card styles live in the frontend, so only the shape of their identifiers is checked here
 private val stylePattern = Regex("[a-z0-9-]{1,32}")
 
+/** The themes there are: those of the shop and the one of the shiny token shop */
+private val themes = CosmeticCatalog.THEMES.keys + ShinyCosmetics.IRIDESCENT_THEME
+
 /** The languages the app is translated to. */
 val LANGUAGES = setOf("en", "es")
 
@@ -35,7 +40,12 @@ val LANGUAGES = setOf("en", "es")
  * How the logged in user's trainer looks, the language, theme and sounds they use the app in, and
  * whether their friends see when they were last connected.
  */
-fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inventories: InventoryRepository) {
+fun Route.trainerRoutes(
+    users: UserRepository,
+    sessions: SessionRepository,
+    inventories: InventoryRepository,
+    shinyShop: ShinyShopRepository,
+) {
     patch("/api/trainer") {
         val userId = call.requireUserId(sessions) ?: return@patch
         val request = call.receive<TrainerRequest>()
@@ -46,11 +56,21 @@ fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inve
         }
         // What costs something can only be worn once bought in the shop
         val owned = inventories.cosmetics(userId)
+        val iridescentCard = request.cardStyle == ShinyCosmetics.IRIDESCENT_CARD
+        val iridescentTheme = request.theme == ShinyCosmetics.IRIDESCENT_THEME
+        val notUpgraded = (iridescentCard || iridescentTheme) &&
+            !shinyShop.owns(userId, ShinyCosmetics.IRIDESCENT_UPGRADE)
+        if (notUpgraded) {
+            call.respond(HttpStatusCode.Forbidden, ErrorResponse("Buy it in the shiny token shop first"))
+            return@patch
+        }
         val unpaid = (request.trainerSprite?.let {
             !canWear(ItemKind.TRAINER_SPRITE, CosmeticCatalog.TRAINER_SPRITES, it, owned)
         } ?: false) ||
-            (request.cardStyle?.let { !Shop.canWear(ItemKind.CARD_STYLE, it, owned) } ?: false) ||
-            (request.theme?.let { !canWear(ItemKind.THEME, CosmeticCatalog.THEMES, it, owned) } ?: false) ||
+            (request.cardStyle?.let { !iridescentCard && !Shop.canWear(ItemKind.CARD_STYLE, it, owned) } ?: false) ||
+            (request.theme?.let {
+                !iridescentTheme && !canWear(ItemKind.THEME, CosmeticCatalog.THEMES, it, owned)
+            } ?: false) ||
             (request.soundStyle?.let {
                 !canWear(ItemKind.SOUND_STYLE, CosmeticCatalog.SOUND_STYLES, it, owned)
             } ?: false)
@@ -84,8 +104,7 @@ private fun validate(request: TrainerRequest): String? = when {
     request.trainerSprite?.let { it in CosmeticCatalog.TRAINER_SPRITES } == false -> "trainerSprite is not valid"
     request.cardStyle?.let { stylePattern.matches(it) } == false -> "cardStyle is not valid"
     request.language?.let { it in LANGUAGES } == false -> "language must be one of ${LANGUAGES.joinToString()}"
-    request.theme?.let { it in CosmeticCatalog.THEMES } == false ->
-        "theme must be one of ${CosmeticCatalog.THEMES.keys.joinToString()}"
+    request.theme?.let { it in themes } == false -> "theme must be one of ${themes.joinToString()}"
     request.soundStyle?.let { it in CosmeticCatalog.SOUND_STYLES } == false ->
         "soundStyle must be one of ${CosmeticCatalog.SOUND_STYLES.keys.joinToString()}"
     else -> null

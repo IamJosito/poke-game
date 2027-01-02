@@ -22,6 +22,14 @@ internal fun DataSource.strings(sql: String): List<String> = connection.use { co
     }
 }
 
+/** As if every account had bought those upgrades of the shiny token shop */
+internal fun DataSource.grant(vararg upgrades: String) = upgrades.forEach {
+    run(
+        """INSERT INTO shiny_upgrades (user_id, upgrade_id, bought_at)
+        SELECT id, '$it', now() FROM users ON CONFLICT DO NOTHING""",
+    )
+}
+
 /** Gives the account copies of those species, and answers the ids of the ones added */
 internal suspend fun ApplicationTestBuilder.give(token: String, vararg species: Int): List<Long> =
     giveCopies(token, species.toList()).copies().map { it.long("id") }.sorted().takeLast(species.size)

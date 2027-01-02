@@ -120,7 +120,11 @@ internal fun BattleState.mirrored(): BattleState = copy(
     player = rival.mirrored(),
     rival = player.mirrored(),
     outcome = outcome?.mirrored(),
-    rules = rules.copy(globalItems = rules.globalItems?.mapKeys { it.key.other }),
+    rules = rules.copy(
+        globalItems = rules.globalItems?.mapKeys { it.key.other },
+        upgrades = rules.upgrades.mapKeys { it.key.other },
+    ),
+    defeated = defeated.mapKeys { it.key.other },
     levelledUp = rivalLevelledUp,
     rivalLevelledUp = levelledUp,
     faced = faced.map { Matchup(it.rival, it.player) }.toSet(),

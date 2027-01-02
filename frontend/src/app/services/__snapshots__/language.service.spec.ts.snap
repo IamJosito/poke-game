@@ -275,6 +275,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "savedTeams.missing: {list}",
   "savedTeams.gone: {name}",
   "savedTeams.working: {name}",
+  "savedTeams.daycare: {name}",
   "savedTeams.reserved: {name}",
   "savedTeams.useOne: ",
   "savedTeams.useSome: {count}",

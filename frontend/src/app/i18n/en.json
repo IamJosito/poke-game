@@ -239,6 +239,7 @@
     "missing": "{list}. Their places will be left free.",
     "gone": "{name} is no longer in your Box",
     "working": "{name} is at the Farm",
+    "daycare": "{name} is at the Daycare",
     "reserved": "{name} is with a friend",
     "useOne": "Use the other one",
     "useSome": "Use the {count}",

@@ -1,5 +1,5 @@
 /** Whether a member of a saved team can be used now, and why not */
-export type SavedMemberState = 'available' | 'gone' | 'working' | 'reserved';
+export type SavedMemberState = 'available' | 'gone' | 'working' | 'daycare' | 'reserved';
 
 /** A Pokémon of a saved team; one that is gone shows as it was when saved */
 export type SavedMember = {

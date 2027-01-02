@@ -34,7 +34,7 @@ sealed interface LinkCableResult {
     /** It does not evolve by trade, or it holds an Everstone */
     data object CannotEvolve : LinkCableResult
 
-    /** It works on the farm, waits for a friend or is in a battle */
+    /** It works on the farm, is at the daycare, waits for a friend or is in a battle */
     data object Busy : LinkCableResult
 }
 

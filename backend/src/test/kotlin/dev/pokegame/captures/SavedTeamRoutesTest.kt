@@ -4,6 +4,7 @@ import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
+import dev.pokegame.support.execute
 import dev.pokegame.support.giveCopies
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
@@ -150,6 +151,21 @@ class SavedTeamRoutesTest {
 
         assertContains(use(ash, 0), """"inUse":true""")
         assertTrue(places(ash).startsWith("4=T0 "), places(ash))
+    }
+
+    @Test
+    fun `a parent at the daycare is left out, and said to be there`() = withApi { db ->
+        val ash = owner(db, listOf(25, 1, 4))
+        team(ash, "1,2")
+        save(ash, 0, "Parents")
+        team(ash, "3")
+        db.execute("INSERT INTO daycare_pairs (user_id, slot, first_copy_id, second_copy_id) VALUES (1, 1, 2, 3)")
+        // The one in the team now does not come back from the daycare to it
+        db.execute("UPDATE pokemon_copies SET team_slot = NULL, box_number = 2, box_slot = 0 WHERE id = 3")
+
+        assertContains(list(ash), """"copyId":2,"pokemonId":1,"shiny":false,"nickname":null,"state":"daycare"""")
+        assertContains(use(ash, 0), """"inUse":true""")
+        assertTrue(places(ash).startsWith("1=T0 "), places(ash))
     }
 
     @Test

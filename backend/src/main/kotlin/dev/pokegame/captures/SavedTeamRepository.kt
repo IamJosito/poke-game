@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.daycare.daycareCopiesOf
 import dev.pokegame.shinyshop.hasShinyUpgrade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,8 +35,8 @@ const val SAVED_TEAMS_UPGRADE = "saved-teams"
 @Serializable
 data class SavedMember(val copyId: Long, val pokemonId: Int, val shiny: Boolean, val nickname: String? = null)
 
-/** Whether a member of a saved team can be used, and why not: released or sent, on the farm or with a friend */
-enum class MemberState { AVAILABLE, GONE, WORKING, RESERVED }
+/** Whether a member of a saved team can be used, and why not: released or sent, on the farm, at the daycare or with a friend */
+enum class MemberState { AVAILABLE, GONE, WORKING, DAYCARE, RESERVED }
 
 data class TeamMember(val member: SavedMember, val state: MemberState)
 
@@ -134,12 +135,14 @@ class SavedTeamRepository(private val database: Database) {
         val copies = copiesWithIds(userId, rows.flatMap { (_, _, members) -> members.map { it.copyId } })
             .associateBy { it.id }
         val team = teamCopies(userId).map { it.id }
+        val parents = daycareCopiesOf(userId)
         return rows.map { (slot, name, saved) ->
             val members = saved.map { member ->
                 val copy = copies[member.copyId] ?: return@map TeamMember(member, MemberState.GONE)
                 val state = when {
                     // One already in the team stays in it whatever it does, as in any other change of the team
                     copy.teamSlot != null -> MemberState.AVAILABLE
+                    copy.id in parents -> MemberState.DAYCARE
                     copy.working -> MemberState.WORKING
                     copy.reserved -> MemberState.RESERVED
                     else -> MemberState.AVAILABLE

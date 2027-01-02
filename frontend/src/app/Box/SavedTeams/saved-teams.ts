@@ -44,6 +44,7 @@ const ERRORS: Record<string, TranslationKey> = {
 const GONE_KEYS = {
   gone: 'savedTeams.gone',
   working: 'savedTeams.working',
+  daycare: 'savedTeams.daycare',
   reserved: 'savedTeams.reserved',
 } as const;
 

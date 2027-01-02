@@ -239,6 +239,7 @@
     "missing": "{list}. Sus huecos quedarán libres.",
     "gone": "{name} ya no está en tu Caja",
     "working": "{name} está en la Granja",
+    "daycare": "{name} está en la Guardería",
     "reserved": "{name} está con un amigo",
     "useOne": "Usar el otro",
     "useSome": "Usar los {count}",

@@ -28,7 +28,7 @@ data class SavedMemberResponse(
     val pokemonId: Int,
     val shiny: Boolean,
     val nickname: String?,
-    /** `available`, `gone`, `working` or `reserved` */
+    /** `available`, `gone`, `working`, `daycare` or `reserved` */
     val state: String,
 )
 

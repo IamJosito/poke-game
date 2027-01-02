@@ -118,6 +118,15 @@ class LinkCableTest {
     }
 
     @Test
+    fun `a parent at the daycare does not evolve`() = withApi { db ->
+        val ash = owner(db, listOf(64, 25))
+        db.execute("INSERT INTO daycare_pairs (user_id, slot, first_copy_id, second_copy_id) VALUES (1, 1, 1, 2)")
+
+        assertEquals(none, options(ash, 1))
+        assertEquals(busy, evolve(ash, 1))
+    }
+
+    @Test
     fun `one waiting for a friend does not evolve`() = withApi { db ->
         val ash = owner(db, listOf(64, 25))
         val misty = registerAndGetToken("misty")

@@ -156,8 +156,8 @@ fun Application.configureApi(
     random: Random = Random.Default,
     liveOrigins: Set<String> = LOCAL_ORIGINS,
     liveTimes: LiveTimes = LiveTimes(),
-    shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
     daycareSlots: (Long) -> Int = ::daycareSlotsOf,
+    shinyCatalog: ShinyCatalog = ShinyCatalog.load(),
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {

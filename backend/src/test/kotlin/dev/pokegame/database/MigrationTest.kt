@@ -142,6 +142,8 @@ class MigrationTest {
                 friendships.friend_id bigint not null
                 friendships.created_at timestamp with time zone not null
                 friendships.group_id bigint null
+                gentle_hits.user_id bigint not null
+                gentle_hits.active boolean not null
                 guest_wallet_claims.wallet_id uuid not null
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
